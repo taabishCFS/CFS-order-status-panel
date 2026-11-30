@@ -7,6 +7,7 @@ import { labelFor } from '../../extensions/cfs-order-status/src/statuses';
 import { callBackend } from './backend';
 import ConfigurationSection from './ConfigurationSection.jsx';
 import CustomerSection from './CustomerSection.jsx';
+import DamageSection from './DamageSection.jsx';
 import DeliverySection from './DeliverySection.jsx';
 import DeliveryBookingSection from './DeliveryBookingSection.jsx';
 import DocumentsSection from './DocumentsSection.jsx';
@@ -242,6 +243,7 @@ export default function OrderDetailPage({ id }) {
       <AccountsSection picked={picked} setNotice={setNotice} />
       <StockAllocationSection id={id} lines={lines} verified={verified} />
       <StockAllocationSection id={id} lines={lines} verified={verified} kind="container" />
+      <DamageSection id={id} lines={lines} verified={verified} />
 
 
       <NotesSection key={detail.state.instructions?.at ?? 'none'} detail={detail} writer={writer} />

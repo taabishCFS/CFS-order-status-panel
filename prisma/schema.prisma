@@ -741,3 +741,25 @@ model CreditNote {
   @@unique([shop, lineId])
   @@index([shop, orderId])
 }
+
+// A damage photo for one order item (legacy order_attachments): added in the order page's Damage Items box, listed on Damage Item(s).
+// The image is a Shopify file (fileId); fileUrl fills in once Shopify has processed it.
+model DamageItem {
+  id        Int      @id @default(autoincrement())
+  shop      String
+  orderId   String
+  orderName String
+  lineId    String
+  title     String
+  sku       String?
+  vendor    String?
+  qty       Int
+  reason    String?
+  fileId    String
+  fileUrl   String?
+  addedBy   String
+  createdAt DateTime @default(now())
+
+  @@index([shop, orderId])
+  @@index([shop, createdAt])
+}

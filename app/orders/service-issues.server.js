@@ -192,32 +192,32 @@ export async function saveIssueField(db, shop, id, field, value, staff) {
 
 // ---- Photos (Shopify Files) ----
 
-const STAGE = `#graphql
+export const STAGE = `#graphql
 mutation Stage($input: [StagedUploadInput!]!) {
   stagedUploadsCreate(input: $input) {
     stagedTargets { url resourceUrl parameters { name value } }
     userErrors { field message }
   }
 }`;
-const CREATE = `#graphql
+export const CREATE = `#graphql
 mutation Create($files: [FileCreateInput!]!) {
   fileCreate(files: $files) {
     files { id fileStatus ... on MediaImage { image { url } } }
     userErrors { field message }
   }
 }`;
-const NODES = `#graphql
+export const NODES = `#graphql
 query Photos($ids: [ID!]!) {
   nodes(ids: $ids) { id ... on MediaImage { fileStatus image { url } } }
 }`;
-const DELETE = `#graphql
+export const DELETE = `#graphql
 mutation Remove($ids: [ID!]!) {
   fileDelete(fileIds: $ids) { deletedFileIds userErrors { field message } }
 }`;
 
-const IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic"];
+export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic"];
 
-async function run(graphql, query, variables) {
+export async function run(graphql, query, variables) {
   const res = await graphql(query, { variables });
   const body = await res.json();
   if (body.errors?.length) throw new Error(body.errors.map((e) => e.message).join("; "));

@@ -2,7 +2,7 @@
 
 This guide shows you, step by step, how to use the new order screens in Shopify. They do the same job as the Orders section of the old CFS admin.
 
-**Guide version:** 64 (30 November 2026)
+**Guide version:** 65 (30 November 2026)
 
 ## Before you start
 
@@ -52,7 +52,8 @@ This guide shows you, step by step, how to use the new order screens in Shopify.
 | 53 | Service Issue Orders (items of replacement and Service Issue orders with how long they took; the old Service Issue (Sameer)) | Ready |
 | 54 | Paypal Orders (PayPal orders in a date range grouped by status, with totals; any payment method) | Ready |
 | 55 | Clearance Ordered Items (ordered items with Clearance in the name, by brand / store orders and status, CSV with cost) | Ready |
-| 56 | Credit Note (items owed a supplier credit note: amounts, pending total, mark received and used, CSV) | Ready, not yet tried |
+| 56 | Credit Note (items owed a supplier credit note: amounts, pending total, mark received and used, CSV) | Ready |
+| 57 | Damage Item(s) (damage photos added on the order page, listed with brand filter, search and delete) | Ready, not yet tried |
 | 37 | Pay To Supplier and Supplier Paid (check costs, add invoice numbers, mark lines paid or unpaid) | Ready, not yet tried |
 | 38 | Supplier Payments (your own list of items to pay, filled with Add To Accounts on an order) | Ready |
 | 39 | Proforma Payment Report and Credit Payment Report (items to pay suppliers for, with the invoice amount with and without VAT) | Ready |
@@ -666,6 +667,23 @@ Open **Credit Note** on the Dashboard. It is the old Stock menu page: items a su
 
 **Not copied:** the sort-by-column links. The old export only took ticked items; this one takes the whole filtered list.
 
+### Damage Item(s)
+Damage photos are added on the **order page**, in the **Damage Items** box near the bottom (as on the old system):
+1. Pick the **Damaged item** and the **Qty** damaged (up to how many the order has).
+2. Type the **Reason / notes**.
+3. Drop or pick a **Damage photo** (JPG, PNG, GIF, WEBP or HEIC, up to 20 MB) and press **Add**.
+
+The order's damage photos show under the box, with who added them. Click one to open it full size. Add one record per photo.
+
+Open **Damage Item(s)** on the Dashboard to see every damage photo, newest first:
+- Columns: **Id**, **Order No** (opens the order), **Brand**, **Item** (with code), **Qty**, **Reason**, **Photo** and **Date / Added By**.
+- Filter by **Brand**, or **Search** by order no, item, code or reason.
+- To delete, tick the records, press **Delete**, then **Yes, delete**. The photo is deleted from Shopify Files too, and this cannot be undone.
+
+The photos are kept in **Shopify Files** (Content > Files), like the Service Issue Report photos. A photo that says **Processing…** shows once Shopify has finished with it; press Refresh.
+
+**Not copied:** the sort-by-column links.
+
 ---
 
 ## 19. Permissions
@@ -996,7 +1014,8 @@ These will be added to this guide as soon as they are built:
 | 26 Nov 2026 | 38 | Supplier Payments page and the Add To Accounts button on an order: tick items, add them to your own list, then mark Paid, Not Paid or Delete (take off the list) |
 | 26 Nov 2026 | 39 | Proforma Payment Report and Credit Payment Report pages: brand and date filters, invoice amount and invoice + VAT, download of ticked items; Supplier Payments tried and marked Ready |
 | 26 Nov 2026 | 40 | Dashboard grouped like the old menus (new Accounts group). Reschedule on an order now asks Delivery attempted before?; Yes adds a reschedule charge. New Reschedule Delivery Orders page |
-| 30 Nov 2026 | 64 | Credit Note page (old Stock menu): credit note amounts kept from Awaiting Credit Note, total pending, edit amount, mark received, mark used, brand and status filters with counts, search, CSV |
+| 30 Nov 2026 | 65 | Damage Items box on the order page (item, qty, reason, photo in Shopify Files) and Damage Item(s) page (brand filter, search, delete with the photo) |
+| 30 Nov 2026 | 64 | Credit Note page (old Stock menu): credit note amounts kept from Awaiting Credit Note, total pending, edit amount, mark received, mark used, brand and status filters with counts, search, CSV. Tried live: amount edit, Mark Used and undo, Mark Credit Received, pending total and CSV all correct |
 | 30 Nov 2026 | 63 | Clearance Ordered Items page (old Stock menu): open clearance items by brand, store orders and status, order search, CSV with cost and range. Tried live: list, brand, Store Orders, status filters and CSV all correct |
 | 28 Nov 2026 | 62 | Paypal Orders page: PayPal orders grouped by colour group and status with totals, quick ranges, search, payment method picker. Tried live: totals, groups, search, ranges and payment method picker all correct |
 | 28 Nov 2026 | 61 | Service Issue Orders page (the old Service Issue (Sameer)): items of replacement and Service Issue orders, completed date and by whom, process duration, service remarks, CSV. Tried live: list, completed date and by whom, duration and CSV all correct |
