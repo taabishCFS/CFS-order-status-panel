@@ -29,8 +29,9 @@ export function draftOf(saved: SavedInvoice | undefined): InvoiceDraft {
 export const isSameDraft = (a: InvoiceDraft, b: InvoiceDraft): boolean =>
   a.invoiceDate.trim() === b.invoiceDate.trim() && a.invoiceNumber.trim() === b.invoiceNumber.trim() && a.amount.trim() === b.amount.trim() && a.paid === b.paid;
 
-function problem(status: number, body: { error?: string } | null): string {
+function problem(status: number, body: { error?: string; message?: string } | null): string {
   switch (body?.error) {
+    case 'no_permission': return body?.message ?? 'You do not have permission for this. Ask a manager.';
     case 'staff_not_verified': return 'Only a verified staff member can save supplier invoice details.';
     case 'bad_request': return 'Check the date (a real date), the amount (like 125.50) and the invoice number (up to 60 characters).';
     case 'no_line': return 'This line is not on the order any more. Refresh the page.';

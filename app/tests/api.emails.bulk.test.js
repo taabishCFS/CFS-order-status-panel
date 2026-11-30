@@ -8,6 +8,8 @@ vi.mock("../db.server", () => ({ default: { marker: "db" } }));
 vi.mock("../email/bulk-email.server", async (orig) => ({ ...(await orig()), queueBulkEmails: (...a) => queued(...a) }));
 vi.mock("../email/worker.server", () => ({ runEmailTick: (...a) => tick(...a) }));
 
+vi.mock("../staff/permissions.server", () => ({ refusal: async () => null }));
+
 const route = await import("../routes/api.emails.bulk.jsx");
 
 const L = (n) => `gid://shopify/LineItem/${n}`;

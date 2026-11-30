@@ -26,6 +26,7 @@ export function quantityOf(text: string): number | null {
 
 function problem(status: number, body: { error?: string; message?: string } | null): string {
   switch (body?.error) {
+    case 'no_permission': return body?.message ?? 'You do not have permission for this. Ask a manager.';
     case 'staff_not_verified': return 'Only a verified staff member can change the products on an order.';
     case 'bad_product': return 'Choose a product from the list.';
     case 'bad_quantity': return `Enter a quantity from 1 to ${MAX_QTY}.`;

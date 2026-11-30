@@ -1,7 +1,7 @@
 import { SERVICES, planServiceChanges, readServicesInput, serviceChanges } from "../orders/services";
 import { applyServices, readServices } from "../orders/services.server";
 import { authenticate } from "../shopify.server";
-import { can } from "../staff/permissions.server";
+import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 import db from "../db.server";
 
@@ -29,7 +29,7 @@ export const action = async ({ request, params }) => {
 
   const staff = staffFromSession(session);
   if (!staff) return json({ error: "staff_not_verified" }, 403);
-  if (!(await can(db, session.shop, staff, "delivery_charges"))) return json({ error: "no_permission" }, 403);
+  { const no = await refusal(db, session.shop, staff, "delivery_charges"); if (no) return json(no, 403); }
   if (!ID.test(params.id ?? "")) return json({ error: "bad_request" }, 400);
 
   let body;

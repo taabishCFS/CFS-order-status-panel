@@ -3,6 +3,7 @@ import { applyConfiguration } from "../configurator/apply.server";
 import { callConfigurator } from "../configurator/client.server";
 import { readChange, statusFor } from "../configurator/request.server";
 import { authenticate } from "../shopify.server";
+import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 
 // The browser sends an OPTIONS preflight before a POST from the extension. React Router gives that
@@ -19,6 +20,7 @@ export const action = async ({ request }) => {
 
   const staff = staffFromSession(session);
   if (!staff) return cors(Response.json({ error: "staff_not_verified" }, { status: 403 }));
+  { const no = await refusal(db, session.shop, staff, "edit_orders"); if (no) return cors(Response.json(no, { status: 403 })); }
 
   let body;
   try {

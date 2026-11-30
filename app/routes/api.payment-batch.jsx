@@ -3,7 +3,7 @@ import { readMailConfig } from "../email/config.server";
 import { runEmailTick } from "../email/worker.server";
 import { buildBatch, readBatchInput, sendBatch } from "../orders/payment-batch.server";
 import { authenticate } from "../shopify.server";
-import { can } from "../staff/permissions.server";
+import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 
 const STATUS = { no_lines: 404, one_brand: 400, no_cost: 422, no_email: 422, email_off: 409, unknown_template: 422 };
@@ -23,7 +23,7 @@ export const action = async ({ request }) => {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const staff = staffFromSession(session);
   if (!staff) return json({ error: "staff_not_verified", message: "Your Shopify staff account could not be verified." }, 403);
-  if (!(await can(db, session.shop, staff, "pay_suppliers"))) return json({ error: "no_permission", message: "You do not have permission to pay suppliers." }, 403);
+  { const no = await refusal(db, session.shop, staff, "pay_suppliers"); if (no) return json(no, 403); }
   let body;
   try {
     body = await request.json();

@@ -9,7 +9,7 @@ import { bulkBook, bulkReschedule, listBookable, loadForBooking, markLines } fro
 import { activeAreas } from "../delivery/area.server";
 import { listBrands } from "../orders/list-query.server";
 import { authenticate } from "../shopify.server";
-import { can } from "../staff/permissions.server";
+import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 
 const STATUS = { no_lines: 404, not_booked: 409, unknown_van: 422, duplicate: 409 };
@@ -32,7 +32,7 @@ export const action = async ({ request }) => {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const staff = staffFromSession(session);
   if (!staff) return json({ error: "staff_not_verified" }, 403);
-  if (!(await can(db, session.shop, staff, "book_delivery"))) return json({ error: "no_permission" }, 403);
+  { const no = await refusal(db, session.shop, staff, "book_delivery"); if (no) return json(no, 403); }
   let body;
   try {
     body = await request.json();

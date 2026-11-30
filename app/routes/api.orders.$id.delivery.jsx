@@ -8,7 +8,7 @@ import { readBookingRequest } from "../delivery/delivery-rules";
 import { bookDelivery, orderDelivery, rescheduleDelivery } from "../delivery/delivery.server";
 import { addRescheduleCharge } from "../orders/services.server";
 import { authenticate } from "../shopify.server";
-import { can } from "../staff/permissions.server";
+import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 
 const STATUS = { no_lines: 404, not_booked: 409, unknown_van: 422, unknown_driver: 422, unknown_slot: 422, duplicate: 409 };
@@ -28,7 +28,7 @@ export const action = async ({ request, params }) => {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const staff = staffFromSession(session);
   if (!staff) return json({ error: "staff_not_verified" }, 403);
-  if (!(await can(db, session.shop, staff, "book_delivery"))) return json({ error: "no_permission" }, 403);
+  { const no = await refusal(db, session.shop, staff, "book_delivery"); if (no) return json(no, 403); }
   let body;
   try {
     body = await request.json();
@@ -49,7 +49,7 @@ export const action = async ({ request, params }) => {
     };
     if (read.value.chargeMinor > 0) {
       // The charge goes on the Shopify order first, so a refused charge leaves the booking as it was.
-      if (!(await can(db, shop, staff, "delivery_charges"))) return json({ error: "no_permission", message: "Adding a reschedule charge needs the Delivery charges permission." }, 403);
+      { const no = await refusal(db, shop, staff, "delivery_charges"); if (no) return json(no, 403); }
       const booked = await db.deliveryBooking.count({ where: { shop, orderId, lineId: { in: read.value.lineIds } } });
       if (booked === 0) return json({ error: "not_booked" }, 409);
       try {

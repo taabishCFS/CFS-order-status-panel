@@ -69,7 +69,7 @@ export default function ConfigurationSection({ id, currency, writer, verified, r
     try {
       const r = await post('api/lines/quote', body());
       if (r.ok) setQuote(r.body);
-      else setMessage({ tone: 'warning', text: outcomeText(r.body?.outcome ?? 'failed', r.body?.message ?? r.body?.code) });
+      else setMessage({ tone: 'warning', text: r.body?.error === 'no_permission' && r.body.message ? r.body.message : outcomeText(r.body?.outcome ?? 'failed', r.body?.message ?? r.body?.code) });
     } catch (e) {
       setMessage({ tone: 'critical', text: `Could not price this change: ${e.message}` });
     }

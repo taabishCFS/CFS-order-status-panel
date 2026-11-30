@@ -1,6 +1,8 @@
 import { readContactInput } from "../orders/order-contact";
 import { updateOrderContact } from "../orders/order-contact.server";
 import { authenticate } from "../shopify.server";
+import db from "../db.server";
+import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 
 // This loader also answers the browser's OPTIONS preflight before the extension's POST.
@@ -15,7 +17,9 @@ export const action = async ({ request, params }) => {
   const { session, admin, cors } = await authenticate.admin(request);
   const json = (body, status = 200) => cors(Response.json(body, { status }));
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
-  if (!staffFromSession(session)) return json({ error: "staff_not_verified" }, 403);
+  const staff = staffFromSession(session);
+  if (!staff) return json({ error: "staff_not_verified" }, 403);
+  { const no = await refusal(db, session.shop, staff, "edit_orders"); if (no) return json(no, 403); }
   if (!/^\d{1,20}$/.test(params.id ?? "")) return json({ error: "bad_request" }, 400);
 
   let body;

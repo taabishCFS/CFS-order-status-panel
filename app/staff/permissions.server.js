@@ -17,6 +17,7 @@ export const PERMISSIONS = [
   { key: "resend_invoice", label: "Resend invoices", detail: "Resend Invoice on an order (emails the customer)." },
   { key: "brand_terms", label: "Change brand terms", detail: "The Brand terms page: credit or pro-forma per brand, and its import." },
   { key: "email_templates", label: "Edit email templates", detail: "Save, reset and send tests on the Email templates page." },
+  { key: "edit_orders", label: "Edit order items, address and email customers", detail: "Add New Product and configuration changes on an order (they change what the customer pays), changing the order's email, phone or delivery address, and Send Bulk Email on Orders by Brand." },
   { key: "manage_permissions", label: "Manage permissions", detail: "Open this page and change what other staff can do." },
 ];
 export const PERMISSION_KEYS = PERMISSIONS.map((p) => p.key);

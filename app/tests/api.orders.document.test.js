@@ -5,7 +5,7 @@ let docs;
 vi.mock("../shopify.server", () => ({ authenticate: { admin: (...a) => admin(...a) }, unauthenticated: { admin: async () => ({ admin: { graphql: "gql" } }) } }));
 vi.mock("../db.server", () => ({ default: {} }));
 let allowed = true;
-vi.mock("../staff/permissions.server", () => ({ can: async () => allowed }));
+vi.mock("../staff/permissions.server", () => ({ can: async () => allowed, refusal: async () => (allowed ? null : { error: "no_permission", message: "You do not have the permission. Ask a manager." }) }));
 
 vi.mock("../orders/documents.server", () => ({ loadDocument: (...a) => docs.load(...a), logDeliveryNote: (...a) => docs.log(...a), deliveryNoteLog: (...a) => docs.list(...a) }));
 

@@ -32,6 +32,7 @@ interface BulkBody {
   ok?: boolean;
   code?: string;
   error?: string;
+  message?: string;
   errors?: string[];
 }
 
@@ -42,6 +43,7 @@ function problem(status: number, body: BulkBody | null): string {
     case 'no_lines': return 'The selected lines were not found. Refresh the list and try again.';
     case 'no_recipients': return 'None of the selected orders has an email address.';
     case 'bad_subject': return `The subject cannot be used: ${(body?.errors ?? []).join(' ')}`.trim();
+    case 'no_permission': return body?.message ?? 'You do not have permission for this. Ask a manager.';
     case 'staff_not_verified': return 'Only a verified staff member can send bulk email.';
     case 'unknown_template': return 'The bulk email template is missing. Open Email templates and check "Bulk message to customers".';
     case 'bad_request': return 'The request was not accepted. Check the subject and message and try again.';

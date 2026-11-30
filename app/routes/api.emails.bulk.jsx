@@ -3,6 +3,7 @@ import { queueBulkEmails, readBulkRequest } from "../email/bulk-email.server";
 import { readMailConfig } from "../email/config.server";
 import { runEmailTick } from "../email/worker.server";
 import { authenticate } from "../shopify.server";
+import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 
 const STATUS = { email_off: 409, no_lines: 404, no_recipients: 422, bad_subject: 422, unknown_template: 422 };
@@ -22,6 +23,7 @@ export const action = async ({ request }) => {
 
   const staff = staffFromSession(session);
   if (!staff) return json({ error: "staff_not_verified" }, 403);
+  { const no = await refusal(db, session.shop, staff, "edit_orders"); if (no) return json(no, 403); }
 
   let body;
   try {

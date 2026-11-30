@@ -5,7 +5,7 @@ let svc;
 vi.mock("../shopify.server", () => ({ authenticate: { admin: (...a) => admin(...a) } }));
 vi.mock("../db.server", () => ({ default: {} }));
 let allowed = true;
-vi.mock("../staff/permissions.server", () => ({ can: async () => allowed }));
+vi.mock("../staff/permissions.server", () => ({ can: async () => allowed, refusal: async () => (allowed ? null : { error: "no_permission", message: "You do not have the permission. Ask a manager." }) }));
 vi.mock("../orders/services.server", () => ({ readServices: (...a) => svc.read(...a), applyServices: (...a) => svc.apply(...a) }));
 
 const route = await import("../routes/api.orders.$id.services.jsx");

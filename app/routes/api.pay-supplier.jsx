@@ -1,7 +1,7 @@
 import db from "../db.server";
 import { listPayable, parsePayParams, readPayInput, saveCost, saveInvoiceNumber, setPaid } from "../orders/pay-supplier.server";
 import { authenticate } from "../shopify.server";
-import { can } from "../staff/permissions.server";
+import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 
 // GET ?paid=1&brand=&q=&page=&all=1: the Pay To Supplier (unpaid) or Supplier Paid (paid=1) list, with Shopify costs. Read only.
@@ -18,7 +18,7 @@ export const action = async ({ request }) => {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const staff = staffFromSession(session);
   if (!staff) return json({ error: "staff_not_verified" }, 403);
-  if (!(await can(db, session.shop, staff, "pay_suppliers"))) return json({ error: "no_permission", message: "You do not have permission to pay suppliers." }, 403);
+  { const no = await refusal(db, session.shop, staff, "pay_suppliers"); if (no) return json(no, 403); }
   let body;
   try {
     body = await request.json();

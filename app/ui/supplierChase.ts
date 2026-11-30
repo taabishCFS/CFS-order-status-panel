@@ -38,7 +38,7 @@ export interface ChaseParams { kind: ChaseKind; brand?: string; from?: string; t
 export interface Supplier { brand: string; email: string; cc: string; handOrdered: boolean; address?: string }
 
 type Result<T> = { ok: true; data: T } | { ok: false; message: string };
-interface Body { error?: string; code?: string }
+interface Body { error?: string; code?: string; message?: string }
 
 const EXPLAIN: Record<string, string> = {
   staff_not_verified: 'Only a verified staff member can do this.',
@@ -49,7 +49,7 @@ const EXPLAIN: Record<string, string> = {
   bad_email: 'One of the email addresses is not valid. Separate several with commas.',
   bad_request: 'The request was not accepted. Refresh the page and try again.',
 };
-const explain = (status: number, body: Body | null): string => EXPLAIN[body?.code ?? body?.error ?? ''] ?? `The server answered with status ${status}.`;
+const explain = (status: number, body: Body | null): string => (body?.error === 'no_permission' && body.message) || (EXPLAIN[body?.code ?? body?.error ?? ''] ?? `The server answered with status ${status}.`);
 const failure = (e: unknown) => ({ ok: false as const, message: e instanceof Error ? e.message : String(e) });
 
 function query(p: ChaseParams): URLSearchParams {

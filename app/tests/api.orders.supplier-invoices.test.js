@@ -6,6 +6,8 @@ vi.mock("../shopify.server", () => ({ authenticate: { admin: (...a) => admin(...
 vi.mock("../db.server", () => ({ default: { marker: "db" } }));
 vi.mock("../orders/supplier-invoice.server", () => ({ getSupplierInvoices: (...a) => svc.get(...a), saveSupplierInvoice: (...a) => svc.save(...a) }));
 
+vi.mock("../staff/permissions.server", () => ({ refusal: async () => null }));
+
 const route = await import("../routes/api.orders.$id.supplier-invoices.jsx");
 
 const L = "gid://shopify/LineItem/1";

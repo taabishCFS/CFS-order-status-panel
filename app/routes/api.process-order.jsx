@@ -4,7 +4,7 @@ import { runEmailTick } from "../email/worker.server";
 import { queueSupplierEmails } from "../orders/supplier-chase.server";
 import { readProcessRequest } from "../orders/supplier-chase-rules";
 import { authenticate } from "../shopify.server";
-import { can } from "../staff/permissions.server";
+import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 
 const STATUS = { email_off: 409, no_lines: 404, unknown_template: 422 };
@@ -24,7 +24,7 @@ export const action = async ({ request }) => {
 
   const staff = staffFromSession(session);
   if (!staff) return json({ error: "staff_not_verified" }, 403);
-  if (!(await can(db, session.shop, staff, "process_order"))) return json({ error: "no_permission" }, 403);
+  { const no = await refusal(db, session.shop, staff, "process_order"); if (no) return json(no, 403); }
 
   let body;
   try {

@@ -68,6 +68,7 @@ export function buildContactRequest(before: Known, form: ContactForm): Record<st
 
 function problem(status: number, body: { error?: string; message?: string } | null): string {
   switch (body?.error) {
+    case 'no_permission': return body?.message ?? 'You do not have permission for this. Ask a manager.';
     case 'staff_not_verified': return 'Only a verified staff member can change contact details.';
     case 'bad_email': return 'That email address does not look right.';
     case 'bad_address': return 'The address needs a first line, city, postcode and a two-letter country code (like GB).';

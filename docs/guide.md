@@ -2,7 +2,7 @@
 
 This guide shows you, step by step, how to use the new order screens in Shopify. They do the same job as the Orders section of the old CFS admin.
 
-**Guide version:** 69 (30 November 2026)
+**Guide version:** 70 (30 November 2026)
 
 ## Before you start
 
@@ -696,13 +696,15 @@ The photos are kept in **Shopify Files** (Content > Files), like the Service Iss
 
 Some actions are restricted to the staff you choose. The old system asked for a password; here each person has a tick-list instead, so nobody shares a password.
 
+**How the app knows who you are:** there is no app password. Each person opens the app inside Shopify with their own Shopify staff login, and Shopify tells the app who it is. So to give someone access to the app at all, add them as a staff member in Shopify (**Settings > Users and permissions**) and give them access to this app there. Inside the app, the tick-list below then decides which restricted actions they can do.
+
 The restricted actions are:
 - **Change delivery and service charges** (the Delivery & services box on an order).
 - **Work the refund list** (Refunded, Save, Add Order and Remove on the Refund Orders List).
 - **Print delivery notes**.
-- **Process Order and chase suppliers** (email the supplier an order form or a chase-up).
+- **Process Order and chase suppliers** (email the supplier an order form or a chase-up, and save supplier emails on the Suppliers page).
 - **Book and reschedule deliveries** (the Delivery Booking box on an order).
-- **Pay suppliers** (Pay To Supplier, Supplier Paid, Supplier Payments, payment batches and Minerva brands).
+- **Pay suppliers** (Pay To Supplier, Supplier Paid, Supplier Payments, payment batches, Minerva brands, and the supplier invoice box on an order).
 - **Edit drivers, vans and slots** (Van Management and the Area page).
 - **See the Marketing Sales Report** (the page and its CSV).
 - **Edit free stock, SBTS and containers** (add, import, edit, delete and mark collected on Stock, SBTS / Display and Containers, and give stock to an order or take it back).
@@ -712,6 +714,7 @@ The restricted actions are:
 - **Resend invoices** (Resend Invoice on an order).
 - **Change brand terms** (credit or pro-forma per brand, and its import).
 - **Edit email templates** (save, reset and send tests).
+- **Edit order items, address and email customers** (Add New Product and configuration changes on an order, which change what the customer pays; changing the order's email, phone or delivery address; Send Bulk Email on Orders by Brand).
 - **Manage permissions** (open this page and change what others can do).
 
 Everyone can still open and read every list; only the actions above are restricted.
@@ -721,7 +724,7 @@ When a new permission is added to the app, nobody has it yet: a manager must tic
 ### Setting it up
 Open it from the **Dashboard**: click the **Permissions** card in the **Settings** group.
 
-1. Everyone appears on the list after opening the app once.
+1. Everyone appears on the list after opening the app once with their own Shopify login.
 2. **Until someone is given Manage permissions, nobody is restricted** and everyone can do everything. Tick **Manage permissions** for yourself first. From then on each person can only do what is ticked for them.
 3. Tick the actions for each person. Each tick saves straight away.
 
@@ -1030,6 +1033,7 @@ These will be added to this guide as soon as they are built:
 ## What changed in this guide
 
 | Date | Version | What changed |
+| 30 Nov 2026 | 70 | New permission **Edit order items, address and email customers** (Add New Product, configuration changes, contact and address changes, Send Bulk Email). The Suppliers page now needs Process Order and chase suppliers; the supplier invoice box on an order needs Pay suppliers. Every refusal now names the missing permission (some pages only showed "status 403"). The Permissions section explains that staff sign in with their own Shopify login, not a password |
 | 30 Nov 2026 | 69 | Hidden because they are no longer in the old system's menu: Minerva Supplier Orders, Outstanding Payments Summary, Outstanding In-Stock Items, Unpaid Invoices Report and Delivery Report (no Dashboard card, not on the Reports list; nothing deleted) |
 | 30 Nov 2026 | 68 | Tried live on #1038 and marked Ready: Process Order (the line moved to Order in Progress, order form logged for the supplier), Supplier Chaseup (line listed when due in three days, chase-up sent, Last chaseup updated), Suppliers page (supplier email saved; a chase-up sent to the allowed test address arrived as "Order Chase Up Form"), Power BI (Brand Report and UD Report load with figures). Pay To Supplier and Supplier Paid marked Ready from the 26 and 27 November tests. Instock Balance Due opens but no dev-store order owes money, so it stays not yet tried. All test data put back |
 | 30 Nov 2026 | 67 | Delivery pages tried live on #1038 and marked Ready: Van and Driver Management, Area (added LE, NG and the Book Delivery Area filter kept #1038), Book Delivery, Mark TNT, TNT / Pallet / FurDeco lists and CSVs, Delivery Booking (booked on CFS Van without email), Delivery Booked (filter, Export selected, Bulk Reschedule without email), Instock Delivery Not Booked, Maxpro (both exports), Completed (All dates showed the 6 completed lines), Supplier Collection (book and delete). Failed, On Hold, DHD, White Glove and Allocated + Booked opened correctly but had no matching orders to show; Mark Completed and the print buttons were not pressed. All test data removed |

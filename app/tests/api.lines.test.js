@@ -9,6 +9,8 @@ vi.mock("../db.server", () => ({ default: { tag: "db" } }));
 vi.mock("../configurator/client.server", async (orig) => ({ ...(await orig()), callConfigurator: (...a) => configurator(...a) }));
 vi.mock("../configurator/apply.server", () => ({ previewChange: (...a) => preview(...a), applyConfiguration: (...a) => apply(...a) }));
 
+vi.mock("../staff/permissions.server", () => ({ refusal: async () => null }));
+
 const choices = await import("../routes/api.lines.choices.jsx");
 const quote = await import("../routes/api.lines.quote.jsx");
 const configuration = await import("../routes/api.lines.configuration.jsx");

@@ -5,6 +5,8 @@ let svc;
 vi.mock("../shopify.server", () => ({ authenticate: { admin: (...a) => admin(...a) } }));
 vi.mock("../orders/product-change.server", () => ({ searchVariants: (...a) => svc.search(...a), changeProduct: (...a) => svc.change(...a) }));
 
+vi.mock("../staff/permissions.server", () => ({ refusal: async () => null }));
+
 const route = await import("../routes/api.orders.$id.product.jsx");
 
 const session = (over = {}) => ({ shop: "s.myshopify.com", isOnline: true, onlineAccessInfo: { associated_user: { id: 9, first_name: "Sam", last_name: "Patel" } }, ...over });

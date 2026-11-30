@@ -10,7 +10,7 @@ import { parseClearanceParams } from "../orders/clearance-items.server";
 import { parseCreditParams } from "../orders/credit-notes.server";
 import { marketingQuery, parseMarketingParams } from "../orders/marketing-sales.server";
 import db from "../db.server";
-import { can, refusal } from "../staff/permissions.server";
+import { refusal } from "../staff/permissions.server";
 import { parseBookedParams } from "../delivery/booked-delivery-rules";
 import { parseCarrierParams } from "../delivery/carrier-rules";
 import { parseOutcomeParams } from "../delivery/outcome-rules";
@@ -70,7 +70,7 @@ export const loader = async ({ request }) => {
     if (lines.length === 0) return json({ error: "bad_request" }, 400);
     query = new URLSearchParams({ lines: lines.join(",") }).toString();
   } else if (kind === "marketing-sales") {
-    if (!(await can(db, session.shop, staffFromSession(session), "marketing_sales"))) return json({ error: "no_permission", message: "You do not have permission to see the Marketing Sales Report." }, 403);
+    { const no = await refusal(db, session.shop, staffFromSession(session), "marketing_sales"); if (no) return json(no, 403); }
     const read = parseMarketingParams(new URLSearchParams([...search.entries()].filter(([k]) => k !== "kind")), today());
     if (read.error) return json({ error: "bad_filters", message: read.error }, 400);
     query = marketingQuery(read.value);

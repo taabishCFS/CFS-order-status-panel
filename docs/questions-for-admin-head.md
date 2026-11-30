@@ -54,6 +54,7 @@ Questions 1 to 14 are the ones still open from 26 November. Questions 15 to 17 a
     | Resend invoices | |
     | Change brand terms | |
     | Edit email templates | |
+    | Edit order items, address and email customers | |
     | Manage permissions (managers only) | |
 
     Everyone can still open and read every list; only these actions are restricted.

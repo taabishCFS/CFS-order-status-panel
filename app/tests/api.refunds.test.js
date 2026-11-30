@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 let admin;
 let svc;
 let allowed = true;
-vi.mock("../staff/permissions.server", () => ({ can: async () => allowed }));
+vi.mock("../staff/permissions.server", () => ({ can: async () => allowed, refusal: async () => (allowed ? null : { error: "no_permission", message: "You do not have the permission. Ask a manager." }) }));
 vi.mock("../shopify.server", () => ({ authenticate: { admin: (...a) => admin(...a) } }));
 vi.mock("../db.server", () => ({ default: { marker: "db" } }));
 vi.mock("../orders/refund-list.server", () => ({
