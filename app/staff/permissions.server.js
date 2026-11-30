@@ -10,6 +10,13 @@ export const PERMISSIONS = [
   { key: "pay_suppliers", label: "Pay suppliers", detail: "Pay To Supplier and Supplier Paid: edit costs and invoice numbers, mark lines paid or unpaid." },
   { key: "van_management", label: "Edit drivers, vans and slots", detail: "The Van Management page." },
   { key: "marketing_sales", label: "See the Marketing Sales Report", detail: "The Marketing Sales Report page and its CSV (Downloads)." },
+  { key: "stock", label: "Edit free stock, SBTS and containers", detail: "Add, import, edit, delete and mark collected on the Stock, SBTS / Display and Containers pages, and give stock to an order or take it back." },
+  { key: "credit_notes", label: "Work the credit notes", detail: "Change amounts and mark credit notes received or used on the Credit Note page." },
+  { key: "damage_items", label: "Add and delete damage photos", detail: "The Damage Items box on an order and Delete on the Damage Item(s) page." },
+  { key: "clearance_csv", label: "Download the Clearance CSV", detail: "The CSV on Clearance Ordered Items, which shows the Shopify cost." },
+  { key: "resend_invoice", label: "Resend invoices", detail: "Resend Invoice on an order (emails the customer)." },
+  { key: "brand_terms", label: "Change brand terms", detail: "The Brand terms page: credit or pro-forma per brand, and its import." },
+  { key: "email_templates", label: "Edit email templates", detail: "Save, reset and send tests on the Email templates page." },
   { key: "manage_permissions", label: "Manage permissions", detail: "Open this page and change what other staff can do." },
 ];
 export const PERMISSION_KEYS = PERMISSIONS.map((p) => p.key);
@@ -41,6 +48,13 @@ export async function permissionsFor(db, shop, staff) {
   const row = await db.staffMember.findFirst({ where: { shop, staffId: staff.id }, select: { keys: true } });
   const keys = (row?.keys ?? []).filter((k) => PERMISSION_KEYS.includes(k));
   return { restricted: true, keys, canManage: keys.includes(MANAGE) };
+}
+
+/** null when this staff member may do `key`, otherwise the { error, message } body to send back with status 403. */
+export async function refusal(db, shop, staff, key) {
+  if (await can(db, shop, staff, key)) return null;
+  const label = PERMISSIONS.find((p) => p.key === key)?.label ?? key;
+  return { error: "no_permission", message: `You do not have the "${label}" permission. Ask a manager.` };
 }
 
 /** True when this staff member may do `key`. */

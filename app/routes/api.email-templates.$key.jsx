@@ -8,6 +8,7 @@ import { ensureSeeded } from "../email/seed/index.server";
 import { getTemplate, restoreTemplate, saveTemplate } from "../email/templates.server";
 import { runEmailTick } from "../email/worker.server";
 import { authenticate } from "../shopify.server";
+import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 
 const json = (cors, body, status = 200) => cors(Response.json(body, { status }));
@@ -30,6 +31,7 @@ export const action = async ({ request, params }) => {
 
   const staff = staffFromSession(session);
   if (!staff) return json(cors, { error: "staff_not_verified" }, 403);
+  { const no = await refusal(db, session.shop, staff, "email_templates"); if (no) return json(cors, no, 403); }
 
   let body;
   try {

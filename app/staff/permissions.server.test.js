@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PERMISSION_KEYS, can, isRestricted, listStaff, permissionsFor, recordStaff, setStaffPermissions } from "./permissions.server.js";
+import { PERMISSION_KEYS, can, isRestricted, listStaff, permissionsFor, recordStaff, refusal, setStaffPermissions } from "./permissions.server.js";
 
 // A small in-memory stand-in for the StaffMember table.
 function memoryDb(rows = []) {
@@ -95,5 +95,14 @@ describe("recordStaff and listStaff", () => {
   it("lists people with their permissions and last seen time", async () => {
     const db = memoryDb([row(sam, ["refunds", "junk"])]);
     expect(await listStaff(db, "s")).toEqual([{ staffId: "1", name: "Sam", keys: ["refunds"], lastSeenAt: "2026-11-20T10:00:00.000Z" }]);
+  });
+});
+
+describe("refusal", () => {
+  it("answers null when allowed and a plain message naming the permission when not", async () => {
+    const db = memoryDb([row(sam, ["manage_permissions", "stock"]), row(kim, [])]);
+    expect(await refusal(db, "s", sam, "stock")).toBeNull();
+    expect(await refusal(db, "s", kim, "damage_items")).toEqual({ error: "no_permission", message: 'You do not have the "Add and delete damage photos" permission. Ask a manager.' });
+    expect(await refusal(memoryDb([row(kim)]), "s", kim, "credit_notes")).toBeNull();
   });
 });

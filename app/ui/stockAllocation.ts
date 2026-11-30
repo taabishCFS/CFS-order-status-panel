@@ -47,7 +47,7 @@ const EXPLAIN: Record<string, string> = {
   not_enough: 'There is not enough of that stock left. Someone may have just used it. Refresh the page.',
   too_many_for_line: 'That is more than this item ordered, counting what it already has.',
 };
-const explain = (status: number, body: { error?: string } | null) => (body?.error && EXPLAIN[body.error]) || `The server answered with status ${status}.`;
+const explain = (status: number, body: { error?: string; message?: string } | null) => (body?.error === 'no_permission' && body.message) || (body?.error && EXPLAIN[body.error]) || `The server answered with status ${status}.`;
 const failure = (e: unknown) => ({ ok: false as const, message: e instanceof Error ? e.message : String(e) });
 
 export async function loadOrderStock(orderNumber: string, fetchFn: typeof fetch = fetch, kind: StockKind = 'free'): Promise<{ ok: true; data: OrderStock } | { ok: false; message: string }> {

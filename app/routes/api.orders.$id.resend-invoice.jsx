@@ -4,6 +4,7 @@ import { runEmailTick } from "../email/worker.server";
 import { loadDocument } from "../orders/documents.server";
 import { queueInvoiceEmail } from "../orders/invoice-email.server";
 import { authenticate } from "../shopify.server";
+import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 
 const ID = /^\d{1,20}$/;
@@ -22,6 +23,7 @@ export const action = async ({ request, params }) => {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const staff = staffFromSession(session);
   if (!staff) return json({ error: "staff_not_verified" }, 403);
+  { const no = await refusal(db, session.shop, staff, "resend_invoice"); if (no) return json(no, 403); }
   if (!ID.test(params.id ?? "")) return json({ error: "bad_request" }, 400);
 
   let body;

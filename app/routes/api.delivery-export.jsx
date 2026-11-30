@@ -10,7 +10,7 @@ import { parseClearanceParams } from "../orders/clearance-items.server";
 import { parseCreditParams } from "../orders/credit-notes.server";
 import { marketingQuery, parseMarketingParams } from "../orders/marketing-sales.server";
 import db from "../db.server";
-import { can } from "../staff/permissions.server";
+import { can, refusal } from "../staff/permissions.server";
 import { parseBookedParams } from "../delivery/booked-delivery-rules";
 import { parseCarrierParams } from "../delivery/carrier-rules";
 import { parseOutcomeParams } from "../delivery/outcome-rules";
@@ -105,6 +105,7 @@ export const loader = async ({ request }) => {
     if (p.q) q.set("q", p.q);
     query = q.toString();
   } else if (kind === "clearance-items") {
+    { const no = await refusal(db, session.shop, staffFromSession(session), "clearance_csv"); if (no) return json(no, 403); }
     const p = parseClearanceParams(search);
     const q = new URLSearchParams();
     for (const k of ["brand", "status", "q"]) if (p[k] !== "") q.set(k, String(p[k]));

@@ -18,7 +18,7 @@ const EXPLAIN: Record<string, string> = {
   staff_not_verified: 'Only a verified staff member can change brand terms.',
   bad_request: 'That brand or setting is not valid.',
 };
-const explain = (status: number, body: { error?: string } | null) => (body?.error && EXPLAIN[body.error]) || `The server answered with status ${status}.`;
+const explain = (status: number, body: { error?: string; message?: string } | null) => (body?.error === 'no_permission' && body.message) || (body?.error && EXPLAIN[body.error]) || `The server answered with status ${status}.`;
 const failure = (e: unknown) => ({ ok: false as const, message: e instanceof Error ? e.message : String(e) });
 
 export async function loadBrandTerms(fetchFn: typeof fetch = fetch): Promise<{ ok: true; brands: BrandTermsRow[] } | { ok: false; message: string }> {

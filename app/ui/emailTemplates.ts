@@ -58,8 +58,9 @@ export function htmlToLines(html: string): string[] {
     .filter(Boolean);
 }
 
-export function templateError(status: number, body: { errors?: string[]; code?: string; error?: string } | null): string {
+export function templateError(status: number, body: { errors?: string[]; code?: string; error?: string; message?: string } | null): string {
   if (body?.errors?.length) return body.errors.join(' ');
+  if (body?.error === 'no_permission' && body.message) return body.message;
   switch (body?.code ?? body?.error) {
     case 'stale':
       return 'Someone else changed this template. Reload it to see the latest before saving again.';

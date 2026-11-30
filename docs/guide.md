@@ -2,7 +2,7 @@
 
 This guide shows you, step by step, how to use the new order screens in Shopify. They do the same job as the Orders section of the old CFS admin.
 
-**Guide version:** 65 (30 November 2026)
+**Guide version:** 66 (30 November 2026)
 
 ## Before you start
 
@@ -38,7 +38,7 @@ This guide shows you, step by step, how to use the new order screens in Shopify.
 | 19 | Give free stock to an order's item instead of buying it again, and take it back | Ready |
 | 20 | Keep a list of stock arriving in containers, with expected dates and freight, and give it to an order's item | Ready |
 | 21 | Keep a list of goods to send back to the supplier, and display pieces, and mark them collected | Ready |
-| 22 | Choose which staff can change delivery charges, work the refund list and print delivery notes | Ready |
+| 22 | Choose which staff can do the restricted actions (delivery charges, refunds, delivery notes, stock, credit notes, damage photos, paying suppliers and more) | Ready, not yet tried |
 | 23 | Email the supplier an order form (Process Order) and set lines to Order in Progress, from the order, the Orders list and Orders by Brand | Ready, not yet tried |
 | 24 | Supplier Chaseup and Date Lapsed lists, with a chase-up email to the supplier | Ready, not yet tried |
 | 25 | Keep each brand's supplier email, and mark brands you order from by hand | Ready, not yet tried |
@@ -53,7 +53,7 @@ This guide shows you, step by step, how to use the new order screens in Shopify.
 | 54 | Paypal Orders (PayPal orders in a date range grouped by status, with totals; any payment method) | Ready |
 | 55 | Clearance Ordered Items (ordered items with Clearance in the name, by brand / store orders and status, CSV with cost) | Ready |
 | 56 | Credit Note (items owed a supplier credit note: amounts, pending total, mark received and used, CSV) | Ready |
-| 57 | Damage Item(s) (damage photos added on the order page, listed with brand filter, search and delete) | Ready, not yet tried |
+| 57 | Damage Item(s) (damage photos added on the order page, listed with brand filter, search and delete) | Ready |
 | 37 | Pay To Supplier and Supplier Paid (check costs, add invoice numbers, mark lines paid or unpaid) | Ready, not yet tried |
 | 38 | Supplier Payments (your own list of items to pay, filled with Add To Accounts on an order) | Ready |
 | 39 | Proforma Payment Report and Credit Payment Report (items to pay suppliers for, with the invoice amount with and without VAT) | Ready |
@@ -694,8 +694,23 @@ The restricted actions are:
 - **Change delivery and service charges** (the Delivery & services box on an order).
 - **Work the refund list** (Refunded, Save, Add Order and Remove on the Refund Orders List).
 - **Print delivery notes**.
+- **Process Order and chase suppliers** (email the supplier an order form or a chase-up).
+- **Book and reschedule deliveries** (the Delivery Booking box on an order).
+- **Pay suppliers** (Pay To Supplier, Supplier Paid, Supplier Payments, payment batches and Minerva brands).
+- **Edit drivers, vans and slots** (Van Management and the Area page).
 - **See the Marketing Sales Report** (the page and its CSV).
+- **Edit free stock, SBTS and containers** (add, import, edit, delete and mark collected on Stock, SBTS / Display and Containers, and give stock to an order or take it back).
+- **Work the credit notes** (change amounts, mark received or used on the Credit Note page).
+- **Add and delete damage photos** (the Damage Items box on an order, and Delete on Damage Item(s)).
+- **Download the Clearance CSV** (it shows the Shopify cost).
+- **Resend invoices** (Resend Invoice on an order).
+- **Change brand terms** (credit or pro-forma per brand, and its import).
+- **Edit email templates** (save, reset and send tests).
 - **Manage permissions** (open this page and change what others can do).
+
+Everyone can still open and read every list; only the actions above are restricted.
+
+When a new permission is added to the app, nobody has it yet: a manager must tick it for the staff who need it, including themselves.
 
 ### Setting it up
 Open it from the **Dashboard**: click the **Permissions** card in the **Settings** group.
@@ -1007,6 +1022,7 @@ These will be added to this guide as soon as they are built:
 ## What changed in this guide
 
 | Date | Version | What changed |
+| 30 Nov 2026 | 66 | Seven new permissions: Edit free stock, SBTS and containers; Work the credit notes; Add and delete damage photos; Download the Clearance CSV; Resend invoices; Change brand terms; Edit email templates. The Permissions section now lists every restricted action |
 |---|---|---|
 | 6 Dec 2026 | 35 | FurDeco Orders download is now the carrier booking file (tick lines, 32 columns like the old file) |
 | 26 Nov 2026 | 36 | Instock Balance Due page: orders with a balance owed where every item is Coming IN, In Stock or Allocated From Stock; tick orders and download the file |
@@ -1014,7 +1030,7 @@ These will be added to this guide as soon as they are built:
 | 26 Nov 2026 | 38 | Supplier Payments page and the Add To Accounts button on an order: tick items, add them to your own list, then mark Paid, Not Paid or Delete (take off the list) |
 | 26 Nov 2026 | 39 | Proforma Payment Report and Credit Payment Report pages: brand and date filters, invoice amount and invoice + VAT, download of ticked items; Supplier Payments tried and marked Ready |
 | 26 Nov 2026 | 40 | Dashboard grouped like the old menus (new Accounts group). Reschedule on an order now asks Delivery attempted before?; Yes adds a reschedule charge. New Reschedule Delivery Orders page |
-| 30 Nov 2026 | 65 | Damage Items box on the order page (item, qty, reason, photo in Shopify Files) and Damage Item(s) page (brand filter, search, delete with the photo) |
+| 30 Nov 2026 | 65 | Damage Items box on the order page (item, qty, reason, photo in Shopify Files) and Damage Item(s) page (brand filter, search, delete with the photo). Tried live: add with photo, list, search, delete (photo removed from Shopify) all correct |
 | 30 Nov 2026 | 64 | Credit Note page (old Stock menu): credit note amounts kept from Awaiting Credit Note, total pending, edit amount, mark received, mark used, brand and status filters with counts, search, CSV. Tried live: amount edit, Mark Used and undo, Mark Credit Received, pending total and CSV all correct |
 | 30 Nov 2026 | 63 | Clearance Ordered Items page (old Stock menu): open clearance items by brand, store orders and status, order search, CSV with cost and range. Tried live: list, brand, Store Orders, status filters and CSV all correct |
 | 28 Nov 2026 | 62 | Paypal Orders page: PayPal orders grouped by colour group and status with totals, quick ranges, search, payment method picker. Tried live: totals, groups, search, ranges and payment method picker all correct |

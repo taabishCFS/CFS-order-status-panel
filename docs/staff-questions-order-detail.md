@@ -238,3 +238,9 @@ Each answer unblocks a piece of the Order Detail screen. Short answers are fine.
 13. The 12 delivery areas and their postcodes: The Area page is built but empty. Please send the list of areas (the old ones were New Castle, Area2 to Area9-10, Scotland, Ireland & Northern Ireland, Remote Postcode) with the postcode beginnings for each, for example NE, DH, SR.
 14. Supplier collection addresses: The Supplier Collection list now shows a collection address for each supplier. Please send each supplier's address (the old system showed it in brackets after the name, for example the second trading name). Staff can also type them in on the Suppliers page.
 15. Delivery notes: one per line or one per order: The old Print Delivery Notes printed one note for every ticked line. The new one prints one note per order (all its lines together) to save paper. Which do you want?
+
+### Open questions (updated 2026-11-30)
+The source of docs/questions-for-admin-head.pdf is now docs/questions-for-admin-head.md (build: `python docs/tools/build_guide.py questions-for-admin-head`). Questions 1 to 15 are as above; new:
+16. Who gets which permission (a tick table of all 16 permissions, including the seven added 2026-11-30).
+17. Supplier discounts on Pay To Supplier (regular, prepayment, collection, offer): still used, where the percentages live, and the order they are taken off.
+18. Which items count as clearance: is "Clearance" in the product name right, or do the old 33 clearance categories matter?

@@ -25,6 +25,7 @@ beforeEach(async () => {
   config = { enabled: true, mode: "test", reason: null, allowlist: ["a@x.com", "b@x.com"], fromAddress: "orders@o.cfsonline.co.uk" };
   tick = vi.fn(async () => ({}));
   db = fakeEmailDb();
+  db.staffMember = { count: async () => 0 }; // nobody restricted yet
   await ensureSeeded(db, SHOP);
 });
 
@@ -81,6 +82,14 @@ describe("POST api/email-templates/:key", () => {
     const res = await post("status.3", save);
     expect([res.status, await res.json()]).toEqual([200, { ok: true, version: 2 }]);
     expect(db.templates.find((t) => t.key === "status.3")).toMatchObject({ subject: "New {{order_number}}", updatedByName: "Sam Patel" });
+  });
+
+  it("refuses staff without the email templates permission once permissions are set up", async () => {
+    db.staffMember = { count: async () => 1, findFirst: async () => ({ keys: ["refunds"] }) };
+    const res = await post("status.3", save);
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toBe("no_permission");
+    expect(db.templates.find((t) => t.key === "status.3").version).toBe(1);
   });
 
   it("needs a non-empty reason", async () => {

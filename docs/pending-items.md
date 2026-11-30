@@ -54,7 +54,7 @@ Now unblocked by the answers (build, no more input needed):
 - DONE: the Maxpro return file (`Taabish.csv` format) loads on Book Delivery (Upload Maxpro CSV, built 2026-12-04; checked with the real sample 2026-11-27).
 - DONE 2026-11-27: drivers and vans loaded (scripts/load-old-fleet.mjs <shop>, adds only missing names). Staff still to set each van's driver/co-driver, registrations and mobiles on the pages.
 - Maxpro Country = GB.
-- Main admin setup (Junaid Khan, Sohail Khan, Taabish for testing) and the permission list: add the permission keys for Pay Suppliers, Credit Note, Clearance Ordered Items, Damage Items, SBTS / Display, Free Stock and Containers, Resend Invoice, Replacement orders, Brand terms and email templates.
+- DONE 2026-11-30 (keys added: stock, credit_notes, damage_items, clearance_csv, resend_invoice, brand_terms, email_templates; replacement orders are not built yet). Who gets which is question 16. Was: Main admin setup (Junaid Khan, Sohail Khan, Taabish for testing) and the permission list: add the permission keys for Pay Suppliers, Credit Note, Clearance Ordered Items, Damage Items, SBTS / Display, Free Stock and Containers, Resend Invoice, Replacement orders, Brand terms and email templates.
 
 ## C. Small gaps in what is built
 
