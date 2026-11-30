@@ -70,7 +70,6 @@ export const DASHBOARD_GROUPS: DashboardGroup[] = [
       { href: '/supplier-payments', title: 'Supplier Payments', description: 'Your own list of items to pay suppliers for, added with Add To Accounts on an order. Mark them Paid or Not Paid.', icon: 'cash-dollar' },
       { href: '/proforma-payment-report', title: 'Proforma Payment Report', description: 'Items of pro-forma brands waiting for payment, with the invoice amount with and without VAT. Download the ticked ones.', icon: 'cash-dollar' },
       { href: '/credit-payment-report', title: 'Credit Payment Report', description: 'Items of credit brands that are In Stock, with the invoice amount with and without VAT. Download the ticked ones.', icon: 'cash-dollar' },
-      { href: '/minerva-orders', title: 'Minerva Supplier Orders', description: 'For brands that give a Minerva discount: what we paid them inside and outside the discount dates, and the discount due. Set the Minerva brands here.', icon: 'cash-dollar' },
       { href: '/reschedule-orders', title: 'Reschedule Delivery Orders', description: 'Items rescheduled after a delivery attempt, with any charge the customer agreed to and how many times. Download the ticked ones.', icon: 'delivery' },
       { href: '/power-bi', title: 'Power BI Analytics', description: 'The Power BI reports: Brand Report, UD Report, UD Spend Report and Hour Report.', icon: 'chart-vertical' },
       { href: '/pay-to-supplier', title: 'Pay To Supplier', description: 'Lines we still owe a supplier for: check the cost, add the invoice number and mark them paid.', icon: 'cash-dollar' },
@@ -83,11 +82,7 @@ export const DASHBOARD_GROUPS: DashboardGroup[] = [
       { href: '/order-reports', title: 'Order Reports', description: 'Orders placed between two dates by status: sales, charts, page totals and a line-by-line CSV.', icon: 'chart-vertical' },
       { href: '/marketing-sales', title: 'Marketing Sales Report', description: 'Item sales by brand, range, category, product, month, day, source or order, with filters and a CSV.', icon: 'chart-vertical' },
       { href: '/reports?report=xero', title: 'Xero VAT Invoice Report', description: 'One row per order placed in the dates you choose, ready to import into Xero.', icon: 'chart-vertical' },
-      { href: '/reports?report=outstanding', title: 'Outstanding Payments Summary', description: 'Products not yet paid to the supplier, for credit or pro-forma brands, in the dates you choose.', icon: 'chart-vertical' },
-      { href: '/reports?report=instock', title: 'Outstanding In-Stock Items', description: 'Products in stock whose supplier invoice is not paid yet.', icon: 'chart-vertical' },
       { href: '/supplier-sales', title: 'Supplier Sales Summary', description: 'Sales per website and brand between two dates, with and without the delivery charges, and each order behind them.', icon: 'chart-vertical' },
-      { href: '/reports?report=unpaid', title: 'Unpaid Invoices Report', description: 'Products that have been in stock and whose supplier invoice is not paid yet.', icon: 'chart-vertical' },
-      { href: '/reports?report=delivery', title: 'Delivery Report', description: 'Orders that are ready to deliver: every product delivery-ready and nothing owed.', icon: 'chart-vertical' },
       { href: 'https://www.choicefurnituresuperstore.co.uk/PLA/sales_report.php', title: 'Sales Summary', description: 'The sales summary on the website (opens in a new tab), as in the old menu.', icon: 'chart-vertical', external: true },
     ],
   },
@@ -103,4 +98,14 @@ export const DASHBOARD_GROUPS: DashboardGroup[] = [
 ];
 
 /** Every dashboard link, flat. */
+// Hidden 30 Nov 2026: these pages are no longer in the old system's menu. The pages and their data are kept;
+// move an item back into its group above to show its card again.
+export const HIDDEN_ITEMS: DashboardItem[] = [
+  { href: '/minerva-orders', title: 'Minerva Supplier Orders', description: 'For brands that give a Minerva discount: what we paid them inside and outside the discount dates, and the discount due. Set the Minerva brands here.', icon: 'cash-dollar' },
+  { href: '/reports?report=outstanding', title: 'Outstanding Payments Summary', description: 'Products not yet paid to the supplier, for credit or pro-forma brands, in the dates you choose.', icon: 'chart-vertical' },
+  { href: '/reports?report=instock', title: 'Outstanding In-Stock Items', description: 'Products in stock whose supplier invoice is not paid yet.', icon: 'chart-vertical' },
+  { href: '/reports?report=unpaid', title: 'Unpaid Invoices Report', description: 'Products that have been in stock and whose supplier invoice is not paid yet.', icon: 'chart-vertical' },
+  { href: '/reports?report=delivery', title: 'Delivery Report', description: 'Orders that are ready to deliver: every product delivery-ready and nothing owed.', icon: 'chart-vertical' },
+];
+
 export const dashboardLinks = (): string[] => DASHBOARD_GROUPS.flatMap((g) => g.items.map((i) => i.href));

@@ -8,7 +8,7 @@ import { REPORTS, TERMS_CHOICES, loadReportLink, rangeProblem } from './reports'
 export default function ReportsPage() {
   const [params] = useSearchParams();
   const only = REPORTS.find((r) => r.kind === params.get('report'));
-  const shown = only ? [only] : REPORTS;
+  const shown = only ? [only] : REPORTS.filter((r) => !r.hidden);
   const [ranges, setRanges] = useState({}); // each report keeps its own dates
   const [terms, setTerms] = useState('credit');
   const [busy, setBusy] = useState(null);

@@ -2,7 +2,7 @@
 
 This guide shows you, step by step, how to use the new order screens in Shopify. They do the same job as the Orders section of the old CFS admin.
 
-**Guide version:** 66 (30 November 2026)
+**Guide version:** 69 (30 November 2026)
 
 ## Before you start
 
@@ -29,20 +29,20 @@ This guide shows you, step by step, how to use the new order screens in Shopify.
 | 10 | Edit the emails customers get | Ready |
 | 11 | Send one email to many customers | Ready |
 | 12 | Change a made-to-order product | Ready |
-| 13 | Download the Xero invoice report and the Delivery report | Ready |
+| 13 | Download the Xero invoice report (the Delivery report is hidden: it is not in the old menu any more) | Ready |
 | 14 | Say which brands are paid on credit or pro-forma, one by one or from Excel | Ready |
 | 15 | Find every page from the Dashboard | Ready |
-| 16 | Download the Outstanding Payments report (what we owe suppliers) | Ready |
-| 17 | Download the Outstanding In-Stock Items and Unpaid Invoices reports | Ready |
+| 16 | Download the Outstanding Payments report (what we owe suppliers) | Hidden (not in the old menu any more) |
+| 17 | Download the Outstanding In-Stock Items and Unpaid Invoices reports | Hidden (not in the old menu any more) |
 | 18 | Keep a list of free stock (goods we already own), fill it from Excel, correct or delete items | Ready |
 | 19 | Give free stock to an order's item instead of buying it again, and take it back | Ready |
 | 20 | Keep a list of stock arriving in containers, with expected dates and freight, and give it to an order's item | Ready |
 | 21 | Keep a list of goods to send back to the supplier, and display pieces, and mark them collected | Ready |
-| 22 | Choose which staff can do the restricted actions (delivery charges, refunds, delivery notes, stock, credit notes, damage photos, paying suppliers and more) | Ready, not yet tried |
-| 23 | Email the supplier an order form (Process Order) and set lines to Order in Progress, from the order, the Orders list and Orders by Brand | Ready, not yet tried |
-| 24 | Supplier Chaseup and Date Lapsed lists, with a chase-up email to the supplier | Ready, not yet tried |
-| 25 | Keep each brand's supplier email, and mark brands you order from by hand | Ready, not yet tried |
-| 35 | Area page (named groups of postcodes) | Ready, not yet tried |
+| 22 | Choose which staff can do the restricted actions (delivery charges, refunds, delivery notes, stock, credit notes, damage photos, paying suppliers and more) | Ready |
+| 23 | Email the supplier an order form (Process Order) and set lines to Order in Progress, from the order, the Orders list and Orders by Brand | Ready |
+| 24 | Supplier Chaseup and Date Lapsed lists, with a chase-up email to the supplier | Ready |
+| 25 | Keep each brand's supplier email, and mark brands you order from by hand | Ready |
+| 35 | Area page (named groups of postcodes) | Ready |
 | 36 | Instock Balance Due (orders that still owe money while every item is in stock or on its way) | Ready, not yet tried |
 | 48 | Balance Pending (every order that still owes money, paid and owed amounts, two downloads) | Ready |
 | 49 | Payment History (every payment and refund taken, newest first, date filter) | Ready |
@@ -54,24 +54,24 @@ This guide shows you, step by step, how to use the new order screens in Shopify.
 | 55 | Clearance Ordered Items (ordered items with Clearance in the name, by brand / store orders and status, CSV with cost) | Ready |
 | 56 | Credit Note (items owed a supplier credit note: amounts, pending total, mark received and used, CSV) | Ready |
 | 57 | Damage Item(s) (damage photos added on the order page, listed with brand filter, search and delete) | Ready |
-| 37 | Pay To Supplier and Supplier Paid (check costs, add invoice numbers, mark lines paid or unpaid) | Ready, not yet tried |
+| 37 | Pay To Supplier and Supplier Paid (check costs, add invoice numbers, mark lines paid or unpaid) | Ready |
 | 38 | Supplier Payments (your own list of items to pay, filled with Add To Accounts on an order) | Ready |
 | 39 | Proforma Payment Report and Credit Payment Report (items to pay suppliers for, with the invoice amount with and without VAT) | Ready |
 | 40 | Reschedule Delivery Orders, and the Delivery attempted before? question when rescheduling on an order | Ready |
-| 41 | Minerva Supplier Orders (discount due from Minerva brands on what we paid them) | Ready |
-| 42 | Power BI Analytics (the four Power BI reports inside the app) | Ready, not yet tried |
+| 41 | Minerva Supplier Orders (discount due from Minerva brands on what we paid them) | Hidden (not in the old menu any more) |
+| 42 | Power BI Analytics (the four Power BI reports inside the app) | Ready |
 | 43 | Create Payment Batch & Draft Email on Pay To Supplier (payment advice email to the supplier) | Ready |
 | 44 | Order Reports (orders between two dates by status: sales, charts, page totals, line-by-line CSV) | Ready |
 | 45 | Supplier Sales Summary (sales per website and brand, with Order Breakup) | Ready |
 | 46 | Marketing Sales Report (item sales by brand, range, category, product, month, day, source or order; CSV) | Ready |
-| 34 | Supplier Collection page (book by brand, van and date; address on Suppliers page) | Ready, not yet tried |
-| 33 | Instock Delivery Not Booked page (payment filter, CSV of ticked items) | Ready, not yet tried |
-| 32 | Carrier pages (TNT, Pallet, FurDeco, DHD, White Glove, Allocated + Booked) with filters, email and CSV | Ready, not yet tried |
-| 31 | Completed Delivery, Failed Delivery/Collection and On Hold Delivery pages with filters and CSV downloads | Ready, not yet tried |
-| 30 | Delivery Report CSV (Max) page (Maxpro): paid orders still to deliver, brand filter, White Glove list, Send Bulk Email, Order Wise and Product Wise files | Ready, not yet tried |
+| 34 | Supplier Collection page (book by brand, van and date; address on Suppliers page) | Ready |
+| 33 | Instock Delivery Not Booked page (payment filter, CSV of ticked items) | Ready |
+| 32 | Carrier pages (TNT, Pallet, FurDeco, DHD, White Glove, Allocated + Booked) with filters, email and CSV | Ready |
+| 31 | Completed Delivery, Failed Delivery/Collection and On Hold Delivery pages with filters and CSV downloads | Ready |
+| 30 | Delivery Report CSV (Max) page (Maxpro): paid orders still to deliver, brand filter, White Glove list, Send Bulk Email, Order Wise and Product Wise files | Ready |
 | 29 | Delivery Booked page: every booked delivery by day, van and driver in drop order; change drops, reschedule, download the day, a Pick List or a Driver Sheet | Ready |
 | 28 | Book Delivery page: tick the ready lines, mark TNT/Pallet/FurDeco or book them onto a van with drops and times, email the customers | Ready |
-| 26 | Van Management and Driver Management: tables like the old system, with ADD NEW, INACTIVE, ACTIVE and DELETE; a van has a driver and co-driver | Ready, not yet tried |
+| 26 | Van Management and Driver Management: tables like the old system, with ADD NEW, INACTIVE, ACTIVE and DELETE; a van has a driver and co-driver | Ready |
 | 27 | Book Delivery box on an order, laid out like the old system: partner, date, driver, van, drop, slot, Book & Email, Book & Save, Reschedule | Ready |
 | 47 | Customer delivery confirmation: CLICK HERE TO CONFIRM in the booking email opens a page on the store website; the answer shows on the delivery pages. Bulk Reschedule and Not Confirmed Email on the delivery pages | Ready |
 
@@ -386,7 +386,7 @@ If none of the products on the order were made to order, the box says there is n
 
 ## 13. Reports
 
-Each report has its own card in the **Downloads** group on the **Dashboard**, as in the old Downloads menu: **Order Reports** (below), **Marketing Sales Report** (below), **Xero VAT Invoice Report**, **Outstanding Payments Summary**, **Outstanding In-Stock Items**, **Supplier Sales Summary** (below), **Unpaid Invoices Report** and **Delivery Report**. A card opens just that report; **All reports** shows them all on one page (as does **Reports** at the top of the order pages). Each report has a download button. A link appears on screen and works for 5 minutes. The **Sales Summary** card opens the sales summary on the website in a new tab, like the old menu.
+Each report has its own card in the **Downloads** group on the **Dashboard**, as in the old Downloads menu: **Order Reports** (below), **Marketing Sales Report** (below), **Xero VAT Invoice Report** and **Supplier Sales Summary** (below). A card opens just that report; **All reports** shows them on one page (as does **Reports** at the top of the order pages). Each report has a download button. A link appears on screen and works for 5 minutes. The **Sales Summary** card opens the sales summary on the website in a new tab, like the old menu.
 
 ![The Reports page](guide-images/13-reports.jpg)
 
@@ -457,6 +457,8 @@ You get one row per order placed on those dates, ready to import into Xero. VAT 
 
 ### Outstanding Payments
 
+*Hidden since 30 November 2026: this page is no longer in the old system's menu, so it has no Dashboard card and is not on the Reports list. Nothing was deleted; ask for it back if it is needed.*
+
 This shows the products we have not yet paid the supplier for.
 
 ![The Outstanding Payments box](guide-images/16-outstanding-payments.jpg)
@@ -475,6 +477,8 @@ Each row shows the order, brand, product, quantity, **Total Cost** (the Shopify 
 - Credit brands count more statuses than pro-forma brands, as in the old system.
 
 ### Outstanding In-Stock Items and Unpaid Invoices
+
+*Hidden since 30 November 2026: this page is no longer in the old system's menu, so it has no Dashboard card and is not on the Reports list. Nothing was deleted; ask for it back if it is needed.*
 
 These two work like Outstanding Payments, but they cover **every brand** (there is no Credit or Pro-forma choice).
 
@@ -496,6 +500,8 @@ Each row shows the order, brand, product, quantity, **Total Cost** and status. A
 - A blank Total Cost means the product has no cost in Shopify.
 
 ### Delivery Report
+
+*Hidden since 30 November 2026: this page is no longer in the old system's menu, so it has no Dashboard card and is not on the Reports list. Nothing was deleted; ask for it back if it is needed.*
 
 1. Press **Download Delivery Report**. No dates are needed.
 2. Click the link that appears.
@@ -982,6 +988,8 @@ The cost in the email is the manual cost if one was typed, otherwise the Shopify
 
 ### Minerva Supplier Orders
 
+*Hidden since 30 November 2026: this page is no longer in the old system's menu, so it has no Dashboard card and is not on the Reports list. Nothing was deleted; ask for it back if it is needed.*
+
 Some brands (Minerva suppliers) give us a discount on what we pay them between two dates. Open this page from the **Accounts** group on the **Dashboard**.
 
 **Set up a Minerva brand** (the old admin did this on the brand page; here it is at the bottom of this page, under **Minerva brands**):
@@ -1022,7 +1030,10 @@ These will be added to this guide as soon as they are built:
 ## What changed in this guide
 
 | Date | Version | What changed |
-| 30 Nov 2026 | 66 | Seven new permissions: Edit free stock, SBTS and containers; Work the credit notes; Add and delete damage photos; Download the Clearance CSV; Resend invoices; Change brand terms; Edit email templates. The Permissions section now lists every restricted action |
+| 30 Nov 2026 | 69 | Hidden because they are no longer in the old system's menu: Minerva Supplier Orders, Outstanding Payments Summary, Outstanding In-Stock Items, Unpaid Invoices Report and Delivery Report (no Dashboard card, not on the Reports list; nothing deleted) |
+| 30 Nov 2026 | 68 | Tried live on #1038 and marked Ready: Process Order (the line moved to Order in Progress, order form logged for the supplier), Supplier Chaseup (line listed when due in three days, chase-up sent, Last chaseup updated), Suppliers page (supplier email saved; a chase-up sent to the allowed test address arrived as "Order Chase Up Form"), Power BI (Brand Report and UD Report load with figures). Pay To Supplier and Supplier Paid marked Ready from the 26 and 27 November tests. Instock Balance Due opens but no dev-store order owes money, so it stays not yet tried. All test data put back |
+| 30 Nov 2026 | 67 | Delivery pages tried live on #1038 and marked Ready: Van and Driver Management, Area (added LE, NG and the Book Delivery Area filter kept #1038), Book Delivery, Mark TNT, TNT / Pallet / FurDeco lists and CSVs, Delivery Booking (booked on CFS Van without email), Delivery Booked (filter, Export selected, Bulk Reschedule without email), Instock Delivery Not Booked, Maxpro (both exports), Completed (All dates showed the 6 completed lines), Supplier Collection (book and delete). Failed, On Hold, DHD, White Glove and Allocated + Booked opened correctly but had no matching orders to show; Mark Completed and the print buttons were not pressed. All test data removed |
+| 30 Nov 2026 | 66 | Seven new permissions: Edit free stock, SBTS and containers; Work the credit notes; Add and delete damage photos; Download the Clearance CSV; Resend invoices; Change brand terms; Edit email templates. The Permissions section now lists every restricted action. Tried live: with Download the Clearance CSV unticked the CSV was refused with the permission's name; ticked again it worked |
 |---|---|---|
 | 6 Dec 2026 | 35 | FurDeco Orders download is now the carrier booking file (tick lines, 32 columns like the old file) |
 | 26 Nov 2026 | 36 | Instock Balance Due page: orders with a balance owed where every item is Coming IN, In Stock or Allocated From Stock; tick orders and download the file |

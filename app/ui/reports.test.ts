@@ -4,6 +4,10 @@ import { REPORTS, loadReportLink, rangeProblem } from './reports';
 const reply = (status: number, body: unknown) => async () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 describe('REPORTS', () => {
+  it('keeps only Xero on the Reports list; the others are hidden but still open by link', () => {
+    expect(REPORTS.filter((r) => !r.hidden).map((r) => r.kind)).toEqual(['xero']);
+  });
+
   it('lists the two reports and which one needs dates', () => {
     expect(REPORTS.map((r) => [r.kind, r.needsDates, r.needsTerms])).toEqual([['xero', true, false], ['outstanding', true, true], ['instock', true, false], ['unpaid', true, false], ['delivery', false, false]]);
   });

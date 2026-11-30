@@ -11,6 +11,7 @@ export interface ReportInfo {
   description: string;
   needsDates: boolean;
   needsTerms: boolean;
+  hidden?: boolean; // left off the Reports list (still opens from ?report=<kind>)
 }
 
 export const REPORTS: ReportInfo[] = [
@@ -23,6 +24,7 @@ export const REPORTS: ReportInfo[] = [
   },
   {
     kind: 'outstanding',
+    hidden: true, // not in the old system's menu any more (30 Nov 2026)
     title: 'Outstanding Payments',
     description: 'Products we have not yet paid the supplier for, for brands paid on credit or pro-forma (set on Brand terms). Shows the Shopify cost per item times the quantity. Items whose supplier invoice is marked paid are left out.',
     needsDates: true,
@@ -30,6 +32,7 @@ export const REPORTS: ReportInfo[] = [
   },
   {
     kind: 'instock',
+    hidden: true, // not in the old system's menu any more (30 Nov 2026)
     title: 'Outstanding In-Stock Items',
     description: 'Products that have come into stock but whose supplier invoice is not marked paid, so accounts know what to pay now. Covers every brand. Clearance items are left out. Shows the Shopify cost per item times the quantity.',
     needsDates: true,
@@ -37,6 +40,7 @@ export const REPORTS: ReportInfo[] = [
   },
   {
     kind: 'unpaid',
+    hidden: true, // not in the old system's menu any more (30 Nov 2026)
     title: 'Unpaid Invoices Report',
     description: 'Products that have been in stock, are in an order, stock, invoice or payment status, and whose supplier invoice is not marked paid. Covers every brand. Clearance items are left out.',
     needsDates: true,
@@ -44,6 +48,7 @@ export const REPORTS: ReportInfo[] = [
   },
   {
     kind: 'delivery',
+    hidden: true, // not in the old system's menu any more (30 Nov 2026)
     title: 'Delivery Report',
     description: 'Orders that are ready to deliver: every product is in a delivery-ready status and nothing is owed. It does not use dates.',
     needsDates: false,

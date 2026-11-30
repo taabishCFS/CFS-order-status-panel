@@ -244,3 +244,4 @@ The source of docs/questions-for-admin-head.pdf is now docs/questions-for-admin-
 16. Who gets which permission (a tick table of all 16 permissions, including the seven added 2026-11-30).
 17. Supplier discounts on Pay To Supplier (regular, prepayment, collection, offer): still used, where the percentages live, and the order they are taken off.
 18. Which items count as clearance: is "Clearance" in the product name right, or do the old 33 clearance categories matter?
+19-26 (added 2026-11-30): Support tickets panel (customer emails from a normal Gmail account become tickets): which addresses, departments and staff, how department and staff are chosen, statuses, replying from the app, what is not a ticket and daily volume, the old website-form Help Desk.
