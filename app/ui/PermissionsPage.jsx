@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { loadPermissions, savePermissions, toggleKey } from './permissions';
+import { allowedText, findStaff, loadPermissions, savePermissions, toggleKey } from './permissions';
 
 // Who may do the restricted actions. Until a manager exists everyone can do everything; ticking "Manage permissions" for someone switches the rules on.
 export default function PermissionsPage() {
@@ -7,6 +7,9 @@ export default function PermissionsPage() {
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(null);
+  const [open, setOpen] = useState(() => new Set()); // people whose tick-list is showing
+  const [q, setQ] = useState('');
+  const flip = (id) => setOpen((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   async function load() {
     const res = await loadPermissions();
@@ -33,18 +36,31 @@ export default function PermissionsPage() {
       {me?.canManage && (
         <s-section heading="Staff">
           <s-stack gap="base">
-            <s-text>People appear here after they open the app once.</s-text>
+            <s-text>People appear here after they open the app once. Click a person to see and change what they can do.</s-text>
             {data.staff.length === 0 && <s-text>Nobody has opened the app yet.</s-text>}
-            {data.staff.map((person) => (
-              <s-box key={person.staffId} padding="base" borderWidth="base" borderRadius="base">
-                <s-stack gap="small-200">
-                  <s-text type="strong">{person.name}{person.staffId === me.id ? ' (you)' : ''}</s-text>
-                  {data.permissions.map((p) => (
-                    <s-checkbox key={p.key} label={`${p.label} - ${p.detail}`} checked={person.keys.includes(p.key)} disabled={busy !== null || undefined} onChange={() => toggle(person, p.key)} />
-                  ))}
-                </s-stack>
-              </s-box>
-            ))}
+            {data.staff.length > 5 && <s-search-field label="Find a person" labelAccessibilityVisibility="exclusive" placeholder="Find a person" value={q} onInput={(e) => setQ(e.currentTarget.value)} />}
+            {findStaff(data.staff, q).map((person) => {
+              const isOpen = open.has(person.staffId);
+              return (
+                <s-box key={person.staffId} padding="base" borderWidth="base" borderRadius="base">
+                  <s-stack gap="small-200">
+                    <s-clickable onClick={() => flip(person.staffId)} accessibilityLabel={`${isOpen ? 'Hide' : 'Show'} the permissions of ${person.name}`}>
+                      <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
+                        <s-stack direction="inline" gap="small" alignItems="center">
+                          <s-text type="strong">{person.name}{person.staffId === me.id ? ' (you)' : ''}</s-text>
+                          {person.keys.includes('manage_permissions') && <s-badge tone="info">Manager</s-badge>}
+                        </s-stack>
+                        <s-text color="subdued">{`${allowedText(person.keys, data.permissions)} ${isOpen ? '▲' : '▼'}`}</s-text>
+                      </s-stack>
+                    </s-clickable>
+                    {isOpen && data.permissions.map((p) => (
+                      <s-checkbox key={p.key} label={`${p.label} - ${p.detail}`} checked={person.keys.includes(p.key)} disabled={busy !== null || undefined} onChange={() => toggle(person, p.key)} />
+                    ))}
+                  </s-stack>
+                </s-box>
+              );
+            })}
+            {q.trim() && findStaff(data.staff, q).length === 0 && <s-text color="subdued">Nobody matches that name.</s-text>}
           </s-stack>
         </s-section>
       )}

@@ -1,9 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { loadPermissions, savePermissions, toggleKey } from './permissions';
+import { allowedText, findStaff, loadPermissions, savePermissions, toggleKey } from './permissions';
 
 const reply = (status: number, body: unknown) => (async () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })) as typeof fetch;
 
 describe('permissions', () => {
+  it('sums up a collapsed row', () => {
+    const defs = [{ key: 'a', label: 'A', detail: '' }, { key: 'b', label: 'B', detail: '' }, { key: 'c', label: 'C', detail: '' }];
+    expect(allowedText([], defs)).toBe('No restricted actions');
+    expect(allowedText(['a', 'old_key'], defs)).toBe('1 of 3 allowed');
+    expect(allowedText(['a', 'b', 'c'], defs)).toBe('All 3 allowed');
+  });
+
+  it('finds staff by part of the name', () => {
+    const staff = [{ name: 'Taabish Shaikh' }, { name: 'Junaid Khan' }];
+    expect(findStaff(staff, ' khan ').map((s) => s.name)).toEqual(['Junaid Khan']);
+    expect(findStaff(staff, '')).toHaveLength(2);
+  });
+
   it('toggles a key on and off', () => {
     expect(toggleKey(['a'], 'b')).toEqual(['a', 'b']);
     expect(toggleKey(['a', 'b'], 'a')).toEqual(['b']);

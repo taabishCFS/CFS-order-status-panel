@@ -2,7 +2,7 @@
 
 This guide shows you, step by step, how to use the new order screens in Shopify. They do the same job as the Orders section of the old CFS admin.
 
-**Guide version:** 70 (30 November 2026)
+**Guide version:** 71 (30 November 2026)
 
 ## Before you start
 
@@ -726,7 +726,8 @@ Open it from the **Dashboard**: click the **Permissions** card in the **Settings
 
 1. Everyone appears on the list after opening the app once with their own Shopify login.
 2. **Until someone is given Manage permissions, nobody is restricted** and everyone can do everything. Tick **Manage permissions** for yourself first. From then on each person can only do what is ticked for them.
-3. Tick the actions for each person. Each tick saves straight away.
+3. Each person is one row showing their name, a **Manager** badge if they manage permissions, and how many actions they may do (for example "All 17 allowed" or "5 of 17 allowed"). Click the row to open their tick-list, and click it again to close it. With more than five people a **Find a person** box appears.
+4. Tick the actions for the person. Each tick saves straight away.
 
 If someone without a tick tries a restricted action, they see a message asking them to speak to a manager.
 
@@ -1033,6 +1034,7 @@ These will be added to this guide as soon as they are built:
 ## What changed in this guide
 
 | Date | Version | What changed |
+| 30 Nov 2026 | 71 | Permissions page: each person is a row that opens to show their tick-list, with a Manager badge, a count of what they may do, and a Find a person box once there are more than five people |
 | 30 Nov 2026 | 70 | New permission **Edit order items, address and email customers** (Add New Product, configuration changes, contact and address changes, Send Bulk Email). The Suppliers page now needs Process Order and chase suppliers; the supplier invoice box on an order needs Pay suppliers. Every refusal now names the missing permission (some pages only showed "status 403"). The Permissions section explains that staff sign in with their own Shopify login, not a password |
 | 30 Nov 2026 | 69 | Hidden because they are no longer in the old system's menu: Minerva Supplier Orders, Outstanding Payments Summary, Outstanding In-Stock Items, Unpaid Invoices Report and Delivery Report (no Dashboard card, not on the Reports list; nothing deleted) |
 | 30 Nov 2026 | 68 | Tried live on #1038 and marked Ready: Process Order (the line moved to Order in Progress, order form logged for the supplier), Supplier Chaseup (line listed when due in three days, chase-up sent, Last chaseup updated), Suppliers page (supplier email saved; a chase-up sent to the allowed test address arrived as "Order Chase Up Form"), Power BI (Brand Report and UD Report load with figures). Pay To Supplier and Supplier Paid marked Ready from the 26 and 27 November tests. Instock Balance Due opens but no dev-store order owes money, so it stays not yet tried. All test data put back |
