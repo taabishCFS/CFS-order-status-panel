@@ -2,7 +2,7 @@
 
 This guide shows you, step by step, how to use the new order screens in Shopify. They do the same job as the Orders section of the old CFS admin.
 
-**Guide version:** 63 (30 November 2026)
+**Guide version:** 64 (30 November 2026)
 
 ## Before you start
 
@@ -51,7 +51,8 @@ This guide shows you, step by step, how to use the new order screens in Shopify.
 | 52 | Service Issue Report (staff log of service issues with photos; replaces the old Report, Images and By Vendor pages) | Ready |
 | 53 | Service Issue Orders (items of replacement and Service Issue orders with how long they took; the old Service Issue (Sameer)) | Ready |
 | 54 | Paypal Orders (PayPal orders in a date range grouped by status, with totals; any payment method) | Ready |
-| 55 | Clearance Ordered Items (ordered items with Clearance in the name, by brand / store orders and status, CSV with cost) | Ready, not yet tried |
+| 55 | Clearance Ordered Items (ordered items with Clearance in the name, by brand / store orders and status, CSV with cost) | Ready |
+| 56 | Credit Note (items owed a supplier credit note: amounts, pending total, mark received and used, CSV) | Ready, not yet tried |
 | 37 | Pay To Supplier and Supplier Paid (check costs, add invoice numbers, mark lines paid or unpaid) | Ready, not yet tried |
 | 38 | Supplier Payments (your own list of items to pay, filled with Add To Accounts on an order) | Ready |
 | 39 | Proforma Payment Report and Credit Payment Report (items to pay suppliers for, with the invoice amount with and without VAT) | Ready |
@@ -649,6 +650,22 @@ Open **Clearance Ordered Items** on the Dashboard. It is the old Stock menu page
 
 **Not copied:** the sort-by-column links and the tick boxes (the old export only took ticked items; this one takes the filtered list). The old export split the cost into size, colour and accessories from the old product tables; here the cost is the one cost set on the product in Shopify.
 
+### Credit Note
+Open **Credit Note** on the Dashboard. It is the old Stock menu page: items a supplier owes us a credit note for.
+
+- An item appears here when someone sets it to **Awaiting Credit Note** on the order page and types the **Credit note amount**. It stays on this page after the item moves on to another status.
+- **Total pending credit** at the top adds up the credit notes that are neither received nor used.
+- Columns: **Order No.** (opens the order), **Item** (with options and code), **Brand**, **Qty.**, **Unit Cost** (from Shopify), **Credit Amount**, **Order Status**, **Credit Received?** (with who marked it), **Last Updated** (who last changed it) and **Used**.
+- To change an amount, type it in the **Credit Amount** box and leave the box; it saves on its own. Setting an amount to 0 takes the item off the list, as on the old page.
+- Tick items and press **Mark Credit Received**. An item already at **Credit Note Received** shows **Yes** on its own.
+- **Mark Used** marks the credit as used up (press it again to undo). Used credit notes are left out of the pending total.
+- Filter by **Brand** and **Order Status** (each shows how many items it has), and **Search** by order no, item, code or brand. **Export CSV** gives the whole filtered list.
+- Deleted items are left out.
+
+**Good to know:** setting an item to Awaiting Credit Note again with a new amount replaces the amount. Credit notes set before this page existed appear after **Refresh order data**, but only for items still at Awaiting Credit Note.
+
+**Not copied:** the sort-by-column links. The old export only took ticked items; this one takes the whole filtered list.
+
 ---
 
 ## 19. Permissions
@@ -979,7 +996,8 @@ These will be added to this guide as soon as they are built:
 | 26 Nov 2026 | 38 | Supplier Payments page and the Add To Accounts button on an order: tick items, add them to your own list, then mark Paid, Not Paid or Delete (take off the list) |
 | 26 Nov 2026 | 39 | Proforma Payment Report and Credit Payment Report pages: brand and date filters, invoice amount and invoice + VAT, download of ticked items; Supplier Payments tried and marked Ready |
 | 26 Nov 2026 | 40 | Dashboard grouped like the old menus (new Accounts group). Reschedule on an order now asks Delivery attempted before?; Yes adds a reschedule charge. New Reschedule Delivery Orders page |
-| 30 Nov 2026 | 63 | Clearance Ordered Items page (old Stock menu): open clearance items by brand, store orders and status, order search, CSV with cost and range |
+| 30 Nov 2026 | 64 | Credit Note page (old Stock menu): credit note amounts kept from Awaiting Credit Note, total pending, edit amount, mark received, mark used, brand and status filters with counts, search, CSV |
+| 30 Nov 2026 | 63 | Clearance Ordered Items page (old Stock menu): open clearance items by brand, store orders and status, order search, CSV with cost and range. Tried live: list, brand, Store Orders, status filters and CSV all correct |
 | 28 Nov 2026 | 62 | Paypal Orders page: PayPal orders grouped by colour group and status with totals, quick ranges, search, payment method picker. Tried live: totals, groups, search, ranges and payment method picker all correct |
 | 28 Nov 2026 | 61 | Service Issue Orders page (the old Service Issue (Sameer)): items of replacement and Service Issue orders, completed date and by whom, process duration, service remarks, CSV. Tried live: list, completed date and by whom, duration and CSV all correct |
 | 28 Nov 2026 | 60 | Service Issue Report page: the service issue log with editing in the table, Add New, brand/vendor/user/status filters, photos and CSV. Tried live: adding, editing (Final Price worked out again), search, CSV, uploading a photo and removing it (deleted from Files too) all work |

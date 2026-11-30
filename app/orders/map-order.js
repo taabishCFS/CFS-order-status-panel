@@ -99,6 +99,7 @@ export function mapOrder(shop, o) {
     statusAt: status.lines[l.id]?.statusAt ?? null,
     statusBy: status.lines[l.id]?.statusBy ?? null,
     serviceRemarks: status.lines[l.id]?.serviceRemarks ?? null,
+    creditNoteAmount: status.lines[l.id]?.creditNoteAmount ?? null,
     orderCreatedAt: createdAt,
   }));
   return { order, lines };

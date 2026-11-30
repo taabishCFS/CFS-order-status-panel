@@ -717,3 +717,27 @@ model ServiceIssue {
   @@index([shop, raisedDate])
   @@index([shop, code])
 }
+
+// A supplier credit note owed on one order item (legacy order_details_new.creditNoteAmt*). Made when the item is set to
+// Awaiting Credit Note with an amount; staff can change the amount and mark it received and used on the Credit Note page.
+model CreditNote {
+  id            Int       @id @default(autoincrement())
+  shop          String
+  orderId       String
+  lineId        String
+  orderName     String
+  amountMinor   Int
+  stampAt       DateTime? // when the Awaiting Credit Note status that set the amount was given
+  received      Boolean   @default(false)
+  receivedAt    DateTime?
+  receivedBy    String?
+  used          Boolean   @default(false)
+  usedAt        DateTime?
+  usedBy        String?
+  updatedByName String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([shop, lineId])
+  @@index([shop, orderId])
+}

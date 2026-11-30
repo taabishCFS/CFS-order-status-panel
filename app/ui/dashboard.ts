@@ -37,6 +37,7 @@ export const DASHBOARD_GROUPS: DashboardGroup[] = [
       { href: '/stock', title: 'Stock', description: 'Free stock we already own, so it can be given to an order instead of buying again.', icon: 'inventory' },
       { href: '/containers', title: 'Containers', description: 'Stock arriving in containers, the expected dates and the freight paid, ready to give to an order.', icon: 'delivery' },
       { href: '/clearance-items', title: 'Clearance Ordered Items', description: 'Ordered items whose name contains Clearance, by brand or store orders and status, with a CSV including cost.', icon: 'discount' },
+      { href: '/credit-notes', title: 'Credit Note', description: 'Items a supplier owes a credit note for: amounts, total pending, mark received and used, CSV.', icon: 'receipt' },
       { href: '/sbts', title: 'SBTS / Display', description: 'Goods to send back to the supplier, and showroom display pieces. Mark them collected.', icon: 'return' },
     ],
   },

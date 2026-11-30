@@ -7,6 +7,7 @@ import { parseFeedbackParams } from "../orders/feedback-calling.server";
 import { parseIssueParams } from "../orders/service-issues.server";
 import { parseServiceOrderParams } from "../orders/service-issue-orders.server";
 import { parseClearanceParams } from "../orders/clearance-items.server";
+import { parseCreditParams } from "../orders/credit-notes.server";
 import { marketingQuery, parseMarketingParams } from "../orders/marketing-sales.server";
 import db from "../db.server";
 import { can } from "../staff/permissions.server";
@@ -96,6 +97,13 @@ export const loader = async ({ request }) => {
     query = new URLSearchParams({ ids: ids.join(","), ...(status ? { status: String(status) } : {}) }).toString();
   } else if (kind === "balance-pending-all") {
     query = "";
+  } else if (kind === "credit-notes") {
+    const p = parseCreditParams(search);
+    const q = new URLSearchParams();
+    if (p.brand) q.set("brand", p.brand);
+    if (p.status) q.set("status", String(p.status));
+    if (p.q) q.set("q", p.q);
+    query = q.toString();
   } else if (kind === "clearance-items") {
     const p = parseClearanceParams(search);
     const q = new URLSearchParams();

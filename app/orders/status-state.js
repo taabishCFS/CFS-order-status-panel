@@ -42,6 +42,8 @@ export function readStatusState(value) {
       statusBy: text(stamp?.by?.name),
       // The remarks typed with Service Issue (status 15).
       serviceRemarks: stamp?.statusId === 15 ? text(stamp?.extras?.serviceRemarks) : null,
+      // The supplier credit note amount typed with Awaiting Credit Note (status 21), as "125.50" (the Credit Note page keeps it).
+      creditNoteAmount: stamp?.statusId === 21 && /^\d{1,7}(\.\d{1,2})?$/.test(text(stamp?.extras?.creditNoteAmount) ?? "") ? text(stamp.extras.creditNoteAmount) : null,
     };
   }
   return { orderStatusId: int(state.order?.statusId), lines, unreadable: false };
