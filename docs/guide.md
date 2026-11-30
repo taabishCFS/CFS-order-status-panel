@@ -2,7 +2,7 @@
 
 This guide shows you, step by step, how to use the new order screens in Shopify. They do the same job as the Orders section of the old CFS admin.
 
-**Guide version:** 62 (28 November 2026)
+**Guide version:** 63 (30 November 2026)
 
 ## Before you start
 
@@ -50,7 +50,8 @@ This guide shows you, step by step, how to use the new order screens in Shopify.
 | 51 | Feedback Calling (completed orders to phone for a review: caller, call status, remarks, rating) | Ready |
 | 52 | Service Issue Report (staff log of service issues with photos; replaces the old Report, Images and By Vendor pages) | Ready |
 | 53 | Service Issue Orders (items of replacement and Service Issue orders with how long they took; the old Service Issue (Sameer)) | Ready |
-| 54 | Paypal Orders (PayPal orders in a date range grouped by status, with totals; any payment method) | Ready, not yet tried |
+| 54 | Paypal Orders (PayPal orders in a date range grouped by status, with totals; any payment method) | Ready |
+| 55 | Clearance Ordered Items (ordered items with Clearance in the name, by brand / store orders and status, CSV with cost) | Ready, not yet tried |
 | 37 | Pay To Supplier and Supplier Paid (check costs, add invoice numbers, mark lines paid or unpaid) | Ready, not yet tried |
 | 38 | Supplier Payments (your own list of items to pay, filled with Add To Accounts on an order) | Ready |
 | 39 | Proforma Payment Report and Credit Payment Report (items to pay suppliers for, with the invoice amount with and without VAT) | Ready |
@@ -637,6 +638,17 @@ Use the search box, and the **Brand**, **Type** and **Show** lists. **Download l
 
 SBTS and Display items can also be given to an order's item from the order page, in the same **Allocate from stock** box as free stock, when the product code matches.
 
+### Clearance Ordered Items
+Open **Clearance Ordered Items** on the Dashboard. It is the old Stock menu page: every ordered item whose name contains **Clearance**.
+
+- Columns: **Order No** (opens the order), **Brand**, **Product** (with its options), **Code**, **Exp. Del.**, **Qty.**, **Date** (of the order) and **Status**.
+- With no status chosen it shows the **open** items: Completed, Cancelled, Deleted, Order Failed and Awaiting Payment items are left out, as on the old page. Pick a status in **Order Status** to see only those, or **Every status** to see them all.
+- **Brand** narrows it to one brand. **Store Orders** shows items of orders paid in the store (card or cash) or taken on Shopify POS; those show a **Store** label.
+- Type an order number and press **Search**. **Reset** clears the filters.
+- **Export CSV** gives the whole filtered list with order date, brand, range, product, options, code, expected delivery, sale price, qty, total price, **cost price** and **total cost** (from the product's cost in Shopify) and status. If Shopify cannot be reached the cost and range are left blank.
+
+**Not copied:** the sort-by-column links and the tick boxes (the old export only took ticked items; this one takes the filtered list). The old export split the cost into size, colour and accessories from the old product tables; here the cost is the one cost set on the product in Shopify.
+
 ---
 
 ## 19. Permissions
@@ -967,7 +979,8 @@ These will be added to this guide as soon as they are built:
 | 26 Nov 2026 | 38 | Supplier Payments page and the Add To Accounts button on an order: tick items, add them to your own list, then mark Paid, Not Paid or Delete (take off the list) |
 | 26 Nov 2026 | 39 | Proforma Payment Report and Credit Payment Report pages: brand and date filters, invoice amount and invoice + VAT, download of ticked items; Supplier Payments tried and marked Ready |
 | 26 Nov 2026 | 40 | Dashboard grouped like the old menus (new Accounts group). Reschedule on an order now asks Delivery attempted before?; Yes adds a reschedule charge. New Reschedule Delivery Orders page |
-| 28 Nov 2026 | 62 | Paypal Orders page: PayPal orders grouped by colour group and status with totals, quick ranges, search, payment method picker |
+| 30 Nov 2026 | 63 | Clearance Ordered Items page (old Stock menu): open clearance items by brand, store orders and status, order search, CSV with cost and range |
+| 28 Nov 2026 | 62 | Paypal Orders page: PayPal orders grouped by colour group and status with totals, quick ranges, search, payment method picker. Tried live: totals, groups, search, ranges and payment method picker all correct |
 | 28 Nov 2026 | 61 | Service Issue Orders page (the old Service Issue (Sameer)): items of replacement and Service Issue orders, completed date and by whom, process duration, service remarks, CSV. Tried live: list, completed date and by whom, duration and CSV all correct |
 | 28 Nov 2026 | 60 | Service Issue Report page: the service issue log with editing in the table, Add New, brand/vendor/user/status filters, photos and CSV. Tried live: adding, editing (Final Price worked out again), search, CSV, uploading a photo and removing it (deleted from Files too) all work |
 | 28 Nov 2026 | 59 | Feedback Calling page: completed orders to phone for a review, callers list, share out, CSV. Tried live: share out, saving each field, callers, CSV and the completed-date filter all work; table boxes widened |
