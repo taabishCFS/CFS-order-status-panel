@@ -99,4 +99,5 @@ Why this order: the Accounts pages were already decided and need no staff input;
 45. Shop / Point of Sale: shop sells almost everything. Plan is Shopify POS at a shop Location; POS orders already reach the app by the same order webhooks. Needs a rule for take-away (arrive complete) versus delivered (delivery flow), a sold-at column and channel filter, and a check of the Xero cash-at-store rule. Waits on questions 28 to 32.
 46. Long term: multi-store hub. Plan ready in docs/cfs-hub-plan.md; not started, waits for the user to say go.
 47. Order page in the legacy layout, standalone window, all-brand lists, bulk supplier proforma upload: plan in docs/order-page-plan.md (user chose option 2: only the order page opens outside Shopify). Waits for the user's go and five open questions.
+    Internal Notes with files built 3 Dec 2026. Still to build: Review Eligible, email composer with templates, legacy activity log.
     Step 1 (layout regrouped inside Shopify) done 3 Dec 2026, awaiting an on-screen check. Next: Review Eligible, Internal Notes with files, email composer, activity log; then server-side saves (step 2).

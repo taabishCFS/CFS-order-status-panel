@@ -5,6 +5,7 @@ import { deliveryOf, expectedOf } from '../../extensions/cfs-order-status/src/li
 import { labelFor } from '../../extensions/cfs-order-status/src/statuses';
 import { callBackend } from './backend';
 import CollapsibleBox from './CollapsibleBox.jsx';
+import InternalNotesSection from './InternalNotesSection.jsx';
 import ItemActionsBar from './ItemActionsBar.jsx';
 import ConfigurationSection from './ConfigurationSection.jsx';
 import CustomerSection from './CustomerSection.jsx';
@@ -243,7 +244,7 @@ export default function OrderDetailPage({ id }) {
 
       <div className="cfs-cols cfs-cols2">
         <Column>
-          <NotesSection key={`notes-${detail.state.instructions?.at ?? 'none'}`} detail={detail} writer={writer} part="notes" />
+          <InternalNotesSection id={id} verified={verified} />
           <EmailsSection emails={emails} canRetry={Boolean(verified)} />
           <DamageSection id={id} lines={lines} verified={verified} />
         </Column>

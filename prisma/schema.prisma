@@ -772,3 +772,32 @@ model DamageItem {
   @@index([shop, orderId])
   @@index([shop, createdAt])
 }
+
+// An internal note on an order (the legacy order page's Internal Notes thread): text and/or files, never sent to the customer.
+model OrderNote {
+  id         Int             @id @default(autoincrement())
+  shop       String
+  orderId    String
+  orderName  String
+  text       String
+  authorId   String?
+  authorName String
+  createdAt  DateTime        @default(now())
+  files      OrderNoteFile[]
+
+  @@index([shop, orderId])
+}
+
+// A file attached to a note. The file itself is kept in Shopify Files; fileUrl is filled once Shopify has processed it.
+model OrderNoteFile {
+  id       Int       @id @default(autoincrement())
+  noteId   Int
+  note     OrderNote @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  fileId   String
+  fileUrl  String?
+  filename String
+  mimeType String
+  size     Int
+
+  @@index([noteId])
+}

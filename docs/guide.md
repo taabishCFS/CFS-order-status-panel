@@ -245,7 +245,9 @@ Click an order number to open the full order.
 2. If needed, choose a condition: Normal Order, WAIT FOR ENTIRE ORDER, OK FOR PART DELIVERY, 50% Refund or 75% Refund.
 3. Save.
 
-**Notes and instructions:** type them in the notes boxes and save. They show on the order and on the delivery note.
+**Order / delivery instructions:** type them in the middle column and press **Save instructions**. They show on the order and on the delivery note.
+
+**Internal notes:** at the bottom left of the order page. Type a note, and if you like drag files onto the dashed area (or press **Browse files**): photos, PDF, Word or Excel, CSV or text, MP4 or MOV, up to 10 files and 20 MB in all. Press **Save note & files**. Each note appears in the thread underneath, oldest first, with who wrote it and when; web addresses are clickable and files open in a new tab. A file can show "processing" for a moment while Shopify gets it ready. Notes are internal only and are never sent to the customer. You can add a note without a file, or a file without text.
 
 **History:** every change is recorded with who made it and when. Press **Show older history** to see more.
 
@@ -1050,6 +1052,7 @@ These will be added to this guide as soon as they are built:
 ## What changed in this guide
 
 | Date | Version | What changed |
+| 3 Dec 2026 | 76 | Order page: **Internal notes** with file attachments (drag and drop, up to 10 files and 20 MB) and a thread showing who wrote each note and when; the old text-only internal note box is replaced. Hint beside the item buttons when nothing is ticked |
 | 3 Dec 2026 | 75 | The order page is laid out like the old system: the order number with the document buttons beside it, billing and order information on the left, shipping address and instructions in the middle, and the working boxes (Process Order, Supplier Invoice Update, Expected date, Book Delivery, Payment & Refund, Tracking) on the right; Order Status Updates and the items below; notes, email log, damage items, totals, services and history at the bottom. Nothing was removed. **Print Ret. Label** now sits beside Print Label and works only when an item is ticked; pressing it shows the label type box and a Print button. The page uses the full width so the three columns show. Expected date, Book Delivery, Payment & Refund and Tracking sit inside one **Customer Updates & Delivery** box that you can fold with its Hide / Show header. Under the items table the old buttons are back: **Delivery Confirm**, **Delivery Not Confirm** and **Add To Accounts** (navy, red, amber) act on the ticked items; on the grey bar **Replacement** (tick one item first) and **Add New Product** open the product search underneath |
 | 3 Dec 2026 | 74 | Orders list: a **Store** filter (shown once a read-only test store such as Urban Deco has orders saved) lets you view that store's orders next to this store's. They are view only: no tick box, no order link, no Lines button |
 | 3 Dec 2026 | 73 | Read-only test stores: a store listed as read-only can be looked at and worked in, but nothing is ever sent to Shopify. Settings gets a **Fetch 10 newest orders** button on such a store |
