@@ -10,6 +10,7 @@ export default function DocumentsSection({ id, detail, lines, picked, verified, 
   const [ready, setReady] = useState(null); // { url, label } the link to open
   const [message, setMessage] = useState(null);
   const [returnType, setReturnType] = useState('');
+  const [showReturn, setShowReturn] = useState(false); // the label type box shows after Print Ret. Label is pressed
   const [confirmSend, setConfirmSend] = useState(false);
   const [sendKey] = useState(() => `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
   const [sent, setSent] = useState(null);
@@ -65,6 +66,7 @@ export default function DocumentsSection({ id, detail, lines, picked, verified, 
           </s-stack>
           <s-button disabled={disabled || email === null} onClick={() => { setSent(null); setConfirmSend(true); }}>Resend Inv.</s-button>
           <s-button disabled={disabled} loading={busy === 'label' || undefined} onClick={() => open('label', 'The label')}>Print Label</s-button>
+          <s-button tone="critical" disabled={picked.length === 0 || disabled} onClick={() => { setMessage(null); setReady(null); setShowReturn((v) => !v); }}>Print Ret. Label</s-button>
         </s-stack>
         {!note.ok && <s-text color="subdued">Delivery note unavailable: {note.reason}</s-text>}
         {confirmSend && (
@@ -80,14 +82,16 @@ export default function DocumentsSection({ id, detail, lines, picked, verified, 
         )}
         {sent && <s-banner tone="success" dismissible onDismiss={() => setSent(null)}>{sent}</s-banner>}
         {email === null && <s-text color="subdued">Resend Inv. needs a customer email on the order.</s-text>}
-        <s-stack direction="inline" gap="small" alignItems="end">
-          <s-select label="Return label type" value={returnType} onChange={(e) => setReturnType(e.currentTarget.value)}>
-            <s-option value="">Select Label Type</s-option>
-            {RETURN_TYPES.map((t) => <s-option key={t.value} value={t.value}>{t.label}</s-option>)}
-          </s-select>
-          <s-button tone="critical" disabled={!returnType || picked.length === 0 || disabled} loading={busy === 'return-label' || undefined} onClick={() => open('return-label', 'The return label', { lineIds: picked, type: returnType })}>Print Ret. Label</s-button>
-        </s-stack>
-        <s-text color="subdued">The return label lists the items ticked in the Items table, with their quantities.</s-text>
+        {showReturn && picked.length > 0 && (
+          <s-stack direction="inline" gap="small" alignItems="end">
+            <s-select label="Return label type" value={returnType} onChange={(e) => setReturnType(e.currentTarget.value)}>
+              <s-option value="">Select Label Type</s-option>
+              {RETURN_TYPES.map((t) => <s-option key={t.value} value={t.value}>{t.label}</s-option>)}
+            </s-select>
+            <s-button tone="critical" disabled={!returnType || disabled} loading={busy === 'return-label' || undefined} onClick={() => open('return-label', 'The return label', { lineIds: picked, type: returnType })}>Print</s-button>
+            <s-button onClick={() => { setShowReturn(false); setReturnType(''); }}>Cancel</s-button>
+          </s-stack>
+        )}
         {log && (
           <s-stack direction="block" gap="small-300">
             <s-text type="strong">Delivery notes log</s-text>

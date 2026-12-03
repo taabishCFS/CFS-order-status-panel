@@ -122,7 +122,7 @@ export default function OrderDetailPage({ id }) {
   // The legacy order page: the order number with the print buttons, then billing, shipping and the working boxes in three columns,
   // the status and items full width, and notes, email, damage, totals and history underneath.
   return (
-    <s-page>
+    <s-page inlineSize="large">
       <s-button slot="secondary-actions" href="/">Orders</s-button>
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" href={`shopify://admin/orders/${id}`}>Open in Shopify</s-button>
@@ -150,7 +150,7 @@ export default function OrderDetailPage({ id }) {
         </s-stack>
       </s-section>
 
-      <s-grid gridTemplateColumns="@container (inline-size > 1000px) 1fr 1fr 2fr, 1fr" gap="base">
+      <s-grid gridTemplateColumns="@container (inline-size > 760px) 1fr 1fr 2fr, 1fr" gap="base">
         <Column>
           <CustomerSection {...customerProps} part="billing" />
           <CustomerSection {...customerProps} part="info" />
@@ -221,7 +221,7 @@ export default function OrderDetailPage({ id }) {
       <StockAllocationSection id={id} lines={lines} verified={verified} />
       <StockAllocationSection id={id} lines={lines} verified={verified} kind="container" />
 
-      <s-grid gridTemplateColumns="@container (inline-size > 1000px) 1fr 1fr, 1fr" gap="base">
+      <s-grid gridTemplateColumns="@container (inline-size > 760px) 1fr 1fr, 1fr" gap="base">
         <Column>
           <NotesSection key={`notes-${detail.state.instructions?.at ?? 'none'}`} detail={detail} writer={writer} part="notes" />
           <EmailsSection emails={emails} canRetry={Boolean(verified)} />
