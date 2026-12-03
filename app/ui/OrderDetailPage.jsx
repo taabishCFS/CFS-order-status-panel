@@ -39,7 +39,18 @@ const TotalRow = ({ label, value, strong }) => (
 );
 
 // One column of the page grid. Defined here, outside the page, so it keeps its identity and the boxes inside keep what was typed.
-const Column = ({ children }) => <s-stack direction="block" gap="base">{children}</s-stack>;
+const Column = ({ children }) => <div className="cfs-col">{children}</div>;
+
+// The legacy page's columns as plain CSS (Shopify's grid component did not apply a responsive column setting): three columns
+// (billing | shipping | working boxes at double width) and, lower down, two. Under 900px wide everything stacks.
+const LAYOUT_CSS = `
+.cfs-cols { display: grid; gap: 16px; align-items: start; }
+.cfs-cols3 { grid-template-columns: 1fr 1fr 2fr; }
+.cfs-cols2 { grid-template-columns: 1fr 1fr; }
+.cfs-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.cfs-orderno { font-size: 30px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+@media (max-width: 900px) { .cfs-cols3, .cfs-cols2 { grid-template-columns: 1fr; } }
+`;
 
 export default function OrderDetailPage({ id }) {
   const orderId = `gid://shopify/Order/${id}`;
@@ -123,6 +134,7 @@ export default function OrderDetailPage({ id }) {
   // the status and items full width, and notes, email, damage, totals and history underneath.
   return (
     <s-page inlineSize="large">
+      <style>{LAYOUT_CSS}</style>
       <s-button slot="secondary-actions" href="/">Orders</s-button>
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" href={`shopify://admin/orders/${id}`}>Open in Shopify</s-button>
@@ -138,7 +150,7 @@ export default function OrderDetailPage({ id }) {
       <s-section>
         <s-stack direction="block" gap="small">
           <s-stack direction="inline" gap="large" alignItems="start">
-            <s-heading size="large">{detail.name}</s-heading>
+            <span className="cfs-orderno">{detail.name}</span>
             <DocumentsSection compact id={id} detail={detail} lines={lines} picked={picked} verified={verified} email={customer && !customer.restricted ? customer.email : undefined} />
           </s-stack>
           {verified && <s-text color="subdued">Verified as {verified.name}</s-text>}
@@ -150,7 +162,7 @@ export default function OrderDetailPage({ id }) {
         </s-stack>
       </s-section>
 
-      <s-grid gridTemplateColumns="@container (inline-size > 760px) 1fr 1fr 2fr, 1fr" gap="base">
+      <div className="cfs-cols cfs-cols3">
         <Column>
           <CustomerSection {...customerProps} part="billing" />
           <CustomerSection {...customerProps} part="info" />
@@ -170,7 +182,7 @@ export default function OrderDetailPage({ id }) {
           <RefundSection id={id} detail={detail} picked={picked} writer={writer} verified={verified} setNotice={setNotice} />
           <TrackingSection orderId={orderId} detail={detail} writer={writer} setNotice={setNotice} emails={emails} />
         </Column>
-      </s-grid>
+      </div>
 
       <StatusSection orderId={orderId} detail={detail} picked={picked} loading={loading} loadFailed={loadFailed} writer={writer} setNotice={setNotice} emails={emails} />
 
@@ -221,7 +233,7 @@ export default function OrderDetailPage({ id }) {
       <StockAllocationSection id={id} lines={lines} verified={verified} />
       <StockAllocationSection id={id} lines={lines} verified={verified} kind="container" />
 
-      <s-grid gridTemplateColumns="@container (inline-size > 760px) 1fr 1fr, 1fr" gap="base">
+      <div className="cfs-cols cfs-cols2">
         <Column>
           <NotesSection key={`notes-${detail.state.instructions?.at ?? 'none'}`} detail={detail} writer={writer} part="notes" />
           <EmailsSection emails={emails} canRetry={Boolean(verified)} />
@@ -270,7 +282,7 @@ export default function OrderDetailPage({ id }) {
         </>}
       </s-section>
         </Column>
-      </s-grid>
+      </div>
     </s-page>
   );
 }
