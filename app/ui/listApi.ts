@@ -12,12 +12,15 @@ export interface Filters {
   takenBy?: string;
   archived?: boolean;
   insurance?: boolean;
+  store?: string; // 'all' or a read-only test store's address; empty = this store only
 }
 
 export type PayType = 'paid' | 'partial' | 'awaiting' | 'failed';
 
 export interface OrderRow {
   orderId: string;
+  shop?: string;
+  viewOnly?: boolean; // an order of another store: can be looked at, not opened or changed here
   name: string;
   createdAt: string;
   site: string | null;
@@ -42,6 +45,7 @@ export interface OrderListData {
   page: number;
   pageCount: number;
   capped: boolean;
+  stores?: { shop: string; count: number }[]; // other stores with orders, for the Store filter
 }
 
 export interface LineRow {
@@ -91,6 +95,7 @@ export function buildQuery(f: Filters): string {
   add('takenBy', f.takenBy);
   if (f.archived) add('archived', 1);
   if (f.insurance) add('insurance', 1);
+  add('store', f.store);
   return parts.length ? `?${parts.join('&')}` : '';
 }
 

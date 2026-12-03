@@ -26,6 +26,9 @@ const GATEWAYS: Record<string, string> = {
   bank_transfer: 'BANK TRANSFER',
   manual: 'MANUAL',
 };
+/** A store's address as a short name: urbandecouk.myshopify.com -> urbandecouk. */
+export const storeLabel = (shop: string): string => shop.replace(/\.myshopify\.com$/i, '');
+
 export const gatewayLabel = (gateway: string | null): string => (gateway ? GATEWAYS[gateway] ?? gateway.replace(/_/g, ' ').toUpperCase() : 'Unknown');
 
 export function formatDate(iso: string): string {

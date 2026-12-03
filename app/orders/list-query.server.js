@@ -4,12 +4,14 @@ import { MAX_ALL_LINES, MAX_ALL_ORDERS, PAGE_SIZE, buildLineWhere, buildOrderWhe
 const EXCLUDED_FROM_REPEAT = [9, 32, 58, 50, 77];
 const brandOf = (vendor) => vendor?.trim() || "Unmapped";
 
+const scope = (shop) => (Array.isArray(shop) ? { in: shop } : shop);
+
 async function repeatCounts(db, shop, emails) {
   if (emails.length === 0) return new Map();
   const groups = await db.order.groupBy({
     by: ["email"],
     where: {
-      shop,
+      shop: scope(shop),
       email: { in: emails },
       archivedAt: null,
       AND: [
@@ -22,8 +24,8 @@ async function repeatCounts(db, shop, emails) {
   return new Map(groups.map((g) => [g.email, g._count._all]));
 }
 
-/** One page of orders: { rows, total, page, pageCount, capped }. */
-export async function listOrders(db, shop, params) {
+/** One page of orders: { rows, total, page, pageCount, capped }. `shop` is a shop name or a list of them; rows from a shop other than `ownShop` are marked viewOnly. */
+export async function listOrders(db, shop, params, ownShop = Array.isArray(shop) ? shop[0] : shop) {
   const where = buildOrderWhere(shop, params);
   const total = await db.order.count({ where });
   const size = params.all ? MAX_ALL_ORDERS : PAGE_SIZE;
@@ -35,7 +37,7 @@ export async function listOrders(db, shop, params) {
 
   const emails = [...new Set(orders.map((o) => o.email).filter(Boolean))];
   const [lines, repeats] = await Promise.all([
-    db.orderLine.findMany({ where: { shop, orderId: { in: orders.map((o) => o.orderId) } }, orderBy: { lineId: "asc" }, select: { orderId: true, lineId: true, lineStatusId: true } }),
+    db.orderLine.findMany({ where: { shop: scope(shop), orderId: { in: orders.map((o) => o.orderId) } }, orderBy: { lineId: "asc" }, select: { orderId: true, lineId: true, lineStatusId: true } }),
     repeatCounts(db, shop, emails),
   ]);
   const statusesByOrder = new Map();
@@ -43,6 +45,8 @@ export async function listOrders(db, shop, params) {
 
   const rows = orders.map((o) => ({
     orderId: o.orderId,
+    shop: o.shop,
+    viewOnly: o.shop !== ownShop,
     name: o.name,
     createdAt: o.createdAt,
     site: o.site,

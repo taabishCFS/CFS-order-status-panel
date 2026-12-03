@@ -27,6 +27,7 @@ export function parseListParams(searchParams) {
     takenBy: text(searchParams.get("takenBy")),
     archived: searchParams.get("archived") === "1",
     insurance: searchParams.get("insurance") === "1",
+    store: text(searchParams.get("store")),
   };
 }
 
@@ -65,7 +66,7 @@ export function buildOrderWhere(shop, p) {
     const contains = { contains: term, mode: "insensitive" };
     and.push({ OR: [{ name: contains }, { customerName: contains }, { email: contains }, { phone: contains }, { postcode: contains }] });
   }
-  return { shop, AND: and };
+  return { shop: Array.isArray(shop) ? { in: shop } : shop, AND: and };
 }
 
 export function buildLineWhere(shop, p) {

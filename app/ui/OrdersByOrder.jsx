@@ -6,7 +6,7 @@ import ExpandedOrder from './ExpandedOrder.jsx';
 import Pager from './Pager.jsx';
 import EmptyState from './EmptyState.jsx';
 import ProcessOrderButton from './ProcessOrderButton.jsx';
-import { formatDate, formatMoney, gatewayLabel, payTypeLabel, rangeText, statusTone } from './orderList';
+import { formatDate, formatMoney, gatewayLabel, payTypeLabel, rangeText, statusTone, storeLabel } from './orderList';
 
 const orderUrl = (gid) => `/orders/${gid.split('/').pop()}`;
 const TONE = { red: 'critical', blue: 'info' };
@@ -14,7 +14,7 @@ const PAY_TONE = { paid: 'success', partial: 'warning', awaiting: 'neutral', fai
 
 // By Order: one row per order, 50 per page. Filters run on the backend, so they cover every order, not only the ones loaded.
 export default function OrdersByOrder() {
-  const [applied, setApplied] = useState({ page: 1, all: false, brand: '', from: '', to: '', q: '', archived: false });
+  const [applied, setApplied] = useState({ page: 1, all: false, brand: '', from: '', to: '', q: '', archived: false, store: '' });
   const [draft, setDraft] = useState({ brand: '', from: '', to: '', q: '' });
   const [brands, setBrands] = useState([]);
   const [data, setData] = useState(null);
@@ -43,11 +43,12 @@ export default function OrdersByOrder() {
   const go = (extra = {}) => setApplied((a) => ({ ...a, ...draft, page: 1, all: false, ...extra }));
   const goPage = (page) => setApplied((a) => ({ ...a, page, all: false }));
   const rows = data?.rows ?? [];
-  const allPicked = rows.length > 0 && rows.every((r) => picked.has(r.orderId));
+  const mine = rows.filter((r) => !r.viewOnly); // only this store's orders can be ticked
+  const allPicked = mine.length > 0 && mine.every((r) => picked.has(r.orderId));
 
   const toggle = (id) => setPicked((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const toggleOpen = (r) => setOpen((o) => (o.some((x) => x.orderId === r.orderId) ? o.filter((x) => x.orderId !== r.orderId) : [{ orderId: r.orderId, name: r.name }, ...o]));
-  const toggleAll = () => setPicked(allPicked ? new Set() : new Set(rows.map((r) => r.orderId)));
+  const toggleAll = () => setPicked(allPicked ? new Set() : new Set(mine.map((r) => r.orderId)));
 
   // Copies every order from Shopify into the lists' data. Needed once after an update adds new fields; safe to repeat.
   async function refreshOrderData() {
@@ -88,6 +89,13 @@ export default function OrdersByOrder() {
           </s-select>
           <s-date-field label="Date from" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.currentTarget.value })} />
           <s-date-field label="Date to" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.currentTarget.value })} />
+          {(data?.stores?.length ?? 0) > 0 && (
+            <s-select label="Store" value={applied.store} onChange={(e) => go({ store: e.currentTarget.value })}>
+              <s-option value="">This store</s-option>
+              {data.stores.map((s) => <s-option key={s.shop} value={s.shop}>{storeLabel(s.shop)} ({s.count}, view only)</s-option>)}
+              <s-option value="all">All stores (other stores view only)</s-option>
+            </s-select>
+          )}
           <s-button variant="primary" onClick={() => go()}>GO</s-button>
           <s-search-field label="Search" placeholder="Order no, name, email, phone or postcode" value={draft.q}
             onInput={(e) => setDraft({ ...draft, q: e.currentTarget.value })} onChange={(e) => go({ q: e.currentTarget.value })} />
@@ -135,15 +143,15 @@ export default function OrdersByOrder() {
               const statuses = r.lineStatuses.filter((id) => id != null);
               return (
                 <s-table-row key={r.orderId}>
-                  <s-table-cell><s-checkbox label={`Select ${r.name}`} labelAccessibilityVisibility="exclusive" checked={picked.has(r.orderId)} onChange={() => toggle(r.orderId)} /></s-table-cell>
+                  <s-table-cell>{r.viewOnly ? null : <s-checkbox label={`Select ${r.name}`} labelAccessibilityVisibility="exclusive" checked={picked.has(r.orderId)} onChange={() => toggle(r.orderId)} />}</s-table-cell>
                   <s-table-cell>
                     <s-stack direction="block">
                       <s-text tone={tone}>{formatDate(r.createdAt)}</s-text>
                       <s-text color="subdued">{r.name}</s-text>
                     </s-stack>
                   </s-table-cell>
-                  <s-table-cell>{r.site ? <s-badge>{r.site}</s-badge> : null}</s-table-cell>
-                  <s-table-cell><s-link href={orderUrl(r.orderId)}><s-text tone={tone}>{r.name}</s-text></s-link></s-table-cell>
+                  <s-table-cell>{r.viewOnly ? <s-badge tone="info">{storeLabel(r.shop)} · view only</s-badge> : r.site ? <s-badge>{r.site}</s-badge> : null}</s-table-cell>
+                  <s-table-cell>{r.viewOnly ? <s-text tone={tone}>{r.name}</s-text> : <s-link href={orderUrl(r.orderId)}><s-text tone={tone}>{r.name}</s-text></s-link>}</s-table-cell>
                   <s-table-cell>
                     <s-text tone={tone}>{r.customerName ?? r.email ?? 'Guest'}</s-text>
                     {r.repeatCustomer && <s-text> ★</s-text>}
@@ -164,7 +172,7 @@ export default function OrdersByOrder() {
                     </s-stack>
                   </s-table-cell>
                   <s-table-cell>
-                    <s-button variant="tertiary" onClick={() => toggleOpen(r)}>{open.some((x) => x.orderId === r.orderId) ? 'Hide' : 'Lines'}</s-button>
+                    {r.viewOnly ? null : <s-button variant="tertiary" onClick={() => toggleOpen(r)}>{open.some((x) => x.orderId === r.orderId) ? 'Hide' : 'Lines'}</s-button>}
                   </s-table-cell>
                 </s-table-row>
               );
