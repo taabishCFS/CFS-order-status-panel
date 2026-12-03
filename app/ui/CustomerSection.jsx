@@ -28,7 +28,8 @@ function AddressRows({ fields, email, phone }) {
 // Billing and shipping details, the order information block and what the customer wrote on the order.
 // Shipping, email and phone can be edited (saved in Shopify, then recorded in the history).
 // Shopify does not let an app change a billing address, so that one is read-only.
-export default function CustomerSection({ id, orderId, detail, customer, writer, verified, reload, setNotice, statusLabel }) {
+// `part` shows only one block ('billing', 'shipping', 'info' or 'instructions') so the order page can place each in its own column; with no part all four show.
+export default function CustomerSection({ id, orderId, detail, customer, writer, verified, reload, setNotice, statusLabel, part }) {
   const [form, setForm] = useState(null); // null = not editing
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -60,14 +61,14 @@ export default function CustomerSection({ id, orderId, detail, customer, writer,
 
   return (
     <>
-      <s-section heading="Billing address">
+      {(!part || part === 'billing') && <s-section heading="Billing address">
         <s-stack direction="block" gap="base">
           <AddressRows fields={customer.billingFields} email={customer.email ?? ''} />
           <s-text color="subdued">Shopify does not let an app change a billing address. Change it in Shopify.</s-text>
         </s-stack>
-      </s-section>
+      </s-section>}
 
-      <s-section heading="Shipping address">
+      {(!part || part === 'shipping') && <s-section heading="Shipping address">
         {!form && (
           <s-stack direction="block" gap="base">
             <AddressRows fields={customer.shippingFields} email={customer.email ?? ''} phone={customer.phone ?? undefined} />
@@ -93,9 +94,9 @@ export default function CustomerSection({ id, orderId, detail, customer, writer,
             </s-stack>
           </s-stack>
         )}
-      </s-section>
+      </s-section>}
 
-      <s-section heading="Order information">
+      {(!part || part === 'info') && <s-section heading="Order information">
         <s-stack direction="block" gap="small-300">
           <Row label="Date & time">{new Date(detail.createdAt).toLocaleString('en-GB')}</Row>
           <Row label="Order status">{statusLabel}</Row>
@@ -103,11 +104,11 @@ export default function CustomerSection({ id, orderId, detail, customer, writer,
           <Row label="Payment">{info.payment}</Row>
           <Row label="IP">{info.ip}</Row>
         </s-stack>
-      </s-section>
+      </s-section>}
 
-      <s-section heading="Customer order instructions">
+      {(!part || part === 'instructions') && <s-section heading="Customer order instructions">
         <s-text>{info.customerNote || 'The customer left no instructions.'}</s-text>
-      </s-section>
+      </s-section>}
     </>
   );
 }

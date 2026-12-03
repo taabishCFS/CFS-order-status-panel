@@ -4,8 +4,8 @@ import { RETURN_TYPES, deliveryNoteStatus, loadNoteLog, requestDocument, resendI
 const when = (iso) => new Date(iso).toLocaleString('en-GB');
 
 // The document buttons of the legacy order header: Save PDF, Exc VAT Inv., Inc VAT Inv., Print Delivery Note (with its log),
-// Resend Inv., Print Label, Print Ret. Label. Each opens a printable page in a new tab; use the browser's Print or Save as PDF there.
-export default function DocumentsSection({ id, detail, lines, picked, verified, email }) {
+// Resend Inv., Print Label, Print Ret. Label. `compact` drops the card and heading so the buttons sit beside the order number. Each opens a printable page in a new tab; use the browser's Print or Save as PDF there.
+export default function DocumentsSection({ id, detail, lines, picked, verified, email, compact = false }) {
   const [busy, setBusy] = useState(null);
   const [ready, setReady] = useState(null); // { url, label } the link to open
   const [message, setMessage] = useState(null);
@@ -44,8 +44,9 @@ export default function DocumentsSection({ id, detail, lines, picked, verified, 
     setLog(res.ok ? { entries: res.log } : { error: res.message });
   }
 
+  const Wrap = compact ? 'div' : 's-section';
   return (
-    <s-section heading="Documents">
+    <Wrap {...(compact ? {} : { heading: 'Documents' })}>
       <s-stack direction="block" gap="base">
         {!verified && <s-banner tone="warning">Printing documents needs a verified Shopify staff sign-in.</s-banner>}
         {message && <s-banner tone="critical" dismissible onDismiss={() => setMessage(null)}>{message}</s-banner>}
@@ -96,6 +97,6 @@ export default function DocumentsSection({ id, detail, lines, picked, verified, 
           </s-stack>
         )}
       </s-stack>
-    </s-section>
+    </Wrap>
   );
 }

@@ -38,19 +38,8 @@ const TotalRow = ({ label, value, strong }) => (
   </s-stack>
 );
 
-// Rarely used panels sit behind one toggle so the page stays short. Opening it shows them all.
-function MoreTools({ children }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <s-section heading="More tools">
-      <s-stack direction="block" gap="base">
-        <s-text color="subdued">Supplier invoice, tracking and email log.</s-text>
-        <s-button onClick={() => setOpen((v) => !v)}>{open ? 'Hide more tools' : 'Show more tools'}</s-button>
-      </s-stack>
-      {open && <s-stack direction="block" gap="base">{children}</s-stack>}
-    </s-section>
-  );
-}
+// One column of the page grid. Defined here, outside the page, so it keeps its identity and the boxes inside keep what was typed.
+const Column = ({ children }) => <s-stack direction="block" gap="base">{children}</s-stack>;
 
 export default function OrderDetailPage({ id }) {
   const orderId = `gid://shopify/Order/${id}`;
@@ -127,12 +116,17 @@ export default function OrderDetailPage({ id }) {
     return refresh();
   };
 
+  const customerProps = { id, orderId, detail, customer, writer, verified, reload, setNotice, statusLabel: state.order ? labelFor(state.order.statusId) : 'Not set' };
+  const currency = detail.totals.total?.currency ?? 'GBP';
+
+  // The legacy order page: the order number with the print buttons, then billing, shipping and the working boxes in three columns,
+  // the status and items full width, and notes, email, damage, totals and history underneath.
   return (
-    <s-page heading={detail.name}>
-      <s-link href="/">← Orders</s-link>
-        <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
-      <s-button slot="primary-action" href={`shopify://admin/orders/${id}`}>Open in Shopify</s-button>
-      <s-button slot="secondary-actions" onClick={async () => { setRefreshClicked(true); try { await reload(); } finally { setRefreshClicked(false); } }} loading={(loading && refreshClicked) || undefined}>Refresh</s-button>
+    <s-page>
+      <s-button slot="secondary-actions" href="/">Orders</s-button>
+      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
+      <s-button slot="secondary-actions" href={`shopify://admin/orders/${id}`}>Open in Shopify</s-button>
+      <s-button slot="primary-action" onClick={async () => { setRefreshClicked(true); try { await reload(); } finally { setRefreshClicked(false); } }} loading={(loading && refreshClicked) || undefined}>Refresh</s-button>
 
       {notice && (
         <s-banner tone={notice.tone}>
@@ -142,31 +136,43 @@ export default function OrderDetailPage({ id }) {
       )}
 
       <s-section>
-        <ProcessOrderButton orderIds={[`gid://shopify/Order/${id}`]} onDone={reload} label="Process Order (all lines)" />
-      </s-section>
-
-      <DocumentsSection id={id} detail={detail} lines={lines} picked={picked} verified={verified} email={customer && !customer.restricted ? customer.email : undefined} />
-
-      <s-section heading="Order">
         <s-stack direction="block" gap="small">
-          <s-text>Order ID: {detail.name}</s-text>
-          <s-text>Placed {when(detail.createdAt)}</s-text>
-          <s-stack direction="inline" gap="small" alignItems="center">
-            <s-text type="strong">Order status:</s-text>
-            <s-badge>{state.order ? labelFor(state.order.statusId) : 'Not set'}</s-badge>
+          <s-stack direction="inline" gap="large" alignItems="start">
+            <s-heading size="large">{detail.name}</s-heading>
+            <DocumentsSection compact id={id} detail={detail} lines={lines} picked={picked} verified={verified} email={customer && !customer.restricted ? customer.email : undefined} />
           </s-stack>
-          {state.instructions && <s-text>Instructions: {state.instructions.text}</s-text>}
+          {verified && <s-text color="subdued">Verified as {verified.name}</s-text>}
+          {writer.staff
+            ? <s-text color="subdued">{writer.staff.name}</s-text>
+            : writer.staff === null && !verified && (
+              <s-text-field label="Your name (shown as unverified in the history)" value={writer.name} onInput={(e) => writer.setName(e.currentTarget.value)} />
+            )}
         </s-stack>
-          <s-divider />
-        {verified && <s-text>Verified as {verified.name}</s-text>}
-        {writer.staff
-          ? <s-text>{writer.staff.name}</s-text>
-          : writer.staff === null && !verified && (
-            <s-text-field label="Your name (shown as unverified in the history)" value={writer.name} onInput={(e) => writer.setName(e.currentTarget.value)} />
-          )}
       </s-section>
 
-      <CustomerSection id={id} orderId={orderId} detail={detail} customer={customer} writer={writer} verified={verified} reload={reload} setNotice={setNotice} statusLabel={state.order ? labelFor(state.order.statusId) : 'Not set'} />
+      <s-grid gridTemplateColumns="@container (inline-size > 1000px) 1fr 1fr 2fr, 1fr" gap="base">
+        <Column>
+          <CustomerSection {...customerProps} part="billing" />
+          <CustomerSection {...customerProps} part="info" />
+        </Column>
+        <Column>
+          <CustomerSection {...customerProps} part="shipping" />
+          <CustomerSection {...customerProps} part="instructions" />
+          <NotesSection key={detail.state.instructions?.at ?? 'none'} detail={detail} writer={writer} part="instructions" />
+        </Column>
+        <Column>
+          <s-section heading="Process Order & Chase Up">
+            <ProcessOrderButton orderIds={[`gid://shopify/Order/${id}`]} onDone={reload} label="Process Order (all lines)" />
+          </s-section>
+          <SupplierInvoiceSection id={id} lines={lines} currency={currency} verified={verified} />
+          <ExpectedDateSection id={id} orderId={orderId} detail={detail} verified={verified} picked={picked} writer={writer} setNotice={setNotice} emails={emails} />
+          <DeliveryBookingSection id={id} lines={lines} picked={picked} setNotice={setNotice} />
+          <RefundSection id={id} detail={detail} picked={picked} writer={writer} verified={verified} setNotice={setNotice} />
+          <TrackingSection orderId={orderId} detail={detail} writer={writer} setNotice={setNotice} emails={emails} />
+        </Column>
+      </s-grid>
+
+      <StatusSection orderId={orderId} detail={detail} picked={picked} loading={loading} loadFailed={loadFailed} writer={writer} setNotice={setNotice} emails={emails} />
 
       <s-section heading="Items" padding="none">
         <s-table>
@@ -208,13 +214,20 @@ export default function OrderDetailPage({ id }) {
         </s-table>
       </s-section>
 
+      <DeliverySection orderId={orderId} picked={picked} writer={writer} setNotice={setNotice} emails={emails} />
+      <AccountsSection picked={picked} setNotice={setNotice} />
       <ProductSection id={id} lines={lines} picked={picked} writer={writer} verified={verified} reload={reload} setNotice={setNotice} />
-      <ConfigurationSection id={id} currency={detail.totals.total?.currency ?? 'GBP'} writer={writer} verified={verified} reload={reload} />
+      <ConfigurationSection id={id} currency={currency} writer={writer} verified={verified} reload={reload} />
+      <StockAllocationSection id={id} lines={lines} verified={verified} />
+      <StockAllocationSection id={id} lines={lines} verified={verified} kind="container" />
 
-      <RefundSection id={id} detail={detail} picked={picked} writer={writer} verified={verified} setNotice={setNotice} />
-
-      <StatusSection orderId={orderId} detail={detail} picked={picked} loading={loading} loadFailed={loadFailed} writer={writer} setNotice={setNotice} emails={emails} />
-
+      <s-grid gridTemplateColumns="@container (inline-size > 1000px) 1fr 1fr, 1fr" gap="base">
+        <Column>
+          <NotesSection key={`notes-${detail.state.instructions?.at ?? 'none'}`} detail={detail} writer={writer} part="notes" />
+          <EmailsSection emails={emails} canRetry={Boolean(verified)} />
+          <DamageSection id={id} lines={lines} verified={verified} />
+        </Column>
+        <Column>
       <s-section heading="Totals">
         <s-stack direction="block" gap="small-300">
           <TotalRow label="Subtotal" value={money(detail.totals.subtotal)} />
@@ -233,27 +246,7 @@ export default function OrderDetailPage({ id }) {
           {detail.breakdown.refunded && Number(detail.breakdown.refunded.amount) > 0 && <TotalRow label="Refunded" value={money(detail.breakdown.refunded)} />}
         </s-stack>
       </s-section>
-
-      <ServicesSection id={id} writer={writer} verified={verified} reload={reload} setNotice={setNotice} />
-
-
-      <ExpectedDateSection id={id} orderId={orderId} detail={detail} verified={verified} picked={picked} writer={writer} setNotice={setNotice} emails={emails} />
-      <DeliveryBookingSection id={id} lines={lines} picked={picked} setNotice={setNotice} />
-      <DeliverySection orderId={orderId} picked={picked} writer={writer} setNotice={setNotice} emails={emails} />
-      <AccountsSection picked={picked} setNotice={setNotice} />
-      <StockAllocationSection id={id} lines={lines} verified={verified} />
-      <StockAllocationSection id={id} lines={lines} verified={verified} kind="container" />
-      <DamageSection id={id} lines={lines} verified={verified} />
-
-
-      <NotesSection key={detail.state.instructions?.at ?? 'none'} detail={detail} writer={writer} />
-
-      <MoreTools>
-      <SupplierInvoiceSection id={id} lines={lines} currency={detail.totals.total?.currency ?? 'GBP'} verified={verified} />
-      <TrackingSection orderId={orderId} detail={detail} writer={writer} setNotice={setNotice} emails={emails} />
-      <EmailsSection emails={emails} canRetry={Boolean(verified)} />
-      </MoreTools>
-
+          <ServicesSection id={id} writer={writer} verified={verified} reload={reload} setNotice={setNotice} />
       <s-section heading={`History (${total})`}>
         {lastOpen !== undefined && <s-text color="subdued">{lastOpen ? `Last opened by ${lastOpen.name} on ${when(lastOpen.at)}` : 'Not opened by anyone before you.'}</s-text>}
         <s-button onClick={() => setShowHistory((v) => !v)}>{showHistory ? 'Hide history' : 'Show history'}</s-button>
@@ -276,6 +269,8 @@ export default function OrderDetailPage({ id }) {
         </s-stack>
         </>}
       </s-section>
+        </Column>
+      </s-grid>
     </s-page>
   );
 }
