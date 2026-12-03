@@ -3,16 +3,19 @@ import { Outlet, isRouteErrorResponse, useLoaderData, useRouteError } from "reac
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { authenticate } from "../shopify.server";
+import { isReadOnlyShop } from "../settings/read-only.server";
+import { setReadOnly } from "../../extensions/cfs-order-status/src/readOnly";
 
 // The staff app's frame: signs the staff member in through Shopify, loads Polaris and App Bridge, and shows the page.
 // Every staff page (Dashboard, Delivery Booked, ...) is a child of this route.
 export const loader = async ({ request }) => {
-  await authenticate.admin(request);
-  return { apiKey: process.env.SHOPIFY_API_KEY || "" };
+  const { session } = await authenticate.admin(request);
+  return { apiKey: process.env.SHOPIFY_API_KEY || "", readOnly: isReadOnlyShop(session.shop) };
 };
 
 export default function StaffLayout() {
-  const { apiKey } = useLoaderData();
+  const { apiKey, readOnly } = useLoaderData();
+  setReadOnly(Boolean(readOnly)); // before any page runs, so its saves are blocked from the first click
   // The pages draw themselves in the browser (they fetch their data there), so the server sends only the frame.
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -25,6 +28,7 @@ export default function StaffLayout() {
         <s-link href="/delivery-booked">Delivery Booked</s-link>
         <s-link href="/settings">Settings</s-link>
       </s-app-nav>
+      {ready && readOnly ? <s-banner tone="warning">This is a read-only test store. You can look at everything, but nothing is sent to Shopify, so changes that need Shopify will not save.</s-banner> : null}
       {ready ? <Outlet /> : null}
     </AppProvider>
   );

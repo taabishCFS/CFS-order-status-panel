@@ -9,14 +9,14 @@ export const loader = async ({ request }) => {
   return cors(Response.json({ error: "method_not_allowed" }, { status: 405 }));
 };
 
-// POST { after } copies one page of existing orders into the mirror. A caller repeats with the returned endCursor.
+// POST { after, newest } copies one page of existing orders into the mirror. A caller repeats with the returned endCursor.
 export const action = async ({ request }) => {
   const { admin, session, cors } = await authenticate.admin(request);
   if (request.method !== "POST") return cors(new Response(null, { status: 405 }));
   const body = await request.json().catch(() => ({}));
   const after = typeof body?.after === "string" ? body.after : null;
   try {
-    const page = await backfillPage({ db, graphql: admin.graphql, shop: session.shop, after });
+    const page = await backfillPage({ db, graphql: admin.graphql, shop: session.shop, after, newest: body?.newest === true });
     return cors(Response.json(page));
   } catch (error) {
     // Without this the browser only sees "Failed to fetch" (an error response with no CORS headers).

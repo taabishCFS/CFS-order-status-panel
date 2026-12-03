@@ -104,3 +104,18 @@ describe('totalEntries (history archive counter)', () => {
     expect(JSON.parse(sentBody(f).variables.metafields[0].value).totalEntries).toBe(57);
   });
 });
+
+import { setReadOnly } from './readOnly';
+import { saveState as saveStateGuarded } from './store';
+import { emptyState as emptyGuarded } from './state';
+
+describe('read-only store', () => {
+  it('refuses to save and never calls Shopify', async () => {
+    setReadOnly(true);
+    let called = false;
+    const r = await saveStateGuarded('gid://shopify/Order/1', emptyGuarded(), null, (async () => { called = true; return Response.json({}); }) as unknown as typeof fetch);
+    setReadOnly(false);
+    expect(r).toMatchObject({ ok: false, reason: 'error', message: expect.stringMatching(/read-only test store/) });
+    expect(called).toBe(false);
+  });
+});

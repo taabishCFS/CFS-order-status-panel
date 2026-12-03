@@ -3,6 +3,7 @@ import { ApiVersion, AppDistribution, shopifyApp } from "@shopify/shopify-app-re
 import { PrismaSessionStorage } from "@shopify/shopify-app-session-storage-prisma";
 import { EncryptedSessionStorage } from "./encrypted-session-storage.server";
 import prisma from "./db.server";
+import { guardContext } from "./settings/read-only.server";
 
 const shopify = shopifyApp({
   apiKey: process.env.SHOPIFY_API_KEY,
@@ -25,8 +26,9 @@ const shopify = shopifyApp({
 export default shopify;
 export const apiVersion = ApiVersion.October26;
 export const addDocumentResponseHeaders = shopify.addDocumentResponseHeaders;
-export const authenticate = shopify.authenticate;
-export const unauthenticated = shopify.unauthenticated;
+// Every Admin API client handed out passes through guardContext, so a read-only (test) store can be read but never changed.
+export const authenticate = { ...shopify.authenticate, admin: async (request) => guardContext(await shopify.authenticate.admin(request)) };
+export const unauthenticated = { ...shopify.unauthenticated, admin: async (shop) => guardContext(await shopify.unauthenticated.admin(shop)) };
 export const login = shopify.login;
 export const registerWebhooks = shopify.registerWebhooks;
 export const sessionStorage = shopify.sessionStorage;

@@ -623,6 +623,9 @@ Each item then takes a share of the freight by volume:
 
 These show on each item once its total CBM and the container's freight are both recorded. Costs already saved keep the pound cost they had; the new rate applies to items you add or import from now on.
 
+### Test stores (read-only)
+A copy of another brand's store, for trying the app (for example Urban Deco), can be set as **read-only** by the person who looks after the app. A yellow message shows at the top of every page. On **Settings** a **Fetch 10 newest orders** button copies that store's ten newest orders into the app. You can open and use them, but anything that would change the Shopify store (an item status, order tags, address or email changes, adding items, damage photos) is refused with the message "This is a read-only test store", and nothing is changed there.
+
 ### Changing the dollar rate
 Open **Settings** and find **Dollar rate** at the bottom. Type the dollars to the pound (for example 1.28) and press **Save rate**. Only staff who may edit stock can change it.
 
@@ -1044,6 +1047,7 @@ These will be added to this guide as soon as they are built:
 ## What changed in this guide
 
 | Date | Version | What changed |
+| 3 Dec 2026 | 73 | Read-only test stores: a store listed as read-only can be looked at and worked in, but nothing is ever sent to Shopify. Settings gets a **Fetch 10 newest orders** button on such a store |
 | 3 Dec 2026 | 72 | Containers: pound cost is now dollars divided by a **Dollar rate** set on the Settings page (starts at 1.3, was a fixed 0.81); each item shows unit CBM, freight each ((unit CBM / 65) x container freight) and landed cost |
 | 30 Nov 2026 | 71 | Permissions page: each person is a row that opens to show their tick-list, with a Manager badge, a count of what they may do, and a Find a person box once there are more than five people |
 | 30 Nov 2026 | 70 | New permission **Edit order items, address and email customers** (Add New Product, configuration changes, contact and address changes, Send Bulk Email). The Suppliers page now needs Process Order and chase suppliers; the supplier invoice box on an order needs Pay suppliers. Every refusal now names the missing permission (some pages only showed "status 403"). The Permissions section explains that staff sign in with their own Shopify login, not a password |

@@ -1,16 +1,21 @@
 import { useEffect, useState } from 'react';
 import { DASHBOARD_GROUPS } from './dashboard';
+import { isReadOnly } from '../../extensions/cfs-order-status/src/readOnly';
+import { fetchNewestOrders } from './testFetch';
 import { loadDollarRate, rateText, saveDollarRate } from './settings';
 import { useStaff } from './useStaff';
 
 // Settings: the four screens that change how the app behaves, as cards (the same ones the Dashboard lists under Settings).
 export default function SettingsPage() {
   const group = DASHBOARD_GROUPS.find((g) => g.heading === 'Settings');
-  const { canWrite } = useStaff();
+  const staff = useStaff();
+  const canWrite = Boolean(staff);
   const [rate, setRate] = useState('');
   const [saved, setSaved] = useState(null); // the rate the server holds
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [fetching, setFetching] = useState(false);
+  const [fetchNotice, setFetchNotice] = useState(null);
 
   useEffect(() => {
     let live = true;
@@ -20,6 +25,14 @@ export default function SettingsPage() {
     });
     return () => { live = false; };
   }, []);
+
+  async function fetchOrders() {
+    setFetching(true);
+    setFetchNotice(null);
+    const r = await fetchNewestOrders(2);
+    setFetching(false);
+    setFetchNotice(r.ok ? { tone: 'success', text: `Copied ${r.count} order${r.count === 1 ? '' : 's'} from this store. Nothing was changed in Shopify.` } : { tone: 'critical', text: r.message });
+  }
 
   async function save() {
     setBusy(true);
@@ -49,6 +62,15 @@ export default function SettingsPage() {
           ))}
         </s-grid>
       </s-section>
+      {isReadOnly() && (
+        <s-section heading="Test store: fetch orders">
+          <s-stack gap="base">
+            <s-text>This store is read-only. Press the button to copy its 10 newest orders into the app so you can try them. The app only reads from the store; nothing you do here is sent back to it.</s-text>
+            {fetchNotice && <s-banner tone={fetchNotice.tone}>{fetchNotice.text}</s-banner>}
+            <s-button onClick={fetchOrders} disabled={!canWrite || undefined} loading={fetching || undefined}>Fetch 10 newest orders</s-button>
+          </s-stack>
+        </s-section>
+      )}
       <s-section heading="Dollar rate">
         <s-stack gap="base">
           <s-text>Container costs arrive in dollars. The pound cost of an item is its dollar cost divided by this rate (for example $48.71 at 1.3 is about £37.47). It starts at 1.3.</s-text>

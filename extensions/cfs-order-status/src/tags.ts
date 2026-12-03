@@ -1,3 +1,5 @@
+import { READ_ONLY_MESSAGE, isReadOnly } from './readOnly';
+
 const ENDPOINT = 'shopify:admin/api/graphql.json';
 const PREFIX = 'CFS status: ';
 
@@ -27,6 +29,7 @@ export type TagResult = { ok: true } | { ok: false; message: string };
 // Mirrors the whole-order status as an order tag so it shows in the Orders list Tags column.
 // The metafield stays the source of truth; callers treat a failure here as a warning.
 export async function syncStatusTag(orderId: string, label: string, fetchFn: typeof fetch = fetch): Promise<TagResult> {
+  if (isReadOnly()) return { ok: false, message: READ_ONLY_MESSAGE };
   try {
     const tag = statusTag(label);
     const existing: string[] = (await gql(fetchFn, TAGS_QUERY, { id: orderId })).order.tags;

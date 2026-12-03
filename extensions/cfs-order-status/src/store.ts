@@ -1,3 +1,4 @@
+import { READ_ONLY_MESSAGE, isReadOnly } from './readOnly';
 import { emptyState } from './state';
 import type { StatusState } from './types';
 
@@ -58,6 +59,7 @@ export async function saveState(
   digest: string | null,
   fetchFn: typeof fetch = fetch,
 ): Promise<SaveResult> {
+  if (isReadOnly()) return { ok: false, reason: 'error', message: READ_ONLY_MESSAGE };
   const value = JSON.stringify(state);
   if (new TextEncoder().encode(value).length > MAX_JSON_BYTES) {
     return {

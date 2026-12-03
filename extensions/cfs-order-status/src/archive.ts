@@ -1,4 +1,5 @@
 import type { HistoryEntry } from './types';
+import { READ_ONLY_MESSAGE, isReadOnly } from './readOnly';
 
 const ENDPOINT = 'shopify:admin/api/graphql.json';
 const TYPE = '$app:cfs_status_history';
@@ -47,6 +48,7 @@ export async function archiveEntries(
   entries: HistoryEntry[],
   fetchFn: typeof fetch = fetch,
 ): Promise<ArchiveResult> {
+  if (entries.length > 0 && isReadOnly()) return { ok: false, message: READ_ONLY_MESSAGE };
   try {
     for (const entry of entries) {
       const data = await post(fetchFn, UPSERT, {
