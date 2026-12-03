@@ -24,6 +24,9 @@ export interface ContainerItem {
   expectedDate: string; // 31/12/2026 or ""
   onWater: boolean;
   freight: string; // pounds paid for this container and vendor, "" when none
+  unitCbm: string; // line total CBM / quantity ordered, "" when unknown
+  freightEach: string; // (unit CBM / 65) x the container freight, in pounds
+  landed: string; // cost each + freight each, in pounds
   addedByName: string | null;
   allocatedTo: string[];
 }

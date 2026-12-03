@@ -90,3 +90,11 @@ Now unblocked by the answers (build, no more input needed):
 7. As soon as staff answer the 15 open questions, do the weights, volume, tracking and boxes fields, then 20Kg TNT, the FurDeco empty columns and the Scotland rule.
 
 Why this order: the Accounts pages were already decided and need no staff input; the permissions check is best done after the new pages exist, so it covers them too. Pages marked "still used?" in the staff questions should be confirmed before building them, so we do not build pages nobody uses.
+
+## F. New work from 2 December 2026
+
+42. DONE 3 Dec 2026: Settings page dollar rate (default 1.3, pounds = dollars / rate).
+43. DONE 3 Dec 2026 (65 still to confirm, question 27): container freight per item and landed cost shown on Containers.
+44. Automatic stock allocation: every order item is given container stock or free stock by product code (HUMZ range mostly containers, the rest free stock); also when new stock is imported; stock returns on cancel. Waits on questions 24 to 26.
+45. Shop / Point of Sale: shop sells almost everything. Plan is Shopify POS at a shop Location; POS orders already reach the app by the same order webhooks. Needs a rule for take-away (arrive complete) versus delivered (delivery flow), a sold-at column and channel filter, and a check of the Xero cash-at-store rule. Waits on questions 28 to 32.
+46. Long term: multi-store hub (see memory project-multi-store-vision); not started.

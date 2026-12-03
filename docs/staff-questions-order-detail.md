@@ -244,4 +244,12 @@ The source of docs/questions-for-admin-head.pdf is now docs/questions-for-admin-
 16. Who gets which permission (a tick table of all 16 permissions, including the seven added 2026-11-30).
 17. Supplier discounts on Pay To Supplier (regular, prepayment, collection, offer): still used, where the percentages live, and the order they are taken off.
 18. Which items count as clearance: is "Clearance" in the product name right, or do the old 33 clearance categories matter?
-19-26 (added 2026-11-30): Support tickets panel (customer emails from a normal Gmail account become tickets): which addresses, departments and staff, how department and staff are chosen, statuses, replying from the app, what is not a ticket and daily volume, the old website-form Help Desk.
+16-23 as numbered on 3 Dec 2026 (added 2026-11-30 as 19-26): Support tickets panel (customer emails from a normal Gmail account become tickets): which addresses, departments and staff, how department and staff are chosen, statuses, replying from the app, what is not a ticket and daily volume, the old website-form Help Desk.
+
+## 2026-12-02 answers (container stock, exchange rate, the shop)
+
+- Container freight (old question): the unit CBM of a line = its total CBM / ordered quantity. Freight per item = (unit CBM / 65) x the container's total freight (the Container Freight box). Landed = cost in pounds + freight per item. Still to confirm: is 65 fixed (question 27).
+- Dollar rate (old question): a setting in Settings, default 1.3 (pounds = dollars / 1.3). Replaces the fixed 0.81. Dates stay day first (the screenshot of the staff Container Items page shows 16/12/2026).
+- Stock allocation (new feature): every item of an order should be given stock automatically. HUMZ is a brand with many products; CFS is a direct-to-consumer company that retails several brands. Mostly HUMZ-range items come in containers; the rest, from suppliers, come from free stock. The staff Container Items page has ALL / CFS / HUMZ filter buttons, Allocate buttons and an Allocated column (for example "UD2931 X 6"). Rules still open: questions 24 to 27.
+- The shop (offline store) sells almost everything. Today shop staff sign in to the old backend and create payment links; the order is made when the customer pays. Moving it to Shopify Point of Sale is being considered: questions 28 to 32.
+- 3 Dec questions document: 32 questions (stock allocation 24-27, shop and POS 28-32).

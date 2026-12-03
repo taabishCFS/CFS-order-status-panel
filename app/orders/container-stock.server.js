@@ -1,6 +1,7 @@
 // Container stock records and the freight paid per container: list, add, import, correct, delete.
 import { allocationsByContainer } from "./container-allocation.server.js";
-import { containerCodeOf, isOnWater, normaliseContainer, ukDate } from "./container-stock-rules.js";
+import { getDollarRate } from "../settings/shop-settings.server.js";
+import { containerCodeOf, freightShare, isOnWater, normaliseContainer, ukDate } from "./container-stock-rules.js";
 import { parseCostMinor } from "./free-stock-rules.js";
 
 export const CONTAINER_PAGE_SIZE = 50;
@@ -64,7 +65,11 @@ export async function listContainerStock(db, shop, { search = "", view = "availa
   const at = Math.min(Math.max(1, Number.parseInt(page, 10) || 1), pageCount);
   const rows = await db.containerStock.findMany({ where, orderBy: [{ expectedDate: "asc" }, { createdAt: "desc" }, { id: "asc" }], skip: (at - 1) * CONTAINER_PAGE_SIZE, take: CONTAINER_PAGE_SIZE });
   const [given, freight] = await Promise.all([allocationsByContainer(db, shop, rows.map((r) => r.id)), freightTotals(db, shop, rows)]);
-  const items = rows.map((r) => ({ ...shape(r, given[r.id], now), freight: money(freight[`${r.itemVendor}|${r.containerNo}`] ?? null) }));
+  const items = rows.map((r) => {
+    const paid = freight[`${r.itemVendor}|${r.containerNo}`] ?? null;
+    const share = freightShare({ totalCbm: r.totalCbm, addedQty: r.addedQty, containerFreightMinor: paid });
+    return { ...shape(r, given[r.id], now), freight: money(paid), unitCbm: share.unitCbm == null ? "" : String(Math.round(share.unitCbm * 1000) / 1000), freightEach: money(share.freightMinor), landed: r.costMinor == null || share.freightMinor == null ? "" : money(r.costMinor + share.freightMinor) };
+  });
   return { items, total, page: at, pageCount };
 }
 
@@ -73,7 +78,7 @@ export const allContainerStock = (db, shop) => db.containerStock.findMany({ wher
 
 /** Add one record. Returns { ok: true, id } or { ok: false, error: "bad_request", message }. */
 export async function addContainerStock(db, shop, input, staff) {
-  const row = normaliseContainer(input);
+  const row = normaliseContainer(input, { rate: await getDollarRate(db, shop) });
   if (!row.ok) return { ok: false, error: "bad_request", message: row.reason };
   const created = await db.containerStock.create({ data: { shop, ...row.data, ...stamp(staff) }, select: { id: true } });
   return { ok: true, id: created.id };
@@ -82,7 +87,7 @@ export async function addContainerStock(db, shop, input, staff) {
 /** Correct a record: every field is replaced by the form's values (quantity 0 marks it used up). */
 export async function updateContainerStock(db, shop, id, input) {
   if (typeof id !== "string" || !id) return { ok: false, error: "bad_request", message: "That container item could not be found." };
-  const row = normaliseContainer(input, { qtyMin: 0 });
+  const row = normaliseContainer(input, { qtyMin: 0, rate: await getDollarRate(db, shop) });
   if (!row.ok) return { ok: false, error: "bad_request", message: row.reason };
   const done = await db.containerStock.updateMany({ where: { id, shop }, data: row.data });
   return done.count > 0 ? { ok: true } : { ok: false, error: "not_found" };
@@ -107,9 +112,10 @@ export async function importContainerStock(db, shop, rows, staff) {
   if (rows.length > MAX_IMPORT_ROWS) return { ok: false, error: "too_many_rows" };
   const rejected = [];
   const data = [];
+  const rate = await getDollarRate(db, shop);
   for (const raw of rows) {
     const line = Number.isInteger(raw?.line) ? raw.line : null;
-    const row = normaliseContainer(raw);
+    const row = normaliseContainer(raw, { rate });
     if (!row.ok) rejected.push({ line, reason: row.reason });
     else data.push({ shop, ...row.data, ...stamp(staff) });
   }

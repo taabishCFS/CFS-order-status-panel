@@ -438,6 +438,15 @@ model ContainerFreight {
   @@index([shop, containerNo])
 }
 
+// One row per shop for app-wide numbers. dollarRate: how many dollars buy one pound (container costs in pounds = dollars / dollarRate).
+model ShopSetting {
+  shop          String   @id
+  dollarRate    Float    @default(1.3)
+  updatedById   String?
+  updatedByName String?
+  updatedAt     DateTime @updatedAt
+}
+
 // Staff who have opened the app, and which restricted actions each may do. Until someone has "manage_permissions", nobody is restricted.
 model StaffMember {
   id         String   @id @default(cuid())

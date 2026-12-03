@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { allocateContainerStock, allocationsByContainer, getOrderContainerStock, removeContainerAllocation } from "./container-allocation.server.js";
-import { containerCsv, containerSampleCsv, isOnWater, normaliseContainer, parseExpectedDate } from "./container-stock-rules.js";
+import { containerCsv, containerSampleCsv, freightShare, isOnWater, normaliseContainer, parseExpectedDate } from "./container-stock-rules.js";
 import { addContainerFreight, addContainerStock, deleteContainerStock, importContainerStock, listContainerFreight, listContainerStock, updateContainerStock } from "./container-stock.server.js";
 
 const good = { itemVendor: "Vendor A", containerNo: "1234", productCode: "BED-1", productName: "Bed", qty: "10", costDollar: "100.00", price: "250", delvCost: "12.5", totalCbm: "5.5", expectedDate: "31/12/2026" };
@@ -16,10 +16,12 @@ describe("parseExpectedDate", () => {
 });
 
 describe("normaliseContainer", () => {
-  it("turns the dollar cost into pounds at 0.81 and keeps the dollar cost", () => {
+  it("turns the dollar cost into pounds by dividing by the rate (1.3 unless told) and keeps the dollar cost", () => {
     const r = normaliseContainer(good);
     expect(r.ok).toBe(true);
-    expect(r.data).toMatchObject({ costDollarMinor: 10000, costMinor: 8100, priceMinor: 25000, delvCostMinor: 1250, addedQty: 10, qty: 10, totalCbm: 5.5, itemVendor: "Vendor A" });
+    expect(normaliseContainer({ ...good, costDollar: "48.71" }).data.costMinor).toBe(3747);
+    expect(normaliseContainer(good, { rate: 1.25 }).data.costMinor).toBe(8000);
+    expect(r.data).toMatchObject({ costDollarMinor: 10000, costMinor: 7692, priceMinor: 25000, delvCostMinor: 1250, addedQty: 10, qty: 10, totalCbm: 5.5, itemVendor: "Vendor A" });
   });
   it("lets either quantity be blank and copies the other", () => {
     expect(normaliseContainer({ ...good, qty: "", addedQty: "8" }).data).toMatchObject({ addedQty: 8, qty: 8 });
@@ -39,6 +41,19 @@ describe("normaliseContainer", () => {
   });
   it("allows quantity 0 when correcting a record", () => {
     expect(normaliseContainer({ ...good, qty: "0", addedQty: "10" }, { qtyMin: 0 }).data.qty).toBe(0);
+  });
+});
+
+describe("freightShare", () => {
+  it("shares freight by volume: (total CBM / qty / 65) x container freight", () => {
+    // 14 chairs, 3.64 CBM -> 0.26 each; 0.26 / 65 = 0.004; x 6500.00 = 26.00
+    expect(freightShare({ totalCbm: 3.64, addedQty: 14, containerFreightMinor: 650000 })).toEqual({ unitCbm: 0.26, freightMinor: 2600 });
+  });
+  it("gives nothing when the CBM, quantity or freight is missing", () => {
+    const none = { unitCbm: null, freightMinor: null };
+    expect(freightShare({ totalCbm: null, addedQty: 5, containerFreightMinor: 100 })).toEqual(none);
+    expect(freightShare({ totalCbm: 2, addedQty: 0, containerFreightMinor: 100 })).toEqual(none);
+    expect(freightShare({ totalCbm: 2, addedQty: 5, containerFreightMinor: null })).toEqual(none);
   });
 });
 
@@ -97,6 +112,7 @@ function memoryDb({ stock = [], lines = [], allocations = [], freight = [] } = {
       deleteMany: async ({ where }) => { const n = state.allocations.length; state.allocations = state.allocations.filter((a) => a.id !== where.id); return { count: n - state.allocations.length }; },
       count: async ({ where }) => state.allocations.filter((a) => a.containerStockId === where.containerStockId).length,
     },
+    shopSetting: { findUnique: async () => state.setting ?? null },
     containerFreight: {
       create: async ({ data }) => { state.freight.push(data); },
       findMany: async ({ where }) => state.freight.filter((f) => !where.containerNo?.in || where.containerNo.in.includes(f.containerNo)),
@@ -171,6 +187,19 @@ describe("managing container stock", () => {
     const db = memoryDb({ stock: [stockRow({ expectedDate: new Date("2099-01-05T12:00:00Z") })], freight: [{ itemVendor: "Vendor A", containerNo: "1234", freightMinor: 85000 }, { itemVendor: "Vendor A", containerNo: "1234", freightMinor: 5000 }] });
     const r = await listContainerStock(db, "s", {}, NOW);
     expect(r.items[0]).toMatchObject({ freight: "900.00", onWater: true, expectedDate: "05/01/2099", warehouseCode: "CON1" });
+  });
+});
+
+describe("freight on the list", () => {
+  it("shows unit CBM, freight each and landed cost for each item", async () => {
+    // 14 x 0.26 CBM, container freight 900.00: 0.26 / 65 x 900 = 3.60 each; cost 81.00 + 3.60 = 84.60
+    const db = memoryDb({ stock: [stockRow({ addedQty: 14, qty: 14, totalCbm: 3.64 })], freight: [{ itemVendor: "Vendor A", containerNo: "1234", freightMinor: 90000 }] });
+    const r = await listContainerStock(db, "s", {}, NOW);
+    expect(r.items[0]).toMatchObject({ unitCbm: "0.26", freightEach: "3.60", landed: "84.60" });
+  });
+  it("leaves them blank without freight or CBM", async () => {
+    const db = memoryDb({ stock: [stockRow({ totalCbm: 2 })] });
+    expect((await listContainerStock(db, "s", {}, NOW)).items[0]).toMatchObject({ unitCbm: "", freightEach: "", landed: "" });
   });
 });
 

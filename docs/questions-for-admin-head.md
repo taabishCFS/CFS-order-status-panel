@@ -1,8 +1,8 @@
 # Questions still open
 
-Updated 30 November 2026. Answered by: ____________________ Date: ____________
+Updated 3 December 2026. Answered by: ____________________ Date: ____________
 
-Questions 1 to 14 are the ones still open from 26 November. Questions 15 to 17 are new. Questions 18 to 25 are about the new Support tickets panel.
+Questions 1 to 12 are still open from 26 November (the container freight and dollar rate questions were answered on 2 December and are removed). Questions 13 to 15 came on 30 November. Questions 16 to 23 are about the new Support tickets panel. Questions 24 to 32 are new on 3 December (stock allocation and the shop).
 
 ## Suppliers
 
@@ -16,26 +16,24 @@ Questions 1 to 14 are the ones still open from 26 November. Questions 15 to 17 a
 ## Left for later (from the first list)
 
 4. **Xero account codes:** Please list every Xero account code used and what decides which one an order gets (brand, product type or payment method). Is the tax type "20% (VAT on Income)" still right?
-5. **Container freight:** How is a container's freight cost shared across the items in it (by item, by volume, or not at all), and are container "clearance" items sold on separate orders from normal stock? (Today we only show the freight beside each item.)
-6. **Container cost and dates:** What dollar-to-pound rate should container costs use, and where does it change? Do container spreadsheets write dates day first (31/12/2026) or month first? (We use 0.81 and day first.)
 
 ## Delivery weights, volumes and tracking
 
-7. **Where weight, volume, tracking number and boxes are entered:** In the old system these were typed on each order line (number of boxes, volume in CBM, packaging weight) and the TNT tracking number was added later. Who enters them, and when: when the product is set up, when the order is placed, or when it is booked with the carrier? Is the weight and volume the same every time for a product code, or different for each order? Please send a sample of where they are kept today (a spreadsheet is fine). The new app holds none of these yet, so we need this to add the fields.
-8. **20Kg TNT Orders:** The old page lists items for the 20Kg TNT service. Which items belong on it (a weight limit, or certain brands or couriers)? Is this page still used? We cannot build it until the weights above exist.
-9. **FurDeco booking file, empty columns:** The new FurDeco file leaves Parts, Cube, Weight (KG), Delivery Instructions and Other Instructions empty. Does FurDeco reject rows without them, or are they filled in by hand after downloading? Which of them must be filled in for FurDeco to accept the file?
-10. **Greyed rows for other staff:** In the old order lists some rows were greyed out for certain staff. What did the grey mean (an order someone else is working on, a locked order, a status)? Who should see it greyed?
+5. **Where weight, volume, tracking number and boxes are entered:** In the old system these were typed on each order line (number of boxes, volume in CBM, packaging weight) and the TNT tracking number was added later. Who enters them, and when: when the product is set up, when the order is placed, or when it is booked with the carrier? Is the weight and volume the same every time for a product code, or different for each order? Please send a sample of where they are kept today (a spreadsheet is fine). The new app holds none of these yet, so we need this to add the fields.
+6. **20Kg TNT Orders:** The old page lists items for the 20Kg TNT service. Which items belong on it (a weight limit, or certain brands or couriers)? Is this page still used? We cannot build it until the weights above exist.
+7. **FurDeco booking file, empty columns:** The new FurDeco file leaves Parts, Cube, Weight (KG), Delivery Instructions and Other Instructions empty. Does FurDeco reject rows without them, or are they filled in by hand after downloading? Which of them must be filled in for FurDeco to accept the file?
+8. **Greyed rows for other staff:** In the old order lists some rows were greyed out for certain staff. What did the grey mean (an order someone else is working on, a locked order, a status)? Who should see it greyed?
 
 ## Delivery booking and printing
 
-11. **Scotland delivery charge on Delivery Booking:** The old Delivery Booking list hid orders that had a Scotland delivery charge unless the Scotland area (ID 10) was chosen. Do staff still rely on this? If yes, how should we tell a Scotland-charge order (by the charge, or by postcode)?
-12. **The 12 delivery areas and their postcodes:** The Area page is built but empty. Please send the list of areas (the old ones were New Castle, Area2 to Area9-10, Scotland, Ireland & Northern Ireland, Remote Postcode) with the postcode beginnings for each, for example NE, DH, SR.
-13. **Supplier collection addresses:** The Supplier Collection list shows a collection address for each supplier. Please send each supplier's address (the old system showed it in brackets after the name, for example the second trading name). Staff can also type them in on the Suppliers page.
-14. **Delivery notes, one per line or one per order:** The old Print Delivery Notes printed one note for every ticked line. The new one prints one note per order (all its lines together) to save paper. Which do you want?
+9. **Scotland delivery charge on Delivery Booking:** The old Delivery Booking list hid orders that had a Scotland delivery charge unless the Scotland area (ID 10) was chosen. Do staff still rely on this? If yes, how should we tell a Scotland-charge order (by the charge, or by postcode)?
+10. **The 12 delivery areas and their postcodes:** The Area page is built but empty. Please send the list of areas (the old ones were New Castle, Area2 to Area9-10, Scotland, Ireland & Northern Ireland, Remote Postcode) with the postcode beginnings for each, for example NE, DH, SR.
+11. **Supplier collection addresses:** The Supplier Collection list shows a collection address for each supplier. Please send each supplier's address (the old system showed it in brackets after the name, for example the second trading name). Staff can also type them in on the Suppliers page.
+12. **Delivery notes, one per line or one per order:** The old Print Delivery Notes printed one note for every ticked line. The new one prints one note per order (all its lines together) to save paper. Which do you want?
 
 ## New questions (30 November)
 
-15. **Who gets which permission:** Each staff member now has a tick-list instead of a shared password. Please tick, for each person, which of these they may do:
+13. **Who gets which permission:** Each staff member now has a tick-list instead of a shared password. Please tick, for each person, which of these they may do:
 
     | Permission | Staff who should have it |
     |---|---|
@@ -59,18 +57,37 @@ Questions 1 to 14 are the ones still open from 26 November. Questions 15 to 17 a
 
     Everyone can still open and read every list; only these actions are restricted.
 
-16. **Supplier discounts on Pay To Supplier:** The old Pay To Supplier page took a regular discount, a prepayment discount, a collection discount and an offer discount off each supplier's cost. Are these still used? If yes, where are each supplier's percentages kept, and in which order are they taken off? (The new page shows the cost without them.)
-17. **Which items count as clearance:** The new Clearance Ordered Items page treats an item as clearance when its product name contains the word "Clearance". The old system used about 33 clearance categories. Is the name rule right, or are there clearance products without "Clearance" in the name?
+14. **Supplier discounts on Pay To Supplier:** The old Pay To Supplier page took a regular discount, a prepayment discount, a collection discount and an offer discount off each supplier's cost. Are these still used? If yes, where are each supplier's percentages kept, and in which order are they taken off? (The new page shows the cost without them.)
+15. **Which items count as clearance:** The new Clearance Ordered Items page treats an item as clearance when its product name contains the word "Clearance". The old system used about 33 clearance categories. Is the name rule right, or are there clearance products without "Clearance" in the name?
 
 ## Support tickets panel (new feature)
 
 The idea: every customer email to our Gmail becomes a ticket in the app, is given a department and a staff member, and staff work their tickets from one panel (New, Open, Pending and so on). Everyone can see everyone's tickets; if one person answers another person's ticket, it stays in the owner's list. We already know the mail arrives in a normal Gmail account (not Google Workspace).
 
-18. **Which email addresses:** Do customers write to one shared Gmail address that everyone checks, or to several addresses (for example one per department)? Please list every address the panel should read.
-19. **Departments and staff:** Please list the departments (for example Delivery, Refund, Cancellation, ...) and which staff work in each. Can one person be in more than one department?
-20. **How a ticket gets its department:** Today, how do you decide which department an email belongs to: by the address it was sent to, by words in the subject, or by someone reading it? Would you like the app to suggest the department by reading the email (it can be corrected by hand)?
-21. **How a ticket gets its staff member:** Inside a department, should new tickets be shared out in turn (as the old Help Desk did), go to whoever has the fewest open tickets, or wait for someone to pick them up? Should a customer's follow-up email always go back to the same person?
-22. **Statuses:** Which statuses do you want? Our suggestion: New (nobody has opened it), Open (being worked on), Pending (waiting for the customer to answer), Resolved, Closed. A customer reply to a Pending or Resolved ticket would reopen it.
-23. **Replying:** Should staff reply from inside the app (the reply goes from the same Gmail address and stays in the same email thread, so it also shows in Gmail), or keep replying in Gmail and only use the app to track? Do you want ready-made reply templates?
-24. **What is not a ticket:** Which emails should NOT become tickets (supplier emails, carrier emails, newsletters, marketing, our own order emails)? Roughly how many customer emails arrive a day, and should older emails already in the inbox be brought in when we start?
-25. **The old Help Desk and website forms:** The old system's Help Desk took requests from forms on the website (cancel order, change address, confirm delivery and others). Are those forms still used, and should those requests come into the same panel?
+16. **Which email addresses:** Do customers write to one shared Gmail address that everyone checks, or to several addresses (for example one per department)? Please list every address the panel should read.
+17. **Departments and staff:** Please list the departments (for example Delivery, Refund, Cancellation, ...) and which staff work in each. Can one person be in more than one department?
+18. **How a ticket gets its department:** Today, how do you decide which department an email belongs to: by the address it was sent to, by words in the subject, or by someone reading it? Would you like the app to suggest the department by reading the email (it can be corrected by hand)?
+19. **How a ticket gets its staff member:** Inside a department, should new tickets be shared out in turn (as the old Help Desk did), go to whoever has the fewest open tickets, or wait for someone to pick them up? Should a customer's follow-up email always go back to the same person?
+20. **Statuses:** Which statuses do you want? Our suggestion: New (nobody has opened it), Open (being worked on), Pending (waiting for the customer to answer), Resolved, Closed. A customer reply to a Pending or Resolved ticket would reopen it.
+21. **Replying:** Should staff reply from inside the app (the reply goes from the same Gmail address and stays in the same email thread, so it also shows in Gmail), or keep replying in Gmail and only use the app to track? Do you want ready-made reply templates?
+22. **What is not a ticket:** Which emails should NOT become tickets (supplier emails, carrier emails, newsletters, marketing, our own order emails)? Roughly how many customer emails arrive a day, and should older emails already in the inbox be brought in when we start?
+23. **The old Help Desk and website forms:** The old system's Help Desk took requests from forms on the website (cancel order, change address, confirm delivery and others). Are those forms still used, and should those requests come into the same panel?
+
+## Stock allocation and freight (new, 3 December)
+
+Answered already and now in the plan: freight per item = (item CBM ÷ 65) × the container's freight, where item CBM is the line's total CBM ÷ quantity; the dollar rate becomes a setting starting at 1.3. Every order item will be given stock automatically. These questions finish the rules.
+
+24. **Which stock does an item come from?** HUMZ is one brand among many, and CFS sells several brands. Our plan: look for the item's product code in container stock first, then in free stock. Is that right? Or should it depend on the brand (for example HUMZ always from containers, every other brand from free stock)? Can brands other than HUMZ also arrive in containers?
+25. **Which container first, and what if there is not enough?** Our plan: use the container arriving soonest first. If there is not enough for the full quantity, give what there is and show the rest as not given stock. If an order or item is cancelled, the stock goes back. Is that right?
+26. **What happens to the item's status?** When an item is given stock in a container that has not arrived yet, should it take that container's expected date and a status such as "Due In Stock"? When it is given stock already in the warehouse, should it become "In Stock"?
+27. **The number 65:** Is 65 always the number we divide by (a standard 65 CBM container), or should it be that container's own total CBM?
+
+## The shop and Point of Sale (new, 3 December)
+
+Point of Sale is Shopify's till for selling in person. The shop sells almost everything. These questions decide how shop sales and shop staff fit in.
+
+28. **Taken away or delivered?** When a customer buys in the shop, do they usually take it with them the same day, or have it delivered later? Our plan: a shop sale with a delivery charge goes into the normal delivery flow, and all other shop sales arrive already complete. Is that right?
+29. **Card payments in the shop:** Which card terminal or provider does the shop use today? Do you want to move to Shopify's own card readers (these need Shopify Payments)?
+30. **Shop stock:** Should the shop's stock be counted in Shopify, going down automatically when something is sold, or kept on our Stock pages?
+31. **Shop staff:** Who sells in the shop, and does any of them also need to use our app, or only the till?
+32. **Shop sales in Xero:** The old Xero report left out cash-at-store sales. Should shop card sales also be left out, or included?

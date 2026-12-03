@@ -608,13 +608,23 @@ Some stock arrives from vendors in **containers**. The **Containers** page keeps
 2. Add the **Expected date** (day first, like 31/12/2026), the **cost in dollars**, price, delivery cost and total CBM if you have them.
 3. Press **Add to containers**.
 
-The cost in pounds is worked out from the dollar cost at 0.81, as the old system did. Until the expected date passes, an item shows as **On the water**; after it, **Arrived**.
+The cost in pounds is the dollar cost **divided by the dollar rate**. The rate starts at **1.3** and is changed on **Settings** (section below). For example $48.71 at 1.3 is about £37.47. Until the expected date passes, an item shows as **On the water**; after it, **Arrived**.
 
 ### Adding many items from Excel
 Press **Download sample (CSV)**, replace the example row, save as CSV and drop it into the box. Item Vendor, Container No, Product Code and a quantity are needed on every row. If you leave **Qty** or **Added Qty** blank, it copies the other. **Importing always adds new rows**, so do not import a list you downloaded from the page.
 
 ### Freight
-Under **Freight**, type the vendor, the container number and the amount paid, then press **Record freight**. Payments for the same vendor and container add up, and the total shows beside each item in that container. Freight is **not** shared out between the items yet.
+Under **Freight**, type the vendor, the container number and the amount paid, then press **Record freight**. Payments for the same vendor and container add up, and the total shows beside each item in that container.
+
+Each item then takes a share of the freight by volume:
+- **Unit CBM** = the item's total CBM divided by the quantity ordered (3.64 CBM for 14 chairs is 0.26 each).
+- **Freight each** = unit CBM divided by 65, times the container's freight (0.26 / 65 x £900.00 = £3.60).
+- **Landed** = the cost in pounds each + freight each.
+
+These show on each item once its total CBM and the container's freight are both recorded. Costs already saved keep the pound cost they had; the new rate applies to items you add or import from now on.
+
+### Changing the dollar rate
+Open **Settings** and find **Dollar rate** at the bottom. Type the dollars to the pound (for example 1.28) and press **Save rate**. Only staff who may edit stock can change it.
 
 ### Giving container stock to an order
 On an order, a box called **Allocate from containers** appears when a container holds an item with the **same product code**. It works like free stock: choose **How many**, press **Give to this item**, or **Take back** to undo it. It shows the container number and whether the stock is on the water or has arrived. You cannot give more than the order asked for, or more than is left.
@@ -1034,6 +1044,7 @@ These will be added to this guide as soon as they are built:
 ## What changed in this guide
 
 | Date | Version | What changed |
+| 3 Dec 2026 | 72 | Containers: pound cost is now dollars divided by a **Dollar rate** set on the Settings page (starts at 1.3, was a fixed 0.81); each item shows unit CBM, freight each ((unit CBM / 65) x container freight) and landed cost |
 | 30 Nov 2026 | 71 | Permissions page: each person is a row that opens to show their tick-list, with a Manager badge, a count of what they may do, and a Find a person box once there are more than five people |
 | 30 Nov 2026 | 70 | New permission **Edit order items, address and email customers** (Add New Product, configuration changes, contact and address changes, Send Bulk Email). The Suppliers page now needs Process Order and chase suppliers; the supplier invoice box on an order needs Pay suppliers. Every refusal now names the missing permission (some pages only showed "status 403"). The Permissions section explains that staff sign in with their own Shopify login, not a password |
 | 30 Nov 2026 | 69 | Hidden because they are no longer in the old system's menu: Minerva Supplier Orders, Outstanding Payments Summary, Outstanding In-Stock Items, Unpaid Invoices Report and Delivery Report (no Dashboard card, not on the Reports list; nothing deleted) |

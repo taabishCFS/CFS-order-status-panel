@@ -1,8 +1,37 @@
+import { useEffect, useState } from 'react';
 import { DASHBOARD_GROUPS } from './dashboard';
+import { loadDollarRate, rateText, saveDollarRate } from './settings';
+import { useStaff } from './useStaff';
 
 // Settings: the four screens that change how the app behaves, as cards (the same ones the Dashboard lists under Settings).
 export default function SettingsPage() {
   const group = DASHBOARD_GROUPS.find((g) => g.heading === 'Settings');
+  const { canWrite } = useStaff();
+  const [rate, setRate] = useState('');
+  const [saved, setSaved] = useState(null); // the rate the server holds
+  const [notice, setNotice] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    loadDollarRate().then((r) => {
+      if (!live) return;
+      if (r.ok) { setSaved(r.rate); setRate(String(r.rate)); } else setNotice({ tone: 'critical', text: r.message });
+    });
+    return () => { live = false; };
+  }, []);
+
+  async function save() {
+    setBusy(true);
+    setNotice(null);
+    const r = await saveDollarRate(rate);
+    setBusy(false);
+    if (!r.ok) { setNotice({ tone: 'critical', text: r.message }); return; }
+    setSaved(r.rate);
+    setRate(String(r.rate));
+    setNotice({ tone: 'success', text: `Saved. ${rateText(r.rate)}. Container costs added or imported from now on use this rate; items already saved keep the cost they have.` });
+  }
+
   return (
     <s-page heading="Settings">
       <s-section>
@@ -19,6 +48,16 @@ export default function SettingsPage() {
             </s-clickable>
           ))}
         </s-grid>
+      </s-section>
+      <s-section heading="Dollar rate">
+        <s-stack gap="base">
+          <s-text>Container costs arrive in dollars. The pound cost of an item is its dollar cost divided by this rate (for example $48.71 at 1.3 is about £37.47). It starts at 1.3.</s-text>
+          {notice && <s-banner tone={notice.tone}>{notice.text}</s-banner>}
+          <s-stack direction="inline" gap="base" alignItems="end">
+            <s-text-field label="Dollars to the pound" value={rate} onInput={(e) => setRate(e.currentTarget.value)} />
+            <s-button onClick={save} disabled={!canWrite || saved === null || rate.trim() === String(saved) || undefined} loading={busy || undefined}>Save rate</s-button>
+          </s-stack>
+        </s-stack>
       </s-section>
     </s-page>
   );

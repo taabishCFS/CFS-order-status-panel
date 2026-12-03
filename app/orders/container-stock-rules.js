@@ -2,8 +2,10 @@
 import { buildCsv } from "./export-rules.js";
 import { parseCostMinor } from "./free-stock-rules.js";
 
-// The old system turned the dollar cost into pounds at this rate when none was set.
-export const DOLLAR_TO_POUND_RATE = 0.81;
+// Dollars that buy one pound: the Settings page value, used when none has been saved. Pounds = dollars / rate.
+export const DEFAULT_DOLLAR_RATE = 1.3;
+// Freight is shared by volume: each item pays (its CBM / 65) of the container's freight.
+export const FREIGHT_CBM_DIVISOR = 65;
 export const MAX_QTY = 1000000;
 
 export const CONTAINER_HEADERS = ["SKU", "Item Vendor", "Container No", "Product Name", "Product Code", "WHS Code", "Cost ($)", "Price", "Delivery Cost", "Added Qty", "Qty", "Total CBM", "Expected Date", "Container Range"];
@@ -29,9 +31,9 @@ const wholeQty = (text) => (/^\d+$/.test(String(text ?? "").trim()) && Number(te
 /**
  * One container row from a form or spreadsheet: { ok: true, data } ready to save, or { ok: false, reason }.
  * Needs an item vendor, container number, product code and a quantity. Added Qty and Qty may be left blank (each copies the other).
- * The pound cost is the dollar cost times the rate. `qtyMin` is 0 when correcting a record (0 marks it used up).
+ * The pound cost is the dollar cost divided by the dollar rate. `qtyMin` is 0 when correcting a record (0 marks it used up).
  */
-export function normaliseContainer(raw, { qtyMin = 1 } = {}) {
+export function normaliseContainer(raw, { qtyMin = 1, rate = DEFAULT_DOLLAR_RATE } = {}) {
   const itemVendor = clean(raw?.itemVendor, LIMITS.itemVendor);
   const containerNo = clean(raw?.containerNo, LIMITS.containerNo);
   const productCode = clean(raw?.productCode, LIMITS.productCode);
@@ -68,7 +70,7 @@ export function normaliseContainer(raw, { qtyMin = 1 } = {}) {
       productCode,
       warehouseCode: orNull(raw?.warehouseCode, LIMITS.warehouseCode),
       costDollarMinor: dollar,
-      costMinor: dollar === null ? null : Math.round(dollar * DOLLAR_TO_POUND_RATE),
+      costMinor: dollar === null ? null : Math.round(dollar / rate),
       priceMinor: price,
       delvCostMinor: delv,
       addedQty,
@@ -95,3 +97,13 @@ export const containerCsv = (rows) => buildCsv(CONTAINER_HEADERS, rows.map(rowOf
 
 /** A sample to fill in and import: the headings and one example row. */
 export const containerSampleCsv = () => buildCsv(CONTAINER_HEADERS, [["EX-SKU-1", "Example Vendor", "1234", "Example Bed 4ft6 Grey", "EX-BED-46-GR", "", "100.00", "250.00", "12.00", 10, 10, "5.5", "31/12/2026", "Example Range"]]);
+
+/**
+ * What shipping adds to each item: unit CBM = the line's total CBM / the quantity ordered; freight each = (unit CBM / 65) x the container's freight.
+ * Returns { unitCbm, freightMinor } (pence, rounded), or nulls when the CBM, quantity or freight is missing.
+ */
+export function freightShare({ totalCbm, addedQty, containerFreightMinor }) {
+  if (totalCbm == null || !(addedQty > 0) || containerFreightMinor == null) return { unitCbm: null, freightMinor: null };
+  const unitCbm = totalCbm / addedQty;
+  return { unitCbm, freightMinor: Math.round((unitCbm / FREIGHT_CBM_DIVISOR) * containerFreightMinor) };
+}

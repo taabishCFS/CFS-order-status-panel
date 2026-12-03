@@ -74,7 +74,7 @@ describe('talking to the server', () => {
 
 describe('small helpers', () => {
   it('edit form starts from the listed item, and freight reads in plain words', () => {
-    const it = { id: 'c1', sku: 'S', itemVendor: 'V', containerRange: 'R', containerNo: '12', productName: 'P', productCode: 'A1', warehouseCode: 'CON1', costDollar: '100.00', cost: '81.00', price: '250.00', delvCost: '', addedQty: 10, qty: 4, totalCbm: '5.5', expectedDate: '31/12/2026', onWater: true, freight: '', addedByName: null, allocatedTo: [] } as ContainerItem;
+    const it = { id: 'c1', sku: 'S', itemVendor: 'V', containerRange: 'R', containerNo: '12', productName: 'P', productCode: 'A1', warehouseCode: 'CON1', costDollar: '100.00', cost: '81.00', price: '250.00', delvCost: '', addedQty: 10, qty: 4, totalCbm: '5.5', expectedDate: '31/12/2026', onWater: true, freight: '', unitCbm: '', freightEach: '', landed: '', addedByName: null, allocatedTo: [] } as ContainerItem;
     expect(editFrom(it)).toMatchObject({ itemVendor: 'V', containerNo: '12', qty: '4', addedQty: '10', costDollar: '100.00', expectedDate: '31/12/2026' });
     expect(freightText({ itemVendor: 'V', containerNo: '12', freight: '900.00', entries: 2 })).toBe('V, container 12: £900.00 paid (2 payments)');
   });

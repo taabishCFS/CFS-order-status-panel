@@ -186,7 +186,7 @@ export default function ContainersPage() {
 
       <s-section heading="Freight">
         <s-stack gap="base">
-          <s-text>Record what was paid to ship a container. Payments for the same vendor and container add up. The freight is shown beside each item in that container; it is not shared out between items.</s-text>
+          <s-text>Record what was paid to ship a container. Payments for the same vendor and container add up. Each item takes a share by volume: its unit CBM (total CBM / quantity) divided by 65, times the container's freight. The share and the landed cost (cost + freight) are shown on each item.</s-text>
           <s-grid gridTemplateColumns="repeat(auto-fit, minmax(200px, 1fr))" gap="base">
             <s-text-field label="Item vendor" value={freight.itemVendor} onInput={(e) => setFreight((f) => ({ ...f, itemVendor: e.currentTarget.value }))} />
             <s-text-field label="Container no." value={freight.containerNo} onInput={(e) => setFreight((f) => ({ ...f, containerNo: e.currentTarget.value }))} />
@@ -247,7 +247,7 @@ export default function ContainersPage() {
                   </s-stack>
                 </s-stack>
                 <s-text color="subdued">{it.itemVendor} · container {it.containerNo} · {it.productCode} · {it.warehouseCode}</s-text>
-                <s-text color="subdued">{[it.cost && `£${it.cost} each (from $${it.costDollar})`, it.price && `price £${it.price}`, it.delvCost && `delivery £${it.delvCost}`, it.totalCbm && `${it.totalCbm} CBM`, it.freight && `freight paid on this container £${it.freight}`].filter(Boolean).join(' · ') || 'No costs recorded.'}</s-text>
+                <s-text color="subdued">{[it.cost && `£${it.cost} each (from $${it.costDollar})`, it.price && `price £${it.price}`, it.delvCost && `delivery £${it.delvCost}`, it.totalCbm && `${it.totalCbm} CBM`, it.freight && `freight paid on this container £${it.freight}`, it.unitCbm && `${it.unitCbm} CBM each`, it.freightEach && `freight £${it.freightEach} each`, it.landed && `landed £${it.landed} each`].filter(Boolean).join(' · ') || 'No costs recorded.'}</s-text>
                 {it.allocatedTo?.length > 0 && <s-text color="subdued">Given to: {it.allocatedTo.join(', ')}</s-text>}
                 {deleting === it.id ? (
                   <s-stack direction="inline" gap="base" alignItems="center">
