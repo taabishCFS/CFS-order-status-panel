@@ -114,13 +114,23 @@ function expandBody(text, values, lines) {
     .join("");
 }
 
-/** @returns {{ subject: string, html: string }} */
-export function renderEmail({ template, layout, site, data, now = new Date() }) {
+/** The message alone, filled in but not yet inside the layout. @returns {{ subject: string, html: string }} */
+export function renderContent({ template, site, data, now = new Date() }) {
   const context = { site, data, now };
   const html = expandBody(template.body, orderValues(context, escapeHtml), data.lines ?? []);
-  const wrapped = fill(layout.body, { ...orderValues(context, escapeHtml), content: html });
   const subject = fill(template.subject, orderValues(context, oneLine)).replace(/[\r\n]+/g, " ").trim();
-  return { subject, html: wrapped };
+  return { subject, html };
+}
+
+/** Puts finished message HTML inside the shop's layout. The content is never read for placeholders, so text a person typed stays as typed. */
+export function wrapInLayout({ layout, site, data, content, now = new Date() }) {
+  return fill(layout.body, { ...orderValues({ site, data, now }, escapeHtml), content });
+}
+
+/** @returns {{ subject: string, html: string }} */
+export function renderEmail({ template, layout, site, data, now = new Date() }) {
+  const { subject, html } = renderContent({ template, site, data, now });
+  return { subject, html: wrapInLayout({ layout, site, data, content: html, now }) };
 }
 
 /** A fixed fake order with every optional field filled, for previews and tests. */

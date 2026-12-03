@@ -12,6 +12,7 @@ import CustomerSection from './CustomerSection.jsx';
 import DamageSection from './DamageSection.jsx';
 import DeliveryBookingSection from './DeliveryBookingSection.jsx';
 import DocumentsSection from './DocumentsSection.jsx';
+import EmailComposer from './EmailComposer.jsx';
 import EmailsSection from './EmailsSection.jsx';
 import ExpectedDateSection from './ExpectedDateSection.jsx';
 import NotesSection from './NotesSection.jsx';
@@ -245,6 +246,7 @@ export default function OrderDetailPage({ id }) {
       <div className="cfs-cols cfs-cols2">
         <Column>
           <InternalNotesSection id={id} verified={verified} />
+          <EmailComposer id={id} verified={verified} canSend emails={emails} setNotice={setNotice} />
           <EmailsSection emails={emails} canRetry={Boolean(verified)} />
           <DamageSection id={id} lines={lines} verified={verified} />
         </Column>
