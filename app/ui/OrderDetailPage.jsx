@@ -1,21 +1,20 @@
-import AccountsSection from './AccountsSection.jsx';
 import { useEffect, useState } from 'react';
 import { loadOlderViaServer } from './historyApi';
 import { describeEntry, scopeLabel } from '../../extensions/cfs-order-status/src/historyText';
 import { deliveryOf, expectedOf } from '../../extensions/cfs-order-status/src/lineInfo';
 import { labelFor } from '../../extensions/cfs-order-status/src/statuses';
 import { callBackend } from './backend';
+import CollapsibleBox from './CollapsibleBox.jsx';
+import ItemActionsBar from './ItemActionsBar.jsx';
 import ConfigurationSection from './ConfigurationSection.jsx';
 import CustomerSection from './CustomerSection.jsx';
 import DamageSection from './DamageSection.jsx';
-import DeliverySection from './DeliverySection.jsx';
 import DeliveryBookingSection from './DeliveryBookingSection.jsx';
 import DocumentsSection from './DocumentsSection.jsx';
 import EmailsSection from './EmailsSection.jsx';
 import ExpectedDateSection from './ExpectedDateSection.jsx';
 import NotesSection from './NotesSection.jsx';
 import RefundSection from './RefundSection.jsx';
-import ProductSection from './ProductSection.jsx';
 import ProcessOrderButton from './ProcessOrderButton.jsx';
 import ServicesSection from './ServicesSection.jsx';
 import StatusSection from './StatusSection.jsx';
@@ -49,6 +48,15 @@ const LAYOUT_CSS = `
 .cfs-cols2 { grid-template-columns: 1fr 1fr; }
 .cfs-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .cfs-orderno { font-size: 30px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+.cfs-actions { display: flex; flex-direction: column; gap: 12px; }
+.cfs-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 6px; }
+.cfs-bar-white { background: #fff; }
+.cfs-bar-grey { background: #ececec; }
+.cfs-btn { font-family: inherit; font-weight: 700; font-size: 11px; line-height: 1; text-transform: uppercase; letter-spacing: .02em; color: #fff; border: 1px solid transparent; border-radius: 4px; padding: 10px 14px; cursor: pointer; }
+.cfs-btn:disabled { opacity: .45; cursor: not-allowed; }
+.cfs-navy { background: #2f4560; border-color: #2a3e56; }
+.cfs-red { background: #b9444f; border-color: #a63b46; }
+.cfs-amber { background: #f3d98b; border-color: #e0bf63; color: #5b4a1a; }
 @media (max-width: 900px) { .cfs-cols3, .cfs-cols2 { grid-template-columns: 1fr; } }
 `;
 
@@ -177,10 +185,12 @@ export default function OrderDetailPage({ id }) {
             <ProcessOrderButton orderIds={[`gid://shopify/Order/${id}`]} onDone={reload} label="Process Order (all lines)" />
           </s-section>
           <SupplierInvoiceSection id={id} lines={lines} currency={currency} verified={verified} />
-          <ExpectedDateSection id={id} orderId={orderId} detail={detail} verified={verified} picked={picked} writer={writer} setNotice={setNotice} emails={emails} />
-          <DeliveryBookingSection id={id} lines={lines} picked={picked} setNotice={setNotice} />
-          <RefundSection id={id} detail={detail} picked={picked} writer={writer} verified={verified} setNotice={setNotice} />
-          <TrackingSection orderId={orderId} detail={detail} writer={writer} setNotice={setNotice} emails={emails} />
+          <CollapsibleBox heading="Customer Updates & Delivery">
+            <ExpectedDateSection id={id} orderId={orderId} detail={detail} verified={verified} picked={picked} writer={writer} setNotice={setNotice} emails={emails} />
+            <DeliveryBookingSection id={id} lines={lines} picked={picked} setNotice={setNotice} />
+            <RefundSection id={id} detail={detail} picked={picked} writer={writer} verified={verified} setNotice={setNotice} />
+            <TrackingSection orderId={orderId} detail={detail} writer={writer} setNotice={setNotice} emails={emails} />
+          </CollapsibleBox>
         </Column>
       </div>
 
@@ -226,9 +236,7 @@ export default function OrderDetailPage({ id }) {
         </s-table>
       </s-section>
 
-      <DeliverySection orderId={orderId} picked={picked} writer={writer} setNotice={setNotice} emails={emails} />
-      <AccountsSection picked={picked} setNotice={setNotice} />
-      <ProductSection id={id} lines={lines} picked={picked} writer={writer} verified={verified} reload={reload} setNotice={setNotice} />
+      <ItemActionsBar orderId={orderId} id={id} lines={lines} picked={picked} writer={writer} verified={verified} reload={reload} setNotice={setNotice} emails={emails} />
       <ConfigurationSection id={id} currency={currency} writer={writer} verified={verified} reload={reload} />
       <StockAllocationSection id={id} lines={lines} verified={verified} />
       <StockAllocationSection id={id} lines={lines} verified={verified} kind="container" />

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { addToPayList } from './paySupplier';
 
 // "Add To Accounts" (legacy): puts the ticked items on the signed-in staff member's Supplier Payments list.
-export default function AccountsSection({ picked, setNotice }) {
+// `bar` shows only the legacy button, for the bar under the items table.
+export default function AccountsSection({ picked, setNotice, bar = false }) {
   const [busy, setBusy] = useState(false);
   async function add() {
     setBusy(true);
@@ -14,6 +15,7 @@ export default function AccountsSection({ picked, setNotice }) {
     const extra = already ? ` ${already} ${already === 1 ? 'was' : 'were'} already on a Supplier Payments list.` : '';
     setNotice({ tone: added ? 'success' : 'warning', text: `${added} item${added === 1 ? '' : 's'} added to your Supplier Payments list.${extra}` });
   }
+  if (bar) return <button type="button" className="cfs-btn cfs-amber" disabled={picked.length === 0 || busy} onClick={add}>{busy ? 'Adding…' : 'Add To Accounts'}</button>;
   return (
     <s-section heading="Accounts">
       <s-stack direction="block" gap="base">

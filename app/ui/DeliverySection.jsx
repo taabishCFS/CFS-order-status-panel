@@ -6,7 +6,8 @@ import { emailRequest } from './emails';
 // Records that the customer confirmed or declined the delivery for the ticked items.
 // "Not Confirm" can email the legacy delivery-update message. The confirmation email needs a booked
 // delivery date, which this app does not hold yet, so "Confirm" never emails.
-export default function DeliverySection({ orderId, picked, writer, setNotice, emails }) {
+// `bar` shows only the two legacy buttons (and the email tick) in a row, for the bar under the items table.
+export default function DeliverySection({ orderId, picked, writer, setNotice, emails, bar = false }) {
   const { ready, saving, write } = writer;
   // The save state is shared by every section of the order page, so only the button pressed here shows loading.
   const [mine, setMine] = useState(false);
@@ -25,6 +26,16 @@ export default function DeliverySection({ orderId, picked, writer, setNotice, em
   };
   const off = !ready || picked.length === 0 || undefined;
 
+  if (bar) {
+    return (
+      <>
+        <button type="button" className="cfs-btn cfs-navy" disabled={off} onClick={track(() => run('confirmed'))}>{saving && mine ? 'Saving…' : 'Delivery Confirm'}</button>
+        <button type="button" className="cfs-btn cfs-red" disabled={off} onClick={track(() => run('declined'))}>Delivery Not Confirm</button>
+        <EmailTick emails={emails} checked={emailIt} onChange={setEmailIt} />
+      </>
+    );
+  }
+
   return (
     <s-section heading="Delivery confirmation">
       <s-stack direction="block" gap="base">
@@ -34,7 +45,7 @@ export default function DeliverySection({ orderId, picked, writer, setNotice, em
         {picked.length === 0 && <s-text>Tick at least one item in the table first.</s-text>}
         <s-stack direction="inline" gap="small">
           <s-button variant="primary" disabled={off} loading={(saving && mine) || undefined} onClick={track(() => run('confirmed'))}>Delivery Confirm</s-button>
-          <s-button disabled={off} onClick={() => run('declined')}>Delivery Not Confirm</s-button>
+          <s-button disabled={off} onClick={track(() => run('declined'))}>Delivery Not Confirm</s-button>
         </s-stack>
       </s-stack>
     </s-section>

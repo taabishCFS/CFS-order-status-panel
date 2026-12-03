@@ -5,7 +5,9 @@ import { addProduct, choiceLabel, quantityOf, searchProducts } from './productCh
 // Add New Product: find a product, give a quantity and add it to the Shopify order. If exactly one item is ticked
 // in the Items table, it is swapped for the new product. Shopify works out the new total and balance (the customer
 // pays the difference, as on an order edit). Recorded in the history.
-export default function ProductSection({ id, lines, picked, writer, verified, reload, setNotice }) {
+// `mode` 'replace' swaps the one ticked item for the chosen product; 'add' always adds a new line. With no mode, one ticked item means replace (as before).
+// `onClose` hides the panel after a product is added or the staff member cancels.
+export default function ProductSection({ id, lines, picked, writer, verified, reload, setNotice, mode, onClose }) {
   const [text, setText] = useState('');
   const [found, setFound] = useState(null); // null before a search, else [{ id, ... }]
   const [choice, setChoice] = useState('');
@@ -14,7 +16,7 @@ export default function ProductSection({ id, lines, picked, writer, verified, re
   const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const replacing = picked.length === 1 ? lines.find((l) => l.id === picked[0]) : null;
+  const replacing = mode === 'add' ? null : picked.length === 1 ? lines.find((l) => l.id === picked[0]) : null;
 
   async function search() {
     if (!text.trim()) return;
@@ -32,7 +34,7 @@ export default function ProductSection({ id, lines, picked, writer, verified, re
     const quantity = quantityOf(qty);
     if (!choice) { setMessage({ tone: 'critical', text: 'Choose a product from the list.' }); return; }
     if (quantity === null) { setMessage({ tone: 'critical', text: 'Enter a quantity from 1 to 24.' }); return; }
-    if (picked.length > 1) { setMessage({ tone: 'critical', text: 'Select a single item to replace, or untick them all to add a new line.' }); return; }
+    if (mode !== 'add' && picked.length > 1) { setMessage({ tone: 'critical', text: 'Select a single item to replace, or untick them all to add a new line.' }); return; }
     setBusy(true);
     setMessage(null);
     const res = await addProduct(id, { variantId: choice, quantity, replaceLineItemId: replacing ? replacing.id : null });
@@ -41,6 +43,7 @@ export default function ProductSection({ id, lines, picked, writer, verified, re
     const recorded = await writer.write((state, meta) => applyProductChange(state, { from: res.from, to: res.to, ...meta }));
     if (recorded) await reload();
     setBusy(false);
+    if (recorded && onClose) onClose();
     setFound(null);
     setChoice('');
     setText('');
@@ -51,7 +54,7 @@ export default function ProductSection({ id, lines, picked, writer, verified, re
   }
 
   return (
-    <s-section heading="Add New Product">
+    <s-section heading={mode === 'replace' ? 'Replacement' : 'Add New Product'}>
       <s-stack direction="block" gap="base">
         {!verified && <s-banner tone="warning">Changing products needs a verified Shopify staff sign-in.</s-banner>}
         {message && <s-banner tone={message.tone} dismissible onDismiss={() => setMessage(null)}>{message.text}</s-banner>}
@@ -73,7 +76,7 @@ export default function ProductSection({ id, lines, picked, writer, verified, re
           </s-text>
         )}
         {found && found.length > 0 && (
-          <s-button variant="primary" disabled={!verified || !choice || busy || undefined} loading={busy || undefined} onClick={add}>{replacing ? 'Replace with this product' : 'Add this product'}</s-button>
+          <s-button variant="primary" disabled={!verified || !choice || busy || (mode === 'replace' && !replacing) || undefined} loading={busy || undefined} onClick={add}>{replacing ? 'Replace with this product' : 'Add this product'}</s-button>
         )}
         <s-text color="subdued">The product is added to the Shopify order at its current price and the customer is charged the difference, as when an order is edited in Shopify. The customer is not emailed.</s-text>
       </s-stack>
