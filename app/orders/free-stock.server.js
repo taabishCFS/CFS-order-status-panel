@@ -41,16 +41,19 @@ export async function listFreeStock(db, shop, { search = "", view = "available",
     const has = (field) => ({ [field]: { contains: q, mode: "insensitive" } });
     where.OR = ["brand", "productName", "productCode", "sourceOrder", "warehouseCode", "rma", "remarks"].map(has);
   }
-  const [total, types, brands] = await Promise.all([
-    db.freeStock.count({ where }),
+  const base = brand ? { ...scope, brand: String(brand).slice(0, 200) } : scope;
+  const [inStock, usedUp, types, brands, total] = await Promise.all([
+    db.freeStock.count({ where: { ...base, qty: { gt: 0 } } }),
+    db.freeStock.count({ where: { ...base, qty: { lte: 0 } } }),
     db.freeStock.findMany({ where: scope, distinct: ["itemType"], select: { itemType: true } }),
     db.freeStock.findMany({ where: scope, distinct: ["brand"], select: { brand: true } }),
+    db.freeStock.count({ where }),
   ]);
   const pageCount = Math.max(1, Math.ceil(total / FREE_STOCK_PAGE_SIZE));
   const at = Math.min(Math.max(1, Number.parseInt(page, 10) || 1), pageCount);
   const rows = await db.freeStock.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "asc" }], skip: (at - 1) * FREE_STOCK_PAGE_SIZE, take: FREE_STOCK_PAGE_SIZE });
   const given = await allocationsByStock(db, shop, rows.map((r) => r.id));
-  return { items: rows.map((r) => shape(r, given[r.id])), total, page: at, pageCount, itemTypes: types.map((t) => t.itemType).sort(), brands: (brands ?? []).map((b) => b.brand).sort((a, b) => a.localeCompare(b)) };
+  return { items: rows.map((r) => shape(r, given[r.id])), total, page: at, pageCount, itemTypes: types.map((t) => t.itemType).sort(), counts: { available: inStock, used: usedUp, all: inStock + usedUp }, brands: (brands ?? []).map((b) => b.brand).sort((a, b) => a.localeCompare(b)) };
 }
 
 /** Every stock record for the spreadsheet download, newest first. */

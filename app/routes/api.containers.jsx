@@ -11,7 +11,7 @@ export const loader = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
   const q = new URL(request.url).searchParams;
   const view = CONTAINER_VIEWS.includes(q.get("view")) ? q.get("view") : "available";
-  const [list, freight] = await Promise.all([listContainerStock(db, session.shop, { search: q.get("search") ?? "", view, page: q.get("page") ?? 1 }), listContainerFreight(db, session.shop)]);
+  const [list, freight] = await Promise.all([listContainerStock(db, session.shop, { search: q.get("search") ?? "", view, vendor: q.get("vendor") ?? "", page: q.get("page") ?? 1 }), listContainerFreight(db, session.shop)]);
   return json(cors, { ...list, freight });
 };
 

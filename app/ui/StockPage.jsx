@@ -7,6 +7,7 @@ import { rangeText } from './orderList';
 import { VIEW_OPTIONS, addFreeStock, deleteFreeStock, editFrom, emptyInput, inputProblem, loadFreeStock, updateFreeStock } from './freeStock';
 import { MAX_IMPORT_BYTES, importFreeStock, importSummary, parseFreeStockCsv } from './freeStockImport';
 import { loadReportLink } from './reports';
+import { LegacyBarCss } from './LegacyBar.jsx';
 
 const PAGE_SIZE = 50;
 
@@ -21,6 +22,7 @@ export default function StockPage() {
   const [search, setSearch] = useState('');
   const [view, setView] = useState('available');
   const [type, setType] = useState('');
+  const [brand, setBrand] = useState('');
   const [page, setPage] = useState(1);
   const [form, setForm] = useState(emptyInput());
   const [editing, setEditing] = useState(null); // { id, form } for the card being corrected
@@ -30,10 +32,10 @@ export default function StockPage() {
   const timer = useRef(null);
 
   const load = useCallback(async (next = {}) => {
-    const q = { search, view, type, group: 'free', page, ...next };
+    const q = { search, view, type, brand, group: 'free', page, ...next };
     const res = await loadFreeStock(q);
     if (res.ok) { setData(res.data); setError(null); } else setError(res.message);
-  }, [search, view, type, page]);
+  }, [search, view, type, brand, page]);
 
   // Reload when the view, type or page changes straight away; typing in the search waits a moment.
   useEffect(() => {
@@ -120,7 +122,7 @@ export default function StockPage() {
   const canWrite = Boolean(staff);
 
   return (
-    <s-page heading="Stock">
+    <s-page heading="Free Stock">
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" href="/">Orders</s-button>
 
@@ -141,7 +143,106 @@ export default function StockPage() {
         </s-banner>
       )}
 
-      <s-section heading="Add free stock">
+      <LegacyBarCss />
+      <div className="cfs-barwrap">
+        <div className="cfs-bar cfs-band">
+          <span className="cfs-count">{data === null ? 'Loading...' : rangeText(data.page, PAGE_SIZE, data.total, false)}</span>
+          {data && data.pageCount > 1 && <Pager page={data.page} pageCount={data.pageCount} all={false} onPage={setPage} />}
+          <span className="cfs-grow" />
+          <LegacyButton tone="navy" onClick={() => document.getElementById('add-free-stock')?.scrollIntoView({ behavior: 'smooth' })}>Add New</LegacyButton>
+          <LegacyButton tone="grey" onClick={() => download('freestock', 'The stock list is ready (the link works for 5 minutes).')} loading={busy === 'freestock' || undefined}>Export</LegacyButton>
+        </div>
+        <div className="cfs-bar cfs-band">
+          <select aria-label="Brand" value={brand} onChange={(e) => { setBrand(e.target.value); setPage(1); }}>
+            <option value="">-- All Brands --</option>
+            {(data?.brands ?? []).map((b) => <option key={b} value={b}>{b}</option>)}
+          </select>
+          {(data?.itemTypes?.length ?? 0) > 1 && (
+            <select aria-label="Type" value={type} onChange={(e) => { setType(e.target.value); setPage(1); }}>
+              <option value="">-- All Types --</option>
+              {data.itemTypes.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          )}
+          <span className="cfs-pills">
+            {[['available', 'In stock', true], ['used', 'Zero qty', false], ['all', 'All', false]].map(([v, label, warm]) => (
+              <button type="button" key={v} className={`cfs-pill-b${view === v ? ' on' : ''}${warm ? ' warm' : ''}`} aria-pressed={view === v} onClick={() => { setView(v); setPage(1); }}>
+                {label}{data?.counts ? ` (${data.counts[v]})` : ''}
+              </button>
+            ))}
+          </span>
+          <span className="cfs-grow" />
+          <input type="search" placeholder="Search" aria-label="Search stock" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+        </div>
+      </div>
+      {editing && (
+        <s-box padding="base" borderWidth="base" borderRadius="base">
+              <s-stack gap="base">
+                <s-text type="strong">Correct this item</s-text>
+                <s-grid gridTemplateColumns="repeat(auto-fit, minmax(200px, 1fr))" gap="base">
+                  <s-text-field label="Brand" value={editing.form.brand} onInput={setEdit('brand')} />
+                  <s-text-field label="Product code" value={editing.form.productCode} onInput={setEdit('productCode')} />
+                  <s-text-field label="Product name" value={editing.form.productName} onInput={setEdit('productName')} />
+                  <s-text-field label="Quantity in stock (0 = used up)" value={editing.form.qty} onInput={setEdit('qty')} />
+                  <s-text-field label="Cost each" value={editing.form.cost} onInput={setEdit('cost')} />
+                  <s-text-field label="Source order no." value={editing.form.sourceOrder} onInput={setEdit('sourceOrder')} />
+                  <s-text-field label="Warehouse code" value={editing.form.warehouseCode} onInput={setEdit('warehouseCode')} />
+                  <s-text-field label="RMA" value={editing.form.rma} onInput={setEdit('rma')} />
+                  <s-text-field label="Item type" value={editing.form.itemType} onInput={setEdit('itemType')} />
+                  <s-text-field label="Credit / FOC" value={editing.form.creditFoc} onInput={setEdit('creditFoc')} />
+                  <s-text-field label="Status" value={editing.form.status} onInput={setEdit('status')} />
+                  <s-text-field label="Collection" value={editing.form.collection} onInput={setEdit('collection')} />
+                </s-grid>
+                <s-text-field label="Remarks" value={editing.form.remarks} onInput={setEdit('remarks')} />
+                <s-stack direction="inline" gap="base">
+                  <LegacyButton tone="navy" onClick={saveEdit} loading={busy === `${it.id}:save` || undefined}>Save changes</LegacyButton>
+                  <LegacyButton tone="navy" onClick={() => setEditing(null)}>Cancel</LegacyButton>
+                </s-stack>
+              </s-stack>
+            </s-box>
+      )}
+      {data && items.length === 0 && <EmptyState title="Nothing to show" hint={search.trim() ? 'Nothing matches that search.' : view === 'available' ? 'No free stock yet. Add some below.' : 'Nothing here.'} />}
+      {items.length > 0 && (
+        <div className="cfs-tblwrap">
+          <table className="cfs-tbl">
+            <thead>
+              <tr><th>Order</th><th>Items</th><th>Code</th><th>Brand</th><th>Qty</th><th>Cost</th><th>WHS Code</th><th>Remarks</th><th>Type</th><th>Allocated</th><th>Collection ?</th><th></th></tr>
+            </thead>
+            <tbody>
+              {items.map((it) => (
+                <tr key={it.id}>
+                  <td>{it.sourceOrder}</td>
+                  <td>{it.productName}</td>
+                  <td>{it.productCode}</td>
+                  <td>{it.brand}</td>
+                  <td className="num">{it.qty}</td>
+                  <td className="num">{it.cost}</td>
+                  <td>{it.warehouseCode}</td>
+                  <td className="small">{[it.rma && `RMA ${it.rma}`, it.remarks].filter(Boolean).join(' · ')}</td>
+                  <td className="ctr"><span className="green">{String(it.itemType || 'freeStock').toUpperCase()}</span>{it.addedByName && <><br />{it.addedByName}</>}</td>
+                  <td className="small">{it.allocatedTo?.join(', ')}</td>
+                  <td>{it.collection}</td>
+                  <td>
+                    {deleting === it.id ? (
+                      <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                        <span>Delete?</span>
+                        <LegacyButton tone="red" onClick={() => remove(it)} loading={busy === `${it.id}:delete` || undefined}>Yes</LegacyButton>
+                        <LegacyButton tone="grey" onClick={() => setDeleting(null)}>No</LegacyButton>
+                      </span>
+                    ) : (
+                      <span style={{ display: 'inline-flex', gap: 6 }}>
+                        <LegacyButton tone="navy" disabled={!canWrite || undefined} onClick={() => { setDeleting(null); setEditing({ id: it.id, form: editFrom(it) }); }}>Edit</LegacyButton>
+                        <LegacyButton tone="red" disabled={!canWrite || undefined} onClick={() => { setEditing(null); setDeleting(it.id); }}>Delete</LegacyButton>
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <s-section heading="Add free stock" id="add-free-stock">
         <s-stack gap="base">
           <s-text>Free stock is goods we already own, such as a cancelled or returned order. Add what we hold so it can be given to another order.</s-text>
           <s-grid gridTemplateColumns="repeat(auto-fit, minmax(200px, 1fr))" gap="base">
@@ -172,79 +273,6 @@ export default function StockPage() {
         </s-stack>
       </s-section>
 
-      <s-section heading="Free stock">
-        <s-stack gap="base">
-          <s-search-field label="Search stock" placeholder="Brand, product, code, order no. or warehouse code" value={search} onInput={(e) => { setSearch(e.currentTarget.value); setPage(1); }} />
-          <s-stack direction="inline" gap="base" alignItems="end">
-            <s-select label="Show" value={view} onChange={(e) => { setView(e.currentTarget.value); setPage(1); }}>
-              {VIEW_OPTIONS.map((o) => <s-option key={o.value} value={o.value}>{o.label}</s-option>)}
-            </s-select>
-            {(data?.itemTypes?.length ?? 0) > 1 && (
-              <s-select label="Type" value={type} onChange={(e) => { setType(e.currentTarget.value); setPage(1); }}>
-                <s-option value="">All types</s-option>
-                {data.itemTypes.map((t) => <s-option key={t} value={t}>{t}</s-option>)}
-              </s-select>
-            )}
-          </s-stack>
-          <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
-            <s-text>{data === null ? 'Loading...' : rangeText(data.page, PAGE_SIZE, data.total, false)}</s-text>
-            {data && data.pageCount > 1 && <Pager page={data.page} pageCount={data.pageCount} all={false} onPage={setPage} />}
-          </s-stack>
-          {data && items.length === 0 && <EmptyState title="Nothing to show" hint={search.trim() ? 'Nothing matches that search.' : view === 'available' ? 'No free stock yet. Add some above.' : 'Nothing to show.'} />}
-          {items.map((it) => (editing?.id === it.id ? (
-            <s-box key={it.id} padding="base" borderWidth="base" borderRadius="base">
-              <s-stack gap="base">
-                <s-text type="strong">Correct this item</s-text>
-                <s-grid gridTemplateColumns="repeat(auto-fit, minmax(200px, 1fr))" gap="base">
-                  <s-text-field label="Brand" value={editing.form.brand} onInput={setEdit('brand')} />
-                  <s-text-field label="Product code" value={editing.form.productCode} onInput={setEdit('productCode')} />
-                  <s-text-field label="Product name" value={editing.form.productName} onInput={setEdit('productName')} />
-                  <s-text-field label="Quantity in stock (0 = used up)" value={editing.form.qty} onInput={setEdit('qty')} />
-                  <s-text-field label="Cost each" value={editing.form.cost} onInput={setEdit('cost')} />
-                  <s-text-field label="Source order no." value={editing.form.sourceOrder} onInput={setEdit('sourceOrder')} />
-                  <s-text-field label="Warehouse code" value={editing.form.warehouseCode} onInput={setEdit('warehouseCode')} />
-                  <s-text-field label="RMA" value={editing.form.rma} onInput={setEdit('rma')} />
-                  <s-text-field label="Item type" value={editing.form.itemType} onInput={setEdit('itemType')} />
-                  <s-text-field label="Credit / FOC" value={editing.form.creditFoc} onInput={setEdit('creditFoc')} />
-                  <s-text-field label="Status" value={editing.form.status} onInput={setEdit('status')} />
-                  <s-text-field label="Collection" value={editing.form.collection} onInput={setEdit('collection')} />
-                </s-grid>
-                <s-text-field label="Remarks" value={editing.form.remarks} onInput={setEdit('remarks')} />
-                <s-stack direction="inline" gap="base">
-                  <LegacyButton tone="navy" onClick={saveEdit} loading={busy === `${it.id}:save` || undefined}>Save changes</LegacyButton>
-                  <LegacyButton tone="navy" onClick={() => setEditing(null)}>Cancel</LegacyButton>
-                </s-stack>
-              </s-stack>
-            </s-box>
-          ) : (
-            <s-box key={it.id} padding="base" borderWidth="base" borderRadius="base">
-              <s-stack gap="small-200">
-                <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
-                  <s-text type="strong">{it.productName}</s-text>
-                  <s-badge tone={it.qty > 0 ? 'success' : 'neutral'}>{it.qty > 0 ? `${it.qty} in stock` : 'Used up'}</s-badge>
-                </s-stack>
-                <s-text color="subdued">{it.brand} · {it.productCode} · {it.warehouseCode}{it.cost ? ` · £${it.cost} each` : ''}</s-text>
-                {(it.sourceOrder || it.rma || it.remarks) && (
-                  <s-text color="subdued">{[it.sourceOrder && `From order ${it.sourceOrder}`, it.rma && `RMA ${it.rma}`, it.remarks].filter(Boolean).join(' · ')}</s-text>
-                )}
-                {it.allocatedTo?.length > 0 && <s-text color="subdued">Given to: {it.allocatedTo.join(', ')}</s-text>}
-                {deleting === it.id ? (
-                  <s-stack direction="inline" gap="base" alignItems="center">
-                    <s-text>Delete this item for good?</s-text>
-                    <LegacyButton tone="red" onClick={() => remove(it)} loading={busy === `${it.id}:delete` || undefined}>Yes, delete</LegacyButton>
-                    <LegacyButton tone="navy" onClick={() => setDeleting(null)}>Cancel</LegacyButton>
-                  </s-stack>
-                ) : (
-                  <s-stack direction="inline" gap="small-200">
-                    <LegacyButton tone="navy" disabled={!canWrite || undefined} onClick={() => { setDeleting(null); setEditing({ id: it.id, form: editFrom(it) }); }}>Edit</LegacyButton>
-                    <LegacyButton tone="red" disabled={!canWrite || undefined} onClick={() => { setEditing(null); setDeleting(it.id); }}>Delete</LegacyButton>
-                  </s-stack>
-                )}
-              </s-stack>
-            </s-box>
-          )))}
-        </s-stack>
-      </s-section>
     </s-page>
   );
 }

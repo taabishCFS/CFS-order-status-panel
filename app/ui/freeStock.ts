@@ -30,6 +30,7 @@ export interface FreeStockPage {
   pageCount: number;
   itemTypes: string[];
   brands?: string[];
+  counts?: { available: number; used: number; all: number };
 }
 
 export interface FreeStockInput {

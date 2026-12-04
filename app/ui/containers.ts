@@ -44,6 +44,8 @@ export interface ContainerPage {
   page: number;
   pageCount: number;
   freight: ContainerFreightRow[];
+  vendors?: string[];
+  counts?: { available: number; used: number; all: number };
 }
 
 /** The form's fields, all text. */
@@ -94,12 +96,13 @@ async function post(payload: unknown, fetchFn: typeof fetch): Promise<Done> {
 }
 
 export async function loadContainers(
-  params: { search?: string; view?: ContainerView; page?: number },
+  params: { search?: string; view?: ContainerView; vendor?: string; page?: number },
   fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: true; data: ContainerPage } | { ok: false; message: string }> {
   const q = new URLSearchParams();
   if (params.search?.trim()) q.set('search', params.search.trim());
   if (params.view) q.set('view', params.view);
+  if (params.vendor) q.set('vendor', params.vendor);
   if (params.page && params.page > 1) q.set('page', String(params.page));
   try {
     const res = await callBackendResult(`/api/containers${q.toString() ? `?${q}` : ''}`, undefined, fetchFn);

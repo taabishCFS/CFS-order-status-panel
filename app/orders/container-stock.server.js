@@ -50,8 +50,9 @@ async function freightTotals(db, shop, rows) {
  * Returns { items, total, page, pageCount }. Soonest expected date first, then newest.
  * Each item carries `freight` (pounds paid for its container and vendor, "" when none).
  */
-export async function listContainerStock(db, shop, { search = "", view = "available", page = 1 } = {}, now = new Date()) {
+export async function listContainerStock(db, shop, { search = "", view = "available", vendor = "", page = 1 } = {}, now = new Date()) {
   const where = { shop };
+  if (vendor) where.itemVendor = String(vendor).slice(0, 200);
   if (view === "available") where.qty = { gt: 0 };
   else if (view === "used") where.qty = { lte: 0 };
   else if (view === "onWater") {
@@ -60,7 +61,13 @@ export async function listContainerStock(db, shop, { search = "", view = "availa
   }
   const q = String(search).trim().slice(0, 100);
   if (q) where.OR = ["itemVendor", "containerNo", "productName", "productCode", "warehouseCode", "sku", "containerRange"].map((f) => ({ [f]: { contains: q, mode: "insensitive" } }));
-  const total = await db.containerStock.count({ where });
+  const base = vendor ? { shop, itemVendor: String(vendor).slice(0, 200) } : { shop };
+  const [total, vendors, inStock, usedUp] = await Promise.all([
+    db.containerStock.count({ where }),
+    db.containerStock.findMany({ where: { shop }, distinct: ["itemVendor"], select: { itemVendor: true } }),
+    db.containerStock.count({ where: { ...base, qty: { gt: 0 } } }),
+    db.containerStock.count({ where: { ...base, qty: { lte: 0 } } }),
+  ]);
   const pageCount = Math.max(1, Math.ceil(total / CONTAINER_PAGE_SIZE));
   const at = Math.min(Math.max(1, Number.parseInt(page, 10) || 1), pageCount);
   const rows = await db.containerStock.findMany({ where, orderBy: [{ expectedDate: "asc" }, { createdAt: "desc" }, { id: "asc" }], skip: (at - 1) * CONTAINER_PAGE_SIZE, take: CONTAINER_PAGE_SIZE });
@@ -70,7 +77,7 @@ export async function listContainerStock(db, shop, { search = "", view = "availa
     const share = freightShare({ totalCbm: r.totalCbm, addedQty: r.addedQty, containerFreightMinor: paid });
     return { ...shape(r, given[r.id], now), freight: money(paid), unitCbm: share.unitCbm == null ? "" : String(Math.round(share.unitCbm * 1000) / 1000), freightEach: money(share.freightMinor), landed: r.costMinor == null || share.freightMinor == null ? "" : money(r.costMinor + share.freightMinor) };
   });
-  return { items, total, page: at, pageCount };
+  return { items, total, page: at, pageCount, vendors: (vendors ?? []).map((v) => v.itemVendor).sort((a, b) => a.localeCompare(b)), counts: { available: inStock, used: usedUp, all: inStock + usedUp } };
 }
 
 /** Every container record for the spreadsheet download. */
