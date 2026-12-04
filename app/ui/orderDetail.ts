@@ -64,9 +64,12 @@ export interface AddressFields {
   phone: string;
 }
 
+import type { PaymentInfo, RawTransaction } from './paymentDetails';
+
 export interface OrderInfo {
   source: string | null;
   payment: string;
+  paymentInfo: PaymentInfo;
   ip: string | null;
   customerNote: string;
 }
@@ -301,11 +304,20 @@ const CUSTOMER_QUERY = `#graphql
       app { name }
       clientIp
       paymentGatewayNames
-      customerJourneySummary { firstVisit { source } }
+      customerJourneySummary { firstVisit { source referrerUrl landingPage } }
+      transactions(first: 25) { id kind status gateway formattedGateway paymentId amountSet { shopMoney { amount currencyCode } } processedAt createdAt errorCode test receiptJson }
       shippingAddress { ${ADDRESS} }
       billingAddress { ${ADDRESS} }
     }
   }`;
+
+/** receiptJson arrives as an object or as JSON text, depending on the API version. */
+function parseReceipt(v: unknown): Record<string, unknown> | null {
+  if (typeof v === 'string') {
+    try { return parseReceipt(JSON.parse(v)); } catch { return null; }
+  }
+  return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+}
 
 const addressLines = (a: Record<string, string | null> | null): string[] =>
   a ? ['name', 'address1', 'address2', 'city', 'zip', 'country'].map((k) => a[k]).filter((v): v is string => !!v) : [];
@@ -334,6 +346,16 @@ export async function loadCustomerBlock(orderId: string, fetchFn: typeof fetch =
         source: o.customerJourneySummary?.firstVisit?.source ?? (o.sourceName && !/^\d+$/.test(o.sourceName) ? o.sourceName : o.app?.name ?? null),
         payment: (o.paymentGatewayNames ?? []).join(', '),
         ip: o.clientIp ?? null,
+        paymentInfo: {
+          transactions: ((o.transactions ?? []) as Array<Record<string, any>>).map((t): RawTransaction => ({
+            id: t.id, kind: t.kind, status: t.status, gateway: t.gateway ?? null, formattedGateway: t.formattedGateway ?? null, paymentId: t.paymentId ?? null,
+            amount: t.amountSet?.shopMoney?.amount ?? '0', currency: t.amountSet?.shopMoney?.currencyCode ?? 'GBP', processedAt: t.processedAt ?? null, createdAt: t.createdAt,
+            errorCode: t.errorCode ?? null, test: !!t.test, receipt: parseReceipt(t.receiptJson),
+          })),
+          referrerUrl: o.customerJourneySummary?.firstVisit?.referrerUrl ?? null,
+          landingPage: o.customerJourneySummary?.firstVisit?.landingPage ?? null,
+          ip: o.clientIp ?? null,
+        },
         customerNote: o.note ?? '',
       },
     };

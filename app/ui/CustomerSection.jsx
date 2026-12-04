@@ -1,3 +1,4 @@
+import PaymentDetailsLink from './PaymentDetailsLink.jsx';
 import LegacyButton from './LegacyButton.jsx';
 import { useState } from 'react';
 import { applyContactChange } from '../../extensions/cfs-order-status/src/detailState';
@@ -102,7 +103,7 @@ export default function CustomerSection({ id, orderId, detail, customer, writer,
           <Row label="Date & time">{new Date(detail.createdAt).toLocaleString('en-GB')}</Row>
           <Row label="Order status">{statusLabel}</Row>
           <Row label="Source">{info.source}</Row>
-          <Row label="Payment">{info.payment}</Row>
+          <Row label="Payment"><PaymentDetailsLink label={info.payment} info={info.paymentInfo} /></Row>
           <Row label="IP">{info.ip}</Row>
         </s-stack>
       </s-section>}

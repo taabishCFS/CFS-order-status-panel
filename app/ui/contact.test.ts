@@ -10,7 +10,7 @@ const customer = (over: Record<string, unknown> = {}): Extract<CustomerBlock, { 
   billing: [],
   shippingFields: { name: 'Donna F', address1: '1 High St', address2: '', city: 'Leeds', province: 'West Yorkshire', provinceCode: 'WYK', zip: 'LS1 1AA', country: 'United Kingdom', countryCode: 'GB', phone: '0770' },
   billingFields: null,
-  info: { source: null, payment: '', ip: null, customerNote: '' },
+  info: { source: null, payment: '', paymentInfo: { transactions: [], referrerUrl: null, landingPage: null, ip: null }, ip: null, customerNote: '' },
   ...over,
 });
 

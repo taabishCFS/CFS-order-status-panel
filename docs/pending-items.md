@@ -1,103 +1,127 @@
-# Pending items
+# Pending items: audit against the legacy admin
 
-Last updated: 2026-11-26 (after the first staff answers). Compared the old menus (Order, Delivery, Accounts, Downloads screenshots) with the pages built in the app.
-Not yet seen: the Catalogue, Import, Export Catalog, Settings and Admin menus and the top of the Order menu.
+Audited 4 December 2026. Source of truth for the legacy side: the live menu in `master_adm_book_27/include/header.php` (every menu entry, including Admin, Catalogs, Import, Export Catalog and Settings, which had not been seen before). Source for the app side: the pages in `app/routes`, `progress.md` and the memory notes. Legacy pages were matched by name and purpose, not read line by line, so "Built" means the page exists and was live-tested per `progress.md`.
 
-## A. Pages not built yet (old menus)
+Legend: **Built** = in the app. **Decided no** = a staff or user decision not to copy it. **Not built** = still to do. **Scope?** = website or marketing admin that an order app may not need; needs a decision.
 
-**Order menu**
-1. Balance Pending
-2. Payment History
-3. V12 Approval Status
-4. Returned Items
-5. Clearance Ordered Items
-6. Credit Note
-7. Damage Item(s)
-8. Add Marketplace Orders
-9. De-Allocated Stock List
-10. Feedback Calling
-11. Service Issue Report (and its Images, By Vendor and Sameer versions)
-12. Paypal Orders
-13. Instock Balance Due and Instock Date Lapsed (may already be covered by Instock Delivery Not Booked and Date Lapsed; read the old pages to confirm)
+## 1. Order menu
 
-**Accounts menu**
-14. Supplier Payments: BUILT (own list per staff member, Add To Accounts on the order page; the Minerva Supplier Orders entry made when paid is not copied)
-15. Proforma Payment Report
-16. Credit Payment Report
-17. Reschedule Delivery Orders
-18. Power BI Analytics
-19. Pay To Supplier: BUILT (still to do: Create Payment Batch and Draft Email, supplier discount steps)
-20. Supplier Paid: BUILT
+| Legacy page | Status |
+|---|---|
+| Orders (ord) | Built (Orders, with the order page) |
+| Online Order / Store Order (ord_mark) | **Not built** (mark-and-process list per order type). Check what staff use it for. |
+| Shop Orders, Pay by Card, Pay by Cash, Shop Delivery Booked (ord_shop, orderdetail_shop) | **Not built.** Belongs to the POS plan (questions 28-32). |
+| Balance Pending, Payment History | Built |
+| V12 Approval Status | Decided no |
+| Instock Balance Due, Instock Date Lapsed | Built |
+| Refund Orders List | Built (Refunds) |
+| Returned Items | Built |
+| Supplier Chaseup | Built |
+| Clearance Ordered Items | Built |
+| Free Stock, SBTS/Display, Container Items | Built (Stock, SBTS, Containers); imports exist (Import Free Stock, Import Container Stock are on those pages) |
+| Credit Note, Damage Item(s) | Built |
+| Add Marketplace Orders (addEbay) | Skipped for now (1,031-line manual order form). Revisit if staff still key eBay/marketplace orders by hand. |
+| De-Allocated Stock List | Decided no |
+| Feedback Calling | Built |
+| Service Issue Report, Service Issue Orders | Built (Service Issues, Service Issue Orders) |
+| Service Issue Report Images / By Vendor / (Sameer) | **Not built as separate pages** (photos open from the Service Issues list). Confirm whether staff need the vendor view. |
+| Store Price Update (payment_amount_updates_report) | **Not built.** A report of price updates by operator (summary and detail, CSV). Low effort once the history already records price changes. |
+| Revolut Orders (RevolutOrderSummary) | **Not built.** Paypal Orders is built; Revolut has its own reporting page (609 lines). Ask whether Revolut is still used. |
+| Paypal Orders | Built |
 
-**Downloads menu** (built: Xero VAT Invoice Report)
-- Order Reports, Marketing Sales Report, Supplier Sales Summary, Sales Summary: check each against the Reports page.
+## 2. Delivery menu
 
-**Delivery menu** (everything built except the items below)
-- 20Kg TNT Orders (blocked, see B).
-- Panther, Prebook and Kinetic Logistics Orders: skipped by decision (not used).
+| Legacy page | Status |
+|---|---|
+| Book Delivery, Delivery Booked, Supplier Collection | Built |
+| Completed Delivery, Failed Delivery/Collection, On Hold Delivery | Built |
+| Van Management, Area Management | Built (plus Driver Management) |
+| Delivery Report CSV (Max), Maxpro CSV upload | Built |
+| Instock Delivery Not Booked | Built |
+| TNT Orders, Pallet Orders, DHD Orders, FurDeco Orders, White Glove Delivery Orders | Built |
+| Allocated From Stock + Delivery Booked | Built |
+| Delivery Confirmation (cust_delv_confrm) | Built (customer confirm page, Bulk Reschedule, Not Confirmed email) |
+| 20Kg TNT Orders | **Blocked** on weight, volume and box fields (question 5-6) |
+| Panther, Prebook, Kinetic Logistics Orders | Decided no |
 
-## B. Blocked on staff answers (docs/questions-for-admin-head.pdf, now 15 questions)
+## 3. Accounts menu
 
-Answered 2026-11-26 (recorded in docs/staff-questions-order-detail.md): Maxpro/Maxoptra sample files, the drivers and vans list, reschedule reason (free text, old email wording), main admins (Junaid Khan and Sohail Khan; Taabish while testing), the permission list (proposed list accepted), Maxpro Country (use GB). "Other menus" skipped for now.
+| Legacy page | Status |
+|---|---|
+| Supplier Payments, Pay To Supplier, Supplier Paid | Built (Pay To Supplier also has Create Payment Batch & Draft Email; supplier discount steps still missing, question 14) |
+| Proforma Payment Report, Credit Payment Report | Built |
+| Minerva Supplier Orders | Built, hidden (not in the legacy menu now) |
+| Reschedule Delivery Orders | Built |
+| Power BI Analytics | Built |
+| Brand-wise Order Report, PLA Performance Dashboard, PLA City-wise / Area-wise reports, Payment Verification, Refund Transactions Report, Supplier Outstanding Summary, Sales Summary Report, Container Stock Report | **Not built.** These are links to separate pages on the website (`/PLA/...`, `orderReportByBrand.php`), not part of the admin app. Decide: keep linking to the website, or rebuild the ones staff really use (Refund Transactions, Supplier Outstanding Summary and Container Stock Report look the most useful). |
 
-Still open:
-21. Where weight, volume, tracking number and number of boxes are entered (needs new fields and a migration).
-22. 20Kg TNT Orders (needs those fields).
-23. Empty FurDeco file columns (Parts, Cube, Weight, instructions) and the TNT tracking, volume, weight and box columns.
-24. What "greyed rows for other staff" means.
-25. Brands that order by hand, supplier sending address and copy, Trustpilot link.
-26. Xero codes, Delivery Date on Outstanding Payments, container freight, container dollar rate and date format.
-27. Scotland charge rule, the 12 areas and their postcodes, supplier collection addresses, delivery notes per line or per order.
-28. (Closed) Brand ID 215 is Urban Deco; the menu-pages question is closed too: build the old pages as they are.
+## 4. Download Order (reports)
 
-Now unblocked by the answers (build, no more input needed):
-- DONE: the Maxpro return file (`Taabish.csv` format) loads on Book Delivery (Upload Maxpro CSV, built 2026-12-04; checked with the real sample 2026-11-27).
-- DONE 2026-11-27: drivers and vans loaded (scripts/load-old-fleet.mjs <shop>, adds only missing names). Staff still to set each van's driver/co-driver, registrations and mobiles on the pages.
-- Maxpro Country = GB.
-- DONE 2026-11-30 (keys added: stock, credit_notes, damage_items, clearance_csv, resend_invoice, brand_terms, email_templates; replacement orders are not built yet). Who gets which is question 16. Was: Main admin setup (Junaid Khan, Sohail Khan, Taabish for testing) and the permission list: add the permission keys for Pay Suppliers, Credit Note, Clearance Ordered Items, Damage Items, SBTS / Display, Free Stock and Containers, Resend Invoice, Replacement orders, Brand terms and email templates.
+| Legacy page | Status |
+|---|---|
+| Order Reports, Marketing Sales Report, Supplier Sales Summary | Built |
+| Xero VAT Invoice Report, Outstanding Payments Summary, Outstanding In-Stock Items, Unpaid Invoices | Built |
+| Supplier Purchase Orders Report, Updated Invoices Report | Skipped by the user (27 Nov) |
 
-## C. Small gaps in what is built
+## 5. Import and Export Catalog menus
 
-29. DONE: the Maxpro return file loads on Book Delivery (Upload Maxpro CSV); checked with Taabish.csv 2026-11-27.
-30. Box column on the delivery pages (no data).
-31. Scotland-charge rule on the Delivery Booking list (not copied).
-32. Staff must type in the 12 areas and the supplier collection addresses by hand.
-33. Supplier Collection does not show the supplier's second name in brackets (not held).
+| Legacy page | Status |
+|---|---|
+| Import SO & Expected Dates | **Parked** (bulk upload). |
+| Import Gallery Order Stock Data, View Gallery Order Stock | Decided no (Gallery skipped) |
+| Bulk Import Products, Update Product Supplier Details, Update Product Stock, Google Merchant Center Feed | **Scope?** Product catalogue work. Products live in Shopify and the configurator, so Shopify's own import and feeds replace these. Confirm. |
+| Export, Export by Category, Export by Brand, Export Customer Email IDs, Download Froogle Feed | **Scope?** Same: Shopify exports and Klaviyo cover most of these. Confirm whether staff still use any of them. |
 
-## D. Still to test or approve
+## 6. Catalogs, Admin and Settings menus (website admin)
 
-34. A real browser download of the ticked Instock CSV and the FurDeco file (needs approval to download).
-35. Built but not run with real data: the red balance on an unpaid Instock order, the order-page save spinners, the Maxpro, Refunds, Stock and Containers spinners with writes, printing several delivery notes at once, and a skipped order message.
+These manage the website, marketing and analytics rather than orders. Most have a Shopify, Klaviyo or Google equivalent. Recommended: do not rebuild any of them unless the admin head names one staff cannot do without.
 
-## E. Going-live work
+- **Catalogs:** Brands, Ranges, Categories, Product, Bulk Edit Products, Product Listings, Pricing Management, FAQs. **Scope?** (Shopify products and collections; Pricing Management may matter, check.)
+- **Admin:** Live Dashboard, Visitor Journeys, Purchase Tracking, Visitor Browsing History, Navigation Paths, Customer Dashboard, Customer Insights, Business Insights, Traffic Insights, Sales Analysis, Module Usage, Site Search Terms, Anniversary Reports, Customer Reviews, Website Banners, Private/Unlisted Pages, Sitemap Overview, Google SEO, SEO Metadata, Site Settings, Theme Manager. **Scope?** (analytics, SEO and site tools; not order management.)
+- **Admin, people and security:** Administrators, Admin Roles & Permissions (**Built** as the Permissions page, a tick-list per staff member), Admin Login Activity (**Not built**; the app records who did what in each order's history and the Activity log, but has no login history page), Blocked IP Addresses (**Scope?**).
+- **Settings:** Coupon Codes (Shopify discounts), Newsletter Subscribers (Klaviyo), UTM Cookies, RC Brand/Range Management, Manage Static Pages, Blog Manager, Infographic Upload, Website Visitor Logs, General Data Reports, Product Sales Analysis, Range-wise Sales Report, Social Media Leads, Overall Sales Reports, Customer Notifications, Google Ads AI / Change Log / Chat. **Scope?**
+- **Settings, built:** Email Template Library is Built (Email templates page, with the editor). Dollar rate, brand terms and permissions are Built in the app's own Settings.
+- **HELP DESK and AI Support:** **Not built.** Help Desk becomes the Support tickets panel (questions 16-23). AI Support is the website chat assistant; not part of the order app.
 
-36. Check the app as a non-admin staff member (permissions).
-37. Security audit.
-38. Render server that does not sleep.
-39. Email out of test mode.
-40. npm audit.
-41. Parked polish items.
+## 7. Order page (legacy order detail)
 
-## Suggested order
+Built: everything on the legacy layout, including Internal Notes with files, email composer, Review Eligible, activity log, Assigned By box, per-item stock buttons and the status history pop-up.
 
-0. **Quick wins from the answers:** (Maxpro return file and drivers/vans: done) set the main admins and add the new permission keys.
-1. **Read the old code and build the Accounts menu**, starting with Pay To Supplier and Supplier Paid (already decided), then Supplier Payments and the two payment reports, then Reschedule Delivery Orders. Power BI Analytics last (probably only a link).
-2. **Payments & Balances pages**: Balance Pending, Payment History, V12 Approval Status, then Returned Items.
-3. **Stock pages**: Credit Note, Damage Items, Clearance Ordered Items, De-Allocated Stock List.
-4. **Customer service pages**: Service Issue Reports, Feedback Calling; then Paypal Orders and Add Marketplace Orders.
-5. **Downloads menu reports** not yet built.
-6. **Non-admin permissions check**, then the security audit, then going-live work (E).
-7. As soon as staff answer the 15 open questions, do the weights, volume, tracking and boxes fields, then 20Kg TNT, the FurDeco empty columns and the Scotland rule.
+Left over:
+1. Automatic stock allocation (the two old cron jobs) and automatic status afterwards. Questions 37-42.
+2. Strikethrough for cancelled container allocations in the Assigned By box (the app removes them instead).
+3. Weight, volume and boxes per order line (question 5).
+4. Trustpilot invitation copy (question 3) and review email wording (question 33).
+5. Scotland delivery charge rule on Delivery Booking (question 9); the 12 areas and supplier collection addresses are typed by staff (questions 10, 11).
+6. Pay To Supplier discount steps (question 14).
+7. Header buttons in Shopify's page header stay Polaris-styled (Shopify controls them). Emails list shows raw template keys. Left column of the order page has empty space.
 
-Why this order: the Accounts pages were already decided and need no staff input; the permissions check is best done after the new pages exist, so it covers them too. Pages marked "still used?" in the staff questions should be confirmed before building them, so we do not build pages nobody uses.
+## 8. Bigger projects (not started)
 
-## F. New work from 2 December 2026
+- Support tickets panel: design written in `docs/support-tickets-design.md`; answers to questions 16-23 still needed.
+- CFS hub and multi-store (`docs/cfs-hub-plan.md`), including POS and the shop (questions 28-32).
+- Productising as an order system for other businesses.
 
-42. DONE 3 Dec 2026: Settings page dollar rate (default 1.3, pounds = dollars / rate).
-43. DONE 3 Dec 2026 (65 still to confirm, question 27): container freight per item and landed cost shown on Containers.
-44. Automatic stock allocation: every order item is given container stock or free stock by product code (HUMZ range mostly containers, the rest free stock); also when new stock is imported; stock returns on cancel. Waits on questions 24 to 26.
-45. Shop / Point of Sale: shop sells almost everything. Plan is Shopify POS at a shop Location; POS orders already reach the app by the same order webhooks. Needs a rule for take-away (arrive complete) versus delivered (delivery flow), a sold-at column and channel filter, and a check of the Xero cash-at-store rule. Waits on questions 28 to 32.
-46. Long term: multi-store hub. Plan ready in docs/cfs-hub-plan.md; not started, waits for the user to say go.
-47. Order page in the legacy layout, standalone window, all-brand lists, bulk supplier proforma upload: plan in docs/order-page-plan.md (user chose option 2: only the order page opens outside Shopify). Waits for the user's go and five open questions.
-    Internal Notes with files built 3 Dec 2026. Still to build: Review Eligible, email composer with templates, legacy activity log.
-    Step 1 (layout regrouped inside Shopify) done 3 Dec 2026, awaiting an on-screen check. Next: Review Eligible, Internal Notes with files, email composer, activity log; then server-side saves (step 2).
+## 9. To test with real data
+
+- A real browser download of the ticked Instock CSV and the FurDeco file.
+- Printing several delivery notes at once; the red balance on an unpaid Instock order; the skipped-order message.
+- The ✖ remove in the Assigned By box and a real assign from the stock pop-up (tried only up to the screen).
+- Bulk proforma upload with a real file (file pickers cannot be automated).
+
+## 10. Going live
+
+1. Check the whole app as a non-admin staff member (permissions).
+2. Security audit and `npm audit`.
+3. Render plan that does not sleep.
+4. Email out of test mode (needs the review link, sender and BCC answers).
+5. Run all pending migrations on the live database (latest: `20261220090000_order_notes`, `20261221090000_order_review`, `20261222090000_proforma_files`).
+6. Request the `read_all_orders` scope before the live store; install the app on the live CFS store.
+
+## 11. Suggested next steps (smallest first)
+
+1. Ask the admin head the open questions (42 in `docs/questions-for-admin-head.pdf`); 37-42 unlock the automatic allocation.
+2. Build **Store Price Update** and, if still used, **Revolut Orders** (both are plain reports).
+3. Build the missing **Service Issue By Vendor** view if staff use it.
+4. Decide which website-admin items (section 5 and 6) staff truly need; default is none.
+5. Real-data tests (section 9), then the going-live list (section 10).

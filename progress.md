@@ -1,4 +1,37 @@
-# CFS Order Status panel: progress (to 20 November 2026)
+# CFS Order Status panel: progress (updated 4 December 2026)
+
+## CURRENT STATUS (4 December 2026) - read this first
+Everything below this section is the dated log (oldest first from section 0 down, newest at the end of the file). This summary was written on 4 Dec 2026 by reading the whole log.
+
+**State:** 1,639 automated tests pass, build clean, staff guide at v93 (`docs/guide.md`, `docs/guide.pdf`), 42 open questions for the admin head (`docs/questions-for-admin-head.md/.pdf`). Backend on Render, database on Supabase, test store urban-deco-dev. App runs as an iframe app (`app/ui`), not as extensions, since the 25 Nov switch. Email is still in test mode.
+
+**Built and live-tested**
+- **Order page (legacy layout, inside Shopify):** three-column layout, billing/shipping edit, order info, collapsible Customer Updates & Delivery, Book Delivery box, Process Order, supplier invoice box (with bulk proforma list), refunds and Update Conditions, tracking, status (order and per item) with history, Order Status History pop-up (newest first), items table, totals, services, Add New Product / swap, configuration editing (configurator quote API), header documents (invoices, delivery note, labels, Resend Inv.), Internal Notes with files, email composer, Review Eligible (+ review email), Activity log table, Assigned By Container / Freestock box, per-item free stock / container buttons with assign pop-up, Allocate from stock / containers sections, delivery confirm / not confirm, Add To Accounts, Mark Completed, damage items.
+- **Order lists:** Orders, Orders by Brand (exports 2 and 3, bulk email, bulk status, expected date, bulk proforma upload), expandable rows, insurance filter, paging, new-tab links; Store dropdown removed (CFS only).
+- **Delivery menu:** Book Delivery (bulk, Maxpro CSV upload, area filter), Delivery Booking, Delivery Booked, Instock Delivery Not Booked, Instock Balance Due, Instock Date Lapsed, Completed / Failed / On Hold, carrier pages, Maxpro, FurDeco file, Print Delivery Notes, Supplier Collection, Area, Van and Driver management, Reschedule Delivery Orders, customer delivery-confirm page, Bulk Reschedule, Not Confirmed email.
+- **Order menu / accounts:** Balance Pending, Payment History, Returned Items, Clearance Ordered Items, Credit Note, Damage Item(s), Feedback Calling, Service Issue Report and Orders, Paypal Orders, Refunds list, Process Order and Supplier Chaseup, Suppliers, Pay To Supplier (with Create Payment Batch & Draft Email), Supplier Paid, Supplier Payments, Proforma Payment Report, Credit Payment Report, Power BI Analytics, Minerva (hidden), Dashboard with live tiles.
+- **Stock:** Free Stock, SBTS/Display, Containers and freight, dollar-rate setting, manual allocation to order lines.
+- **Downloads:** Xero VAT Invoice Report (old rules), Order Reports, Supplier Sales Summary, Marketing Sales Report, Outstanding Payments / In-Stock / Unpaid Invoices reports, Brand terms and import.
+- **Platform:** verified staff identity, permissions tick-list per staff member (Permissions page), customer email module (templates, outbox, log/test/live modes), order webhooks and mirror, read-only guard for test stores, legacy-coloured buttons everywhere, one spinner per button.
+
+**Decided not to copy:** V12 Approval Status, De-Allocated Stock List, Panther / Prebook / Kinetic pages, Gallery; Add Marketplace Orders skipped for now; Minerva hidden; the standalone order window and server-side saves were DROPPED on 4 Dec (they belong to the hub plan).
+
+**Not built yet**
+- Automatic stock allocation (the two old cron jobs) and automatic status after allocation - waiting on questions 37-42. Facts found in the old code are in memory `project-legacy-stock-allocation-rules`.
+- 20Kg TNT Orders and the weight / volume / box fields (question 5, needs a migration).
+- Support tickets panel (questions 16-23).
+- Trustpilot invitation copy (question 3), review email wording (question 33).
+- Scotland-charge rule on Delivery Booking (question 9), areas list and supplier collection addresses (typed by staff), pay-to-supplier discount steps (question 14).
+- Bulk SO / expected-date import (parked).
+- Catalogue, Import, Export Catalog, Settings and Admin menus: never seen, not compared.
+- CFS hub / multi-store work (plan only, `docs/cfs-hub-plan.md`).
+
+**Going-live list (not started):** check the app as a non-admin staff member, security audit, `npm audit`, Render plan that does not sleep, email out of test mode, real-browser checks (Instock CSV download, FurDeco file, printing several delivery notes), run migrations on the live database.
+
+**Known cosmetic items:** header buttons in Shopify slots stay Polaris-styled; Emails list shows raw template keys; empty space in the order page's left column; legacy shows a strikethrough for cancelled container allocations (not copied).
+
+**Log notes:** several entries are dated 2026-12-06 (Maxpro page and the Completed / Failed / On Hold pages) although they were written before 4 Dec; the dates look mistyped, left as is. The older "Not done / pending" lists inside sections 0 to 6 and `docs/pending-items.md` (last updated 26 Nov) are out of date; `docs/pending-items.md` was rewritten on 4 Dec 2026 from the audit below.
+
 
 > Newest first for the Orders module: see section 0. Sections 1 to 6 are the earlier order-status panel work (18 to 19 November) and are unchanged except where section 0 supersedes them.
 
@@ -555,3 +588,8 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Remove ✖ in Assigned By box (2026-12-04):** free stock entries only (as legacy; legacy had the container ✖ commented out), inline Yes/No confirm, uses removeAllocation; needs verified staff. Guide v92.
 - **Live check of order page #1038 after deploy (2026-12-04):** Assigned By box shows (2 free stock entries, ✖ visible), item shows "From free stock: 2 of 2", Order Status History newest first. Fixed ==== line overflowing the box (overflow hidden). Not clicked: ✖ remove, Assign.
 - **Polish (2026-12-04):** stock buttons hidden once item fully covered; history shows "Whole order" for order-level changes (legacy shows blank). Guide v93.
+
+- **Audit against the legacy menus (2026-12-04):** read the live legacy menu (`master_adm_book_27/include/header.php`, all menus including Catalogs, Admin, Import, Export Catalog, Settings) and compared every entry with the app. `docs/pending-items.md` rewritten (tables per menu, order-page leftovers, projects, tests, going-live, next steps). Findings: Order, Delivery, Accounts and Download menus are built apart from Online/Store Order (ord_mark), Shop Orders (POS plan), Store Price Update report, Revolut Orders, the Service Issue vendor/images variants, 20Kg TNT (blocked), Add Marketplace Orders (skipped), Import SO & Expected Dates (parked) and the website links under Accounts (PLA/Payment Verification/Refund Transactions/Supplier Outstanding/Container Stock reports). Catalogs, Admin, Settings, Import and Export Catalog are website/marketing admin: marked "Scope?" (Shopify, Klaviyo or Google cover them), nothing recommended for rebuild without the admin head naming one. Admin Login Activity and Help Desk not built (Help Desk = support tickets plan).
+
+- **Support tickets design written (2026-12-04):** `docs/support-tickets-design.md`. Recommends the Gmail API (thread = ticket, polling, in-thread replies from the app), departments/owner/status, order matching, new permissions, data model, 4 phases, risks. Nothing built; waits on questions 16-23 (phase 1, the read-only inbox, could start earlier).
+- **Payment details pop-up (2026-12-04):** payment method in Order information is a link opening the legacy-style pop-up. New `paymentDetails.ts` (rows from Shopify transactions + receiptJson, referrer/landing from customerJourneySummary), `PaymentDetailsLink.jsx`; the customer query in `orderDetail.ts` now also reads `transactions(first:25)`. Rows the gateway does not send are left out (Payment Reference / PSP Reference depend on the gateway receipt; to confirm on a real Kody/Revolut order). Tests added; 1,642 pass. Guide v94. No migration/deploy.

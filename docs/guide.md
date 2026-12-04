@@ -1062,6 +1062,7 @@ These will be added to this guide as soon as they are built:
 ## What changed in this guide
 
 | Date | Version | What changed |
+| 4 Dec 2026 | 94 | Order page: the payment method in Order information is now a link; clicking it opens a payment details pop-up (gateway payment ID, payment status, reference, amount captured, currency, attempts, timestamp, customer IP, anything else the gateway sent, other transactions such as refunds, and the Referrer URL and Landing URL the visitor came from) |
 | 4 Dec 2026 | 93 | The stock buttons disappear once an item has all the stock it ordered (the "From free stock: 2 of 2" line stays); in Order Status History a change made to the whole order says "Whole order" in the Name column instead of being blank |
 | 4 Dec 2026 | 92 | Each free stock entry in "Assigned By Container / Freestock" has a red ✖ (like the old system); it asks "Take this back into free stock? Yes / No" and returns the quantity to stock. Container entries are taken back with "Take back" under Allocate from containers, as before |
 | 4 Dec 2026 | 91 | "Assigned By Container / Freestock" now follows the old system exactly: it appears whenever any container or free stock has been given to the order, whatever the status (it no longer waits for Allocated From Stock) |
