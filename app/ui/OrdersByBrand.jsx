@@ -147,7 +147,7 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
           <s-date-field label="From" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.currentTarget.value })} />
           <s-date-field label="To" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.currentTarget.value })} />
           <LegacyButton tone="navy" onClick={() => go()}>GO</LegacyButton>
-          <LegacyButton tone="navy" variant={applied.insurance ? 'primary' : 'secondary'} onClick={() => go({ insurance: !applied.insurance })}>Insurance</LegacyButton>
+          <LegacyButton tone={applied.insurance ? 'navy' : 'grey'} onClick={() => go({ insurance: !applied.insurance })}>Insurance</LegacyButton>
         </s-stack>
       </s-section>
 

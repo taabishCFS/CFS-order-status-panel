@@ -93,7 +93,7 @@ export default function EmailTemplatesPage() {
           <s-stack direction="block" gap="small-300">
             {list.templates.map((t) => (
               <s-stack key={t.key} direction="inline" gap="small" alignItems="center">
-                <LegacyButton tone="navy" variant={t.key === key ? 'primary' : undefined} onClick={() => open(t.key)}>{t.name}</LegacyButton>
+                <LegacyButton tone={t.key === key ? 'navy' : 'grey'} onClick={() => open(t.key)}>{t.name}</LegacyButton>
                 <s-text>
                   Version {t.version}{t.updatedByName ? ` · edited by ${t.updatedByName} ${when(t.updatedAt)}` : ' · original legacy wording'}
                 </s-text>

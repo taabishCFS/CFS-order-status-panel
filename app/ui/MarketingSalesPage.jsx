@@ -106,7 +106,7 @@ export default function MarketingSalesPage() {
           <s-stack direction="inline" gap="small-200" alignItems="center">
             <s-text type="strong">Quick dates</s-text>
             {quickDates(today).map((q) => (
-              <LegacyButton tone="navy" key={q.label} variant={draft.from === q.from && draft.to === q.to ? 'secondary' : 'tertiary'} onClick={() => setDraft((d) => ({ ...d, from: q.from, to: q.to }))}>{q.label}</LegacyButton>
+              <LegacyButton tone={draft.from === q.from && draft.to === q.to ? 'navy' : 'grey'} key={q.label} onClick={() => setDraft((d) => ({ ...d, from: q.from, to: q.to }))}>{q.label}</LegacyButton>
             ))}
           </s-stack>
           <s-text color="subdued">Current periods run up to today. Weeks start Monday. Choose a period, then Apply filters.</s-text>
@@ -183,7 +183,7 @@ export default function MarketingSalesPage() {
             <s-stack gap="base">
               <s-stack direction="inline" gap="small-200" alignItems="center" justifyContent="space-between">
                 <s-stack direction="inline" gap="small-200">
-                  {Object.entries(GROUPS).map(([k, v]) => <LegacyButton tone="navy" key={k} variant={group === k ? 'secondary' : 'tertiary'} onClick={() => show({ group: k })}>{v}</LegacyButton>)}
+                  {Object.entries(GROUPS).map(([k, v]) => <LegacyButton tone={group === k ? 'navy' : 'grey'} key={k} onClick={() => show({ group: k })}>{v}</LegacyButton>)}
                 </s-stack>
                 <LegacyButton tone="navy" onClick={exportCsv} loading={busy === 'export' || undefined} disabled={(busy && busy !== 'export') || undefined}>Export CSV</LegacyButton>
               </s-stack>

@@ -77,7 +77,7 @@ export default function PaypalOrdersPage() {
           </s-stack>
           <s-stack direction="inline" gap="small">
             {RANGES.map(([key, label]) => (
-              <LegacyButton tone="navy" key={key} variant={query.range === key ? 'primary' : 'secondary'} onClick={() => setQuery((q) => ({ ...q, range: key }))}>{label}</LegacyButton>
+              <LegacyButton tone={query.range === key ? 'navy' : 'grey'} key={key} onClick={() => setQuery((q) => ({ ...q, range: key }))}>{label}</LegacyButton>
             ))}
           </s-stack>
           <s-stack direction="inline" gap="base" alignItems="end" justifyContent="space-between">

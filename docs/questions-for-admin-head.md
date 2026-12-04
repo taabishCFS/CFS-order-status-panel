@@ -1,8 +1,8 @@
 # Questions still open
 
-Updated 3 December 2026. Answered by: ____________________ Date: ____________
+Updated 4 December 2026. Answered by: ____________________ Date: ____________
 
-Questions 1 to 12 are still open from 26 November (the container freight and dollar rate questions were answered on 2 December and are removed). Questions 13 to 15 came on 30 November. Questions 16 to 23 are about the new Support tickets panel. Questions 24 to 32 are new on 3 December (stock allocation and the shop).
+Questions 1 to 12 are still open from 26 November (the container freight and dollar rate questions were answered on 2 December and are removed). Questions 13 to 15 came on 30 November. Questions 16 to 23 are about the new Support tickets panel. Questions 24 to 32 are new on 3 December (stock allocation and the shop). Questions 33 to 36 are new on 4 December (review emails, return labels, manual emails). Question 3 now has more detail.
 
 ## Suppliers
 
@@ -11,7 +11,7 @@ Questions 1 to 12 are still open from 26 November (the container freight and dol
 
 ## Reviews
 
-3. **Trustpilot review link:** Please send the Trustpilot review link (or one link per brand if each brand has its own page) that the review email should point customers to. We will start from the old email wording.
+3. **Trustpilot review link and invitations:** The Review Eligible box on the order page now emails the customer a review request, but the link in it is only our website address for now. Please send the Trustpilot review link (or one per brand if each brand has its own page). The old system also copied every request to a Trustpilot invitation address for each brand, so Trustpilot sent its own invitation. Do you still want that? If yes, please send each brand's Trustpilot invitation address (the old ones were for CFS, TFS and FURN) and the "from" address to use for each.
 
 ## Left for later (from the first list)
 
@@ -91,3 +91,10 @@ Point of Sale is Shopify's till for selling in person. The shop sells almost eve
 30. **Shop stock:** Should the shop's stock be counted in Shopify, going down automatically when something is sold, or kept on our Stock pages?
 31. **Shop staff:** Who sells in the shop, and does any of them also need to use our app, or only the till?
 32. **Shop sales in Xero:** The old Xero report left out cash-at-store sales. Should shop card sales also be left out, or included?
+
+## Order page, review emails and labels (new, 4 December)
+
+33. **Review request wording:** The review email now says thank you, asks for a short review and gives the link. Please read it on the Email templates page ("Review request") and tell us the wording you want. When should staff mark an order Review Eligible: as soon as every item is Completed, or some days after delivery?
+34. **Return label types:** The Print Ret. Label button asks for a type. The app offers Free Stock, Display Stock and Send Back To Supplier. Are these all the types the old system had? Please list any others.
+35. **Sending emails by hand:** The order page now has an Email customer box (pick a template or write a new message). It is allowed for staff with the permission "Edit order items, address and email customers". Is that the right group, or should a smaller group be allowed to send? Which templates should staff NOT be able to pick here? Who should the sign-off name be ("Customer Services" is used for a blank email)?
+36. **Supplier proforma files:** Staff can now upload one proforma file for many order lines. The file is only stored and shown on each order (no amount or invoice number is typed at upload). Is that enough, or should uploading a proforma also mark the supplier invoice as received or change the item status?

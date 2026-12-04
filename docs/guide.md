@@ -1062,6 +1062,7 @@ These will be added to this guide as soon as they are built:
 ## What changed in this guide
 
 | Date | Version | What changed |
+| 4 Dec 2026 | 86 | Selected-state buttons (page numbers, All, Insurance, Pending/Refunded, date ranges, template list) show the chosen one in navy and the others in grey |
 | 4 Dec 2026 | 85 | Buttons keep their natural width instead of stretching across a whole box (Show, Edit, Save condition, Delivery & Services, Refresh emails, Write a new email) |
 | 4 Dec 2026 | 84 | The **Store** dropdown is removed from the Orders list (CFS orders only). Every button in the app now uses the order-page style (navy for actions, red for delete/cancel-type, grey for small or secondary ones, spinner on the pressed button only), including the file chooser on the proforma upload. Buttons in the page header, banners and pop-up dialogs keep Shopify's own style |
 | 4 Dec 2026 | 83 | **Bulk supplier proforma upload**: tick lines on Orders by Brand (or orders on Orders), upload one file linked to all of them; it shows in each order's Supplier Invoice Update box with a Remove button |

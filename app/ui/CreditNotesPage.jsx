@@ -165,7 +165,7 @@ export default function CreditNotesPage() {
                   </s-table-cell>
                   <s-table-cell>{r.updatedByName ?? ''}</s-table-cell>
                   <s-table-cell>
-                    <LegacyButton tone="navy" variant={r.used ? 'primary' : 'secondary'} loading={busy === `used:${r.id}` || undefined} onClick={() => run(`used:${r.id}`, () => markUsed(r.id, !r.used))}>{r.used ? '✓ Credit Used' : 'Mark Used'}</LegacyButton>
+                    <LegacyButton tone={r.used ? 'navy' : 'grey'} loading={busy === `used:${r.id}` || undefined} onClick={() => run(`used:${r.id}`, () => markUsed(r.id, !r.used))}>{r.used ? '✓ Credit Used' : 'Mark Used'}</LegacyButton>
                   </s-table-cell>
                 </s-table-row>
               ))}

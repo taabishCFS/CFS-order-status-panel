@@ -133,8 +133,8 @@ export default function RefundsPage() {
           <s-date-field label="Date to" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.currentTarget.value })} />
           <LegacyButton tone="navy" onClick={goDates}>GO</LegacyButton>
           <LegacyButton tone="navy" onClick={exportByDate} loading={busy === 'export-csv' || undefined}>Export Refund By Date</LegacyButton>
-          <LegacyButton tone="red" variant={applied.view === 'pending' ? 'primary' : 'secondary'} onClick={() => showView('pending')}>PENDING</LegacyButton>
-          <LegacyButton tone="navy" variant={applied.view === 'refunded' ? 'primary' : 'secondary'} onClick={() => showView('refunded')}>REFUNDED</LegacyButton>
+          <LegacyButton tone={applied.view === 'pending' ? 'red' : 'grey'} onClick={() => showView('pending')}>PENDING</LegacyButton>
+          <LegacyButton tone={applied.view === 'refunded' ? 'navy' : 'grey'} onClick={() => showView('refunded')}>REFUNDED</LegacyButton>
         </s-stack>
       </s-section>
 

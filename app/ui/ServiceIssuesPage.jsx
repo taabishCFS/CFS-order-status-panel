@@ -273,7 +273,7 @@ export default function ServiceIssuesPage() {
                   ))}
                   <s-table-cell>{r.vendor ?? <s-text color="subdued">-</s-text>}</s-table-cell>
                   <s-table-cell>
-                    <LegacyButton tone="navy" variant={photosFor === r.id ? 'primary' : 'secondary'} onClick={() => { const open = photosFor !== r.id; setPhotosFor(open ? r.id : null); if (open) window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{`Photos (${r.photos.length})`}</LegacyButton>
+                    <LegacyButton tone={photosFor === r.id ? 'navy' : 'grey'} onClick={() => { const open = photosFor !== r.id; setPhotosFor(open ? r.id : null); if (open) window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{`Photos (${r.photos.length})`}</LegacyButton>
                   </s-table-cell>
                 </s-table-row>
               ))}
