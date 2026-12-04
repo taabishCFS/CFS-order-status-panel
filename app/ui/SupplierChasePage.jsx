@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import OrderTab from './OrderTab.jsx';
 import { resolveActor } from '../../extensions/cfs-order-status/src/identity';
 import { labelFor } from '../../extensions/cfs-order-status/src/statuses';
 import { useStaff } from './useStaff';
@@ -154,7 +155,7 @@ export default function SupplierChasePage({ kind = 'chaseup' }) {
                 <s-table-cell><s-checkbox label={`Select ${r.product}`} labelAccessibilityVisibility="exclusive" checked={picked.has(r.lineId)} onChange={() => setPicked(toggleOne(picked, r.lineId))} /></s-table-cell>
                 <s-table-cell>
                   <s-stack direction="block" gap="small-500">
-                    <s-link href={orderUrl(r.orderId)}>{r.orderName}</s-link>
+                    <><s-link href={orderUrl(r.orderId)}>{r.orderName}</s-link><OrderTab gid={r.orderId} /></>
                     <s-text color="subdued">{formatDate(r.orderCreatedAt)}</s-text>
                   </s-stack>
                 </s-table-cell>

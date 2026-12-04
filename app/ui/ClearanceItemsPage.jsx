@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import OrderTab from './OrderTab.jsx';
 import { STATUSES, labelFor } from '../../extensions/cfs-order-status/src/statuses';
 import EmptyState from './EmptyState.jsx';
 import Pager from './Pager.jsx';
@@ -104,7 +105,7 @@ export default function ClearanceItemsPage() {
             <s-table-body>
               {rows.map((r) => (
                 <s-table-row key={r.lineId}>
-                  <s-table-cell><s-link href={orderUrl(r.orderId)}>{r.orderName}</s-link></s-table-cell>
+                  <s-table-cell><><s-link href={orderUrl(r.orderId)}>{r.orderName}</s-link><OrderTab gid={r.orderId} /></></s-table-cell>
                   <s-table-cell>{r.store ? <s-badge>Store</s-badge> : null}{r.brand ?? ''}</s-table-cell>
                   <s-table-cell>
                     <s-stack direction="block" gap="small-500">

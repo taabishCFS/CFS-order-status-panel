@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import OrderTab from './OrderTab.jsx';
 import EmptyState from './EmptyState.jsx';
 import { formatMoney } from './orderList';
 import { loadPayments } from './paymentHistory';
@@ -85,7 +86,7 @@ export default function PaymentHistoryPage() {
             <s-table-body>
               {rows.map((r) => (
                 <s-table-row key={r.id}>
-                  <s-table-cell>{r.orderId ? <s-link href={orderUrl(r.orderId)} tone="critical">{r.orderName}</s-link> : <s-text tone="neutral" color="subdued">Order hidden by Shopify</s-text>}</s-table-cell>
+                  <s-table-cell>{r.orderId ? <><s-link href={orderUrl(r.orderId)} tone="critical">{r.orderName}</s-link><OrderTab gid={r.orderId} /></> : <s-text tone="neutral" color="subdued">Order hidden by Shopify</s-text>}</s-table-cell>
                   <s-table-cell>{r.reference}</s-table-cell>
                   <s-table-cell>
                     <s-stack direction="inline" gap="small-200">

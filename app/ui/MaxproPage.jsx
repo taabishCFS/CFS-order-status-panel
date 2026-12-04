@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import OrderTab from './OrderTab.jsx';
 import { labelFor } from '../../extensions/cfs-order-status/src/statuses';
 import EmptyState from './EmptyState.jsx';
 import Pager from './Pager.jsx';
@@ -172,7 +173,7 @@ export default function MaxproPage() {
                   <s-table-cell><s-checkbox label={`Select ${r.orderName}`} labelAccessibilityVisibility="exclusive" checked={picked.has(r.orderId)} onChange={(e) => tick(r.orderId, e.currentTarget.checked)} /></s-table-cell>
                   <s-table-cell>{(data.page - 1) * (applied.all ? 0 : data.size) + i + 1}</s-table-cell>
                   <s-table-cell>{r.date}</s-table-cell>
-                  <s-table-cell><s-link href={orderUrl(r.orderId)}>{r.orderName}</s-link></s-table-cell>
+                  <s-table-cell><><s-link href={orderUrl(r.orderId)}>{r.orderName}</s-link><OrderTab gid={r.orderId} /></></s-table-cell>
                   <s-table-cell>{r.address1}</s-table-cell>
                   <s-table-cell>{r.address2}</s-table-cell>
                   <s-table-cell></s-table-cell>

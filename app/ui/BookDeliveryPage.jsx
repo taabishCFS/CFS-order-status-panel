@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import OrderTab from './OrderTab.jsx';
 import { useNavigate } from 'react-router';
 import { labelFor } from '../../extensions/cfs-order-status/src/statuses';
 import EmptyState from './EmptyState.jsx';
@@ -170,7 +171,7 @@ export default function BookDeliveryPage() {
                   <s-table-cell>{formatDate(r.orderCreatedAt)}</s-table-cell>
                   <s-table-cell>
                     <s-stack gap="small-200">
-                      <s-link href={orderUrl(r.orderId)}>{r.orderName}</s-link>
+                      <><s-link href={orderUrl(r.orderId)}>{r.orderName}</s-link><OrderTab gid={r.orderId} /></>
                       {r.prebook && <s-badge tone="neutral">Prebook</s-badge>}
                     </s-stack>
                   </s-table-cell>

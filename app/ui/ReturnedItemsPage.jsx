@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import OrderTab from './OrderTab.jsx';
 import { labelFor } from '../../extensions/cfs-order-status/src/statuses';
 import EmptyState from './EmptyState.jsx';
 import Pager from './Pager.jsx';
@@ -103,7 +104,7 @@ export default function ReturnedItemsPage() {
                 <s-table-row key={r.lineId}>
                   <s-table-cell><s-checkbox label={`Select ${r.product}`} labelAccessibilityVisibility="exclusive" checked={picked.has(r.lineId)} onChange={(e) => tick(r.lineId, e.currentTarget.checked)} /></s-table-cell>
                   <s-table-cell>{formatDate(r.orderDate)}</s-table-cell>
-                  <s-table-cell><s-link href={orderUrl(r.orderId)}>{r.orderName}</s-link></s-table-cell>
+                  <s-table-cell><><s-link href={orderUrl(r.orderId)}>{r.orderName}</s-link><OrderTab gid={r.orderId} /></></s-table-cell>
                   <s-table-cell>
                     <s-stack direction="block" gap="small-500">
                       <s-text>{r.product}</s-text>

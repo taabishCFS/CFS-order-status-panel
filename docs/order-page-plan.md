@@ -1,6 +1,8 @@
 # Order page in the legacy layout, opened in its own window: plan
 
-Status: **plan only, nothing built.** Written 3 December 2026. Waits for the user's go, and for the open questions in section 6.
+Status (4 Dec 2026): **the standalone window is DROPPED.** The user decided that if the legacy layout can be matched inside Shopify, a window outside Shopify is not needed. Built inside Shopify: layout, Internal Notes with files, email composer, Review Eligible, activity log, legacy button colours. Server-side reads and saves (old step 2) and the standalone sign-in (old step 3) are NOT being built; they belong to the CFS hub plan (`docs/cfs-hub-plan.md`) if Urban Deco orders are ever worked from the CFS admin. Remaining here: order links open in a new tab (still the embedded app), bulk supplier proforma upload, and the list pages without the Store dropdown.
+
+Original status: plan only, written 3 December 2026.
 
 ## 1. What the user asked for (3 Dec 2026)
 

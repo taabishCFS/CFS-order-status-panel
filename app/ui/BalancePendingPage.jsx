@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import OrderTab from './OrderTab.jsx';
 import { STATUSES, labelFor } from '../../extensions/cfs-order-status/src/statuses';
 import EmptyState from './EmptyState.jsx';
 import Pager from './Pager.jsx';
@@ -126,7 +127,7 @@ export default function BalancePendingPage() {
                 <s-table-row key={r.orderId}>
                   <s-table-cell><s-checkbox label={`Select ${r.orderName}`} labelAccessibilityVisibility="exclusive" checked={picked.has(r.orderId)} onChange={(e) => tick(r.orderId, e.currentTarget.checked)} /></s-table-cell>
                   <s-table-cell>{formatDate(r.orderDate)}</s-table-cell>
-                  <s-table-cell><s-link href={orderUrl(r.orderId)} tone="critical">{r.orderName}</s-link></s-table-cell>
+                  <s-table-cell><><s-link href={orderUrl(r.orderId)} tone="critical">{r.orderName}</s-link><OrderTab gid={r.orderId} /></></s-table-cell>
                   <s-table-cell>{r.customer.toUpperCase()}</s-table-cell>
                   <s-table-cell>{r.postcode.toUpperCase()}</s-table-cell>
                   <s-table-cell>{r.payment ? gatewayLabel(r.payment) : ''}</s-table-cell>

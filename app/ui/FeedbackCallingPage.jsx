@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import OrderTab from './OrderTab.jsx';
 import EmptyState from './EmptyState.jsx';
 import Pager from './Pager.jsx';
 import { formatDate } from './orderList';
@@ -176,7 +177,7 @@ export default function FeedbackCallingPage() {
             <s-table-body>
               {rows.map((r) => (
                 <s-table-row key={r.orderId}>
-                  <s-table-cell><s-link href={orderUrl(r.orderId)}>{r.orderName}</s-link></s-table-cell>
+                  <s-table-cell><><s-link href={orderUrl(r.orderId)}>{r.orderName}</s-link><OrderTab gid={r.orderId} /></></s-table-cell>
                   <s-table-cell>{formatDate(r.orderDate)}</s-table-cell>
                   <s-table-cell>{r.completedDate ? <s-badge tone="success">{dmy(r.completedDate)}</s-badge> : <s-text color="subdued">Not known</s-text>}</s-table-cell>
                   <s-table-cell>{r.month}</s-table-cell>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import OrderTab from './OrderTab.jsx';
 import EmptyState from './EmptyState.jsx';
 import Pager from './Pager.jsx';
 import { formatMoney } from './orderList';
@@ -104,7 +105,7 @@ export default function RescheduleOrdersPage() {
               {rows.map((r) => (
                 <s-table-row key={r.lineId}>
                   <s-table-cell><s-checkbox label={`Select ${r.orderName}`} labelAccessibilityVisibility="exclusive" checked={picked.has(r.lineId)} onChange={(e) => tick(r.lineId, e.currentTarget.checked)} /></s-table-cell>
-                  <s-table-cell><s-link href={orderUrl(r.orderId)}>{r.orderName}</s-link></s-table-cell>
+                  <s-table-cell><><s-link href={orderUrl(r.orderId)}>{r.orderName}</s-link><OrderTab gid={r.orderId} /></></s-table-cell>
                   <s-table-cell>{r.variantTitle ? <s-stack direction="block" gap="small-500"><s-text>{r.title}</s-text><s-text color="subdued">{r.variantTitle}</s-text></s-stack> : r.title}</s-table-cell>
                   <s-table-cell>{r.brand}</s-table-cell>
                   <s-table-cell>{money(r.priceMinor)}</s-table-cell>

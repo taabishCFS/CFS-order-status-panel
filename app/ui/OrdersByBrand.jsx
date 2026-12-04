@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import OrderTab from './OrderTab.jsx';
 import { resolveActor } from '../../extensions/cfs-order-status/src/identity';
 import { useStaff } from './useStaff';
 import { STATUSES, labelFor, statusById } from '../../extensions/cfs-order-status/src/statuses';
@@ -234,7 +235,7 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
                 <s-table-cell>
                   <s-stack direction="block" gap="small-500">
                     <s-stack direction="inline" gap="small-300" alignItems="center">
-                      <s-link href={orderUrl(r.orderId)}>{r.orderName}</s-link>
+                      <><s-link href={orderUrl(r.orderId)}>{r.orderName}</s-link><OrderTab gid={r.orderId} /></>
                       {r.site && <s-badge>{r.site}</s-badge>}
                     </s-stack>
                     <s-text color="subdued">{formatDate(r.orderCreatedAt)}</s-text>

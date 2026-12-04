@@ -103,6 +103,10 @@ export default function OrderDetailPage({ id }) {
   });
   const toggle = (lineId, on) => setPicked((p) => (on ? [...p, lineId] : p.filter((x) => x !== lineId)));
 
+  // Emails, notes and the review request come from the app's own tables; reload them when the emails list changes.
+  // (A hook: it must stay above the early returns below.)
+  const emailCount = emails.info?.emails.length ?? 0;
+  useEffect(() => { loadActivity(id).then((e) => e && setEvents(e)); }, [id, emailCount]);
   if (!detail) {
     return (
       <s-page heading="Order">
@@ -122,9 +126,6 @@ export default function OrderDetailPage({ id }) {
     const l = lines.find((x) => x.id === target);
     return l ? `${l.title}${l.variantTitle ? ` (${l.variantTitle})` : ''}` : 'Removed line';
   };
-  // Emails, notes and the review request come from the app's own tables; reload them when the emails list changes.
-  const emailCount = emails.info?.emails.length ?? 0;
-  useEffect(() => { loadActivity(id).then((e) => e && setEvents(e)); }, [id, emailCount]);
   const log = buildLog([...state.history, ...older.entries], events, titleOf);
 
   async function showOlder() {

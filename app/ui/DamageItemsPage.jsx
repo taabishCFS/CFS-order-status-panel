@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import OrderTab from './OrderTab.jsx';
 import EmptyState from './EmptyState.jsx';
 import Pager from './Pager.jsx';
 import { loadDamage, removeDamage } from './damageItems';
@@ -104,7 +105,7 @@ export default function DamageItemsPage() {
                 <s-table-row key={r.id}>
                   <s-table-cell><s-checkbox label={`Select ${r.id}`} labelAccessibilityVisibility="exclusive" checked={picked.has(r.id)} onChange={(e) => tick(r.id, e.currentTarget.checked)} /></s-table-cell>
                   <s-table-cell>{r.id}</s-table-cell>
-                  <s-table-cell><s-link href={orderUrl(r.orderId)}>{r.orderName}</s-link></s-table-cell>
+                  <s-table-cell><><s-link href={orderUrl(r.orderId)}>{r.orderName}</s-link><OrderTab gid={r.orderId} /></></s-table-cell>
                   <s-table-cell>{r.brand ?? ''}</s-table-cell>
                   <s-table-cell>
                     <s-stack direction="block" gap="small-500">

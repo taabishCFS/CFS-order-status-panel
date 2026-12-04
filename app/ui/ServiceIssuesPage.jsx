@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import OrderTab from './OrderTab.jsx';
 import EmptyState from './EmptyState.jsx';
 import Pager from './Pager.jsx';
 import { addIssue, deletePhoto, issuesLink, loadIssues, saveIssue, uploadPhoto } from './serviceIssues';
@@ -263,7 +264,7 @@ export default function ServiceIssuesPage() {
                   <s-table-cell>
                     <s-stack direction="block" gap="small-500">
                       <s-text>{r.id}</s-text>
-                      {r.orderId && <s-link href={orderUrl(r.orderId)}>Order</s-link>}
+                      {r.orderId && <><s-link href={orderUrl(r.orderId)}>Order</s-link><OrderTab gid={r.orderId} /></>}
                     </s-stack>
                   </s-table-cell>
                   {COLUMNS.map(([field, heading, kind, width]) => (

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import OrderTab from './OrderTab.jsx';
 import EmptyState from './EmptyState.jsx';
 import { formatDate, statusTone } from './orderList';
 import { filterReport, loadPaypal } from './paypalOrders';
@@ -139,7 +140,7 @@ export default function PaypalOrdersPage() {
                         <s-table-body>
                           {s.list.map((o) => (
                             <s-table-row key={o.orderId}>
-                              <s-table-cell><s-link href={orderUrl(o.orderId)}>{o.name}</s-link></s-table-cell>
+                              <s-table-cell><><s-link href={orderUrl(o.orderId)}>{o.name}</s-link><OrderTab gid={o.orderId} /></></s-table-cell>
                               <s-table-cell>{formatDate(o.createdAt)}</s-table-cell>
                               <s-table-cell>{o.customerName ?? ''}</s-table-cell>
                               <s-table-cell>

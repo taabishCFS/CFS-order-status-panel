@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import OrderTab from './OrderTab.jsx';
 import { labelFor } from '../../extensions/cfs-order-status/src/statuses';
 import EmptyState from './EmptyState.jsx';
 import Pager from './Pager.jsx';
@@ -14,7 +15,7 @@ const dmy = (iso) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : ''
 function cellFor(column, r, page) {
   switch (column) {
     case 'orderDate': return formatDate(r.orderDate);
-    case 'orderNo': return <s-link href={orderUrl(r.orderId)} tone={page.columns.includes('balance') && r.balanceMinor > 0 ? 'critical' : undefined}>{r.orderName}</s-link>;
+    case 'orderNo': return <><s-link href={orderUrl(r.orderId)} tone={page.columns.includes('balance') && r.balanceMinor > 0 ? 'critical' : undefined}>{r.orderName}</s-link><OrderTab gid={r.orderId} /></>;
     case 'brand': return r.brand;
     case 'postcode': return r.postcode;
     case 'item': return r.size ? <s-stack direction="block" gap="small-500"><s-text>{r.product}</s-text><s-text color="subdued">{r.size}</s-text></s-stack> : r.product;

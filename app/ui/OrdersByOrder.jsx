@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import OrderTab from './OrderTab.jsx';
 import { labelFor } from '../../extensions/cfs-order-status/src/statuses';
 import { archiveOrders, loadBrands, loadOrderList } from './listApi';
 import { runBackfill } from './mirrorSync';
@@ -151,7 +152,7 @@ export default function OrdersByOrder() {
                     </s-stack>
                   </s-table-cell>
                   <s-table-cell>{r.viewOnly ? <s-badge tone="info">{storeLabel(r.shop)} · view only</s-badge> : r.site ? <s-badge>{r.site}</s-badge> : null}</s-table-cell>
-                  <s-table-cell>{r.viewOnly ? <s-text tone={tone}>{r.name}</s-text> : <s-link href={orderUrl(r.orderId)}><s-text tone={tone}>{r.name}</s-text></s-link>}</s-table-cell>
+                  <s-table-cell>{r.viewOnly ? <s-text tone={tone}>{r.name}</s-text> : <><s-link href={orderUrl(r.orderId)}><s-text tone={tone}>{r.name}</s-text></s-link><OrderTab gid={r.orderId} /></>}</s-table-cell>
                   <s-table-cell>
                     <s-text tone={tone}>{r.customerName ?? r.email ?? 'Guest'}</s-text>
                     {r.repeatCustomer && <s-text> ★</s-text>}

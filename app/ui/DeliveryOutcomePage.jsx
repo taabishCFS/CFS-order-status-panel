@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import OrderTab from './OrderTab.jsx';
 import { labelFor } from '../../extensions/cfs-order-status/src/statuses';
 import EmptyState from './EmptyState.jsx';
 import Pager from './Pager.jsx';
@@ -118,7 +119,7 @@ export default function DeliveryOutcomePage({ kind }) {
               {rows.map((r) => (
                 <s-table-row key={r.lineId}>
                   <s-table-cell>{formatDate(r.orderDate)}</s-table-cell>
-                  <s-table-cell><s-link href={orderUrl(r.orderId)}>{r.orderName}</s-link></s-table-cell>
+                  <s-table-cell><><s-link href={orderUrl(r.orderId)}>{r.orderName}</s-link><OrderTab gid={r.orderId} /></></s-table-cell>
                   {!failed && <s-table-cell>{r.email}</s-table-cell>}
                   <s-table-cell>{r.brand}</s-table-cell>
                   <s-table-cell>{r.product}</s-table-cell>
