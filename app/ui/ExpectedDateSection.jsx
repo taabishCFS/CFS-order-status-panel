@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import LegacyButton from './LegacyButton.jsx';
 import { conditionLabel, conditionOptions, delayRefundMinor, delayRefundPercent } from '../../extensions/cfs-order-status/src/conditions';
 import { applyCondition, applyExpectedDate, applyRefundRequest } from '../../extensions/cfs-order-status/src/detailState';
 import EmailTick, { sendAfterSave } from './EmailTick.jsx';
@@ -62,15 +63,15 @@ export default function ExpectedDateSection({ id, orderId, detail, verified, pic
           {percent && <s-text color="subdued">Saving this also adds a {percent}% refund request for £{moneyText(delayRefundMinor(Math.round(Number(detail.totals.total?.amount ?? '0') * 100), percent))} (reason: Delay Refund).</s-text>}
           {conditionError && <s-banner tone="critical" dismissible onDismiss={() => setConditionError(null)}>{conditionError}</s-banner>}
           {percent && !verified && <s-text color="subdued">A refund condition needs a verified Shopify staff sign-in.</s-text>}
-          <s-button disabled={!ready || !conditionChanged || (percent && !verified) || undefined} loading={(saving && action === 'condition') || undefined} onClick={track('condition', saveCondition)}>Save condition</s-button>
+          <LegacyButton tone="navy" disabled={!ready || !conditionChanged || (percent && !verified) || undefined} loading={(saving && action === 'condition') || undefined} onClick={track('condition', saveCondition)}>Save condition</LegacyButton>
         </s-stack>
         <s-divider />
         <s-date-field label="Expected date" value={date} onChange={(e) => setDate(e.currentTarget.value)} />
         {picked.length === 0 && <s-text>Tick at least one item in the table first.</s-text>}
         <EmailTick emails={emails} checked={emailIt} onChange={setEmailIt} />
         <s-stack direction="inline" gap="small">
-          <s-button variant="primary" disabled={!ready || picked.length === 0 || !date || undefined} loading={(saving && action === 'date') || undefined} onClick={track('date', () => run(date))}>Save date</s-button>
-          <s-button disabled={!ready || picked.length === 0 || undefined} onClick={() => run(null)}>Clear date</s-button>
+          <LegacyButton tone="navy" disabled={!ready || picked.length === 0 || !date || undefined} loading={(saving && action === 'date') || undefined} onClick={track('date', () => run(date))}>Save date</LegacyButton>
+          <LegacyButton tone="grey" disabled={!ready || picked.length === 0 || undefined} onClick={() => run(null)}>Clear date</LegacyButton>
         </s-stack>
       </s-stack>
     </s-section>

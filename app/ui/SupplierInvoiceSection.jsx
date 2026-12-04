@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import LegacyButton from './LegacyButton.jsx';
 import { draftOf, isSameDraft, loadSupplierInvoices, saveSupplierInvoice } from './supplierInvoice';
 
 const when = (iso) => new Date(iso).toLocaleString('en-GB');
@@ -58,7 +59,7 @@ export default function SupplierInvoiceSection({ id, lines, currency, verified }
                   <s-text-field label="Invoice number" value={draft.invoiceNumber} onInput={(e) => change(line.id, { invoiceNumber: e.currentTarget.value })} />
                   <s-text-field label={`Amount (${currency})`} value={draft.amount} onInput={(e) => change(line.id, { amount: e.currentTarget.value })} />
                   <s-checkbox label="Paid" checked={draft.paid} onChange={(e) => change(line.id, { paid: e.currentTarget.checked })} />
-                  <s-button variant="primary" disabled={!verified || unchanged || busy !== null || undefined} loading={busy === line.id || undefined} onClick={() => save(line)}>Save</s-button>
+                  <LegacyButton tone="navy" disabled={!verified || unchanged || busy !== null || undefined} loading={busy === line.id || undefined} onClick={() => save(line)}>Save</LegacyButton>
                 </s-stack>
                 {record && <s-text color="subdued">Last saved by {record.updatedByName ?? 'staff'} on {when(record.updatedAt)}</s-text>}
               </s-stack>

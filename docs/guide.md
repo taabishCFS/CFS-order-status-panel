@@ -247,6 +247,8 @@ Click an order number to open the full order.
 
 **Order / delivery instructions:** type them in the middle column and press **Save instructions**. They show on the order and on the delivery note.
 
+**Activity log (order page, bottom right):** one table, newest first, with Date, By, Type and Update. It shows every change on the order (status, expected date, delivery, tracking, notes, instructions and so on, as the old History did) together with the emails sent to the customer, internal notes added and the review request. "Show 10 more" and "Show older history" load further back; **Refresh log** reloads the emails, notes and review rows.
+
 **Review Eligible (order page, middle column under the shipping address):** once an order has been delivered, choose **Yes**. The customer is emailed one review request (template "Review request" on the Email templates page) and **Review Email Send?** changes to Yes with the date. The email goes only once per order: choosing No and then Yes again does not send it again. Choosing No only clears the flag. You need the permission to email customers. The review link in the email is the website address for now; ask a manager to put the Trustpilot link into the template.
 
 **Email customer (order page, bottom left):** pick a template from the list (or **Write a new email**) and the message fills in for this order: the customer's name, order number and so on. Change the subject and edit the message with the toolbar (bold, italic, underline, lists, link, clear). Press **SEND**. The message goes to the customer's email address inside the normal CFS email layout, from customer services, and appears in the **Emails** list below with its status. A copy goes to the internal address if one is set. You need the "Edit order items, address and email customers" permission. Templates for suppliers are not listed here.
@@ -1056,6 +1058,8 @@ These will be added to this guide as soon as they are built:
 ## What changed in this guide
 
 | Date | Version | What changed |
+| 4 Dec 2026 | 80 | Order page buttons in the legacy colours: navy for save and print, red for email, return label and reschedule-style actions, amber for Resend Inv. and Reschedule, grey for Clear date; only the pressed button shows a spinner |
+| 4 Dec 2026 | 79 | Order page: **Activity log** table (Date, By, Type, Update) replaces the History boxes and also lists customer emails, internal notes and the review request |
 | 4 Dec 2026 | 78 | Order page: **Review Eligible** box (Yes sends the review request email once; Review Email Send? shows whether it went) and a new editable "Review request" email template |
 | 3 Dec 2026 | 77 | Order page: **Email customer** box with templates and a rich editor (bold, italic, underline, lists, links), sent inside the normal email layout and listed in Emails |
 | 3 Dec 2026 | 76 | Order page: **Internal notes** with file attachments (drag and drop, up to 10 files and 20 MB) and a thread showing who wrote each note and when; the old text-only internal note box is replaced. Hint beside the item buttons when nothing is ticked |

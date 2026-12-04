@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import LegacyButton from './LegacyButton.jsx';
 import { useStaff } from './useStaff';
 import { OWN_PARTNER, PARTNERS, SLOT_OPTIONS, bookLines, bookedText, bookingLine, checkDrop, dropNumbers, loadOrderDelivery, rescheduleLines, rescheduledText } from './delivery';
 
@@ -125,9 +126,9 @@ export default function DeliveryBookingSection({ id, lines, picked, setNotice })
         )}
 
         <s-stack direction="inline" gap="base" alignItems="center">
-          <s-button variant="primary" disabled={!ready || busy || undefined} loading={busy === 'book-email' || undefined} onClick={() => book(true)}>BOOK &amp; EMAIL</s-button>
-          <s-button variant="primary" disabled={!ready || busy || undefined} loading={busy === 'book-save' || undefined} onClick={() => book(false)}>BOOK &amp; SAVE</s-button>
-          <s-button tone="critical" disabled={bookedPicked.length === 0 || !staff || busy || undefined} onClick={() => setRescheduling(true)}>RESCHEDULE</s-button>
+          <LegacyButton tone="red" disabled={!ready || busy || undefined} loading={busy === 'book-email' || undefined} onClick={() => book(true)}>BOOK &amp; EMAIL</LegacyButton>
+          <LegacyButton tone="navy" disabled={!ready || busy || undefined} loading={busy === 'book-save' || undefined} onClick={() => book(false)}>BOOK &amp; SAVE</LegacyButton>
+          <LegacyButton tone="amber" disabled={bookedPicked.length === 0 || !staff || busy || undefined} onClick={() => setRescheduling(true)}>RESCHEDULE</LegacyButton>
           <s-link onClick={() => setShowHistory(!showHistory)}>Delivery Update History</s-link>
         </s-stack>
 

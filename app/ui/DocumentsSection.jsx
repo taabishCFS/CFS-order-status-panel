@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import LegacyButton from './LegacyButton.jsx';
 import { RETURN_TYPES, deliveryNoteStatus, loadNoteLog, requestDocument, resendInvoice } from './documents';
 
 const when = (iso) => new Date(iso).toLocaleString('en-GB');
@@ -57,16 +58,16 @@ export default function DocumentsSection({ id, detail, lines, picked, verified, 
           </s-banner>
         )}
         <s-stack direction="inline" gap="small" alignItems="start">
-          <s-button disabled={disabled} loading={busy === 'invoice' || undefined} onClick={() => open('invoice', 'The invoice')}>Save PDF</s-button>
-          <s-button disabled={disabled} loading={busy === 'exc-vat' || undefined} onClick={() => open('exc-vat', 'The invoice (ex VAT)')}>Exc VAT Inv.</s-button>
-          <s-button disabled={disabled} loading={busy === 'inc-vat' || undefined} onClick={() => open('inc-vat', 'The tax invoice')}>Inc VAT Inv.</s-button>
+          <LegacyButton tone="navy" disabled={disabled} loading={busy === 'invoice' || undefined} onClick={() => open('invoice', 'The invoice')}>Save PDF</LegacyButton>
+          <LegacyButton tone="navy" disabled={disabled} loading={busy === 'exc-vat' || undefined} onClick={() => open('exc-vat', 'The invoice (ex VAT)')}>Exc VAT Inv.</LegacyButton>
+          <LegacyButton tone="navy" disabled={disabled} loading={busy === 'inc-vat' || undefined} onClick={() => open('inc-vat', 'The tax invoice')}>Inc VAT Inv.</LegacyButton>
           <s-stack direction="block" gap="small-300">
-            <s-button disabled={!note.ok || disabled} loading={busy === 'delivery-note' || undefined} onClick={() => open('delivery-note', 'The delivery note')}>Print Delivery Note</s-button>
+            <LegacyButton tone="navy" disabled={!note.ok || disabled} loading={busy === 'delivery-note' || undefined} onClick={() => open('delivery-note', 'The delivery note')}>Print Delivery Note</LegacyButton>
             <s-link onClick={showLog}>Delv. Notes Log</s-link>
           </s-stack>
-          <s-button disabled={disabled || email === null} onClick={() => { setSent(null); setConfirmSend(true); }}>Resend Inv.</s-button>
-          <s-button disabled={disabled} loading={busy === 'label' || undefined} onClick={() => open('label', 'The label')}>Print Label</s-button>
-          <s-button tone="critical" disabled={picked.length === 0 || disabled} onClick={() => { setMessage(null); setReady(null); setShowReturn((v) => !v); }}>Print Ret. Label</s-button>
+          <LegacyButton tone="amber" disabled={disabled || email === null} onClick={() => { setSent(null); setConfirmSend(true); }}>Resend Inv.</LegacyButton>
+          <LegacyButton tone="navy" disabled={disabled} loading={busy === 'label' || undefined} onClick={() => open('label', 'The label')}>Print Label</LegacyButton>
+          <LegacyButton tone="red" disabled={picked.length === 0 || disabled} onClick={() => { setMessage(null); setReady(null); setShowReturn((v) => !v); }}>Print Ret. Label</LegacyButton>
         </s-stack>
         {!note.ok && <s-text color="subdued">Delivery note unavailable: {note.reason}</s-text>}
         {confirmSend && (
@@ -88,7 +89,7 @@ export default function DocumentsSection({ id, detail, lines, picked, verified, 
               <s-option value="">Select Label Type</s-option>
               {RETURN_TYPES.map((t) => <s-option key={t.value} value={t.value}>{t.label}</s-option>)}
             </s-select>
-            <s-button tone="critical" disabled={!returnType || disabled} loading={busy === 'return-label' || undefined} onClick={() => open('return-label', 'The return label', { lineIds: picked, type: returnType })}>Print</s-button>
+            <LegacyButton tone="red" disabled={!returnType || disabled} loading={busy === 'return-label' || undefined} onClick={() => open('return-label', 'The return label', { lineIds: picked, type: returnType })}>Print</LegacyButton>
             <s-button onClick={() => { setShowReturn(false); setReturnType(''); }}>Cancel</s-button>
           </s-stack>
         )}

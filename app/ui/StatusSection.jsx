@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import LegacyButton from './LegacyButton.jsx';
 import { canSave } from '../../extensions/cfs-order-status/src/canSave';
 import { headerProposal } from '../../extensions/cfs-order-status/src/detailState';
 import { applyChange } from '../../extensions/cfs-order-status/src/state';
@@ -85,7 +86,7 @@ export default function StatusSection({ orderId, detail, picked, loading, loadFa
         {statusId === '21' && <s-text-field label="Credit note amount (£)" value={extras.creditNoteAmount} onInput={setExtra('creditNoteAmount')} />}
         {statusId === '15' && <s-text-area label="Service remarks" rows={2} value={extras.serviceRemarks} onInput={setExtra('serviceRemarks')} />}
         <EmailTick emails={emails} checked={emailIt} onChange={setEmailIt} />
-        <s-button variant="primary" disabled={!canSaveNow || undefined} loading={(saving && mine) || undefined} onClick={track(onSave)}>Save status</s-button>
+        <LegacyButton tone="navy" disabled={!canSaveNow || undefined} loading={(saving && mine) || undefined} onClick={track(onSave)}>Save status</LegacyButton>
       </s-stack>
     </s-section>
   );

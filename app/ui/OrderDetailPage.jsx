@@ -5,6 +5,7 @@ import { deliveryOf, expectedOf } from '../../extensions/cfs-order-status/src/li
 import { labelFor } from '../../extensions/cfs-order-status/src/statuses';
 import { callBackend } from './backend';
 import CollapsibleBox from './CollapsibleBox.jsx';
+import { BTN_CSS } from './LegacyButton.jsx';
 import InternalNotesSection from './InternalNotesSection.jsx';
 import ItemActionsBar from './ItemActionsBar.jsx';
 import ConfigurationSection from './ConfigurationSection.jsx';
@@ -25,6 +26,7 @@ import TrackingSection from './TrackingSection.jsx';
 import StockAllocationSection from './StockAllocationSection.jsx';
 import SupplierInvoiceSection from './SupplierInvoiceSection.jsx';
 import { useEmails } from './useEmails';
+import { buildLog, loadActivity } from './activity';
 import { useOrderDetail } from './useOrderDetail';
 import { useWriter } from './useWriter';
 
@@ -45,6 +47,13 @@ const Column = ({ children }) => <div className="cfs-col">{children}</div>;
 
 // The legacy page's columns as plain CSS (Shopify's grid component did not apply a responsive column setting): three columns
 // (billing | shipping | working boxes at double width) and, lower down, two. Under 900px wide everything stacks.
+const LOG_CSS = `
+.cfs-log { width: 100%; border-collapse: collapse; font-size: 12px; margin: 8px 0; }
+.cfs-log th { text-align: left; background: #2f4560; color: #fff; padding: 6px 8px; }
+.cfs-log td { padding: 6px 8px; border-bottom: 1px solid #e3e8ee; vertical-align: top; }
+.cfs-log tr:nth-child(even) td { background: #f5f8fb; }
+`;
+
 const LAYOUT_CSS = `
 .cfs-cols { display: grid; gap: 16px; align-items: start; }
 .cfs-cols3 { grid-template-columns: 1fr 1fr 2fr; }
@@ -55,11 +64,7 @@ const LAYOUT_CSS = `
 .cfs-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 6px; }
 .cfs-bar-white { background: #fff; }
 .cfs-bar-grey { background: #ececec; }
-.cfs-btn { font-family: inherit; font-weight: 700; font-size: 11px; line-height: 1; text-transform: uppercase; letter-spacing: .02em; color: #fff; border: 1px solid transparent; border-radius: 4px; padding: 10px 14px; cursor: pointer; }
-.cfs-btn:disabled { opacity: .45; cursor: not-allowed; }
-.cfs-navy { background: #2f4560; border-color: #2a3e56; }
-.cfs-red { background: #b9444f; border-color: #a63b46; }
-.cfs-amber { background: #f3d98b; border-color: #e0bf63; color: #5b4a1a; }
+${BTN_CSS}
 @media (max-width: 900px) { .cfs-cols3, .cfs-cols2 { grid-template-columns: 1fr; } }
 `;
 
@@ -71,6 +76,7 @@ export default function OrderDetailPage({ id }) {
   const [older, setOlder] = useState({ entries: [], cursor: null, hasNext: true, loading: false, error: null });
   const [picked, setPicked] = useState([]);
   const [showHistory, setShowHistory] = useState(true);
+  const [events, setEvents] = useState([]);
   const [visible, setVisible] = useState(5);
   // Staff member verified by the backend from the session token; null when unavailable.
   const [verified, setVerified] = useState(null);
@@ -116,6 +122,10 @@ export default function OrderDetailPage({ id }) {
     const l = lines.find((x) => x.id === target);
     return l ? `${l.title}${l.variantTitle ? ` (${l.variantTitle})` : ''}` : 'Removed line';
   };
+  // Emails, notes and the review request come from the app's own tables; reload them when the emails list changes.
+  const emailCount = emails.info?.emails.length ?? 0;
+  useEffect(() => { loadActivity(id).then((e) => e && setEvents(e)); }, [id, emailCount]);
+  const log = buildLog([...state.history, ...older.entries], events, titleOf);
 
   async function showOlder() {
     setOlder((o) => ({ ...o, loading: true, error: null }));
@@ -272,25 +282,34 @@ export default function OrderDetailPage({ id }) {
         </s-stack>
       </s-section>
           <ServicesSection id={id} writer={writer} verified={verified} reload={reload} setNotice={setNotice} />
-      <s-section heading={`History (${total})`}>
+      <s-section heading={`Activity log (${log.length}${canShowOlder ? '+' : ''})`}>
+        <style>{LOG_CSS}</style>
         {lastOpen !== undefined && <s-text color="subdued">{lastOpen ? `Last opened by ${lastOpen.name} on ${when(lastOpen.at)}` : 'Not opened by anyone before you.'}</s-text>}
-        <s-button onClick={() => setShowHistory((v) => !v)}>{showHistory ? 'Hide history' : 'Show history'}</s-button>
+        <s-stack direction="inline" gap="small">
+          <s-button onClick={() => setShowHistory((v) => !v)}>{showHistory ? 'Hide log' : 'Show log'}</s-button>
+          <s-button onClick={() => loadActivity(id).then((e) => e && setEvents(e))}>Refresh log</s-button>
+        </s-stack>
         {showHistory && <>
-        <s-stack direction="block" gap="small">
-          {state.history.length === 0 && <s-text>No changes yet.</s-text>}
-          {[...[...state.history].reverse(), ...older.entries].slice(0, visible).map((h) => (
-            <s-box key={h.id} padding="small" border="base" borderRadius="base">
-              <s-stack direction="block" gap="small-300">
-                <s-text type="strong">
-                  {when(h.at)} · {h.by.name}{h.by.source === 'self-declared' ? ' (unverified)' : ''} · {scopeLabel(h.scope)}
-                </s-text>
-                {describeEntry(h, titleOf).map((text, i) => <s-text key={i}>{text}</s-text>)}
-              </s-stack>
-            </s-box>
-          ))}
-          {older.error && <s-banner tone="warning">Older history could not be loaded: {older.error}</s-banner>}
-          {visible < state.history.length + older.entries.length && <s-button onClick={() => setVisible((v) => v + 10)}>Show 10 more</s-button>}
-          {visible >= state.history.length + older.entries.length && canShowOlder && <s-button loading={older.loading || undefined} onClick={showOlder}>Show older history</s-button>}
+        {log.length === 0 && <s-text>No activity yet.</s-text>}
+        {log.length > 0 && (
+          <table className="cfs-log">
+            <thead><tr><th>Date</th><th>By</th><th>Type</th><th>Update</th></tr></thead>
+            <tbody>
+              {log.slice(0, visible).map((r) => (
+                <tr key={r.id}>
+                  <td>{when(r.at)}</td>
+                  <td>{r.by}</td>
+                  <td>{r.type}</td>
+                  <td>{r.lines.map((t, i) => <div key={i}>{t}</div>)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {older.error && <s-banner tone="warning">Older history could not be loaded: {older.error}</s-banner>}
+        <s-stack direction="inline" gap="small">
+          {visible < log.length && <s-button onClick={() => setVisible((v) => v + 10)}>Show 10 more</s-button>}
+          {visible >= log.length && canShowOlder && <s-button loading={older.loading || undefined} onClick={showOlder}>Show older history</s-button>}
         </s-stack>
         </>}
       </s-section>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import LegacyButton from './LegacyButton.jsx';
 import { applyRefundRequest } from '../../extensions/cfs-order-status/src/detailState';
 import { REASON_OPTIONS, addRefund, fullRefundMinor, loadRefunds, moneyText, refundSummary } from './refunds';
 
@@ -82,7 +83,7 @@ export default function RefundSection({ id, detail, picked, writer, verified, se
               }
             />
             <s-text-area label="Reason notes" rows={3} value={form.notes} onInput={set('notes')} />
-            <s-button variant="primary" disabled={!ready || undefined} loading={busy || undefined} onClick={submit}>Add refund</s-button>
+            <LegacyButton tone="navy" disabled={!ready || undefined} loading={busy || undefined} onClick={submit}>Add refund</LegacyButton>
           </s-stack>
         )}
         {list && list.requests.length > 0 && (

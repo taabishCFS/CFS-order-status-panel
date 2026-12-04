@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import LegacyButton from './LegacyButton.jsx';
 import { applyTracking } from '../../extensions/cfs-order-status/src/detailState';
 import EmailTick, { sendAfterSave } from './EmailTick.jsx';
 import { emailRequest } from './emails';
@@ -34,7 +35,7 @@ export default function TrackingSection({ orderId, detail, writer, setNotice, em
         {current && <s-text>Current tracking number: {current.number} (saved by {current.by.name} on {new Date(current.at).toLocaleString('en-GB')})</s-text>}
         <s-text-field label="Tracking number" value={number} onInput={(e) => setNumber(e.currentTarget.value)} />
         <EmailTick emails={emails} checked={emailIt} onChange={setEmailIt} />
-        <s-button variant="primary" disabled={!ready || !number.trim() || undefined} loading={(saving && mine) || undefined} onClick={track(run)}>{emailIt ? 'Save and email' : 'Save'}</s-button>
+        <LegacyButton tone={emailIt ? 'red' : 'navy'} disabled={!ready || !number.trim() || undefined} loading={(saving && mine) || undefined} onClick={track(run)}>{emailIt ? 'Save and email' : 'Save'}</LegacyButton>
       </s-stack>
     </s-section>
   );
