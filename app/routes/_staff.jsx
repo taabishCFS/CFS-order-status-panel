@@ -4,17 +4,19 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { authenticate } from "../shopify.server";
 import { isReadOnlyShop } from "../settings/read-only.server";
+import { setShop } from "../ui/orderLink";
 import { setReadOnly } from "../../extensions/cfs-order-status/src/readOnly";
 
 // The staff app's frame: signs the staff member in through Shopify, loads Polaris and App Bridge, and shows the page.
 // Every staff page (Dashboard, Delivery Booked, ...) is a child of this route.
 export const loader = async ({ request }) => {
   const { session } = await authenticate.admin(request);
-  return { apiKey: process.env.SHOPIFY_API_KEY || "", readOnly: isReadOnlyShop(session.shop) };
+  return { apiKey: process.env.SHOPIFY_API_KEY || "", readOnly: isReadOnlyShop(session.shop), shop: session.shop };
 };
 
 export default function StaffLayout() {
-  const { apiKey, readOnly } = useLoaderData();
+  const { apiKey, readOnly, shop } = useLoaderData();
+  setShop(shop); // the new-tab links need the store name, which the page address only has on the first load
   setReadOnly(Boolean(readOnly)); // before any page runs, so its saves are blocked from the first click
   // The pages draw themselves in the browser (they fetch their data there), so the server sends only the frame.
   const [ready, setReady] = useState(false);

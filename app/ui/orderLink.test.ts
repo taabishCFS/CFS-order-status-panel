@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { orderTabUrl } from './orderLink';
+import { orderTabUrl, setShop } from './orderLink';
 
 describe('orderTabUrl', () => {
   it('builds the admin address from the shop parameter', () => {
     expect(orderTabUrl('gid://shopify/Order/8420856463699', '?embedded=1&shop=urban-deco-dev.myshopify.com&host=abc')).toBe('https://admin.shopify.com/store/urban-deco-dev/apps/cfs-order-status-panel/orders/8420856463699');
+  });
+  it('falls back to the store the frame set when the address has none', () => {
+    setShop('urban-deco-dev.myshopify.com');
+    expect(orderTabUrl('gid://shopify/Order/5', '')).toBe('https://admin.shopify.com/store/urban-deco-dev/apps/cfs-order-status-panel/orders/5');
+    setShop('');
   });
   it('gives nothing when the store or id is not usable', () => {
     expect(orderTabUrl('gid://shopify/Order/1', '')).toBeNull();

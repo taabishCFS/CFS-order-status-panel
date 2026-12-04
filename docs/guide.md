@@ -1060,6 +1060,7 @@ These will be added to this guide as soon as they are built:
 ## What changed in this guide
 
 | Date | Version | What changed |
+| 4 Dec 2026 | 82 | The ↗ new-tab link now finds the store name from the sign-in (it was missing after moving between pages). Orders by Brand: search on its own row, and the status, expected date and bulk-action buttons grouped in tidy rows with a hint when no line is ticked |
 | 4 Dec 2026 | 81 | Fix: the order page showed "Application Error" (React error 310) after the Activity log was added. New: a small ↗ beside each order number in the lists opens the order in a new browser tab (still the app inside Shopify) |
 | 4 Dec 2026 | 80 | Order page buttons in the legacy colours: navy for save and print, red for email, return label and reschedule-style actions, amber for Resend Inv. and Reschedule, grey for Clear date; only the pressed button shows a spinner |
 | 4 Dec 2026 | 79 | Order page: **Activity log** table (Date, By, Type, Update) replaces the History boxes and also lists customer emails, internal notes and the review request |

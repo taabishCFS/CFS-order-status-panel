@@ -150,11 +150,12 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
       </s-section>
 
       <s-section>
+        <s-stack direction="block" gap="base">
         <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
           <s-text>{data ? rangeText(data.page, 50, data.total, applied.all) : 'Loading...'}</s-text>
           {data && <Pager page={data.page} pageCount={data.pageCount} all={applied.all} onPage={goPage} onAll={() => setApplied((a) => ({ ...a, all: true, page: 1 }))} />}
-          <s-search-field label="Find in loaded lines" placeholder="Order, product or code" value={find} onInput={(e) => setFind(e.currentTarget.value)} />
         </s-stack>
+        <s-search-field label="Find in loaded lines" placeholder="Order, product or code" value={find} onInput={(e) => setFind(e.currentTarget.value)} />
         <SummaryStrip stats={[{ label: 'Lines', value: summary.lines }, { label: 'Orders', value: summary.orders }, { label: 'Units', value: summary.units }, { label: 'Selected', value: picked.size, tone: picked.size ? 'info' : undefined, note: 'ticked' }]} />
         <s-stack direction="inline" gap="small" alignItems="center">
           <s-button disabled={exporting !== null || undefined} loading={exporting === 2 || undefined} onClick={() => download(2)}>Export 2 (chase-up sheet)</s-button>
@@ -166,19 +167,27 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
             {exportNote.link && <s-link href={exportNote.link.url} target="_blank">Download {exportNote.link.filename}</s-link>}
           </s-banner>
         )}
+        </s-stack>
       </s-section>
 
       <s-section>
-        <s-stack direction="inline" gap="base" alignItems="end">
-          <s-select label="CHANGE STATUS" value={bulkStatus} onChange={(e) => setBulkStatus(e.currentTarget.value)}>
-            <s-option value="">Change status</s-option>
-            {STATUSES.map((st) => <s-option key={st.id} value={String(st.id)}>{st.label}</s-option>)}
-          </s-select>
-          <s-button disabled={noneTicked || bulkStatus === '' || working || staff === undefined || undefined} loading={working || undefined} onClick={saveStatus}>Save status</s-button>
-          <s-date-field label="Expected date" value={bulkDate} onChange={(e) => setBulkDate(e.currentTarget.value)} />
-          <s-button disabled={noneTicked || working || staff === undefined || undefined} onClick={saveDate}>Save Expt. Date</s-button>
-          <s-button disabled={noneTicked || undefined} onClick={() => { setBulkNote(null); setBulkOpen(true); }}>Send Bulk Email</s-button>
-          <ProcessOrderButton lineIds={[...picked]} disabled={noneTicked || working} onDone={load} />
+        <s-stack direction="block" gap="base">
+          <s-stack direction="inline" gap="base" alignItems="end">
+            <s-select label="CHANGE STATUS" value={bulkStatus} onChange={(e) => setBulkStatus(e.currentTarget.value)}>
+              <s-option value="">Change status</s-option>
+              {STATUSES.map((st) => <s-option key={st.id} value={String(st.id)}>{st.label}</s-option>)}
+            </s-select>
+            <s-button disabled={noneTicked || bulkStatus === '' || working || staff === undefined || undefined} loading={working || undefined} onClick={saveStatus}>Save status</s-button>
+          </s-stack>
+          <s-stack direction="inline" gap="base" alignItems="end">
+            <s-date-field label="Expected date" value={bulkDate} onChange={(e) => setBulkDate(e.currentTarget.value)} />
+            <s-button disabled={noneTicked || working || staff === undefined || undefined} onClick={saveDate}>Save Expt. Date</s-button>
+          </s-stack>
+          <s-stack direction="inline" gap="base" alignItems="center">
+            <s-button disabled={noneTicked || undefined} onClick={() => { setBulkNote(null); setBulkOpen(true); }}>Send Bulk Email</s-button>
+            <ProcessOrderButton lineIds={[...picked]} disabled={noneTicked || working} onDone={load} />
+            {noneTicked && <s-text color="subdued">Tick one or more lines below to use these.</s-text>}
+          </s-stack>
           {staff === null && <s-text-field label="Your name (not verified)" value={name} onInput={(e) => setName(e.currentTarget.value)} />}
         </s-stack>
         {report && (
