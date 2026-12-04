@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import LegacyButton from './LegacyButton.jsx';
+import { loadProformas, unlinkProforma } from './proforma';
 import { draftOf, isSameDraft, loadSupplierInvoices, saveSupplierInvoice } from './supplierInvoice';
 
 const when = (iso) => new Date(iso).toLocaleString('en-GB');
@@ -11,9 +12,11 @@ export default function SupplierInvoiceSection({ id, lines, currency, verified }
   const [drafts, setDrafts] = useState({});
   const [busy, setBusy] = useState(null); // line id being saved
   const [message, setMessage] = useState(null); // { tone, text }
+  const [proformas, setProformas] = useState(null);
 
   useEffect(() => {
     if (!open || saved) return;
+    loadProformas(id).then((r) => { if (r.ok) setProformas(r.data); });
     loadSupplierInvoices(id).then((r) => {
       if (r.ok) setSaved(r.invoices);
       else setMessage({ tone: 'warning', text: `Supplier invoice details could not be loaded: ${r.message}` });
@@ -46,6 +49,24 @@ export default function SupplierInvoiceSection({ id, lines, currency, verified }
         {open && !verified && <s-banner tone="warning">Saving supplier invoice details needs a verified Shopify staff sign-in.</s-banner>}
         {open && message && <s-banner tone={message.tone} dismissible onDismiss={() => setMessage(null)}>{message.text}</s-banner>}
         {open && !saved && !message && <s-text>Loading…</s-text>}
+        {open && proformas && proformas.length > 0 && (
+          <s-box padding="small" border="base" borderRadius="base">
+            <s-stack direction="block" gap="small-300">
+              <s-text type="strong">Supplier proforma invoices</s-text>
+              {proformas.map((f) => (
+                <s-stack key={f.id} direction="inline" gap="small" alignItems="center">
+                  {f.url ? <s-link href={f.url} target="_blank">📎 {f.filename}</s-link> : <s-text>📎 {f.filename} (processing…)</s-text>}
+                  <s-text color="subdued">
+                    {f.links.some((l) => !l.lineId) ? 'whole order' : f.links.map((l) => { const t = lines.find((x) => x.id === l.lineId); return t ? t.title : 'a line'; }).join(', ')} · {f.uploadedByName} · {when(f.createdAt)}
+                  </s-text>
+                  {verified && f.links.map((l) => (
+                    <s-button key={l.id} variant="tertiary" tone="critical" onClick={async () => { const r = await unlinkProforma(id, l.id); if (r.ok) setProformas((list) => list.map((x) => (x.id === f.id ? { ...x, links: x.links.filter((k) => k.id !== l.id) } : x)).filter((x) => x.links.length)); else setMessage({ tone: 'critical', text: r.message }); }}>Remove{f.links.length > 1 ? ' one' : ''}</s-button>
+                  ))}
+                </s-stack>
+              ))}
+            </s-stack>
+          </s-box>
+        )}
         {open && saved && lines.map((line) => {
           const draft = draftFor(line.id);
           const record = saved[line.id];

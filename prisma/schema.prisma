@@ -814,3 +814,32 @@ model OrderReview {
 
   @@id([shop, orderId])
 }
+
+// One supplier proforma invoice file, uploaded once and linked to many orders or order lines (Orders / Orders by Brand bulk upload).
+// The file is kept in Shopify Files; fileUrl is filled once Shopify has processed it.
+model ProformaFile {
+  id             Int             @id @default(autoincrement())
+  shop           String
+  fileId         String
+  fileUrl        String?
+  filename       String
+  mimeType       String
+  size           Int
+  uploadedById   String?
+  uploadedByName String
+  createdAt      DateTime        @default(now())
+  links          ProformaLink[]
+}
+
+// Where a proforma file shows: on one order line (lineId set) or on a whole order (lineId null).
+model ProformaLink {
+  id         Int          @id @default(autoincrement())
+  proformaId Int
+  proforma   ProformaFile @relation(fields: [proformaId], references: [id], onDelete: Cascade)
+  shop       String
+  orderId    String
+  lineId     String?
+
+  @@index([shop, orderId])
+  @@index([proformaId])
+}

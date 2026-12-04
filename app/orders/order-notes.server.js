@@ -20,14 +20,14 @@ mutation NoteStage($input: [StagedUploadInput!]!) {
     userErrors { field message }
   }
 }`;
-const CREATE = `#graphql
+export const CREATE = `#graphql
 mutation NoteFiles($files: [FileCreateInput!]!) {
   fileCreate(files: $files) {
     files { id fileStatus }
     userErrors { field message }
   }
 }`;
-const NODES = `#graphql
+export const NODES = `#graphql
 query NoteFileLinks($ids: [ID!]!) {
   nodes(ids: $ids) {
     id
@@ -40,7 +40,7 @@ query NoteFileLinks($ids: [ID!]!) {
 /** The kind Shopify files this under: IMAGE, VIDEO or FILE. */
 export const kindOf = (mimeType) => (mimeType.startsWith("image/") ? "IMAGE" : mimeType.startsWith("video/") ? "VIDEO" : "FILE");
 
-const linkOf = (n) => n?.image?.url ?? n?.url ?? n?.originalSource?.url ?? null;
+export const linkOf = (n) => n?.image?.url ?? n?.url ?? n?.originalSource?.url ?? null;
 
 const shape = (n) => ({
   id: n.id, text: n.text, authorName: n.authorName, createdAt: n.createdAt,

@@ -247,6 +247,8 @@ Click an order number to open the full order.
 
 **Order / delivery instructions:** type them in the middle column and press **Save instructions**. They show on the order and on the delivery note.
 
+**Bulk supplier proforma upload:** on **Orders by Brand** tick one or more order lines (on the **Orders** list, tick whole orders), press **Upload proforma**, choose ONE file (PDF, image, Word, Excel, CSV or text, up to 20 MB) and press **Upload and link**. The same file is linked to every ticked line (or order), even across several orders. On each order page, open **Supplier Invoice Update**: the file is listed at the top under "Supplier proforma invoices" with the lines it covers, who uploaded it and when. Press **Remove** there to take it off that order or line only (it stays on the others). You need the permission to work with supplier invoices (pay suppliers).
+
 **Order in a new tab:** on the list pages, the small **↗** beside an order number opens that order in its own browser tab (the app, inside the Shopify admin). Clicking the order number itself still opens it in the same tab.
 
 **Activity log (order page, bottom right):** one table, newest first, with Date, By, Type and Update. It shows every change on the order (status, expected date, delivery, tracking, notes, instructions and so on, as the old History did) together with the emails sent to the customer, internal notes added and the review request. "Show 10 more" and "Show older history" load further back; **Refresh log** reloads the emails, notes and review rows.
@@ -1060,6 +1062,7 @@ These will be added to this guide as soon as they are built:
 ## What changed in this guide
 
 | Date | Version | What changed |
+| 4 Dec 2026 | 83 | **Bulk supplier proforma upload**: tick lines on Orders by Brand (or orders on Orders), upload one file linked to all of them; it shows in each order's Supplier Invoice Update box with a Remove button |
 | 4 Dec 2026 | 82 | The ↗ new-tab link now finds the store name from the sign-in (it was missing after moving between pages). Orders by Brand: search on its own row, and the status, expected date and bulk-action buttons grouped in tidy rows with a hint when no line is ticked |
 | 4 Dec 2026 | 81 | Fix: the order page showed "Application Error" (React error 310) after the Activity log was added. New: a small ↗ beside each order number in the lists opens the order in a new browser tab (still the app inside Shopify) |
 | 4 Dec 2026 | 80 | Order page buttons in the legacy colours: navy for save and print, red for email, return label and reschedule-style actions, amber for Resend Inv. and Reschedule, grey for Clear date; only the pressed button shows a spinner |

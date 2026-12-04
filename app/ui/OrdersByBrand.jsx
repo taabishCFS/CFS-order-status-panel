@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
+import ProformaUpload from './ProformaUpload.jsx';
 import { resolveActor } from '../../extensions/cfs-order-status/src/identity';
 import { useStaff } from './useStaff';
 import { STATUSES, labelFor, statusById } from '../../extensions/cfs-order-status/src/statuses';
@@ -186,6 +187,7 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
           <s-stack direction="inline" gap="base" alignItems="center">
             <s-button disabled={noneTicked || undefined} onClick={() => { setBulkNote(null); setBulkOpen(true); }}>Send Bulk Email</s-button>
             <ProcessOrderButton lineIds={[...picked]} disabled={noneTicked || working} onDone={load} />
+            <ProformaUpload lineIds={[...picked]} disabled={noneTicked || working} onDone={load} />
             {noneTicked && <s-text color="subdued">Tick one or more lines below to use these.</s-text>}
           </s-stack>
           {staff === null && <s-text-field label="Your name (not verified)" value={name} onInput={(e) => setName(e.currentTarget.value)} />}

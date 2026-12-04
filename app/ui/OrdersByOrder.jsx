@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
+import ProformaUpload from './ProformaUpload.jsx';
 import { labelFor } from '../../extensions/cfs-order-status/src/statuses';
 import { archiveOrders, loadBrands, loadOrderList } from './listApi';
 import { runBackfill } from './mirrorSync';
@@ -109,6 +110,7 @@ export default function OrdersByOrder() {
           <s-text>{data ? rangeText(data.page, 50, data.total, applied.all) : 'Loading...'}</s-text>
           {data && <Pager page={data.page} pageCount={data.pageCount} all={applied.all} onPage={goPage} onAll={() => setApplied((a) => ({ ...a, all: true, page: 1 }))} />}
           <ProcessOrderButton orderIds={[...picked]} disabled={picked.size === 0 || applied.archived} onDone={load} />
+          <ProformaUpload orderIds={[...picked]} disabled={picked.size === 0 || applied.archived} onDone={load} />
           <s-button tone="critical" disabled={picked.size === 0 || undefined} onClick={() => setConfirming(true)}>
             {applied.archived ? 'Restore' : 'Archive'} selected ({picked.size})
           </s-button>
