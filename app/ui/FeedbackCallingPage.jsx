@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
 import EmptyState from './EmptyState.jsx';
@@ -119,13 +120,13 @@ export default function FeedbackCallingPage() {
               {callers.map((c) => (
                 <s-stack key={c} direction="inline" gap="small-200" alignItems="center">
                   <s-badge>{c}</s-badge>
-                  <s-button variant="tertiary" tone="critical" loading={busy === `remove:${c}` || undefined} disabled={callers.length === 1 || undefined} onClick={() => callerChange('remove', c)} accessibilityLabel={`Remove ${c}`}>Remove</s-button>
+                  <LegacyButton tone="red" loading={busy === `remove:${c}` || undefined} disabled={callers.length === 1 || undefined} onClick={() => callerChange('remove', c)} accessibilityLabel={`Remove ${c}`}>Remove</LegacyButton>
                 </s-stack>
               ))}
             </s-stack>
             <s-stack direction="inline" gap="base" alignItems="end">
               <s-text-field label="Add a caller" value={newCaller} onInput={(e) => setNewCaller(e.currentTarget.value)} />
-              <s-button loading={busy === 'add' || undefined} disabled={!newCaller.trim() || undefined} onClick={() => callerChange('add', newCaller)}>Add</s-button>
+              <LegacyButton tone="navy" loading={busy === 'add' || undefined} disabled={!newCaller.trim() || undefined} onClick={() => callerChange('add', newCaller)}>Add</LegacyButton>
             </s-stack>
           </s-stack>
         </s-section>
@@ -141,15 +142,15 @@ export default function FeedbackCallingPage() {
               <s-option value="">All Staff</s-option>
               {callers.map((c) => <s-option key={c} value={c}>{c}</s-option>)}
             </s-select>
-            <s-button variant="primary" onClick={search}>Search</s-button>
-            <s-button onClick={reset}>Reset</s-button>
+            <LegacyButton tone="navy" onClick={search}>Search</LegacyButton>
+            <LegacyButton tone="navy" onClick={reset}>Reset</LegacyButton>
           </s-stack>
           <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
             <s-text>{data ? `${first} - ${last} Records Of ${data.total}` : 'Loading...'}</s-text>
             {data && data.pageCount > 1 && <Pager page={data.page} pageCount={data.pageCount} all={query.all} onPage={(p) => setQuery((q) => ({ ...q, page: p, all: false }))} onAll={() => setQuery((q) => ({ ...q, all: true }))} />}
             <s-stack direction="inline" gap="small">
-              <s-button loading={busy === 'share' || undefined} disabled={(busy && busy !== 'share') || undefined} onClick={share}>Share out unassigned</s-button>
-              <s-button loading={busy === 'csv' || undefined} disabled={(busy && busy !== 'csv') || undefined} onClick={csv}>Download CSV</s-button>
+              <LegacyButton tone="navy" loading={busy === 'share' || undefined} disabled={(busy && busy !== 'share') || undefined} onClick={share}>Share out unassigned</LegacyButton>
+              <LegacyButton tone="navy" loading={busy === 'csv' || undefined} disabled={(busy && busy !== 'csv') || undefined} onClick={csv}>Download CSV</LegacyButton>
             </s-stack>
           </s-stack>
         </s-stack>

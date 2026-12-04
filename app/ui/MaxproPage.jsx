@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
 import { labelFor } from '../../extensions/cfs-order-status/src/statuses';
@@ -99,7 +100,7 @@ export default function MaxproPage() {
 
           <s-stack direction="inline" gap="base" alignItems="end">
             <s-search-field label="Find order / customer" placeholder="Order No., customer, phone or postcode" value={search} onInput={(e) => setSearch(e.currentTarget.value)} onKeyDown={(e) => { if (e.key === 'Enter') runSearch(); }} />
-            <s-button onClick={runSearch}>Search</s-button>
+            <LegacyButton tone="navy" onClick={runSearch}>Search</LegacyButton>
             <s-select label="Brand / vendor" value={applied.brand} onChange={(e) => change({ brand: e.currentTarget.value, page: 1, all: false })}>
               <s-option value="">All brands</s-option>
               {(data?.brands ?? []).map((b) => <s-option key={b} value={b}>{b}</s-option>)}
@@ -107,10 +108,10 @@ export default function MaxproPage() {
           </s-stack>
 
           <s-stack direction="inline" gap="base" alignItems="center">
-            <s-button tone={applied.whiteGlove ? undefined : 'critical'} onClick={() => change({ whiteGlove: !applied.whiteGlove, page: 1, all: false })}>{applied.whiteGlove ? 'Back to all orders' : 'White Glove Orders'}</s-button>
-            <s-button disabled={picked.size === 0 || staff === undefined || busy || undefined} onClick={() => { setNotice(null); setMailOpen(true); }}>Send Bulk Email</s-button>
-            <s-button variant="primary" disabled={busy || undefined} loading={busy === 'maxpro-order' || undefined} onClick={() => makeFile('maxpro-order', 'MaxPro_Orderwise.csv')}>Export Order Wise</s-button>
-            <s-button variant="primary" disabled={busy || undefined} loading={busy === 'maxpro-product' || undefined} onClick={() => makeFile('maxpro-product', 'MaxPro_Productwise.csv')}>Export Product Wise</s-button>
+            <LegacyButton tone="navy" tone={applied.whiteGlove ? undefined : 'critical'} onClick={() => change({ whiteGlove: !applied.whiteGlove, page: 1, all: false })}>{applied.whiteGlove ? 'Back to all orders' : 'White Glove Orders'}</LegacyButton>
+            <LegacyButton tone="navy" disabled={picked.size === 0 || staff === undefined || busy || undefined} onClick={() => { setNotice(null); setMailOpen(true); }}>Send Bulk Email</LegacyButton>
+            <LegacyButton tone="navy" disabled={busy || undefined} loading={busy === 'maxpro-order' || undefined} onClick={() => makeFile('maxpro-order', 'MaxPro_Orderwise.csv')}>Export Order Wise</LegacyButton>
+            <LegacyButton tone="navy" disabled={busy || undefined} loading={busy === 'maxpro-product' || undefined} onClick={() => makeFile('maxpro-product', 'MaxPro_Productwise.csv')}>Export Product Wise</LegacyButton>
           </s-stack>
         </s-stack>
       </s-section>
@@ -133,10 +134,10 @@ export default function MaxproPage() {
             <s-text-area label="Message" rows={10} value={message} onInput={(e) => setMessage(e.currentTarget.value)} />
             <s-text color="subdued">Placeholders: {'{{customer_name}}'}, {'{{order_numbers}}'}</s-text>
             <s-stack direction="inline" gap="small">
-              <s-button variant="primary" disabled={!preview?.ok || !message.trim() || busy || staff === undefined || undefined} loading={busy === 'mail' || undefined} onClick={sendMail}>
+              <LegacyButton tone="navy" disabled={!preview?.ok || !message.trim() || busy || staff === undefined || undefined} loading={busy === 'mail' || undefined} onClick={sendMail}>
                 {preview?.ok ? `Send ${preview.customers} email${preview.customers === 1 ? '' : 's'}` : 'Send Updates'}
-              </s-button>
-              <s-button disabled={busy || undefined} onClick={() => setMailOpen(false)}>Cancel</s-button>
+              </LegacyButton>
+              <LegacyButton tone="navy" disabled={busy || undefined} onClick={() => setMailOpen(false)}>Cancel</LegacyButton>
             </s-stack>
           </s-stack>
         </s-section>

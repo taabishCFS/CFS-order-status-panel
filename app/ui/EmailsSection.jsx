@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useState } from 'react';
 import { callBackendResult } from './backend';
 import { describeEmail } from './emails';
@@ -34,11 +35,11 @@ export default function EmailsSection({ emails, canRetry }) {
           <s-stack key={row.id} direction="inline" gap="small" alignItems="center">
             <s-text>{describeEmail(row)}</s-text>
             {row.status === 'failed' && (
-              <s-button disabled={!canRetry || retrying === row.id || undefined} loading={retrying === row.id || undefined} onClick={() => retry(row.id)}>Retry</s-button>
+              <LegacyButton tone="navy" disabled={!canRetry || retrying === row.id || undefined} loading={retrying === row.id || undefined} onClick={() => retry(row.id)}>Retry</LegacyButton>
             )}
           </s-stack>
         ))}
-        <s-button onClick={reload}>Refresh emails</s-button>
+        <LegacyButton tone="navy" onClick={reload}>Refresh emails</LegacyButton>
       </s-stack>
     </s-section>
   );

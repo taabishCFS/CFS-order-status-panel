@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useState } from 'react';
 import { notConfirmedText, rescheduleLines, rescheduleText, sendNotConfirmed, tomorrow } from './deliveryFollowUp';
 
@@ -35,8 +36,8 @@ export function useFollowUp({ lineIds, page, onDone }) {
 
   const buttons = (
     <>
-      <s-button onClick={() => toggle('reschedule')}>Bulk Reschedule</s-button>
-      <s-button onClick={() => toggle('notConfirmed')}>Not Confirmed Email</s-button>
+      <LegacyButton tone="navy" onClick={() => toggle('reschedule')}>Bulk Reschedule</LegacyButton>
+      <LegacyButton tone="navy" onClick={() => toggle('notConfirmed')}>Not Confirmed Email</LegacyButton>
     </>
   );
 
@@ -50,8 +51,8 @@ export function useFollowUp({ lineIds, page, onDone }) {
             <s-checkbox label="Email the customers the new date with a confirm link" checked={email || undefined} onChange={(e) => setEmail(e.currentTarget.checked)} />
           </s-stack>
           <s-stack direction="inline" gap="small">
-            <s-button variant="primary" loading={busy === 'reschedule' || undefined} disabled={(busy && busy !== 'reschedule') || undefined} onClick={reschedule}>Reschedule</s-button>
-            <s-button disabled={busy || undefined} onClick={() => setOpen(null)}>Cancel</s-button>
+            <LegacyButton tone="navy" loading={busy === 'reschedule' || undefined} disabled={(busy && busy !== 'reschedule') || undefined} onClick={reschedule}>Reschedule</LegacyButton>
+            <LegacyButton tone="navy" disabled={busy || undefined} onClick={() => setOpen(null)}>Cancel</LegacyButton>
           </s-stack>
         </s-stack>
       </s-section>
@@ -60,8 +61,8 @@ export function useFollowUp({ lineIds, page, onDone }) {
         <s-stack direction="block" gap="base">
           <s-text color="subdued">One email per order: we did not get their delivery confirmation and will arrange another delivery within the next 24-72 hours. Nothing else changes. The wording is on Email Templates (Delivery not confirmed).</s-text>
           <s-stack direction="inline" gap="small">
-            <s-button variant="primary" loading={busy === 'notConfirmed' || undefined} disabled={(busy && busy !== 'notConfirmed') || undefined} onClick={notConfirmed}>Send emails</s-button>
-            <s-button disabled={busy || undefined} onClick={() => setOpen(null)}>Cancel</s-button>
+            <LegacyButton tone="navy" loading={busy === 'notConfirmed' || undefined} disabled={(busy && busy !== 'notConfirmed') || undefined} onClick={notConfirmed}>Send emails</LegacyButton>
+            <LegacyButton tone="navy" disabled={busy || undefined} onClick={() => setOpen(null)}>Cancel</LegacyButton>
           </s-stack>
         </s-stack>
       </s-section>

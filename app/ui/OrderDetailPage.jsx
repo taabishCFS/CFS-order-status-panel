@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useEffect, useState } from 'react';
 import { loadOlderViaServer } from './historyApi';
 import { describeEntry, scopeLabel } from '../../extensions/cfs-order-status/src/historyText';
@@ -287,8 +288,8 @@ export default function OrderDetailPage({ id }) {
         <style>{LOG_CSS}</style>
         {lastOpen !== undefined && <s-text color="subdued">{lastOpen ? `Last opened by ${lastOpen.name} on ${when(lastOpen.at)}` : 'Not opened by anyone before you.'}</s-text>}
         <s-stack direction="inline" gap="small">
-          <s-button onClick={() => setShowHistory((v) => !v)}>{showHistory ? 'Hide log' : 'Show log'}</s-button>
-          <s-button onClick={() => loadActivity(id).then((e) => e && setEvents(e))}>Refresh log</s-button>
+          <LegacyButton tone="navy" onClick={() => setShowHistory((v) => !v)}>{showHistory ? 'Hide log' : 'Show log'}</LegacyButton>
+          <LegacyButton tone="navy" onClick={() => loadActivity(id).then((e) => e && setEvents(e))}>Refresh log</LegacyButton>
         </s-stack>
         {showHistory && <>
         {log.length === 0 && <s-text>No activity yet.</s-text>}
@@ -309,8 +310,8 @@ export default function OrderDetailPage({ id }) {
         )}
         {older.error && <s-banner tone="warning">Older history could not be loaded: {older.error}</s-banner>}
         <s-stack direction="inline" gap="small">
-          {visible < log.length && <s-button onClick={() => setVisible((v) => v + 10)}>Show 10 more</s-button>}
-          {visible >= log.length && canShowOlder && <s-button loading={older.loading || undefined} onClick={showOlder}>Show older history</s-button>}
+          {visible < log.length && <LegacyButton tone="navy" onClick={() => setVisible((v) => v + 10)}>Show 10 more</LegacyButton>}
+          {visible >= log.length && canShowOlder && <LegacyButton tone="navy" loading={older.loading || undefined} onClick={showOlder}>Show older history</LegacyButton>}
         </s-stack>
         </>}
       </s-section>

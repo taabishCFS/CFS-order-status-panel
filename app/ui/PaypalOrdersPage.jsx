@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
 import EmptyState from './EmptyState.jsx';
@@ -69,21 +70,21 @@ export default function PaypalOrdersPage() {
           <s-stack direction="inline" gap="base" alignItems="end">
             <s-date-field label="From" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.currentTarget.value })} />
             <s-date-field label="To" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.currentTarget.value })} />
-            <s-button variant="primary" onClick={() => setQuery((q) => ({ ...q, ...draft, range: 'custom' }))}>Apply</s-button>
+            <LegacyButton tone="navy" onClick={() => setQuery((q) => ({ ...q, ...draft, range: 'custom' }))}>Apply</LegacyButton>
             <s-select label="Payment method" value={query.gateway} onChange={(e) => { const gateway = e.currentTarget.value; setQuery((q) => ({ ...q, gateway })); }}>
               {gateways.map((g) => <s-option key={g} value={g}>{gatewayName(g)}</s-option>)}
             </s-select>
           </s-stack>
           <s-stack direction="inline" gap="small">
             {RANGES.map(([key, label]) => (
-              <s-button key={key} variant={query.range === key ? 'primary' : 'secondary'} onClick={() => setQuery((q) => ({ ...q, range: key }))}>{label}</s-button>
+              <LegacyButton tone="navy" key={key} variant={query.range === key ? 'primary' : 'secondary'} onClick={() => setQuery((q) => ({ ...q, range: key }))}>{label}</LegacyButton>
             ))}
           </s-stack>
           <s-stack direction="inline" gap="base" alignItems="end" justifyContent="space-between">
             <s-search-field label="Search" placeholder="Order no or product" value={text} onInput={(e) => setText(e.currentTarget.value)} />
             <s-stack direction="inline" gap="small">
-              <s-button variant="tertiary" onClick={expandAll}>Expand All</s-button>
-              <s-button variant="tertiary" onClick={() => setOpen(new Set())}>Collapse All</s-button>
+              <LegacyButton tone="grey" onClick={expandAll}>Expand All</LegacyButton>
+              <LegacyButton tone="grey" onClick={() => setOpen(new Set())}>Collapse All</LegacyButton>
             </s-stack>
           </s-stack>
           {data && <s-text color="subdued">{`${t.orders} order${t.orders === 1 ? '' : 's'} ·${dmy(data.from)} – ${dmy(data.to)}. Deleted, Order Failed, Awaiting Payment and Awaiting V12 Approval items are left out.`}</s-text>}

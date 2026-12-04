@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import EmptyState from './EmptyState.jsx';
 import Pager from './Pager.jsx';
@@ -83,10 +84,10 @@ export default function AreasPage() {
             {data && data.pageCount > 1 && <Pager page={data.page} pageCount={data.pageCount} all={false} onPage={setPage} />}
           </s-stack>
           <s-stack direction="inline" gap="base">
-            <s-button variant="primary" disabled={!canEdit || busy || undefined} onClick={() => setForm({ ...BLANK })}>Add new</s-button>
-            <s-button disabled={!canEdit || busy || undefined} loading={busy === 'inactive' || undefined} onClick={() => setStatus(false)}>Inactive</s-button>
-            <s-button disabled={!canEdit || busy || undefined} loading={busy === 'active' || undefined} onClick={() => setStatus(true)}>Active</s-button>
-            <s-button tone="critical" disabled={!canEdit || busy || undefined} onClick={() => (ticked.length ? setConfirming(true) : needTick())}>Delete</s-button>
+            <LegacyButton tone="navy" disabled={!canEdit || busy || undefined} onClick={() => setForm({ ...BLANK })}>Add new</LegacyButton>
+            <LegacyButton tone="navy" disabled={!canEdit || busy || undefined} loading={busy === 'inactive' || undefined} onClick={() => setStatus(false)}>Inactive</LegacyButton>
+            <LegacyButton tone="navy" disabled={!canEdit || busy || undefined} loading={busy === 'active' || undefined} onClick={() => setStatus(true)}>Active</LegacyButton>
+            <LegacyButton tone="red" disabled={!canEdit || busy || undefined} onClick={() => (ticked.length ? setConfirming(true) : needTick())}>Delete</LegacyButton>
           </s-stack>
         </s-stack>
       </s-section>
@@ -101,8 +102,8 @@ export default function AreasPage() {
               <s-option value="Inactive">Inactive</s-option>
             </s-select>
             <s-stack direction="inline" gap="base">
-              <s-button variant="primary" disabled={busy || undefined} loading={busy === 'save' || undefined} onClick={save}>{form.id ? 'Update' : 'Add'}</s-button>
-              <s-button disabled={busy || undefined} onClick={() => setForm(null)}>Cancel</s-button>
+              <LegacyButton tone="navy" disabled={busy || undefined} loading={busy === 'save' || undefined} onClick={save}>{form.id ? 'Update' : 'Add'}</LegacyButton>
+              <LegacyButton tone="navy" disabled={busy || undefined} onClick={() => setForm(null)}>Cancel</LegacyButton>
             </s-stack>
           </s-stack>
         </s-section>
@@ -112,8 +113,8 @@ export default function AreasPage() {
         <s-banner tone="critical" heading={`Delete ${ticked.length} area${ticked.length === 1 ? '' : 's'}?`}>
           <s-stack direction="inline" gap="base">
             <s-text>This cannot be undone.</s-text>
-            <s-button tone="critical" disabled={busy || undefined} loading={busy === 'delete' || undefined} onClick={remove}>Yes, delete</s-button>
-            <s-button disabled={busy || undefined} onClick={() => setConfirming(false)}>Cancel</s-button>
+            <LegacyButton tone="red" disabled={busy || undefined} loading={busy === 'delete' || undefined} onClick={remove}>Yes, delete</LegacyButton>
+            <LegacyButton tone="navy" disabled={busy || undefined} onClick={() => setConfirming(false)}>Cancel</LegacyButton>
           </s-stack>
         </s-banner>
       )}

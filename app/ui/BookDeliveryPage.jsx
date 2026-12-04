@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
 import { useNavigate } from 'react-router';
@@ -88,7 +89,7 @@ export default function BookDeliveryPage() {
   }
 
   const bookButton = (
-    <s-button variant="primary" disabled={!canWrite || busy || undefined} onClick={() => ask({ kind: 'book' })}>Book Delivery / Collection</s-button>
+    <LegacyButton tone="navy" disabled={!canWrite || busy || undefined} onClick={() => ask({ kind: 'book' })}>Book Delivery / Collection</LegacyButton>
   );
 
   return (
@@ -108,7 +109,7 @@ export default function BookDeliveryPage() {
 
           <s-stack direction="inline" gap="base" alignItems="end">
             <s-search-field label="Search" placeholder="Search By : Order No., Postcode" value={search} onInput={(e) => setSearch(e.currentTarget.value)} onKeyDown={(e) => { if (e.key === 'Enter') runSearch(); }} />
-            <s-button onClick={runSearch}>Search</s-button>
+            <LegacyButton tone="navy" onClick={runSearch}>Search</LegacyButton>
             <s-select label="Brand / vendor" value={applied.brand} onChange={(e) => { setApplied({ ...applied, brand: e.currentTarget.value, page: 1 }); setPicked(new Set()); }}>
               <s-option value="">All brands</s-option>
               {(data?.brands ?? []).map((b) => <s-option key={b} value={b}>{b}</s-option>)}
@@ -122,7 +123,7 @@ export default function BookDeliveryPage() {
           <s-stack direction="inline" gap="base" alignItems="center">
             <s-text type="strong">Mark :</s-text>
             {MARK_BUTTONS.map((m) => (
-              <s-button key={m.key} disabled={!canWrite || busy || undefined} onClick={() => ask({ kind: 'mark', key: m.key, label: m.label })}>{m.label}</s-button>
+              <LegacyButton tone="navy" key={m.key} disabled={!canWrite || busy || undefined} onClick={() => ask({ kind: 'mark', key: m.key, label: m.label })}>{m.label}</LegacyButton>
             ))}
             {bookButton}
           </s-stack>
@@ -132,7 +133,7 @@ export default function BookDeliveryPage() {
               <s-text type="strong" tone="critical">Upload Maxpro CSV</s-text>
               <s-stack direction="inline" gap="base" alignItems="center">
                 <s-drop-zone label="Choose File" accept=".csv" onChange={chooseFile} />
-                <s-button tone="critical" disabled={!csv || undefined} onClick={loadCsv}>Load</s-button>
+                <LegacyButton tone="red" disabled={!csv || undefined} onClick={loadCsv}>Load</LegacyButton>
                 <s-text color="subdued">{csv ? csv.name : 'No file chosen'}</s-text>
               </s-stack>
             </s-stack>

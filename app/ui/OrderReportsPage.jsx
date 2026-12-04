@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import EmptyState from './EmptyState.jsx';
 import Pager from './Pager.jsx';
@@ -112,12 +113,12 @@ export default function OrderReportsPage() {
           <s-stack direction="inline" gap="base" alignItems="end">
             <s-date-field label="From" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.currentTarget.value })} />
             <s-date-field label="To" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.currentTarget.value })} />
-            <s-button onClick={() => setShowStatuses((v) => !v)}>Order status: {draft.statuses.length ? `${draft.statuses.length} selected` : 'Default statuses'}</s-button>
-            <s-button variant="primary" onClick={apply} loading={busy === 'apply' || undefined} disabled={(busy && busy !== 'apply') || undefined}>Apply filters</s-button>
-            <s-button onClick={reset}>Reset</s-button>
+            <LegacyButton tone="navy" onClick={() => setShowStatuses((v) => !v)}>Order status: {draft.statuses.length ? `${draft.statuses.length} selected` : 'Default statuses'}</LegacyButton>
+            <LegacyButton tone="navy" onClick={apply} loading={busy === 'apply' || undefined} disabled={(busy && busy !== 'apply') || undefined}>Apply filters</LegacyButton>
+            <LegacyButton tone="navy" onClick={reset}>Reset</LegacyButton>
           </s-stack>
           <s-stack direction="inline" gap="small-200">
-            {PRESETS.map((p) => <s-button key={p} variant="tertiary" onClick={() => setDraft((d) => ({ ...d, ...presetRange(p, today) }))}>{p}</s-button>)}
+            {PRESETS.map((p) => <LegacyButton tone="grey" key={p} onClick={() => setDraft((d) => ({ ...d, ...presetRange(p, today) }))}>{p}</LegacyButton>)}
           </s-stack>
           {changed && <s-text color="subdued">Filters changed. Apply filters to update the report.</s-text>}
 
@@ -126,8 +127,8 @@ export default function OrderReportsPage() {
               <s-stack gap="base">
                 <s-stack direction="inline" gap="base" alignItems="end">
                   <s-search-field label="Search statuses" labelAccessibilityVisibility="exclusive" placeholder="Search statuses" value={statusSearch} onInput={(e) => setStatusSearch(e.currentTarget.value)} />
-                  <s-button onClick={() => setDraft((d) => ({ ...d, statuses: (data?.statuses ?? []).map((s) => s.id) }))}>Select all</s-button>
-                  <s-button onClick={() => setDraft((d) => ({ ...d, statuses: [] }))}>Clear</s-button>
+                  <LegacyButton tone="navy" onClick={() => setDraft((d) => ({ ...d, statuses: (data?.statuses ?? []).map((s) => s.id) }))}>Select all</LegacyButton>
+                  <LegacyButton tone="navy" onClick={() => setDraft((d) => ({ ...d, statuses: [] }))}>Clear</LegacyButton>
                 </s-stack>
                 <s-text color="subdued">With no selection, Deleted orders are excluded.</s-text>
                 <s-grid gridTemplateColumns="repeat(auto-fill, minmax(220px, 1fr))" gap="small-200">
@@ -170,7 +171,7 @@ export default function OrderReportsPage() {
                 <s-option value="">All brands</s-option>
                 {(data?.brands ?? []).map((b) => <s-option key={b} value={b}>{b}</s-option>)}
               </s-select>
-              <s-button onClick={download} loading={busy === 'download' || undefined} disabled={(busy && busy !== 'download') || undefined}>Export data</s-button>
+              <LegacyButton tone="navy" onClick={download} loading={busy === 'download' || undefined} disabled={(busy && busy !== 'download') || undefined}>Export data</LegacyButton>
             </s-stack>
           </s-stack>
           {data && data.count > data.pageSize && <Pager page={data.page} pageCount={pageCount} all={false} onPage={(page) => setApplied((a) => ({ ...a, page }))} />}
@@ -185,7 +186,7 @@ export default function OrderReportsPage() {
             <s-table-header-row>
               {COLUMNS.map(([label, key], i) => (
                 <s-table-header key={label} listSlot={i === 0 ? 'primary' : undefined} format={['Subtotal', 'Discount', 'White Glove', 'Two Man', 'Scotland', 'Order Total'].includes(label) ? 'numeric' : undefined}>
-                  {key ? <s-button variant="tertiary" onClick={() => sortBy(key)}>{label}{applied.sort === key ? (applied.dir === 'asc' ? ' ↑' : ' ↓') : ''}</s-button> : label}
+                  {key ? <LegacyButton tone="grey" onClick={() => sortBy(key)}>{label}{applied.sort === key ? (applied.dir === 'asc' ? ' ↑' : ' ↓') : ''}</LegacyButton> : label}
                 </s-table-header>
               ))}
             </s-table-header-row>

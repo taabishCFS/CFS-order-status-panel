@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import EmptyState from './EmptyState.jsx';
 import Pager from './Pager.jsx';
@@ -83,8 +84,8 @@ export default function SupplierCollectionPage() {
               {(data?.vans ?? []).map((v) => <s-option key={v.id} value={v.id}>{v.name}</s-option>)}
             </s-select>
             <s-date-field label="Date" value={form.date} onChange={(e) => setForm({ ...form, date: e.currentTarget.value })} />
-            <s-button variant="primary" disabled={!canEdit || busy || undefined} loading={busy === 'book' || undefined} onClick={book}>Book</s-button>
-            <s-button tone="critical" disabled={!canEdit || ticked.length === 0 || busy || undefined} onClick={() => setConfirming(true)}>Delete selected ({ticked.length})</s-button>
+            <LegacyButton tone="navy" disabled={!canEdit || busy || undefined} loading={busy === 'book' || undefined} onClick={book}>Book</LegacyButton>
+            <LegacyButton tone="red" disabled={!canEdit || ticked.length === 0 || busy || undefined} onClick={() => setConfirming(true)}>Delete selected ({ticked.length})</LegacyButton>
           </s-stack>
         </s-stack>
       </s-section>
@@ -93,8 +94,8 @@ export default function SupplierCollectionPage() {
         <s-banner tone="critical" heading={`Delete ${ticked.length} record${ticked.length === 1 ? '' : 's'}?`}>
           <s-stack direction="inline" gap="base">
             <s-text>This cannot be undone.</s-text>
-            <s-button tone="critical" disabled={busy || undefined} loading={busy === 'delete' || undefined} onClick={remove}>Yes, delete</s-button>
-            <s-button disabled={busy || undefined} onClick={() => setConfirming(false)}>Cancel</s-button>
+            <LegacyButton tone="red" disabled={busy || undefined} loading={busy === 'delete' || undefined} onClick={remove}>Yes, delete</LegacyButton>
+            <LegacyButton tone="navy" disabled={busy || undefined} onClick={() => setConfirming(false)}>Cancel</LegacyButton>
           </s-stack>
         </s-banner>
       )}

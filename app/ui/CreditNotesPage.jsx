@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
 import { labelFor } from '../../extensions/cfs-order-status/src/statuses';
@@ -102,15 +103,15 @@ export default function CreditNotesPage() {
               {(data?.statuses ?? []).map((s) => <s-option key={s.statusId} value={String(s.statusId)}>{`${s.label} (${s.count})`}</s-option>)}
             </s-select>
             <s-search-field label="Search" placeholder="Order no, item, code or brand" value={draftQ} onInput={(e) => setDraftQ(e.currentTarget.value)} onKeyDown={(e) => { if (e.key === 'Enter') change({ q: draftQ }); }} />
-            <s-button variant="primary" onClick={() => change({ q: draftQ })}>Search</s-button>
-            <s-button onClick={() => { setDraftQ(''); change({ brand: '', status: '', q: '' }); }}>Reset</s-button>
+            <LegacyButton tone="navy" onClick={() => change({ q: draftQ })}>Search</LegacyButton>
+            <LegacyButton tone="navy" onClick={() => { setDraftQ(''); change({ brand: '', status: '', q: '' }); }}>Reset</LegacyButton>
           </s-stack>
           <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
             <s-text>{data ? (data.total ? `Showing ${first} - ${last} Records Of ${data.total}` : '0 Records') : 'Loading...'}</s-text>
             {data && data.pageCount > 1 && <Pager page={data.page} pageCount={data.pageCount} all={query.all} onPage={(p) => { setPicked(new Set()); setQuery((q) => ({ ...q, page: p, all: false })); }} onAll={() => setQuery((q) => ({ ...q, all: true }))} />}
             <s-stack direction="inline" gap="small">
-              <s-button variant="primary" disabled={picked.size === 0 || undefined} loading={busy === 'received' || undefined} onClick={received}>{`Mark Credit Received${picked.size ? ` (${picked.size})` : ''}`}</s-button>
-              <s-button loading={busy === 'csv' || undefined} onClick={csv}>Export CSV</s-button>
+              <LegacyButton tone="navy" disabled={picked.size === 0 || undefined} loading={busy === 'received' || undefined} onClick={received}>{`Mark Credit Received${picked.size ? ` (${picked.size})` : ''}`}</LegacyButton>
+              <LegacyButton tone="navy" loading={busy === 'csv' || undefined} onClick={csv}>Export CSV</LegacyButton>
             </s-stack>
           </s-stack>
         </s-stack>
@@ -164,7 +165,7 @@ export default function CreditNotesPage() {
                   </s-table-cell>
                   <s-table-cell>{r.updatedByName ?? ''}</s-table-cell>
                   <s-table-cell>
-                    <s-button variant={r.used ? 'primary' : 'secondary'} loading={busy === `used:${r.id}` || undefined} onClick={() => run(`used:${r.id}`, () => markUsed(r.id, !r.used))}>{r.used ? '✓ Credit Used' : 'Mark Used'}</s-button>
+                    <LegacyButton tone="navy" variant={r.used ? 'primary' : 'secondary'} loading={busy === `used:${r.id}` || undefined} onClick={() => run(`used:${r.id}`, () => markUsed(r.id, !r.used))}>{r.used ? '✓ Credit Used' : 'Mark Used'}</LegacyButton>
                   </s-table-cell>
                 </s-table-row>
               ))}

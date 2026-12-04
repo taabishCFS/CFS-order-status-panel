@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useEffect, useState } from 'react';
 import { applyConfigurationChange } from '../../extensions/cfs-order-status/src/detailState';
 import { verifiedActor } from '../../extensions/cfs-order-status/src/identity';
@@ -130,7 +131,7 @@ export default function ConfigurationSection({ id, currency, writer, verified, r
               <s-text type="strong">{l.title}{l.variantTitle ? ` (${l.variantTitle})` : ''} · quantity {l.quantity}</s-text>
               <s-text>Current options (version {l.version}): {summarise(l.configuration)}</s-text>
               {l.editable
-                ? !editing && <s-button disabled={!ready || undefined} onClick={() => startEdit(l)}>Change options</s-button>
+                ? !editing && <LegacyButton tone="navy" disabled={!ready || undefined} onClick={() => startEdit(l)}>Change options</LegacyButton>
                 : <s-text>{reasonText(l.reason)}</s-text>}
 
               {editing?.lineItemId === l.lineItemId && (
@@ -165,7 +166,7 @@ export default function ConfigurationSection({ id, currency, writer, verified, r
 
                   {catalog?.groups && (
                     <>
-                      <s-button disabled={!ready || !canQuote(sel, catalog.groups) || undefined} loading={working === 'check' || undefined} onClick={check}>Check price</s-button>
+                      <LegacyButton tone="navy" disabled={!ready || !canQuote(sel, catalog.groups) || undefined} loading={working === 'check' || undefined} onClick={check}>Check price</LegacyButton>
                       {quote && (
                         <s-stack direction="block" gap="small-300">
                           <s-text>
@@ -179,8 +180,8 @@ export default function ConfigurationSection({ id, currency, writer, verified, r
                     </>
                   )}
                   <s-stack direction="inline" gap="small">
-                    <s-button variant="primary" disabled={!ready || !quote || quote.same || !reason.trim() || undefined} loading={working === 'apply' || undefined} onClick={apply}>Apply change</s-button>
-                    <s-button disabled={busy || undefined} onClick={stop}>Cancel</s-button>
+                    <LegacyButton tone="navy" disabled={!ready || !quote || quote.same || !reason.trim() || undefined} loading={working === 'apply' || undefined} onClick={apply}>Apply change</LegacyButton>
+                    <LegacyButton tone="navy" disabled={busy || undefined} onClick={stop}>Cancel</LegacyButton>
                   </s-stack>
                 </s-stack>
               )}

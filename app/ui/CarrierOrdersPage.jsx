@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
 import { labelFor } from '../../extensions/cfs-order-status/src/statuses';
@@ -160,16 +161,16 @@ export default function CarrierOrdersPage({ carrier }) {
               {page.dates && <s-date-field label="Delivery date from" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.currentTarget.value })} />}
               {page.dates && <s-date-field label="To" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.currentTarget.value })} />}
               {page.search && <s-search-field label="Search" placeholder="Order No., postcode or email" value={draft.q} onInput={(e) => setDraft({ ...draft, q: e.currentTarget.value })} onKeyDown={(e) => { if (e.key === 'Enter') go(); }} />}
-              <s-button variant="primary" onClick={() => go()}>GO</s-button>
-              {page.dates && <s-button onClick={() => { setDraft({ ...draft, from: '', to: '' }); go({ from: '', to: '' }); }}>All dates</s-button>}
-              <s-button onClick={reset}>RESET</s-button>
+              <LegacyButton tone="navy" onClick={() => go()}>GO</LegacyButton>
+              {page.dates && <LegacyButton tone="navy" onClick={() => { setDraft({ ...draft, from: '', to: '' }); go({ from: '', to: '' }); }}>All dates</LegacyButton>}
+              <LegacyButton tone="navy" onClick={reset}>RESET</LegacyButton>
             </s-stack>
           )}
 
           <s-stack direction="inline" gap="base" alignItems="center">
-            {page.emailLabel && <s-button disabled={picked.size === 0 || undefined} onClick={() => { setNotice(null); setMailOpen(true); }}>{page.emailLabel}</s-button>}
-            {page.pdf && <s-button disabled={busy || undefined} loading={busy === 'pdf' || undefined} onClick={() => download(true)}>Download PDF</s-button>}
-            <s-button disabled={busy || undefined} loading={busy === 'csv' || undefined} onClick={() => download(false)}>Download CSV</s-button>
+            {page.emailLabel && <LegacyButton tone="navy" disabled={picked.size === 0 || undefined} onClick={() => { setNotice(null); setMailOpen(true); }}>{page.emailLabel}</LegacyButton>}
+            {page.pdf && <LegacyButton tone="navy" disabled={busy || undefined} loading={busy === 'pdf' || undefined} onClick={() => download(true)}>Download PDF</LegacyButton>}
+            <LegacyButton tone="navy" disabled={busy || undefined} loading={busy === 'csv' || undefined} onClick={() => download(false)}>Download CSV</LegacyButton>
             {hasFollowUp && followUp.buttons}
           </s-stack>
         </s-stack>
@@ -194,10 +195,10 @@ export default function CarrierOrdersPage({ carrier }) {
             <s-text-area label="Message" rows={10} value={message} onInput={(e) => setMessage(e.currentTarget.value)} />
             <s-text color="subdued">Placeholders: {'{{customer_name}}'}, {'{{order_numbers}}'}</s-text>
             <s-stack direction="inline" gap="small">
-              <s-button variant="primary" disabled={!preview?.ok || !message.trim() || busy || undefined} loading={busy === 'mail' || undefined} onClick={sendMail}>
+              <LegacyButton tone="navy" disabled={!preview?.ok || !message.trim() || busy || undefined} loading={busy === 'mail' || undefined} onClick={sendMail}>
                 {preview?.ok ? `Send ${preview.customers} email${preview.customers === 1 ? '' : 's'}` : 'Send Updates'}
-              </s-button>
-              <s-button disabled={busy || undefined} onClick={() => setMailOpen(false)}>Cancel</s-button>
+              </LegacyButton>
+              <LegacyButton tone="navy" disabled={busy || undefined} onClick={() => setMailOpen(false)}>Cancel</LegacyButton>
             </s-stack>
           </s-stack>
         </s-section>

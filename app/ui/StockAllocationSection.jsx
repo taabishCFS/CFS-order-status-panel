@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import { allocateStock, countGiven, givenToLine, loadOrderStock, mostToGive, removeAllocation, wholeQty } from './stockAllocation';
 
@@ -69,7 +70,7 @@ export default function StockAllocationSection({ id, lines, verified, kind = 'fr
                 {given.map((g) => (
                   <s-stack key={g.id} direction="inline" gap="base" alignItems="center">
                     <s-text>{g.qty} x {g.warehouseCode}{g.containerNo ? ` (container ${g.containerNo})` : ''}{g.unitCost ? ` (£${g.unitCost} each)` : ''} · {g.addedByName ?? 'staff'}, {when(g.createdAt)}</s-text>
-                    <s-button tone="critical" disabled={!verified || busy !== null || undefined} loading={busy === g.id || undefined} onClick={() => take(line, g)}>Take back</s-button>
+                    <LegacyButton tone="red" disabled={!verified || busy !== null || undefined} loading={busy === g.id || undefined} onClick={() => take(line, g)}>Take back</LegacyButton>
                   </s-stack>
                 ))}
                 {(data.options[line.id] ?? []).map((o) => {
@@ -81,7 +82,7 @@ export default function StockAllocationSection({ id, lines, verified, kind = 'fr
                       {most > 0 ? (
                         <>
                           <s-text-field label="How many" value={qtys[k] ?? '1'} onInput={(e) => setQtys((q) => ({ ...q, [k]: e.currentTarget.value }))} />
-                          <s-button variant="primary" disabled={!verified || busy !== null || undefined} loading={busy === k || undefined} onClick={() => give(line, o)}>Give to this item</s-button>
+                          <LegacyButton tone="navy" disabled={!verified || busy !== null || undefined} loading={busy === k || undefined} onClick={() => give(line, o)}>Give to this item</LegacyButton>
                         </>
                       ) : (
                         <s-text color="subdued">This item already has all it needs.</s-text>

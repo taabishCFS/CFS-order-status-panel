@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
 import EmptyState from './EmptyState.jsx';
@@ -65,8 +66,8 @@ export default function DamageItemsPage() {
               {(data?.brands ?? []).map((b) => <s-option key={b} value={b}>{b}</s-option>)}
             </s-select>
             <s-search-field label="Search" placeholder="Order no, item, code or reason" value={draftQ} onInput={(e) => setDraftQ(e.currentTarget.value)} onKeyDown={(e) => { if (e.key === 'Enter') change({ q: draftQ }); }} />
-            <s-button variant="primary" onClick={() => change({ q: draftQ })}>Search</s-button>
-            <s-button onClick={() => { setDraftQ(''); change({ brand: '', q: '' }); }}>Reset</s-button>
+            <LegacyButton tone="navy" onClick={() => change({ q: draftQ })}>Search</LegacyButton>
+            <LegacyButton tone="navy" onClick={() => { setDraftQ(''); change({ brand: '', q: '' }); }}>Reset</LegacyButton>
           </s-stack>
           <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
             <s-text>{data ? (data.total ? `Showing ${first} - ${last} Records Of ${data.total}` : '0 Records') : 'Loading...'}</s-text>
@@ -74,11 +75,11 @@ export default function DamageItemsPage() {
             {confirming ? (
               <s-stack direction="inline" gap="small" alignItems="center">
                 <s-text>{`Delete ${picked.size} record(s) and their photos? This cannot be undone.`}</s-text>
-                <s-button tone="critical" variant="primary" loading={busy === 'delete' || undefined} onClick={remove}>Yes, delete</s-button>
-                <s-button onClick={() => setConfirming(false)}>Cancel</s-button>
+                <LegacyButton tone="red" loading={busy === 'delete' || undefined} onClick={remove}>Yes, delete</LegacyButton>
+                <LegacyButton tone="navy" onClick={() => setConfirming(false)}>Cancel</LegacyButton>
               </s-stack>
             ) : (
-              <s-button tone="critical" disabled={picked.size === 0 || undefined} onClick={() => setConfirming(true)}>{`Delete${picked.size ? ` (${picked.size})` : ''}`}</s-button>
+              <LegacyButton tone="red" disabled={picked.size === 0 || undefined} onClick={() => setConfirming(true)}>{`Delete${picked.size ? ` (${picked.size})` : ''}`}</LegacyButton>
             )}
           </s-stack>
         </s-stack>

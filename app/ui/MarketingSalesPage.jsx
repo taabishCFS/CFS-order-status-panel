@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import { formatMoney } from './orderList';
 import { ukToday } from './orderReports';
@@ -84,9 +85,9 @@ export default function MarketingSalesPage() {
         <s-stack gap="base">
           <s-text color="subdued">{dmy(applied.from)} – {dmy(applied.to)} · inclusive · UK time</s-text>
           <s-stack direction="inline" gap="small-200" alignItems="center">
-            <s-button variant="tertiary" onClick={() => show({ ...start, from: applied.from, to: applied.to })}>All sales</s-button>
-            {applied.brand && <><s-text>›</s-text><s-button variant="tertiary" onClick={() => show({ range: '', product: '', order: '', group: 'range' })}>{applied.brand}</s-button></>}
-            {applied.range && <><s-text>›</s-text><s-button variant="tertiary" onClick={() => show({ product: '', order: '', group: 'product' })}>{applied.range}</s-button></>}
+            <LegacyButton tone="grey" onClick={() => show({ ...start, from: applied.from, to: applied.to })}>All sales</LegacyButton>
+            {applied.brand && <><s-text>›</s-text><LegacyButton tone="grey" onClick={() => show({ range: '', product: '', order: '', group: 'range' })}>{applied.brand}</LegacyButton></>}
+            {applied.range && <><s-text>›</s-text><LegacyButton tone="grey" onClick={() => show({ product: '', order: '', group: 'product' })}>{applied.range}</LegacyButton></>}
             <s-text>›</s-text><s-text type="strong">{GROUPS[group]}</s-text>
           </s-stack>
           <s-stack direction="inline" gap="small-200" alignItems="center">
@@ -95,7 +96,7 @@ export default function MarketingSalesPage() {
             {chips.map((k) => (
               <s-clickable-chip key={k} removable accessibilityLabel={`Remove ${k} filter`} onRemove={() => show({ [k]: '' })}>{`${k[0].toUpperCase()}${k.slice(1)}: ${chipText[k]}`}</s-clickable-chip>
             ))}
-            {chips.length > 0 && <s-button variant="tertiary" onClick={() => show(Object.fromEntries(CHIP_KEYS.map((k) => [k, ''])))}>Clear all filters</s-button>}
+            {chips.length > 0 && <LegacyButton tone="grey" onClick={() => show(Object.fromEntries(CHIP_KEYS.map((k) => [k, ''])))}>Clear all filters</LegacyButton>}
           </s-stack>
         </s-stack>
       </s-section>
@@ -105,7 +106,7 @@ export default function MarketingSalesPage() {
           <s-stack direction="inline" gap="small-200" alignItems="center">
             <s-text type="strong">Quick dates</s-text>
             {quickDates(today).map((q) => (
-              <s-button key={q.label} variant={draft.from === q.from && draft.to === q.to ? 'secondary' : 'tertiary'} onClick={() => setDraft((d) => ({ ...d, from: q.from, to: q.to }))}>{q.label}</s-button>
+              <LegacyButton tone="navy" key={q.label} variant={draft.from === q.from && draft.to === q.to ? 'secondary' : 'tertiary'} onClick={() => setDraft((d) => ({ ...d, from: q.from, to: q.to }))}>{q.label}</LegacyButton>
             ))}
           </s-stack>
           <s-text color="subdued">Current periods run up to today. Weeks start Monday. Choose a period, then Apply filters.</s-text>
@@ -132,7 +133,7 @@ export default function MarketingSalesPage() {
               {SORTS.map(([k, v]) => <s-option key={k} value={k}>{v}</s-option>)}
             </s-select>
           </s-grid>
-          <s-button variant="tertiary" onClick={() => setMore((m) => !m)}>{more ? '▾' : '▸'} More filters · product, site, source and status</s-button>
+          <LegacyButton tone="grey" onClick={() => setMore((m) => !m)}>{more ? '▾' : '▸'} More filters · product, site, source and status</LegacyButton>
           {(more || draft.product || draft.site || draft.source || draft.status) && (
             <s-grid gridTemplateColumns="repeat(auto-fit, minmax(220px, 1fr))" gap="base">
               <s-text-field label="Product ID" value={draft.product} placeholder="Any product" onInput={set('product')} />
@@ -153,9 +154,9 @@ export default function MarketingSalesPage() {
             </s-grid>
           )}
           <s-stack direction="inline" gap="base" alignItems="center">
-            <s-button variant="primary" onClick={apply} loading={busy === 'apply' || undefined} disabled={(busy && busy !== 'apply') || undefined}>Apply filters</s-button>
-            <s-button onClick={() => show(start)}>Start over</s-button>
-            {changed && <s-button variant="tertiary" onClick={() => setDraft(applied)}>Discard changes</s-button>}
+            <LegacyButton tone="navy" onClick={apply} loading={busy === 'apply' || undefined} disabled={(busy && busy !== 'apply') || undefined}>Apply filters</LegacyButton>
+            <LegacyButton tone="navy" onClick={() => show(start)}>Start over</LegacyButton>
+            {changed && <LegacyButton tone="grey" onClick={() => setDraft(applied)}>Discard changes</LegacyButton>}
             {changed && <s-text color="subdued">Filters changed. Apply filters to update the results below.</s-text>}
           </s-stack>
         </s-stack>
@@ -182,9 +183,9 @@ export default function MarketingSalesPage() {
             <s-stack gap="base">
               <s-stack direction="inline" gap="small-200" alignItems="center" justifyContent="space-between">
                 <s-stack direction="inline" gap="small-200">
-                  {Object.entries(GROUPS).map(([k, v]) => <s-button key={k} variant={group === k ? 'secondary' : 'tertiary'} onClick={() => show({ group: k })}>{v}</s-button>)}
+                  {Object.entries(GROUPS).map(([k, v]) => <LegacyButton tone="navy" key={k} variant={group === k ? 'secondary' : 'tertiary'} onClick={() => show({ group: k })}>{v}</LegacyButton>)}
                 </s-stack>
-                <s-button onClick={exportCsv} loading={busy === 'export' || undefined} disabled={(busy && busy !== 'export') || undefined}>Export CSV</s-button>
+                <LegacyButton tone="navy" onClick={exportCsv} loading={busy === 'export' || undefined} disabled={(busy && busy !== 'export') || undefined}>Export CSV</LegacyButton>
               </s-stack>
               <s-text color="subdued">{count(data.groupCount)} {isOrders ? 'orders' : 'groups'} · showing {data.rows.length} rows{isOrders ? '' : ' · click an order count to see its matching orders'}</s-text>
             </s-stack>
@@ -212,15 +213,15 @@ export default function MarketingSalesPage() {
                       <s-table-cell>{r.name}</s-table-cell>
                       {group === 'product' && <s-table-cell>{r.productId ? `#${r.productId}` : '—'}{r.sku ? ` · ${r.sku}` : ''}</s-table-cell>}
                       {isOrders && <s-table-cell>Current · #{r.productId}</s-table-cell>}
-                      {!isOrders && <s-table-cell>{rf ? <s-button variant="tertiary" accessibilityLabel={`View ${r.orders} orders for ${r.name}`} onClick={() => show({ ...rf, group: 'order' })}>{count(r.orders)}</s-button> : count(r.orders)}</s-table-cell>}
+                      {!isOrders && <s-table-cell>{rf ? <LegacyButton tone="grey" accessibilityLabel={`View ${r.orders} orders for ${r.name}`} onClick={() => show({ ...rf, group: 'order' })}>{count(r.orders)}</LegacyButton> : count(r.orders)}</s-table-cell>}
                       <s-table-cell>{count(r.units)}</s-table-cell>
                       <s-table-cell>{money(r.salesMinor)}</s-table-cell>
                       <s-table-cell>
                         <s-stack direction="inline" gap="small-200">
-                          {isOrders && <s-button variant="tertiary" onClick={() => show({ order: r.productId, group: 'product' })}>View matching items</s-button>}
-                          {isOrders && <s-button variant="tertiary" href={`/orders/${r.productId}`}>Open order</s-button>}
-                          {!isOrders && rf && next && <s-button variant="tertiary" onClick={() => show({ ...rf, group: next[0] })}>{next[1]}</s-button>}
-                          {!isOrders && rf && <s-button variant="tertiary" onClick={() => show({ ...rf, group: 'order' })}>View orders</s-button>}
+                          {isOrders && <LegacyButton tone="grey" onClick={() => show({ order: r.productId, group: 'product' })}>View matching items</LegacyButton>}
+                          {isOrders && <LegacyButton tone="grey" href={`/orders/${r.productId}`}>Open order</LegacyButton>}
+                          {!isOrders && rf && next && <LegacyButton tone="grey" onClick={() => show({ ...rf, group: next[0] })}>{next[1]}</LegacyButton>}
+                          {!isOrders && rf && <LegacyButton tone="grey" onClick={() => show({ ...rf, group: 'order' })}>View orders</LegacyButton>}
                         </s-stack>
                       </s-table-cell>
                     </s-table-row>
@@ -235,8 +236,8 @@ export default function MarketingSalesPage() {
               <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
                 <s-text>Page {data.page} of {data.pageCount}</s-text>
                 <s-stack direction="inline" gap="small-200">
-                  {data.page > 1 && <s-button onClick={() => setApplied((a) => ({ ...a, page: data.page - 1 }))}>Previous</s-button>}
-                  {data.page < data.pageCount && <s-button onClick={() => setApplied((a) => ({ ...a, page: data.page + 1 }))}>Next</s-button>}
+                  {data.page > 1 && <LegacyButton tone="navy" onClick={() => setApplied((a) => ({ ...a, page: data.page - 1 }))}>Previous</LegacyButton>}
+                  {data.page < data.pageCount && <LegacyButton tone="navy" onClick={() => setApplied((a) => ({ ...a, page: data.page + 1 }))}>Next</LegacyButton>}
                 </s-stack>
               </s-stack>
               <s-text color="subdued">Sales are saved item values (price × quantity less the item's discount), excluding delivery and order-level adjustments such as a coupon on the whole order. Refunds/returns are not subtracted. Grouped order counts can overlap, and a product in two collections counts in both ranges.</s-text>

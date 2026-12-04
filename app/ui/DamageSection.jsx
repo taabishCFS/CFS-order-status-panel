@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import { addDamage, loadOrderDamage } from './damageItems';
 
@@ -55,8 +56,8 @@ export default function DamageSection({ id, lines, verified }) {
         <s-drop-zone key={pickerKey} label="Damage photo" accept="image/*" onChange={(e) => setFile(e.currentTarget.files?.[0] ?? null)} />
         {file && <s-text color="subdued">{`Picked: ${file.name}`}</s-text>}
         <s-stack direction="inline" gap="base">
-          <s-button variant="primary" loading={busy || undefined} disabled={!verified || undefined} onClick={add}>Add</s-button>
-          <s-button variant="tertiary" href="/damage-items">All damage items</s-button>
+          <LegacyButton tone="navy" loading={busy || undefined} disabled={!verified || undefined} onClick={add}>Add</LegacyButton>
+          <LegacyButton tone="grey" href="/damage-items">All damage items</LegacyButton>
         </s-stack>
         {items && items.length > 0 && (
           <s-stack direction="inline" gap="base">

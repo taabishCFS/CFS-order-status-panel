@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useEffect, useState } from 'react';
 import { DASHBOARD_GROUPS } from './dashboard';
 import { isReadOnly } from '../../extensions/cfs-order-status/src/readOnly';
@@ -67,7 +68,7 @@ export default function SettingsPage() {
           <s-stack gap="base">
             <s-text>This store is read-only. Press the button to copy its 10 newest orders into the app so you can try them. The app only reads from the store; nothing you do here is sent back to it.</s-text>
             {fetchNotice && <s-banner tone={fetchNotice.tone}>{fetchNotice.text}</s-banner>}
-            <s-button onClick={fetchOrders} disabled={!canWrite || undefined} loading={fetching || undefined}>Fetch 10 newest orders</s-button>
+            <LegacyButton tone="navy" onClick={fetchOrders} disabled={!canWrite || undefined} loading={fetching || undefined}>Fetch 10 newest orders</LegacyButton>
           </s-stack>
         </s-section>
       )}
@@ -77,7 +78,7 @@ export default function SettingsPage() {
           {notice && <s-banner tone={notice.tone}>{notice.text}</s-banner>}
           <s-stack direction="inline" gap="base" alignItems="end">
             <s-text-field label="Dollars to the pound" value={rate} onInput={(e) => setRate(e.currentTarget.value)} />
-            <s-button onClick={save} disabled={!canWrite || saved === null || rate.trim() === String(saved) || undefined} loading={busy || undefined}>Save rate</s-button>
+            <LegacyButton tone="navy" onClick={save} disabled={!canWrite || saved === null || rate.trim() === String(saved) || undefined} loading={busy || undefined}>Save rate</LegacyButton>
           </s-stack>
         </s-stack>
       </s-section>

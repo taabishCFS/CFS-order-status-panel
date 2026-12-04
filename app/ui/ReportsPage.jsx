@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useStaff } from './useStaff';
@@ -65,9 +66,9 @@ export default function ReportsPage() {
               </s-stack>
             )}
             <s-stack direction="inline" gap="base">
-              <s-button variant="primary" onClick={() => download(report)} loading={busy === report.kind || undefined} disabled={!staff || undefined}>
+              <LegacyButton tone="navy" onClick={() => download(report)} loading={busy === report.kind || undefined} disabled={!staff || undefined}>
                 Download {report.title}
-              </s-button>
+              </LegacyButton>
             </s-stack>
           </s-stack>
         </s-section>

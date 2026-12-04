@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
 import { labelFor } from '../../extensions/cfs-order-status/src/statuses';
@@ -63,7 +64,7 @@ export default function DeliveryOutcomePage({ kind }) {
           <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
             <s-text>{data ? rangeText(data.page, data.size, data.total, applied.all) : 'Loading...'}</s-text>
             {data && data.pageCount > 1 && <Pager page={data.page} pageCount={data.pageCount} all={applied.all} onPage={(page) => setApplied({ ...applied, page, all: false })} onAll={() => setApplied({ ...applied, all: true })} />}
-            <s-button disabled={busy || undefined} loading={busy || undefined} onClick={download}>Download CSV</s-button>
+            <LegacyButton tone="navy" disabled={busy || undefined} loading={busy || undefined} onClick={download}>Download CSV</LegacyButton>
           </s-stack>
 
           <s-stack direction="inline" gap="base" alignItems="end">
@@ -85,9 +86,9 @@ export default function DeliveryOutcomePage({ kind }) {
               {(data?.brands ?? []).map((b) => <s-option key={b} value={b}>{b}</s-option>)}
             </s-select>
             <s-search-field label="Search" placeholder="Order No., postcode or email" value={draft.q} onInput={(e) => setDraft({ ...draft, q: e.currentTarget.value })} onKeyDown={(e) => { if (e.key === 'Enter') go(); }} />
-            <s-button variant="primary" onClick={() => go()}>GO</s-button>
-            <s-button onClick={() => { setDraft({ ...draft, from: '', to: '' }); go({ from: '', to: '' }); }}>All dates</s-button>
-            <s-button onClick={reset}>RESET</s-button>
+            <LegacyButton tone="navy" onClick={() => go()}>GO</LegacyButton>
+            <LegacyButton tone="navy" onClick={() => { setDraft({ ...draft, from: '', to: '' }); go({ from: '', to: '' }); }}>All dates</LegacyButton>
+            <LegacyButton tone="navy" onClick={reset}>RESET</LegacyButton>
           </s-stack>
           {kind === 'completed' && <s-text color="subdued">Opens on today's deliveries. Press All dates to see every completed line.</s-text>}
         </s-stack>

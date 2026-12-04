@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { loadDraft, loadTemplateList, sendDraft } from './composeEmail';
 
@@ -74,7 +75,7 @@ export default function EmailComposer({ id, verified, canSend, emails, setNotice
           <option value="">Blank email (greeting only)</option>
           {templates.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}
         </select>
-        {!open && <s-button onClick={() => start('')}>Write a new email</s-button>}
+        {!open && <LegacyButton tone="navy" onClick={() => start('')}>Write a new email</LegacyButton>}
         {open && (
           <>
             <s-text>To: {to ?? 'no email address on this order'}</s-text>

@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
 import { labelFor } from '../../extensions/cfs-order-status/src/statuses';
@@ -78,13 +79,13 @@ export default function PayAgePage({ terms }) {
             </s-select>
             <s-date-field label="From" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.currentTarget.value })} />
             <s-date-field label="To" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.currentTarget.value })} />
-            <s-button onClick={() => apply(draft)}>GO</s-button>
-            {(applied.brand || applied.from || applied.to) && <s-button onClick={() => { setDraft(start); apply(start); }}>Reset</s-button>}
+            <LegacyButton tone="navy" onClick={() => apply(draft)}>GO</LegacyButton>
+            {(applied.brand || applied.from || applied.to) && <LegacyButton tone="navy" onClick={() => { setDraft(start); apply(start); }}>Reset</LegacyButton>}
           </s-stack>
           <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
             <s-text>{data ? `Showing ${first} - ${last} Records Of ${data.total}` : 'Loading...'}</s-text>
             {data && data.pageCount > 1 && <Pager page={data.page} pageCount={data.pageCount} all={applied.all} onPage={(p) => { setApplied({ ...applied, page: p, all: false }); setPicked(new Set()); setLink(null); }} onAll={() => { setApplied({ ...applied, all: true }); setPicked(new Set()); setLink(null); }} />}
-            <s-button disabled={busy || undefined} loading={busy || undefined} onClick={download}>Export ticked</s-button>
+            <LegacyButton tone="navy" disabled={busy || undefined} loading={busy || undefined} onClick={download}>Export ticked</LegacyButton>
           </s-stack>
         </s-stack>
       </s-section>

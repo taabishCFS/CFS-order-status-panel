@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStaff } from './useStaff';
 import Pager from './Pager.jsx';
@@ -106,7 +107,7 @@ export default function BrandTermsPage() {
           <s-text>1. Download the brand list. 2. Open it in Excel and type Credit or Pro-forma next to each brand. 3. Save it as CSV and drop it below.</s-text>
           <s-text color="subdued">Leave Terms blank to keep a brand as it is. Type Clear to remove a brand's setting. Brands that are not in the list yet are added.</s-text>
           <s-stack direction="inline" gap="base">
-            <s-button onClick={download} loading={busy === 'download' || undefined}>Download brand list (CSV)</s-button>
+            <LegacyButton tone="navy" onClick={download} loading={busy === 'download' || undefined}>Download brand list (CSV)</LegacyButton>
           </s-stack>
           <s-drop-zone ref={dropZone} label="Import brand terms (CSV)" accept=".csv" disabled={!staff || busy === 'import' || undefined} onChange={importFile} />
           {busy === 'import' && <s-text color="subdued">Importing...</s-text>}

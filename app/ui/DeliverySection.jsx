@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useState } from 'react';
 import { applyDelivery } from '../../extensions/cfs-order-status/src/detailState';
 import EmailTick, { sendAfterSave } from './EmailTick.jsx';
@@ -44,8 +45,8 @@ export default function DeliverySection({ orderId, picked, writer, setNotice, em
         <s-text>Only "Delivery Not Confirm" can send an email (the delivery update). Confirming never emails.</s-text>
         {picked.length === 0 && <s-text>Tick at least one item in the table first.</s-text>}
         <s-stack direction="inline" gap="small">
-          <s-button variant="primary" disabled={off} loading={(saving && mine) || undefined} onClick={track(() => run('confirmed'))}>Delivery Confirm</s-button>
-          <s-button disabled={off} onClick={track(() => run('declined'))}>Delivery Not Confirm</s-button>
+          <LegacyButton tone="navy" disabled={off} loading={(saving && mine) || undefined} onClick={track(() => run('confirmed'))}>Delivery Confirm</LegacyButton>
+          <LegacyButton tone="navy" disabled={off} onClick={track(() => run('declined'))}>Delivery Not Confirm</LegacyButton>
         </s-stack>
       </s-stack>
     </s-section>

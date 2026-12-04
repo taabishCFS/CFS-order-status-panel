@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useEffect, useState } from 'react';
 import { callBackend, callBackendResult } from './backend';
 import { canSaveTemplate, describeVersion, htmlToLines, templateError, unknownPlaceholders } from './emailTemplates';
@@ -92,7 +93,7 @@ export default function EmailTemplatesPage() {
           <s-stack direction="block" gap="small-300">
             {list.templates.map((t) => (
               <s-stack key={t.key} direction="inline" gap="small" alignItems="center">
-                <s-button variant={t.key === key ? 'primary' : undefined} onClick={() => open(t.key)}>{t.name}</s-button>
+                <LegacyButton tone="navy" variant={t.key === key ? 'primary' : undefined} onClick={() => open(t.key)}>{t.name}</LegacyButton>
                 <s-text>
                   Version {t.version}{t.updatedByName ? ` · edited by ${t.updatedByName} ${when(t.updatedAt)}` : ' · original legacy wording'}
                 </s-text>
@@ -124,9 +125,9 @@ export default function EmailTemplatesPage() {
 
             <s-text-field label="Reason for the change (kept in the history)" value={form.reason} onInput={(e) => setForm({ ...form, reason: e.currentTarget.value })} />
             <s-stack direction="inline" gap="small">
-              <s-button onClick={previewIt} disabled={busy || undefined}>Preview</s-button>
-              <s-button onClick={testIt} disabled={!verified || busy || undefined}>Send test</s-button>
-              <s-button variant="primary" onClick={saveIt} disabled={!canSave || undefined} loading={busy || undefined}>Save</s-button>
+              <LegacyButton tone="navy" onClick={previewIt} disabled={busy || undefined}>Preview</LegacyButton>
+              <LegacyButton tone="navy" onClick={testIt} disabled={!verified || busy || undefined}>Send test</LegacyButton>
+              <LegacyButton tone="navy" onClick={saveIt} disabled={!canSave || undefined} loading={busy || undefined}>Save</LegacyButton>
             </s-stack>
             <s-text>Send test goes only to the test addresses set on the backend, never to a customer. Preview and test use sample order data.</s-text>
           </s-stack>
@@ -150,7 +151,7 @@ export default function EmailTemplatesPage() {
               <s-stack key={v.version} direction="inline" gap="small" alignItems="center">
                 <s-text>{describeVersion(v)}</s-text>
                 {v.version !== current.version && (
-                  <s-button disabled={!verified || busy || undefined} onClick={() => restoreIt(v.version)}>Restore</s-button>
+                  <LegacyButton tone="navy" disabled={!verified || busy || undefined} onClick={() => restoreIt(v.version)}>Restore</LegacyButton>
                 )}
               </s-stack>
             ))}

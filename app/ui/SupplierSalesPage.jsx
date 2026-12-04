@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import EmptyState from './EmptyState.jsx';
 import { formatMoney } from './orderList';
@@ -54,11 +55,11 @@ export default function SupplierSalesPage() {
           <s-stack direction="inline" gap="base" alignItems="end">
             <s-date-field label="From" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.currentTarget.value })} />
             <s-date-field label="To" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.currentTarget.value })} />
-            <s-button variant="primary" onClick={go} loading={busy === 'go' || undefined} disabled={(busy && busy !== 'go') || undefined}>Go</s-button>
-            <s-button onClick={toggleDetail} loading={busy === 'detail' || undefined} disabled={(busy && busy !== 'detail') || undefined}>{applied.detail ? 'Hide Breakup' : 'Order Breakup'}</s-button>
+            <LegacyButton tone="navy" onClick={go} loading={busy === 'go' || undefined} disabled={(busy && busy !== 'go') || undefined}>Go</LegacyButton>
+            <LegacyButton tone="navy" onClick={toggleDetail} loading={busy === 'detail' || undefined} disabled={(busy && busy !== 'detail') || undefined}>{applied.detail ? 'Hide Breakup' : 'Order Breakup'}</LegacyButton>
           </s-stack>
           <s-stack direction="inline" gap="small-200">
-            {SHORTCUTS.map(([label, preset]) => <s-button key={label} variant="tertiary" onClick={() => setDraft(shortcutRange(preset, today))}>{label}</s-button>)}
+            {SHORTCUTS.map(([label, preset]) => <LegacyButton tone="grey" key={label} onClick={() => setDraft(shortcutRange(preset, today))}>{label}</LegacyButton>)}
           </s-stack>
           <s-text color="subdued">{applied.from.split('-').reverse().join('/')} — {applied.to.split('-').reverse().join('/')}. Cancelled, Deleted, Order Failed, Awaiting Payment, Awaiting V12 Approval and Service Issue orders and replacement orders are left out.{applied.detail ? ' Click a brand to see its orders.' : ''}</s-text>
         </s-stack>
@@ -77,7 +78,7 @@ export default function SupplierSalesPage() {
               <s-table-header-row>
                 {COLUMNS.map(([key, label], i) => (
                   <s-table-header key={key} listSlot={i === 0 ? 'primary' : undefined} format={i > 0 ? 'numeric' : undefined}>
-                    <s-button variant="tertiary" onClick={() => sortBy(site.site, key)}>{label}{sort.key === key ? (sort.asc ? ' ↑' : ' ↓') : ''}</s-button>
+                    <LegacyButton tone="grey" onClick={() => sortBy(site.site, key)}>{label}{sort.key === key ? (sort.asc ? ' ↑' : ' ↓') : ''}</LegacyButton>
                   </s-table-header>
                 ))}
                 {data.detail && <s-table-header format="numeric">Orders</s-table-header>}
@@ -91,7 +92,7 @@ export default function SupplierSalesPage() {
                       <s-table-row>
                         <s-table-cell>
                           {data.detail
-                            ? <s-button variant="tertiary" onClick={() => toggleRow(id)}>{`${isOpen ? '▾' : '▸'} ${b.brand}`}</s-button>
+                            ? <LegacyButton tone="grey" onClick={() => toggleRow(id)}>{`${isOpen ? '▾' : '▸'} ${b.brand}`}</LegacyButton>
                             : <s-text type="strong">{b.brand}</s-text>}
                           {b.store && <s-badge tone="info">store</s-badge>}
                         </s-table-cell>

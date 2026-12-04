@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
 import { resolveActor } from '../../extensions/cfs-order-status/src/identity';
@@ -108,7 +109,7 @@ export default function SupplierChasePage({ kind = 'chaseup' }) {
             </s-select>
             <s-date-field label="Expected from" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.currentTarget.value })} />
             <s-date-field label="Expected to" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.currentTarget.value })} />
-            <s-button variant="primary" onClick={go}>Go</s-button>
+            <LegacyButton tone="navy" onClick={go}>Go</LegacyButton>
           </s-stack>
         </s-stack>
       </s-section>
@@ -126,9 +127,9 @@ export default function SupplierChasePage({ kind = 'chaseup' }) {
           </s-stack>
           <s-stack direction="inline" gap="base" alignItems="end">
             {kind === 'chaseup' && (
-              <s-button variant="primary" disabled={!applied.brand || picked.size === 0 || busy !== null || staff === undefined || undefined} loading={busy === 'chase' || undefined} onClick={chase}>Chaseup</s-button>
+              <LegacyButton tone="navy" disabled={!applied.brand || picked.size === 0 || busy !== null || staff === undefined || undefined} loading={busy === 'chase' || undefined} onClick={chase}>Chaseup</LegacyButton>
             )}
-            <s-button disabled={busy !== null || undefined} loading={busy === 'export' || undefined} onClick={download}>Download CSV</s-button>
+            <LegacyButton tone="navy" disabled={busy !== null || undefined} loading={busy === 'export' || undefined} onClick={download}>Download CSV</LegacyButton>
             {staff === null && <s-text-field label="Your name (not verified)" value={name} onInput={(e) => setName(e.currentTarget.value)} />}
           </s-stack>
           {kind === 'chaseup' && !applied.brand && <s-text color="subdued">Choose a brand and press Go to enable Chaseup.</s-text>}

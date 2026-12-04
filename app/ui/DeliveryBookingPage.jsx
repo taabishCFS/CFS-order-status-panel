@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
 import { labelFor } from '../../extensions/cfs-order-status/src/statuses';
@@ -154,9 +155,9 @@ export default function DeliveryBookingPage() {
               )}
 
               <s-stack direction="inline" gap="base">
-                <s-button variant="primary" disabled={!canWrite || busy || undefined} onClick={() => askBook(true)}>EMAIL DELIVERY BOOKING</s-button>
-                <s-button variant="primary" disabled={!canWrite || busy || undefined} onClick={() => askBook(false)}>BOOK DELIVERY</s-button>
-                <s-button tone="critical" disabled={!canWrite || busy || undefined} onClick={askReschedule}>RESCHEDULE</s-button>
+                <LegacyButton tone="navy" disabled={!canWrite || busy || undefined} onClick={() => askBook(true)}>EMAIL DELIVERY BOOKING</LegacyButton>
+                <LegacyButton tone="navy" disabled={!canWrite || busy || undefined} onClick={() => askBook(false)}>BOOK DELIVERY</LegacyButton>
+                <LegacyButton tone="red" disabled={!canWrite || busy || undefined} onClick={askReschedule}>RESCHEDULE</LegacyButton>
               </s-stack>
             </s-stack>
           </s-section>

@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useState } from 'react';
 import { addToPayList } from './paySupplier';
 
@@ -22,8 +23,8 @@ export default function AccountsSection({ picked, setNotice, bar = false }) {
         <s-text>Put the ticked items on your Supplier Payments list (Accounts menu), to pay the supplier from there.</s-text>
         {picked.length === 0 && <s-text>Tick at least one item in the table first.</s-text>}
         <s-stack direction="inline" gap="small">
-          <s-button disabled={picked.length === 0 || busy || undefined} loading={busy || undefined} onClick={add}>Add To Accounts</s-button>
-          <s-button variant="tertiary" href="/supplier-payments">Open Supplier Payments</s-button>
+          <LegacyButton tone="navy" disabled={picked.length === 0 || busy || undefined} loading={busy || undefined} onClick={add}>Add To Accounts</LegacyButton>
+          <LegacyButton tone="grey" href="/supplier-payments">Open Supplier Payments</LegacyButton>
         </s-stack>
       </s-stack>
     </s-section>

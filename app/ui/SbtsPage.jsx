@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import EmptyState from './EmptyState.jsx';
 import { useStaff } from './useStaff';
@@ -115,7 +116,7 @@ export default function SbtsPage() {
           </s-grid>
           <s-text-field label="Remarks (optional)" value={form.remarks} onInput={set('remarks')} />
           <s-stack direction="inline" gap="base">
-            <s-button variant="primary" onClick={add} disabled={!canWrite || busy === 'add' || undefined} loading={busy === 'add' || undefined}>Add item</s-button>
+            <LegacyButton tone="navy" onClick={add} disabled={!canWrite || busy === 'add' || undefined} loading={busy === 'add' || undefined}>Add item</LegacyButton>
           </s-stack>
         </s-stack>
       </s-section>
@@ -138,7 +139,7 @@ export default function SbtsPage() {
           </s-grid>
           <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
             <s-text>{data === null ? 'Loading...' : rangeText(data.page, PAGE_SIZE, data.total, false)}</s-text>
-            <s-button onClick={download} loading={busy === 'download' || undefined}>Download list (CSV)</s-button>
+            <LegacyButton tone="navy" onClick={download} loading={busy === 'download' || undefined}>Download list (CSV)</LegacyButton>
           </s-stack>
           {data && data.pageCount > 1 && <Pager page={data.page} pageCount={data.pageCount} all={false} onPage={setPage} />}
 
@@ -146,16 +147,16 @@ export default function SbtsPage() {
             <s-stack direction="inline" gap="base" alignItems="center">
               <s-checkbox label="Select all on this page" checked={allPicked} onChange={() => setPicked(allPicked ? [] : items.map((i) => i.id))} />
               <s-text color="subdued">{picked.length} ticked</s-text>
-              <s-button disabled={!canWrite || picked.length === 0 || busy !== null || undefined} loading={busy === 'collect' || undefined} onClick={() => collect(true)}>Mark collected</s-button>
-              <s-button disabled={!canWrite || picked.length === 0 || busy !== null || undefined} loading={busy === 'uncollect' || undefined} onClick={() => collect(false)}>Remove from collected</s-button>
+              <LegacyButton tone="navy" disabled={!canWrite || picked.length === 0 || busy !== null || undefined} loading={busy === 'collect' || undefined} onClick={() => collect(true)}>Mark collected</LegacyButton>
+              <LegacyButton tone="navy" disabled={!canWrite || picked.length === 0 || busy !== null || undefined} loading={busy === 'uncollect' || undefined} onClick={() => collect(false)}>Remove from collected</LegacyButton>
               {confirmRemove ? (
                 <>
                   <s-text>Remove {picked.length} item{picked.length === 1 ? '' : 's'} for good?</s-text>
-                  <s-button tone="critical" loading={busy === 'remove' || undefined} onClick={remove}>Yes, remove</s-button>
-                  <s-button onClick={() => setConfirmRemove(false)}>Cancel</s-button>
+                  <LegacyButton tone="red" loading={busy === 'remove' || undefined} onClick={remove}>Yes, remove</LegacyButton>
+                  <LegacyButton tone="navy" onClick={() => setConfirmRemove(false)}>Cancel</LegacyButton>
                 </>
               ) : (
-                <s-button tone="critical" disabled={!canWrite || picked.length === 0 || busy !== null || undefined} onClick={() => setConfirmRemove(true)}>Remove</s-button>
+                <LegacyButton tone="red" disabled={!canWrite || picked.length === 0 || busy !== null || undefined} onClick={() => setConfirmRemove(true)}>Remove</LegacyButton>
               )}
             </s-stack>
           )}

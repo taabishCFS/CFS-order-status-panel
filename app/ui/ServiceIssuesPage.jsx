@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
 import EmptyState from './EmptyState.jsx';
@@ -191,8 +192,8 @@ export default function ServiceIssuesPage() {
             </s-grid>
             <s-text color="subdued">Final Price is worked out as Price minus Discount. Name is you unless you type another.</s-text>
             <s-stack direction="inline" gap="base">
-              <s-button variant="primary" loading={busy === 'add' || undefined} disabled={!String(form.item ?? '').trim() || undefined} onClick={add}>Add</s-button>
-              <s-button onClick={() => { setForm(BLANK()); setAdding(false); }}>Cancel</s-button>
+              <LegacyButton tone="navy" loading={busy === 'add' || undefined} disabled={!String(form.item ?? '').trim() || undefined} onClick={add}>Add</LegacyButton>
+              <LegacyButton tone="navy" onClick={() => { setForm(BLANK()); setAdding(false); }}>Cancel</LegacyButton>
             </s-stack>
           </s-stack>
         </s-section>
@@ -210,7 +211,7 @@ export default function ServiceIssuesPage() {
                   ) : (
                     <s-text color="subdued">Processing…</s-text>
                   )}
-                  <s-button variant="tertiary" tone="critical" loading={busy === `photo:${p.id}` || undefined} onClick={() => removeOne(p.id)} accessibilityLabel={`Remove photo ${i + 1}`}>Remove</s-button>
+                  <LegacyButton tone="red" loading={busy === `photo:${p.id}` || undefined} onClick={() => removeOne(p.id)} accessibilityLabel={`Remove photo ${i + 1}`}>Remove</LegacyButton>
                 </s-stack>
               ))}
             </s-stack>
@@ -219,7 +220,7 @@ export default function ServiceIssuesPage() {
             )}
             {busy === 'upload' && <s-text>Uploading…</s-text>}
             <s-text color="subdued">Photos are kept in the store's Files (Shopify admin, Content, Files). Removing one here deletes it there too.</s-text>
-            <s-button onClick={() => setPhotosFor(null)}>Close photos</s-button>
+            <LegacyButton tone="navy" onClick={() => setPhotosFor(null)}>Close photos</LegacyButton>
           </s-stack>
         </s-section>
       )}
@@ -230,8 +231,8 @@ export default function ServiceIssuesPage() {
             <s-search-field label="Search" placeholder="Order no, item, brand or code" value={draft.q} onInput={(e) => setDraft({ ...draft, q: e.currentTarget.value })} onKeyDown={(e) => { if (e.key === 'Enter') search(); }} />
             <s-date-field label="Raised from" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.currentTarget.value })} />
             <s-date-field label="To" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.currentTarget.value })} />
-            <s-button variant="primary" onClick={search}>GO</s-button>
-            <s-button onClick={reset}>Reset</s-button>
+            <LegacyButton tone="navy" onClick={search}>GO</LegacyButton>
+            <LegacyButton tone="navy" onClick={reset}>Reset</LegacyButton>
           </s-stack>
           <s-stack direction="inline" gap="base" alignItems="end">
             {pickList('Brand', 'brand', data?.brands ?? [], '-- Brand --')}
@@ -242,7 +243,7 @@ export default function ServiceIssuesPage() {
           <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
             <s-text>{data ? (data.total ? `${first} - ${last} Records Of ${data.total}` : '0 Records') : 'Loading...'}</s-text>
             {data && data.pageCount > 1 && <Pager page={data.page} pageCount={data.pageCount} all={query.all} onPage={(p) => setQuery((q) => ({ ...q, page: p, all: false }))} onAll={() => setQuery((q) => ({ ...q, all: true }))} />}
-            <s-button loading={busy === 'csv' || undefined} onClick={csv}>Download CSV</s-button>
+            <LegacyButton tone="navy" loading={busy === 'csv' || undefined} onClick={csv}>Download CSV</LegacyButton>
           </s-stack>
         </s-stack>
       </s-section>
@@ -272,7 +273,7 @@ export default function ServiceIssuesPage() {
                   ))}
                   <s-table-cell>{r.vendor ?? <s-text color="subdued">-</s-text>}</s-table-cell>
                   <s-table-cell>
-                    <s-button variant={photosFor === r.id ? 'primary' : 'secondary'} onClick={() => { const open = photosFor !== r.id; setPhotosFor(open ? r.id : null); if (open) window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{`Photos (${r.photos.length})`}</s-button>
+                    <LegacyButton tone="navy" variant={photosFor === r.id ? 'primary' : 'secondary'} onClick={() => { const open = photosFor !== r.id; setPhotosFor(open ? r.id : null); if (open) window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{`Photos (${r.photos.length})`}</LegacyButton>
                   </s-table-cell>
                 </s-table-row>
               ))}

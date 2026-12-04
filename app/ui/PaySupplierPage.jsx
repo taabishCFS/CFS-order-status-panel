@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
 import { labelFor } from '../../extensions/cfs-order-status/src/statuses';
@@ -139,8 +140,8 @@ export default function PaySupplierPage({ paid = false, list = false }) {
     return (
       <s-stack direction="inline" gap="small-300" alignItems="center">
         <s-text-field label={placeholder} labelAccessibilityVisibility="exclusive" value={valueOf(name, r, saved)} disabled={!canEdit || undefined} onInput={(e) => edit(name, r, e.currentTarget.value)} />
-        {dirty && <s-button variant="primary" disabled={(busy && busy !== key) || undefined} loading={busy === key || undefined} onClick={() => saveField(name, r, save, saved)}>Save</s-button>}
-        {dirty && busy !== key && <s-button onClick={() => cancelEdit(name, r)}>Undo</s-button>}
+        {dirty && <LegacyButton tone="navy" disabled={(busy && busy !== key) || undefined} loading={busy === key || undefined} onClick={() => saveField(name, r, save, saved)}>Save</LegacyButton>}
+        {dirty && busy !== key && <LegacyButton tone="navy" onClick={() => cancelEdit(name, r)}>Undo</LegacyButton>}
       </s-stack>
     );
   };
@@ -168,33 +169,33 @@ export default function PaySupplierPage({ paid = false, list = false }) {
               <s-option value="">All Brands</s-option>
               {(data?.brands ?? []).map((b) => <s-option key={b} value={b}>{b}</s-option>)}
             </s-select>}
-            <s-button onClick={() => go()}>Search</s-button>
-            {(applied.q || applied.brand) && <s-button onClick={() => { setDraft(start); setApplied(start); setPicked(new Set()); setLink(null); }}>Reset</s-button>}
+            <LegacyButton tone="navy" onClick={() => go()}>Search</LegacyButton>
+            {(applied.q || applied.brand) && <LegacyButton tone="navy" onClick={() => { setDraft(start); setApplied(start); setPicked(new Set()); setLink(null); }}>Reset</LegacyButton>}
           </s-stack>
           <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
             <s-text>{data ? `${first} - ${last} Records Of ${data.total}` : 'Loading...'}</s-text>
             {data && data.pageCount > 1 && <Pager page={data.page} pageCount={data.pageCount} all={applied.all} onPage={(p) => { setApplied({ ...applied, page: p, all: false }); setPicked(new Set()); setLink(null); }} onAll={() => { setApplied({ ...applied, all: true }); setPicked(new Set()); setLink(null); }} />}
           </s-stack>
           <s-stack direction="inline" gap="base" alignItems="center">
-            <s-button disabled={(busy && busy !== 'export') || undefined} loading={busy === 'export' || undefined} onClick={download}>Export ticked</s-button>
+            <LegacyButton tone="navy" disabled={(busy && busy !== 'export') || undefined} loading={busy === 'export' || undefined} onClick={download}>Export ticked</LegacyButton>
             {list ? (
               <>
-                <s-button variant="primary" disabled={!canEdit || (busy && busy !== 'paid') || undefined} loading={busy === 'paid' || undefined} onClick={() => setPaid(true)}>Paid</s-button>
-                <s-button disabled={!canEdit || (busy && busy !== 'unpaid') || undefined} loading={busy === 'unpaid' || undefined} onClick={() => setPaid(false)}>Not Paid</s-button>
-                <s-button tone="critical" disabled={!canEdit || busy || undefined} onClick={() => (ticked.length ? setConfirming(true) : setNotice({ tone: 'warning', text: 'Select Record(s) to delete.' }))}>Delete</s-button>
+                <LegacyButton tone="navy" disabled={!canEdit || (busy && busy !== 'paid') || undefined} loading={busy === 'paid' || undefined} onClick={() => setPaid(true)}>Paid</LegacyButton>
+                <LegacyButton tone="navy" disabled={!canEdit || (busy && busy !== 'unpaid') || undefined} loading={busy === 'unpaid' || undefined} onClick={() => setPaid(false)}>Not Paid</LegacyButton>
+                <LegacyButton tone="red" disabled={!canEdit || busy || undefined} onClick={() => (ticked.length ? setConfirming(true) : setNotice({ tone: 'warning', text: 'Select Record(s) to delete.' }))}>Delete</LegacyButton>
               </>
             ) : paid ? (
-              <s-button tone="critical" disabled={!canEdit || (busy && busy !== 'unpaid') || undefined} loading={busy === 'unpaid' || undefined} onClick={() => setPaid(false)}>Mark Unpaid</s-button>
+              <LegacyButton tone="red" disabled={!canEdit || (busy && busy !== 'unpaid') || undefined} loading={busy === 'unpaid' || undefined} onClick={() => setPaid(false)}>Mark Unpaid</LegacyButton>
             ) : (
-              <s-button variant="primary" disabled={!canEdit || (busy && busy !== 'paid') || undefined} loading={busy === 'paid' || undefined} onClick={() => setPaid(true)}>Mark Paid</s-button>
+              <LegacyButton tone="navy" disabled={!canEdit || (busy && busy !== 'paid') || undefined} loading={busy === 'paid' || undefined} onClick={() => setPaid(true)}>Mark Paid</LegacyButton>
             )}
             {ticked.length > 0 && <s-text>Selected: {ticked.length} line{ticked.length === 1 ? '' : 's'}, total {money(selectedTotal)}</s-text>}
           </s-stack>
           {batching && (applied.brand ? (
             <s-stack direction="inline" gap="base" alignItems="end">
               <s-text-field label="Supplier invoice number for this batch" value={invoiceNo} disabled={!canEdit || undefined} onInput={(e) => setInvoiceNo(e.currentTarget.value)} />
-              <s-button disabled={!canEdit || undefined} onClick={() => setInvoiceNo(suggestInvoiceNo())}>New number</s-button>
-              <s-button variant="primary" disabled={!canEdit || (busy && busy !== 'draft') || undefined} loading={busy === 'draft' || undefined} onClick={makeDraft}>Create Payment Batch &amp; Draft Email</s-button>
+              <LegacyButton tone="navy" disabled={!canEdit || undefined} onClick={() => setInvoiceNo(suggestInvoiceNo())}>New number</LegacyButton>
+              <LegacyButton tone="navy" disabled={!canEdit || (busy && busy !== 'draft') || undefined} loading={busy === 'draft' || undefined} onClick={makeDraft}>Create Payment Batch &amp; Draft Email</LegacyButton>
             </s-stack>
           ) : (
             <s-text color="subdued">Select a specific brand above to create a payment batch (one email goes to one supplier).</s-text>
@@ -235,8 +236,8 @@ export default function PaySupplierPage({ paid = false, list = false }) {
             </s-table>
             <s-text color="subdued">Sending puts invoice #{batchDraft.invoiceNo} on these lines and emails the supplier this payment advice. It does not mark them paid.</s-text>
             <s-stack direction="inline" gap="base">
-              <s-button variant="primary" disabled={(busy && busy !== 'send') || undefined} loading={busy === 'send' || undefined} onClick={confirmSend}>Confirm &amp; Send Email</s-button>
-              <s-button disabled={busy === 'send' || undefined} onClick={() => setBatchDraft(null)}>Cancel</s-button>
+              <LegacyButton tone="navy" disabled={(busy && busy !== 'send') || undefined} loading={busy === 'send' || undefined} onClick={confirmSend}>Confirm &amp; Send Email</LegacyButton>
+              <LegacyButton tone="navy" disabled={busy === 'send' || undefined} onClick={() => setBatchDraft(null)}>Cancel</LegacyButton>
             </s-stack>
           </s-stack>
         </s-section>
@@ -246,8 +247,8 @@ export default function PaySupplierPage({ paid = false, list = false }) {
         <s-banner tone="critical" heading={`Take ${ticked.length} line${ticked.length === 1 ? '' : 's'} off your list?`}>
           <s-stack direction="inline" gap="base">
             <s-text>The order lines and their payment details are kept; only your list changes.</s-text>
-            <s-button tone="critical" disabled={(busy && busy !== 'delete') || undefined} loading={busy === 'delete' || undefined} onClick={removeTicked}>Yes, delete</s-button>
-            <s-button disabled={busy || undefined} onClick={() => setConfirming(false)}>Cancel</s-button>
+            <LegacyButton tone="red" disabled={(busy && busy !== 'delete') || undefined} loading={busy === 'delete' || undefined} onClick={removeTicked}>Yes, delete</LegacyButton>
+            <LegacyButton tone="navy" disabled={busy || undefined} onClick={() => setConfirming(false)}>Cancel</LegacyButton>
           </s-stack>
         </s-banner>
       )}

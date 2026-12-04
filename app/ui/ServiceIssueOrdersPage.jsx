@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
 import { labelFor } from '../../extensions/cfs-order-status/src/statuses';
@@ -69,17 +70,17 @@ export default function ServiceIssueOrdersPage() {
             <s-search-field label="Order No." value={draft.q} onInput={(e) => setDraft({ ...draft, q: e.currentTarget.value })} onKeyDown={(e) => { if (e.key === 'Enter') search(); }} />
             <s-date-field label="Sup. expected from" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.currentTarget.value })} />
             <s-date-field label="To" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.currentTarget.value })} />
-            <s-button variant="primary" onClick={search}>GO</s-button>
+            <LegacyButton tone="navy" onClick={search}>GO</LegacyButton>
             <s-select label="Order Taken By" value={query.takenBy} onChange={(e) => change({ takenBy: e.currentTarget.value })}>
               <s-option value="">-- All --</s-option>
               {(data?.takers ?? []).map((t) => <s-option key={t} value={t}>{t.toUpperCase()}</s-option>)}
             </s-select>
-            <s-button onClick={reset}>Reset</s-button>
+            <LegacyButton tone="navy" onClick={reset}>Reset</LegacyButton>
           </s-stack>
           <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
             <s-text>{data ? (data.total ? `${first} - ${last} Records Of ${data.total}` : '0 Records') : 'Loading...'}</s-text>
             {data && data.pageCount > 1 && <Pager page={data.page} pageCount={data.pageCount} all={query.all} onPage={(p) => setQuery((q) => ({ ...q, page: p, all: false }))} onAll={() => setQuery((q) => ({ ...q, all: true }))} />}
-            <s-button loading={busy === 'csv' || undefined} onClick={csv}>Download CSV</s-button>
+            <LegacyButton tone="navy" loading={busy === 'csv' || undefined} onClick={csv}>Download CSV</LegacyButton>
           </s-stack>
         </s-stack>
       </s-section>

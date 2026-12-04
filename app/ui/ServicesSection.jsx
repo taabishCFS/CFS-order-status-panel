@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useEffect, useState } from 'react';
 import { applyServicesChange } from '../../extensions/cfs-order-status/src/detailState';
 import { draftOf, historyChanges, loadServices, requestOf, saveServices } from './services';
@@ -59,7 +60,7 @@ export default function ServicesSection({ id, writer, verified, reload, setNotic
             </s-stack>
           );
         })}
-        {rows && <s-button variant="primary" disabled={!verified || !dirty || busy || undefined} loading={busy || undefined} onClick={save}>Delivery & services</s-button>}
+        {rows && <LegacyButton tone="navy" disabled={!verified || !dirty || busy || undefined} loading={busy || undefined} onClick={save}>Delivery & services</LegacyButton>}
         <s-text color="subdued">Amounts include VAT. Each ticked service is added to the Shopify order as its own line; unticking removes it. The customer is not emailed.</s-text>
       </s-stack>
     </s-section>

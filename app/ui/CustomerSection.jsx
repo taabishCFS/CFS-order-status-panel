@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useState } from 'react';
 import { applyContactChange } from '../../extensions/cfs-order-status/src/detailState';
 import { buildContactRequest, contactChanges, formOf, saveContact } from './contact';
@@ -72,7 +73,7 @@ export default function CustomerSection({ id, orderId, detail, customer, writer,
         {!form && (
           <s-stack direction="block" gap="base">
             <AddressRows fields={customer.shippingFields} email={customer.email ?? ''} phone={customer.phone ?? undefined} />
-            <s-button disabled={!verified || undefined} onClick={() => { setError(null); setForm(formOf(customer)); }}>Edit</s-button>
+            <LegacyButton tone="navy" disabled={!verified || undefined} onClick={() => { setError(null); setForm(formOf(customer)); }}>Edit</LegacyButton>
             {!verified && <s-text color="subdued">Editing needs a verified Shopify staff sign-in.</s-text>}
           </s-stack>
         )}
@@ -89,8 +90,8 @@ export default function CustomerSection({ id, orderId, detail, customer, writer,
             <s-text-field label="Phone" value={form.phone} onInput={set('phone')} />
             <s-text color="subdued">County stays as it is ({customer.shippingFields?.province || 'none'}); Shopify only accepts its own county codes.</s-text>
             <s-stack direction="inline" gap="base">
-              <s-button variant="primary" disabled={changes.length === 0 || busy || undefined} loading={busy || undefined} onClick={save}>Save</s-button>
-              <s-button disabled={busy || undefined} onClick={() => setForm(null)}>Cancel</s-button>
+              <LegacyButton tone="navy" disabled={changes.length === 0 || busy || undefined} loading={busy || undefined} onClick={save}>Save</LegacyButton>
+              <LegacyButton tone="navy" disabled={busy || undefined} onClick={() => setForm(null)}>Cancel</LegacyButton>
             </s-stack>
           </s-stack>
         )}

@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useState } from 'react';
 import { INSTRUCTIONS_MAX, NOTE_MAX, applyInstructions, applyNote } from '../../extensions/cfs-order-status/src/detailState';
 
@@ -22,13 +23,13 @@ export default function NotesSection({ detail, writer, part }) {
         {part !== 'instructions' && <>
         <s-text-area label="Internal note" rows={3} value={note} onInput={(e) => setNote(e.currentTarget.value)} />
         <s-text>{note.length} / {NOTE_MAX}</s-text>
-        <s-button disabled={!ready || !note.trim() || note.length > NOTE_MAX || undefined} loading={(saving && mine) || undefined} onClick={track(addNote)}>Add note</s-button>
+        <LegacyButton tone="navy" disabled={!ready || !note.trim() || note.length > NOTE_MAX || undefined} loading={(saving && mine) || undefined} onClick={track(addNote)}>Add note</LegacyButton>
         </>}
         {!part && <s-divider />}
         {part !== 'notes' && <>
         <s-text-area label="Order / delivery instructions" rows={3} value={instructions} onInput={(e) => setInstructions(e.currentTarget.value)} />
         <s-text>{instructions.length} / {INSTRUCTIONS_MAX}</s-text>
-        <s-button disabled={!ready || instructions.length > INSTRUCTIONS_MAX || undefined} onClick={saveInstructions}>Save instructions</s-button>
+        <LegacyButton tone="navy" disabled={!ready || instructions.length > INSTRUCTIONS_MAX || undefined} onClick={saveInstructions}>Save instructions</LegacyButton>
         </>}
       </s-stack>
     </s-section>

@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
 import EmptyState from './EmptyState.jsx';
@@ -72,17 +73,17 @@ export default function RescheduleOrdersPage() {
             </s-select>
             <s-date-field label="From" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.currentTarget.value })} />
             <s-date-field label="To" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.currentTarget.value })} />
-            <s-button onClick={() => apply(draft)}>GO</s-button>
+            <LegacyButton tone="navy" onClick={() => apply(draft)}>GO</LegacyButton>
           </s-stack>
           <s-stack direction="inline" gap="base" alignItems="end">
             <s-search-field label="Search" placeholder="Product, brand or order number" value={draft.q} onInput={(e) => setDraft({ ...draft, q: e.currentTarget.value })} onKeyDown={(e) => { if (e.key === 'Enter') apply(draft); }} />
-            <s-button onClick={() => apply(draft)}>Search</s-button>
-            {filtered && <s-button onClick={() => { setDraft(start); apply(start); }}>Reset</s-button>}
+            <LegacyButton tone="navy" onClick={() => apply(draft)}>Search</LegacyButton>
+            {filtered && <LegacyButton tone="navy" onClick={() => { setDraft(start); apply(start); }}>Reset</LegacyButton>}
           </s-stack>
           <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
             <s-text>{data ? `${first} - ${last} Records Of ${data.total}` : 'Loading...'}</s-text>
             {data && data.pageCount > 1 && <Pager page={data.page} pageCount={data.pageCount} all={applied.all} onPage={(p) => { setApplied({ ...applied, page: p, all: false }); setPicked(new Set()); setLink(null); }} onAll={() => { setApplied({ ...applied, all: true }); setPicked(new Set()); setLink(null); }} />}
-            <s-button disabled={busy || undefined} loading={busy || undefined} onClick={download}>Export ticked</s-button>
+            <LegacyButton tone="navy" disabled={busy || undefined} loading={busy || undefined} onClick={download}>Export ticked</LegacyButton>
           </s-stack>
         </s-stack>
       </s-section>

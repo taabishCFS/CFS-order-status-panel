@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
 import ProformaUpload from './ProformaUpload.jsx';
@@ -8,7 +9,7 @@ import ExpandedOrder from './ExpandedOrder.jsx';
 import Pager from './Pager.jsx';
 import EmptyState from './EmptyState.jsx';
 import ProcessOrderButton from './ProcessOrderButton.jsx';
-import { formatDate, formatMoney, gatewayLabel, payTypeLabel, rangeText, statusTone, storeLabel } from './orderList';
+import { formatDate, formatMoney, gatewayLabel, payTypeLabel, rangeText, statusTone } from './orderList';
 
 const orderUrl = (gid) => `/orders/${gid.split('/').pop()}`;
 const TONE = { red: 'critical', blue: 'info' };
@@ -16,7 +17,7 @@ const PAY_TONE = { paid: 'success', partial: 'warning', awaiting: 'neutral', fai
 
 // By Order: one row per order, 50 per page. Filters run on the backend, so they cover every order, not only the ones loaded.
 export default function OrdersByOrder() {
-  const [applied, setApplied] = useState({ page: 1, all: false, brand: '', from: '', to: '', q: '', archived: false, store: '' });
+  const [applied, setApplied] = useState({ page: 1, all: false, brand: '', from: '', to: '', q: '', archived: false });
   const [draft, setDraft] = useState({ brand: '', from: '', to: '', q: '' });
   const [brands, setBrands] = useState([]);
   const [data, setData] = useState(null);
@@ -91,14 +92,7 @@ export default function OrdersByOrder() {
           </s-select>
           <s-date-field label="Date from" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.currentTarget.value })} />
           <s-date-field label="Date to" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.currentTarget.value })} />
-          {(data?.stores?.length ?? 0) > 0 && (
-            <s-select label="Store" value={applied.store} onChange={(e) => go({ store: e.currentTarget.value })}>
-              <s-option value="">This store</s-option>
-              {data.stores.map((s) => <s-option key={s.shop} value={s.shop}>{storeLabel(s.shop)} ({s.count}, view only)</s-option>)}
-              <s-option value="all">All stores (other stores view only)</s-option>
-            </s-select>
-          )}
-          <s-button variant="primary" onClick={() => go()}>GO</s-button>
+          <LegacyButton tone="navy" onClick={() => go()}>GO</LegacyButton>
           <s-search-field label="Search" placeholder="Order no, name, email, phone or postcode" value={draft.q}
             onInput={(e) => setDraft({ ...draft, q: e.currentTarget.value })} onChange={(e) => go({ q: e.currentTarget.value })} />
           <s-checkbox label="Archived orders" checked={applied.archived} onChange={(e) => go({ archived: e.currentTarget.checked })} />
@@ -111,9 +105,9 @@ export default function OrdersByOrder() {
           {data && <Pager page={data.page} pageCount={data.pageCount} all={applied.all} onPage={goPage} onAll={() => setApplied((a) => ({ ...a, all: true, page: 1 }))} />}
           <ProcessOrderButton orderIds={[...picked]} disabled={picked.size === 0 || applied.archived} onDone={load} />
           <ProformaUpload orderIds={[...picked]} disabled={picked.size === 0 || applied.archived} onDone={load} />
-          <s-button tone="critical" disabled={picked.size === 0 || undefined} onClick={() => setConfirming(true)}>
+          <LegacyButton tone="red" disabled={picked.size === 0 || undefined} onClick={() => setConfirming(true)}>
             {applied.archived ? 'Restore' : 'Archive'} selected ({picked.size})
-          </s-button>
+          </LegacyButton>
         </s-stack>
         {confirming && (
           <s-banner tone="warning" heading={`${applied.archived ? 'Restore' : 'Archive'} ${picked.size} order${picked.size === 1 ? '' : 's'}?`}>
@@ -153,7 +147,7 @@ export default function OrdersByOrder() {
                       <s-text color="subdued">{r.name}</s-text>
                     </s-stack>
                   </s-table-cell>
-                  <s-table-cell>{r.viewOnly ? <s-badge tone="info">{storeLabel(r.shop)} · view only</s-badge> : r.site ? <s-badge>{r.site}</s-badge> : null}</s-table-cell>
+                  <s-table-cell>{r.site ? <s-badge>{r.site}</s-badge> : null}</s-table-cell>
                   <s-table-cell>{r.viewOnly ? <s-text tone={tone}>{r.name}</s-text> : <><s-link href={orderUrl(r.orderId)}><s-text tone={tone}>{r.name}</s-text></s-link><OrderTab gid={r.orderId} /></>}</s-table-cell>
                   <s-table-cell>
                     <s-text tone={tone}>{r.customerName ?? r.email ?? 'Guest'}</s-text>
@@ -175,7 +169,7 @@ export default function OrdersByOrder() {
                     </s-stack>
                   </s-table-cell>
                   <s-table-cell>
-                    {r.viewOnly ? null : <s-button variant="tertiary" onClick={() => toggleOpen(r)}>{open.some((x) => x.orderId === r.orderId) ? 'Hide' : 'Lines'}</s-button>}
+                    {r.viewOnly ? null : <LegacyButton tone="grey" onClick={() => toggleOpen(r)}>{open.some((x) => x.orderId === r.orderId) ? 'Hide' : 'Lines'}</LegacyButton>}
                   </s-table-cell>
                 </s-table-row>
               );

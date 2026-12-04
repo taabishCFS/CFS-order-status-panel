@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
 import { labelFor } from '../../extensions/cfs-order-status/src/statuses';
@@ -65,7 +66,7 @@ export default function InstockBalancePage() {
         <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
           <s-text>{data ? `${first} - ${last} Records Of ${data.total}` : 'Loading...'}</s-text>
           {data && data.pageCount > 1 && <Pager page={data.page} pageCount={data.pageCount} all={all} onPage={goPage} onAll={() => { setAll(true); setPicked(new Set()); setLink(null); }} />}
-          <s-button disabled={busy || undefined} loading={busy || undefined} onClick={download}>Export ticked</s-button>
+          <LegacyButton tone="navy" disabled={busy || undefined} loading={busy || undefined} onClick={download}>Export ticked</LegacyButton>
         </s-stack>
       </s-section>
 

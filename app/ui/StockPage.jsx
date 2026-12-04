@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import EmptyState from './EmptyState.jsx';
 import { useStaff } from './useStaff';
@@ -153,7 +154,7 @@ export default function StockPage() {
           </s-grid>
           <s-text-field label="Remarks (optional)" value={form.remarks} onInput={set('remarks')} />
           <s-stack direction="inline" gap="base">
-            <s-button variant="primary" onClick={add} disabled={!canWrite || busy === 'add' || undefined} loading={busy === 'add' || undefined}>Add to stock</s-button>
+            <LegacyButton tone="navy" onClick={add} disabled={!canWrite || busy === 'add' || undefined} loading={busy === 'add' || undefined}>Add to stock</LegacyButton>
           </s-stack>
         </s-stack>
       </s-section>
@@ -163,8 +164,8 @@ export default function StockPage() {
           <s-text>1. Download the sample. 2. Open it in Excel and replace the example row with your stock. 3. Save it as CSV and drop it below.</s-text>
           <s-text color="subdued">Importing adds new rows every time, so do not import a list you downloaded from here. Brand, Qty and Product Code are needed on every row; the other columns can stay blank.</s-text>
           <s-stack direction="inline" gap="base">
-            <s-button onClick={() => download('freestocksample', 'The sample is ready (the link works for 5 minutes).')} loading={busy === 'freestocksample' || undefined}>Download sample (CSV)</s-button>
-            <s-button onClick={() => download('freestock', 'The stock list is ready (the link works for 5 minutes).')} loading={busy === 'freestock' || undefined}>Download stock list (CSV)</s-button>
+            <LegacyButton tone="navy" onClick={() => download('freestocksample', 'The sample is ready (the link works for 5 minutes).')} loading={busy === 'freestocksample' || undefined}>Download sample (CSV)</LegacyButton>
+            <LegacyButton tone="navy" onClick={() => download('freestock', 'The stock list is ready (the link works for 5 minutes).')} loading={busy === 'freestock' || undefined}>Download stock list (CSV)</LegacyButton>
           </s-stack>
           <s-drop-zone ref={dropZone} label="Import free stock (CSV)" accept=".csv" disabled={!canWrite || busy === 'import' || undefined} onChange={importFile} />
           {busy === 'import' && <s-text color="subdued">Importing...</s-text>}
@@ -210,8 +211,8 @@ export default function StockPage() {
                 </s-grid>
                 <s-text-field label="Remarks" value={editing.form.remarks} onInput={setEdit('remarks')} />
                 <s-stack direction="inline" gap="base">
-                  <s-button variant="primary" onClick={saveEdit} loading={busy === `${it.id}:save` || undefined}>Save changes</s-button>
-                  <s-button onClick={() => setEditing(null)}>Cancel</s-button>
+                  <LegacyButton tone="navy" onClick={saveEdit} loading={busy === `${it.id}:save` || undefined}>Save changes</LegacyButton>
+                  <LegacyButton tone="navy" onClick={() => setEditing(null)}>Cancel</LegacyButton>
                 </s-stack>
               </s-stack>
             </s-box>
@@ -230,13 +231,13 @@ export default function StockPage() {
                 {deleting === it.id ? (
                   <s-stack direction="inline" gap="base" alignItems="center">
                     <s-text>Delete this item for good?</s-text>
-                    <s-button tone="critical" onClick={() => remove(it)} loading={busy === `${it.id}:delete` || undefined}>Yes, delete</s-button>
-                    <s-button onClick={() => setDeleting(null)}>Cancel</s-button>
+                    <LegacyButton tone="red" onClick={() => remove(it)} loading={busy === `${it.id}:delete` || undefined}>Yes, delete</LegacyButton>
+                    <LegacyButton tone="navy" onClick={() => setDeleting(null)}>Cancel</LegacyButton>
                   </s-stack>
                 ) : (
                   <s-stack direction="inline" gap="small-200">
-                    <s-button disabled={!canWrite || undefined} onClick={() => { setDeleting(null); setEditing({ id: it.id, form: editFrom(it) }); }}>Edit</s-button>
-                    <s-button tone="critical" disabled={!canWrite || undefined} onClick={() => { setEditing(null); setDeleting(it.id); }}>Delete</s-button>
+                    <LegacyButton tone="navy" disabled={!canWrite || undefined} onClick={() => { setDeleting(null); setEditing({ id: it.id, form: editFrom(it) }); }}>Edit</LegacyButton>
+                    <LegacyButton tone="red" disabled={!canWrite || undefined} onClick={() => { setEditing(null); setDeleting(it.id); }}>Delete</LegacyButton>
                   </s-stack>
                 )}
               </s-stack>

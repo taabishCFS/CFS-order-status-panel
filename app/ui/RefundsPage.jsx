@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import { useStaff } from './useStaff';
 import Pager from './Pager.jsx';
@@ -130,10 +131,10 @@ export default function RefundsPage() {
         <s-stack direction="inline" gap="base" alignItems="end">
           <s-date-field label="Date from" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.currentTarget.value })} />
           <s-date-field label="Date to" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.currentTarget.value })} />
-          <s-button variant="primary" onClick={goDates}>GO</s-button>
-          <s-button onClick={exportByDate} loading={busy === 'export-csv' || undefined}>Export Refund By Date</s-button>
-          <s-button tone="critical" variant={applied.view === 'pending' ? 'primary' : 'secondary'} onClick={() => showView('pending')}>PENDING</s-button>
-          <s-button variant={applied.view === 'refunded' ? 'primary' : 'secondary'} onClick={() => showView('refunded')}>REFUNDED</s-button>
+          <LegacyButton tone="navy" onClick={goDates}>GO</LegacyButton>
+          <LegacyButton tone="navy" onClick={exportByDate} loading={busy === 'export-csv' || undefined}>Export Refund By Date</LegacyButton>
+          <LegacyButton tone="red" variant={applied.view === 'pending' ? 'primary' : 'secondary'} onClick={() => showView('pending')}>PENDING</LegacyButton>
+          <LegacyButton tone="navy" variant={applied.view === 'refunded' ? 'primary' : 'secondary'} onClick={() => showView('refunded')}>REFUNDED</LegacyButton>
         </s-stack>
       </s-section>
 
@@ -144,9 +145,9 @@ export default function RefundsPage() {
           <s-search-field label="Search" placeholder="Search order no" value={draft.q} onInput={(e) => setDraft({ ...draft, q: e.currentTarget.value })} onChange={(e) => search(e.currentTarget.value)} />
         </s-stack>
         <s-stack direction="inline" gap="base" alignItems="center">
-          <s-button onClick={exportCsv} loading={busy === 'export' || undefined}>Export CSV ({picked.size} ticked)</s-button>
-          <s-button tone="critical" disabled={picked.size === 0 || !verified || undefined} onClick={() => setConfirming(true)}>Remove selected ({picked.size})</s-button>
-          <s-button variant="primary" disabled={!verified || undefined} onClick={() => setAdding(!adding)}>Add Order</s-button>
+          <LegacyButton tone="navy" onClick={exportCsv} loading={busy === 'export' || undefined}>Export CSV ({picked.size} ticked)</LegacyButton>
+          <LegacyButton tone="red" disabled={picked.size === 0 || !verified || undefined} onClick={() => setConfirming(true)}>Remove selected ({picked.size})</LegacyButton>
+          <LegacyButton tone="navy" disabled={!verified || undefined} onClick={() => setAdding(!adding)}>Add Order</LegacyButton>
         </s-stack>
         {confirming && (
           <s-banner tone="warning" heading={`Remove ${picked.size} record${picked.size === 1 ? '' : 's'}?`}>
@@ -174,8 +175,8 @@ export default function RefundsPage() {
             <s-text-field label="Transaction ID (optional)" value={add.transactionId} onInput={(e) => setAdd({ ...add, transactionId: e.currentTarget.value })} />
             <s-text-area label="Reason Notes" rows={3} value={add.notes} onInput={(e) => setAdd({ ...add, notes: e.currentTarget.value })} />
             <s-stack direction="inline" gap="base">
-              <s-button variant="primary" loading={busy === 'add' || undefined} onClick={submitAdd}>ADD ORDER</s-button>
-              <s-button onClick={() => setAdding(false)}>Cancel</s-button>
+              <LegacyButton tone="navy" loading={busy === 'add' || undefined} onClick={submitAdd}>ADD ORDER</LegacyButton>
+              <LegacyButton tone="navy" onClick={() => setAdding(false)}>Cancel</LegacyButton>
             </s-stack>
           </s-stack>
         </s-section>
@@ -186,7 +187,7 @@ export default function RefundsPage() {
           <s-table-header-row>
             <s-table-header><s-checkbox label="Select all" labelAccessibilityVisibility="exclusive" checked={allPicked} onChange={toggleAll} /></s-table-header>
             {COLUMNS.map(([key, label]) => (
-              <s-table-header key={label}>{key ? <s-button variant="tertiary" onClick={() => sortBy(key)}>{label}{applied.sort === key ? (applied.dir === 'asc' ? ' ↑' : ' ↓') : ''}</s-button> : label}</s-table-header>
+              <s-table-header key={label}>{key ? <LegacyButton tone="grey" onClick={() => sortBy(key)}>{label}{applied.sort === key ? (applied.dir === 'asc' ? ' ↑' : ' ↓') : ''}</LegacyButton> : label}</s-table-header>
             ))}
           </s-table-header-row>
           <s-table-body>
@@ -222,11 +223,11 @@ export default function RefundsPage() {
                   </s-table-cell>
                   <s-table-cell>
                     <s-stack direction="block" gap="small-200">
-                      {r.status === 'done' ? <s-badge tone="success">Refunded</s-badge> : <s-button tone="critical" href={`shopify:admin/orders/${numericId(r.orderId)}`} target="_blank">Refund</s-button>}
+                      {r.status === 'done' ? <s-badge tone="success">Refunded</s-badge> : <LegacyButton tone="red" href={`shopify:admin/orders/${numericId(r.orderId)}`} target="_blank">Refund</LegacyButton>}
                       {verified && !r.transactionId && (
                         <s-stack direction="inline" gap="small-200" alignItems="end">
                           <s-text-field label="Transaction Id" labelAccessibilityVisibility="exclusive" placeholder="Transaction Id" value={txn[r.id] ?? ''} onInput={(e) => setTxn({ ...txn, [r.id]: e.currentTarget.value })} />
-                          <s-button loading={busy === r.id || undefined} onClick={() => saveTransaction(r)}>Save</s-button>
+                          <LegacyButton tone="navy" loading={busy === r.id || undefined} onClick={() => saveTransaction(r)}>Save</LegacyButton>
                         </s-stack>
                       )}
                       {r.refundedAt && <s-text tone="success">{formatDate(r.refundedAt)}</s-text>}

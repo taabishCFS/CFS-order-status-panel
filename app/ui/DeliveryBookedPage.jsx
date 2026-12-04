@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
 import { labelFor } from '../../extensions/cfs-order-status/src/statuses';
@@ -143,15 +144,15 @@ export default function DeliveryBookedPage() {
               {(data?.brands ?? []).map((b) => <s-option key={b} value={b}>{b}</s-option>)}
             </s-select>
             <s-search-field label="Search" placeholder="Order No., Postcode" value={draft.q} onInput={(e) => setDraft({ ...draft, q: e.currentTarget.value })} onKeyDown={(e) => { if (e.key === 'Enter') go(); }} />
-            <s-button variant="primary" onClick={go}>GO</s-button>
+            <LegacyButton tone="navy" onClick={go}>GO</LegacyButton>
           </s-stack>
           <s-text color="subdued">{summary}</s-text>
           <s-stack direction="inline" gap="base" alignItems="center">
-            <s-button onClick={exportPicked} disabled={busy || runs.length === 0 || undefined}>Export selected</s-button>
-            <s-button onClick={printNotes} disabled={!canWrite || busy || undefined} loading={printing || undefined}>Print Delivery Notes</s-button>
-            <s-button onClick={exportAll} disabled={busy || runs.length === 0 || undefined}>Download All</s-button>
-            <s-button tone="critical" onClick={() => ask('reschedule')} disabled={!canWrite || busy || undefined}>RESCHEDULE DELIVERY</s-button>
-            <s-button onClick={() => ask('complete')} disabled={!canWrite || busy || undefined}>MARK COMPLETED</s-button>
+            <LegacyButton tone="navy" onClick={exportPicked} disabled={busy || runs.length === 0 || undefined}>Export selected</LegacyButton>
+            <LegacyButton tone="navy" onClick={printNotes} disabled={!canWrite || busy || undefined} loading={printing || undefined}>Print Delivery Notes</LegacyButton>
+            <LegacyButton tone="navy" onClick={exportAll} disabled={busy || runs.length === 0 || undefined}>Download All</LegacyButton>
+            <LegacyButton tone="red" onClick={() => ask('reschedule')} disabled={!canWrite || busy || undefined}>RESCHEDULE DELIVERY</LegacyButton>
+            <LegacyButton tone="navy" onClick={() => ask('complete')} disabled={!canWrite || busy || undefined}>MARK COMPLETED</LegacyButton>
             {canWrite && followUp.buttons}
           </s-stack>
           {confirm && (
@@ -186,14 +187,14 @@ export default function DeliveryBookedPage() {
                   <s-stack direction="inline" gap="base" alignItems="center">
                     {typed ? (
                       <>
-                        <s-button variant="primary" disabled={busy || undefined} onClick={() => saveRun(run)}>SAVE</s-button>
-                        <s-button onClick={() => stopEdit(run)}>Cancel</s-button>
+                        <LegacyButton tone="navy" disabled={busy || undefined} onClick={() => saveRun(run)}>SAVE</LegacyButton>
+                        <LegacyButton tone="navy" onClick={() => stopEdit(run)}>Cancel</LegacyButton>
                       </>
                     ) : (
-                      <s-button tone="critical" disabled={!canWrite || undefined} onClick={() => startEdit(run)}>EDIT</s-button>
+                      <LegacyButton tone="red" disabled={!canWrite || undefined} onClick={() => startEdit(run)}>EDIT</LegacyButton>
                     )}
-                    <s-button disabled={busy || undefined} onClick={() => fetchLink({ kind: 'picklist', date: run.date, vanId: run.vanId })}>Pick List</s-button>
-                    <s-button disabled={busy || undefined} onClick={() => fetchLink({ kind: 'driversheet', date: run.date, vanId: run.vanId })}>Driver Sheet</s-button>
+                    <LegacyButton tone="navy" disabled={busy || undefined} onClick={() => fetchLink({ kind: 'picklist', date: run.date, vanId: run.vanId })}>Pick List</LegacyButton>
+                    <LegacyButton tone="navy" disabled={busy || undefined} onClick={() => fetchLink({ kind: 'driversheet', date: run.date, vanId: run.vanId })}>Driver Sheet</LegacyButton>
                   </s-stack>
                   <s-table>
                     <s-table-header-row>

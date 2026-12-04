@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
 import { STATUSES, labelFor } from '../../extensions/cfs-order-status/src/statuses';
@@ -76,13 +77,13 @@ export default function ClearanceItemsPage() {
               {byLabel.map((s) => <s-option key={s.id} value={String(s.id)}>{s.label}</s-option>)}
             </s-select>
             <s-search-field label="Order No." value={draftQ} onInput={(e) => setDraftQ(e.currentTarget.value)} onKeyDown={(e) => { if (e.key === 'Enter') change({ q: draftQ }); }} />
-            <s-button variant="primary" onClick={() => change({ q: draftQ })}>Search</s-button>
-            <s-button onClick={() => { setDraftQ(''); change({ brand: '', status: '', q: '' }); }}>Reset</s-button>
+            <LegacyButton tone="navy" onClick={() => change({ q: draftQ })}>Search</LegacyButton>
+            <LegacyButton tone="navy" onClick={() => { setDraftQ(''); change({ brand: '', status: '', q: '' }); }}>Reset</LegacyButton>
           </s-stack>
           <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
             <s-text>{data ? (data.total ? `Showing ${first} - ${last} Records Of ${data.total}` : '0 Records') : 'Loading...'}</s-text>
             {data && data.pageCount > 1 && <Pager page={data.page} pageCount={data.pageCount} all={query.all} onPage={(p) => setQuery((q) => ({ ...q, page: p, all: false }))} onAll={() => setQuery((q) => ({ ...q, all: true }))} />}
-            <s-button loading={busy === 'csv' || undefined} onClick={csv}>Export CSV</s-button>
+            <LegacyButton tone="navy" loading={busy === 'csv' || undefined} onClick={csv}>Export CSV</LegacyButton>
           </s-stack>
         </s-stack>
       </s-section>

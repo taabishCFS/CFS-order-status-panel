@@ -36,13 +36,13 @@ export default function ProformaUpload({ lineIds, orderIds, disabled, onDone }) 
 
   return (
     <>
-      <s-button disabled={disabled || count === 0 || undefined} onClick={() => { setOpen((v) => !v); setResult(null); }}>Upload proforma</s-button>
+      <LegacyButton tone="navy" disabled={disabled || count === 0 || undefined} onClick={() => { setOpen((v) => !v); setResult(null); }}>Upload proforma</LegacyButton>
       {open && (
         <s-box padding="base" border="base" borderRadius="base">
           <s-stack direction="block" gap="small">
             <s-text type="strong">Supplier proforma invoice for {count} ticked {noun}{count === 1 ? '' : 's'}</s-text>
             <s-text color="subdued">One file is linked to every ticked {noun}. It shows in each order's Supplier Invoice Update box. PDF, image, Word, Excel, CSV or text, 20 MB at most.</s-text>
-            <input ref={input} type="file" accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.heic,.doc,.docx,.xls,.xlsx,.csv,.txt" onChange={(e) => choose(e.target.files?.[0])} />
+            <input ref={input} type="file" className="cfs-file" accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.heic,.doc,.docx,.xls,.xlsx,.csv,.txt" onChange={(e) => choose(e.target.files?.[0])} />
             {file && <s-text>{file.name} ({sizeText(file.size)})</s-text>}
             <s-stack direction="inline" gap="small">
               <LegacyButton tone="navy" disabled={!file} loading={busy} onClick={send}>Upload and link</LegacyButton>

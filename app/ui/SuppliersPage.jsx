@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useEffect, useState } from 'react';
 import { useStaff } from './useStaff';
 import { loadSuppliers, saveSupplier } from './supplierChase';
@@ -53,7 +54,7 @@ export default function SuppliersPage() {
                 </s-grid>
                 <s-stack direction="inline" gap="base" alignItems="center">
                   <s-checkbox label="Ordered by hand (no email)" checked={s.handOrdered} onChange={() => edit(s.brand, { handOrdered: !s.handOrdered })} />
-                  <s-button disabled={!s.dirty || staff === null || busy !== null || undefined} loading={busy === s.brand || undefined} onClick={() => save(s)}>Save</s-button>
+                  <LegacyButton tone="navy" disabled={!s.dirty || staff === null || busy !== null || undefined} loading={busy === s.brand || undefined} onClick={() => save(s)}>Save</LegacyButton>
                 </s-stack>
               </s-stack>
             </s-box>

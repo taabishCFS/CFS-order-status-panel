@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import EmptyState from './EmptyState.jsx';
 import { formatMoney } from './orderList';
@@ -87,12 +88,12 @@ export default function MinervaPage() {
           <s-stack direction="inline" gap="base" alignItems="end">
             <s-date-field label="From" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.currentTarget.value })} />
             <s-date-field label="To" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.currentTarget.value })} />
-            <s-button onClick={() => apply(draft)}>Go</s-button>
-            {filtered && <s-button onClick={() => { const none = { from: '', to: '' }; setDraft(none); apply(none); }}>Reset</s-button>}
+            <LegacyButton tone="navy" onClick={() => apply(draft)}>Go</LegacyButton>
+            {filtered && <LegacyButton tone="navy" onClick={() => { const none = { from: '', to: '' }; setDraft(none); apply(none); }}>Reset</LegacyButton>}
           </s-stack>
           <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
             <s-text>{data ? `${rows.length} ${rows.length === 1 ? 'brand' : 'brands'}` : 'Loading...'}</s-text>
-            <s-button disabled={busy === 'download' || undefined} loading={busy === 'download' || undefined} onClick={download}>Download</s-button>
+            <LegacyButton tone="navy" disabled={busy === 'download' || undefined} loading={busy === 'download' || undefined} onClick={download}>Download</LegacyButton>
           </s-stack>
         </s-stack>
       </s-section>
@@ -147,8 +148,8 @@ export default function MinervaPage() {
                     <s-table-cell>{b.updatedByName ?? '—'}</s-table-cell>
                     <s-table-cell>
                       <s-stack direction="inline" gap="small">
-                        <s-button onClick={() => edit(b)}>Edit</s-button>
-                        <s-button tone="critical" disabled={busy === `remove:${b.brand}` || undefined} loading={busy === `remove:${b.brand}` || undefined} onClick={() => remove(b.brand)}>Remove</s-button>
+                        <LegacyButton tone="navy" onClick={() => edit(b)}>Edit</LegacyButton>
+                        <LegacyButton tone="red" disabled={busy === `remove:${b.brand}` || undefined} loading={busy === `remove:${b.brand}` || undefined} onClick={() => remove(b.brand)}>Remove</LegacyButton>
                       </s-stack>
                     </s-table-cell>
                   </s-table-row>
@@ -164,7 +165,7 @@ export default function MinervaPage() {
             <s-text-field label="Minerva Disc. %" value={form.disc} onInput={(e) => setForm({ ...form, disc: e.currentTarget.value })} />
             <s-date-field label="From" value={form.from} onChange={(e) => setForm({ ...form, from: e.currentTarget.value })} />
             <s-date-field label="To" value={form.to} onChange={(e) => setForm({ ...form, to: e.currentTarget.value })} />
-            <s-button variant="primary" disabled={busy === 'save' || !form.brand || undefined} loading={busy === 'save' || undefined} onClick={save}>Save</s-button>
+            <LegacyButton tone="navy" disabled={busy === 'save' || !form.brand || undefined} loading={busy === 'save' || undefined} onClick={save}>Save</LegacyButton>
           </s-stack>
         </s-stack>
       </s-section>

@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
 import { labelFor } from '../../extensions/cfs-order-status/src/statuses';
@@ -69,12 +70,12 @@ export default function ReturnedItemsPage() {
               <s-option value="">-- Return Action --</s-option>
               {RETURN_ACTIONS.map((a) => <s-option key={a.value} value={a.value}>{a.label}</s-option>)}
             </s-select>
-            <s-button variant="primary" loading={busy === 'mark' || undefined} disabled={(busy && busy !== 'mark') || undefined} onClick={mark}>Action</s-button>
+            <LegacyButton tone="navy" loading={busy === 'mark' || undefined} disabled={(busy && busy !== 'mark') || undefined} onClick={mark}>Action</LegacyButton>
           </s-stack>
           <s-stack direction="inline" gap="base" alignItems="end">
             <s-search-field label="Search" placeholder="Order No." value={search} onInput={(e) => setSearch(e.currentTarget.value)} onKeyDown={(e) => { if (e.key === 'Enter') runSearch(); }} />
-            <s-button onClick={runSearch}>GO</s-button>
-            {q && <s-button onClick={() => { setSearch(''); setPicked(new Set()); setPage(1); setQ(''); }}>Reset</s-button>}
+            <LegacyButton tone="navy" onClick={runSearch}>GO</LegacyButton>
+            {q && <LegacyButton tone="navy" onClick={() => { setSearch(''); setPicked(new Set()); setPage(1); setQ(''); }}>Reset</LegacyButton>}
           </s-stack>
           <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
             <s-text>{data ? `${first} - ${last} Records Of ${data.total}` : 'Loading...'}</s-text>

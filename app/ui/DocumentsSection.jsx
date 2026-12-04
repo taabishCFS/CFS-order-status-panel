@@ -75,8 +75,8 @@ export default function DocumentsSection({ id, detail, lines, picked, verified, 
             <s-stack direction="block" gap="small">
               <s-text>It will be sent to {email ?? 'the email address on the order'}. This is a temporary email layout until the wording is confirmed.</s-text>
               <s-stack direction="inline" gap="small">
-                <s-button variant="primary" loading={busy === 'resend' || undefined} onClick={send}>Send invoice</s-button>
-                <s-button onClick={() => setConfirmSend(false)}>Cancel</s-button>
+                <LegacyButton tone="navy" loading={busy === 'resend' || undefined} onClick={send}>Send invoice</LegacyButton>
+                <LegacyButton tone="navy" onClick={() => setConfirmSend(false)}>Cancel</LegacyButton>
               </s-stack>
             </s-stack>
           </s-banner>
@@ -90,7 +90,7 @@ export default function DocumentsSection({ id, detail, lines, picked, verified, 
               {RETURN_TYPES.map((t) => <s-option key={t.value} value={t.value}>{t.label}</s-option>)}
             </s-select>
             <LegacyButton tone="red" disabled={!returnType || disabled} loading={busy === 'return-label' || undefined} onClick={() => open('return-label', 'The return label', { lineIds: picked, type: returnType })}>Print</LegacyButton>
-            <s-button onClick={() => { setShowReturn(false); setReturnType(''); }}>Cancel</s-button>
+            <LegacyButton tone="navy" onClick={() => { setShowReturn(false); setReturnType(''); }}>Cancel</LegacyButton>
           </s-stack>
         )}
         {log && (

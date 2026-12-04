@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
 import { STATUSES, labelFor } from '../../extensions/cfs-order-status/src/statuses';
@@ -86,8 +87,8 @@ export default function BalancePendingPage() {
               {BY_NAME.map((s) => <s-option key={s.id} value={String(s.id)}>{s.label}</s-option>)}
             </s-select>
             <s-search-field label="Search" placeholder="Order No., email, name or payment type" value={search} onInput={(e) => setSearch(e.currentTarget.value)} onKeyDown={(e) => { if (e.key === 'Enter') runSearch(); }} />
-            <s-button onClick={runSearch}>GO</s-button>
-            {filtered && <s-button onClick={() => { setSearch(''); change({ q: '', status: 0, page: 1, all: false }); }}>Reset</s-button>}
+            <LegacyButton tone="navy" onClick={runSearch}>GO</LegacyButton>
+            {filtered && <LegacyButton tone="navy" onClick={() => { setSearch(''); change({ q: '', status: 0, page: 1, all: false }); }}>Reset</LegacyButton>}
           </s-stack>
           <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
             <s-stack direction="block" gap="small-500">
@@ -97,8 +98,8 @@ export default function BalancePendingPage() {
             <s-text>{data ? `${first} - ${last} Of ${data.total}` : 'Loading...'}</s-text>
             {data && data.pageCount > 1 && <Pager page={data.page} pageCount={data.pageCount} all={query.all} onPage={(p) => change({ page: p, all: false })} onAll={() => change({ all: true })} />}
             <s-stack direction="inline" gap="small">
-              <s-button disabled={(busy && busy !== 'all') || undefined} loading={busy === 'all' || undefined} onClick={downloadAll}>Download All</s-button>
-              <s-button disabled={(busy && busy !== 'ticked') || undefined} loading={busy === 'ticked' || undefined} onClick={exportTicked}>Export ticked</s-button>
+              <LegacyButton tone="navy" disabled={(busy && busy !== 'all') || undefined} loading={busy === 'all' || undefined} onClick={downloadAll}>Download All</LegacyButton>
+              <LegacyButton tone="navy" disabled={(busy && busy !== 'ticked') || undefined} loading={busy === 'ticked' || undefined} onClick={exportTicked}>Export ticked</LegacyButton>
             </s-stack>
           </s-stack>
         </s-stack>

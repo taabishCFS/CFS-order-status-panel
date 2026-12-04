@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useEffect, useState } from 'react';
 import EmptyState from './EmptyState.jsx';
 import { useStaff } from './useStaff';
@@ -77,10 +78,10 @@ export default function FleetTablePage({ kind }) {
               </s-stack>
               {canEdit && (
                 <s-stack direction="inline" gap="small">
-                  <s-button variant="primary" disabled={busy || undefined} onClick={() => setForm({ name: '', phone: '', driverId: '', coDriverId: '' })}>ADD NEW</s-button>
-                  <s-button disabled={ticked.length === 0 || busy || undefined} onClick={() => bulk('deactivate')}>INACTIVE</s-button>
-                  <s-button disabled={ticked.length === 0 || busy || undefined} onClick={() => bulk('activate')}>ACTIVE</s-button>
-                  <s-button tone="critical" disabled={ticked.length === 0 || busy || undefined} onClick={() => setConfirmDelete(true)}>DELETE</s-button>
+                  <LegacyButton tone="navy" disabled={busy || undefined} onClick={() => setForm({ name: '', phone: '', driverId: '', coDriverId: '' })}>ADD NEW</LegacyButton>
+                  <LegacyButton tone="navy" disabled={ticked.length === 0 || busy || undefined} onClick={() => bulk('deactivate')}>INACTIVE</LegacyButton>
+                  <LegacyButton tone="navy" disabled={ticked.length === 0 || busy || undefined} onClick={() => bulk('activate')}>ACTIVE</LegacyButton>
+                  <LegacyButton tone="red" disabled={ticked.length === 0 || busy || undefined} onClick={() => setConfirmDelete(true)}>DELETE</LegacyButton>
                 </s-stack>
               )}
             </s-stack>
@@ -109,8 +110,8 @@ export default function FleetTablePage({ kind }) {
                   </s-grid>
                   {isVan && drivers.length === 0 && <s-text color="subdued">No drivers yet. Add them on the <s-link href="/driver-management">Driver Management</s-link> page first.</s-text>}
                   <s-stack direction="inline" gap="base">
-                    <s-button variant="primary" disabled={!form.name.trim() || busy || undefined} loading={busy || undefined} onClick={save}>{form.id ? 'Save' : 'Add'}</s-button>
-                    <s-button onClick={() => setForm(null)}>Cancel</s-button>
+                    <LegacyButton tone="navy" disabled={!form.name.trim() || busy || undefined} loading={busy || undefined} onClick={save}>{form.id ? 'Save' : 'Add'}</LegacyButton>
+                    <LegacyButton tone="navy" onClick={() => setForm(null)}>Cancel</LegacyButton>
                   </s-stack>
                 </s-stack>
               </s-box>

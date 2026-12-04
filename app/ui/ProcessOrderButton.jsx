@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useState } from 'react';
 import { useStaff } from './useStaff';
 import { callProcess, processOrder } from './supplierChase';
@@ -32,7 +33,7 @@ export default function ProcessOrderButton({ lineIds, orderIds, disabled, onDone
   const nothing = preview && preview.processedLines.length === 0;
   return (
     <>
-      <s-button disabled={disabled || !staff || busy !== null || undefined} loading={busy === 'preview' || undefined} onClick={ask}>{label}</s-button>
+      <LegacyButton tone="navy" disabled={disabled || !staff || busy !== null || undefined} loading={busy === 'preview' || undefined} onClick={ask}>{label}</LegacyButton>
       {preview && (
         <s-banner tone={nothing ? 'warning' : 'info'} heading={nothing ? 'Nothing to process' : 'Process these orders?'} dismissible onDismiss={() => setPreview(null)}>
           <s-paragraph>

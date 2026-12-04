@@ -45,7 +45,7 @@ export default function SupplierInvoiceSection({ id, lines, currency, verified }
   return (
     <s-section heading="Supplier Invoice Update">
       <s-stack direction="block" gap="base">
-        <s-button onClick={() => setOpen((v) => !v)}>{open ? 'Hide' : 'Show'}</s-button>
+        <LegacyButton tone="navy" onClick={() => setOpen((v) => !v)}>{open ? 'Hide' : 'Show'}</LegacyButton>
         {open && !verified && <s-banner tone="warning">Saving supplier invoice details needs a verified Shopify staff sign-in.</s-banner>}
         {open && message && <s-banner tone={message.tone} dismissible onDismiss={() => setMessage(null)}>{message.text}</s-banner>}
         {open && !saved && !message && <s-text>Loading…</s-text>}
@@ -60,7 +60,7 @@ export default function SupplierInvoiceSection({ id, lines, currency, verified }
                     {f.links.some((l) => !l.lineId) ? 'whole order' : f.links.map((l) => { const t = lines.find((x) => x.id === l.lineId); return t ? t.title : 'a line'; }).join(', ')} · {f.uploadedByName} · {when(f.createdAt)}
                   </s-text>
                   {verified && f.links.map((l) => (
-                    <s-button key={l.id} variant="tertiary" tone="critical" onClick={async () => { const r = await unlinkProforma(id, l.id); if (r.ok) setProformas((list) => list.map((x) => (x.id === f.id ? { ...x, links: x.links.filter((k) => k.id !== l.id) } : x)).filter((x) => x.links.length)); else setMessage({ tone: 'critical', text: r.message }); }}>Remove{f.links.length > 1 ? ' one' : ''}</s-button>
+                    <LegacyButton tone="red" key={l.id} onClick={async () => { const r = await unlinkProforma(id, l.id); if (r.ok) setProformas((list) => list.map((x) => (x.id === f.id ? { ...x, links: x.links.filter((k) => k.id !== l.id) } : x)).filter((x) => x.links.length)); else setMessage({ tone: 'critical', text: r.message }); }}>Remove{f.links.length > 1 ? ' one' : ''}</LegacyButton>
                   ))}
                 </s-stack>
               ))}

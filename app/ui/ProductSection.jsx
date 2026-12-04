@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useState } from 'react';
 import { applyProductChange } from '../../extensions/cfs-order-status/src/detailState';
 import { addProduct, choiceLabel, quantityOf, searchProducts } from './productChange';
@@ -60,7 +61,7 @@ export default function ProductSection({ id, lines, picked, writer, verified, re
         {message && <s-banner tone={message.tone} dismissible onDismiss={() => setMessage(null)}>{message.text}</s-banner>}
         <s-stack direction="inline" gap="base" alignItems="end">
           <s-text-field label="Search products (name or SKU)" value={text} onInput={(e) => setText(e.currentTarget.value)} />
-          <s-button loading={searching || undefined} disabled={!text.trim() || undefined} onClick={search}>Search</s-button>
+          <LegacyButton tone="navy" loading={searching || undefined} disabled={!text.trim() || undefined} onClick={search}>Search</LegacyButton>
         </s-stack>
         {found && found.length > 0 && (
           <s-stack direction="inline" gap="base" alignItems="end">
@@ -76,7 +77,7 @@ export default function ProductSection({ id, lines, picked, writer, verified, re
           </s-text>
         )}
         {found && found.length > 0 && (
-          <s-button variant="primary" disabled={!verified || !choice || busy || (mode === 'replace' && !replacing) || undefined} loading={busy || undefined} onClick={add}>{replacing ? 'Replace with this product' : 'Add this product'}</s-button>
+          <LegacyButton tone="navy" disabled={!verified || !choice || busy || (mode === 'replace' && !replacing) || undefined} loading={busy || undefined} onClick={add}>{replacing ? 'Replace with this product' : 'Add this product'}</LegacyButton>
         )}
         <s-text color="subdued">The product is added to the Shopify order at its current price and the customer is charged the difference, as when an order is edited in Shopify. The customer is not emailed.</s-text>
       </s-stack>

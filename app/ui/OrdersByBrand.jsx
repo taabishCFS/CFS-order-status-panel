@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
 import ProformaUpload from './ProformaUpload.jsx';
@@ -145,8 +146,8 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
           </s-select>
           <s-date-field label="From" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.currentTarget.value })} />
           <s-date-field label="To" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.currentTarget.value })} />
-          <s-button variant="primary" onClick={() => go()}>GO</s-button>
-          <s-button variant={applied.insurance ? 'primary' : 'secondary'} onClick={() => go({ insurance: !applied.insurance })}>Insurance</s-button>
+          <LegacyButton tone="navy" onClick={() => go()}>GO</LegacyButton>
+          <LegacyButton tone="navy" variant={applied.insurance ? 'primary' : 'secondary'} onClick={() => go({ insurance: !applied.insurance })}>Insurance</LegacyButton>
         </s-stack>
       </s-section>
 
@@ -159,8 +160,8 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
         <s-search-field label="Find in loaded lines" placeholder="Order, product or code" value={find} onInput={(e) => setFind(e.currentTarget.value)} />
         <SummaryStrip stats={[{ label: 'Lines', value: summary.lines }, { label: 'Orders', value: summary.orders }, { label: 'Units', value: summary.units }, { label: 'Selected', value: picked.size, tone: picked.size ? 'info' : undefined, note: 'ticked' }]} />
         <s-stack direction="inline" gap="small" alignItems="center">
-          <s-button disabled={exporting !== null || undefined} loading={exporting === 2 || undefined} onClick={() => download(2)}>Export 2 (chase-up sheet)</s-button>
-          <s-button disabled={exporting !== null || undefined} loading={exporting === 3 || undefined} onClick={() => download(3)}>Export 3 (ordering sheet)</s-button>
+          <LegacyButton tone="navy" disabled={exporting !== null || undefined} loading={exporting === 2 || undefined} onClick={() => download(2)}>Export 2 (chase-up sheet)</LegacyButton>
+          <LegacyButton tone="navy" disabled={exporting !== null || undefined} loading={exporting === 3 || undefined} onClick={() => download(3)}>Export 3 (ordering sheet)</LegacyButton>
         </s-stack>
         {exportNote && (
           <s-banner tone={exportNote.tone} dismissible onDismiss={() => setExportNote(null)}>
@@ -178,14 +179,14 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
               <s-option value="">Change status</s-option>
               {STATUSES.map((st) => <s-option key={st.id} value={String(st.id)}>{st.label}</s-option>)}
             </s-select>
-            <s-button disabled={noneTicked || bulkStatus === '' || working || staff === undefined || undefined} loading={working || undefined} onClick={saveStatus}>Save status</s-button>
+            <LegacyButton tone="navy" disabled={noneTicked || bulkStatus === '' || working || staff === undefined || undefined} loading={working || undefined} onClick={saveStatus}>Save status</LegacyButton>
           </s-stack>
           <s-stack direction="inline" gap="base" alignItems="end">
             <s-date-field label="Expected date" value={bulkDate} onChange={(e) => setBulkDate(e.currentTarget.value)} />
-            <s-button disabled={noneTicked || working || staff === undefined || undefined} onClick={saveDate}>Save Expt. Date</s-button>
+            <LegacyButton tone="navy" disabled={noneTicked || working || staff === undefined || undefined} onClick={saveDate}>Save Expt. Date</LegacyButton>
           </s-stack>
           <s-stack direction="inline" gap="base" alignItems="center">
-            <s-button disabled={noneTicked || undefined} onClick={() => { setBulkNote(null); setBulkOpen(true); }}>Send Bulk Email</s-button>
+            <LegacyButton tone="navy" disabled={noneTicked || undefined} onClick={() => { setBulkNote(null); setBulkOpen(true); }}>Send Bulk Email</LegacyButton>
             <ProcessOrderButton lineIds={[...picked]} disabled={noneTicked || working} onDone={load} />
             <ProformaUpload lineIds={[...picked]} disabled={noneTicked || working} onDone={load} />
             {noneTicked && <s-text color="subdued">Tick one or more lines below to use these.</s-text>}
@@ -220,10 +221,10 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
             <s-text-area label="Message" rows={10} value={bulkMessage} onInput={(e) => setBulkMessage(e.currentTarget.value)} />
             <s-text color="subdued">Placeholders: {'{{customer_name}}'}, {'{{order_numbers}}'}</s-text>
             <s-stack direction="inline" gap="small">
-              <s-button variant="primary" disabled={!bulkPreview?.ok || !bulkMessage.trim() || bulkBusy || staff === undefined || undefined} loading={bulkBusy || undefined} onClick={sendBulk}>
+              <LegacyButton tone="navy" disabled={!bulkPreview?.ok || !bulkMessage.trim() || bulkBusy || staff === undefined || undefined} loading={bulkBusy || undefined} onClick={sendBulk}>
                 {bulkPreview?.ok ? `Send ${bulkPreview.customers} email${bulkPreview.customers === 1 ? '' : 's'}` : 'Send Updates'}
-              </s-button>
-              <s-button disabled={bulkBusy || undefined} onClick={() => setBulkOpen(false)}>Cancel</s-button>
+              </LegacyButton>
+              <LegacyButton tone="navy" disabled={bulkBusy || undefined} onClick={() => setBulkOpen(false)}>Cancel</LegacyButton>
             </s-stack>
           </s-stack>
         </s-section>

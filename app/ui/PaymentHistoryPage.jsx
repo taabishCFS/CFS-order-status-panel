@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
 import EmptyState from './EmptyState.jsx';
@@ -54,15 +55,15 @@ export default function PaymentHistoryPage() {
           <s-stack direction="inline" gap="base" alignItems="end">
             <s-date-field label="From" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.currentTarget.value })} />
             <s-date-field label="To" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.currentTarget.value })} />
-            <s-button onClick={go} loading={busy('go')} disabled={badRange || undefined}>GO</s-button>
-            {filtered && <s-button onClick={reset}>Reset</s-button>}
+            <LegacyButton tone="navy" onClick={go} loading={busy('go')} disabled={badRange || undefined}>GO</LegacyButton>
+            {filtered && <LegacyButton tone="navy" onClick={reset}>Reset</LegacyButton>}
           </s-stack>
           {badRange && <s-text tone="critical">The From date is after the To date.</s-text>}
           <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
             <s-text>{data ? (rows.length ? `${first} - ${first + rows.length - 1}` : '0') : 'Loading...'}</s-text>
             <s-stack direction="inline" gap="small">
-              <s-button disabled={!data?.hasPrevious || undefined} loading={busy('previous')} onClick={previous}>Previous</s-button>
-              <s-button disabled={!data?.hasNext || undefined} loading={busy('next')} onClick={next}>Next</s-button>
+              <LegacyButton tone="navy" disabled={!data?.hasPrevious || undefined} loading={busy('previous')} onClick={previous}>Previous</LegacyButton>
+              <LegacyButton tone="navy" disabled={!data?.hasNext || undefined} loading={busy('next')} onClick={next}>Next</LegacyButton>
             </s-stack>
           </s-stack>
         </s-stack>

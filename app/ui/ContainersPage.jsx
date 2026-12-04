@@ -1,3 +1,4 @@
+import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import EmptyState from './EmptyState.jsx';
 import { useStaff } from './useStaff';
@@ -166,7 +167,7 @@ export default function ContainersPage() {
           </s-grid>
           <s-text color="subdued">The cost in pounds is worked out from the dollar cost at 0.81, as the old system did.</s-text>
           <s-stack direction="inline" gap="base">
-            <s-button variant="primary" onClick={add} disabled={!canWrite || busy === 'add' || undefined} loading={busy === 'add' || undefined}>Add to containers</s-button>
+            <LegacyButton tone="navy" onClick={add} disabled={!canWrite || busy === 'add' || undefined} loading={busy === 'add' || undefined}>Add to containers</LegacyButton>
           </s-stack>
         </s-stack>
       </s-section>
@@ -176,8 +177,8 @@ export default function ContainersPage() {
           <s-text>1. Download the sample. 2. Open it in Excel and replace the example row with your container list. 3. Save it as CSV and drop it below.</s-text>
           <s-text color="subdued">Importing adds new rows every time, so do not import a list you downloaded from here. Item Vendor, Container No, Product Code and a quantity are needed on every row. Dates are day first, like 31/12/2026.</s-text>
           <s-stack direction="inline" gap="base">
-            <s-button onClick={() => download('containersample', 'The sample is ready (the link works for 5 minutes).')} loading={busy === 'containersample' || undefined}>Download sample (CSV)</s-button>
-            <s-button onClick={() => download('containers', 'The container list is ready (the link works for 5 minutes).')} loading={busy === 'containers' || undefined}>Download container list (CSV)</s-button>
+            <LegacyButton tone="navy" onClick={() => download('containersample', 'The sample is ready (the link works for 5 minutes).')} loading={busy === 'containersample' || undefined}>Download sample (CSV)</LegacyButton>
+            <LegacyButton tone="navy" onClick={() => download('containers', 'The container list is ready (the link works for 5 minutes).')} loading={busy === 'containers' || undefined}>Download container list (CSV)</LegacyButton>
           </s-stack>
           <s-drop-zone ref={dropZone} label="Import containers (CSV)" accept=".csv" disabled={!canWrite || busy === 'import' || undefined} onChange={importFile} />
           {busy === 'import' && <s-text color="subdued">Importing...</s-text>}
@@ -193,7 +194,7 @@ export default function ContainersPage() {
             <s-text-field label="Freight paid (£)" value={freight.amount} onInput={(e) => setFreight((f) => ({ ...f, amount: e.currentTarget.value }))} />
           </s-grid>
           <s-stack direction="inline" gap="base">
-            <s-button onClick={saveFreight} disabled={!canWrite || busy === 'freight' || undefined} loading={busy === 'freight' || undefined}>Record freight</s-button>
+            <LegacyButton tone="navy" onClick={saveFreight} disabled={!canWrite || busy === 'freight' || undefined} loading={busy === 'freight' || undefined}>Record freight</LegacyButton>
           </s-stack>
           {(data?.freight ?? []).map((f) => <s-text key={`${f.itemVendor}|${f.containerNo}`} color="subdued">{freightText(f)}</s-text>)}
         </s-stack>
@@ -231,8 +232,8 @@ export default function ContainersPage() {
                   <s-text-field label="Container range" value={editing.form.containerRange} onInput={setEdit('containerRange')} />
                 </s-grid>
                 <s-stack direction="inline" gap="base">
-                  <s-button variant="primary" onClick={saveEdit} loading={busy === `${it.id}:save` || undefined}>Save changes</s-button>
-                  <s-button onClick={() => setEditing(null)}>Cancel</s-button>
+                  <LegacyButton tone="navy" onClick={saveEdit} loading={busy === `${it.id}:save` || undefined}>Save changes</LegacyButton>
+                  <LegacyButton tone="navy" onClick={() => setEditing(null)}>Cancel</LegacyButton>
                 </s-stack>
               </s-stack>
             </s-box>
@@ -252,13 +253,13 @@ export default function ContainersPage() {
                 {deleting === it.id ? (
                   <s-stack direction="inline" gap="base" alignItems="center">
                     <s-text>Delete this item for good?</s-text>
-                    <s-button tone="critical" onClick={() => remove(it)} loading={busy === `${it.id}:delete` || undefined}>Yes, delete</s-button>
-                    <s-button onClick={() => setDeleting(null)}>Cancel</s-button>
+                    <LegacyButton tone="red" onClick={() => remove(it)} loading={busy === `${it.id}:delete` || undefined}>Yes, delete</LegacyButton>
+                    <LegacyButton tone="navy" onClick={() => setDeleting(null)}>Cancel</LegacyButton>
                   </s-stack>
                 ) : (
                   <s-stack direction="inline" gap="small-200">
-                    <s-button disabled={!canWrite || undefined} onClick={() => { setDeleting(null); setEditing({ id: it.id, form: editFrom(it) }); }}>Edit</s-button>
-                    <s-button tone="critical" disabled={!canWrite || undefined} onClick={() => { setEditing(null); setDeleting(it.id); }}>Delete</s-button>
+                    <LegacyButton tone="navy" disabled={!canWrite || undefined} onClick={() => { setDeleting(null); setEditing({ id: it.id, form: editFrom(it) }); }}>Edit</LegacyButton>
+                    <LegacyButton tone="red" disabled={!canWrite || undefined} onClick={() => { setEditing(null); setDeleting(it.id); }}>Delete</LegacyButton>
                   </s-stack>
                 )}
               </s-stack>
