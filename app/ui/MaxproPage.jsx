@@ -108,7 +108,7 @@ export default function MaxproPage() {
           </s-stack>
 
           <s-stack direction="inline" gap="base" alignItems="center">
-            <LegacyButton tone="navy" tone={applied.whiteGlove ? undefined : 'critical'} onClick={() => change({ whiteGlove: !applied.whiteGlove, page: 1, all: false })}>{applied.whiteGlove ? 'Back to all orders' : 'White Glove Orders'}</LegacyButton>
+            <LegacyButton tone={applied.whiteGlove ? 'navy' : 'red'} onClick={() => change({ whiteGlove: !applied.whiteGlove, page: 1, all: false })}>{applied.whiteGlove ? 'Back to all orders' : 'White Glove Orders'}</LegacyButton>
             <LegacyButton tone="navy" disabled={picked.size === 0 || staff === undefined || busy || undefined} onClick={() => { setNotice(null); setMailOpen(true); }}>Send Bulk Email</LegacyButton>
             <LegacyButton tone="navy" disabled={busy || undefined} loading={busy === 'maxpro-order' || undefined} onClick={() => makeFile('maxpro-order', 'MaxPro_Orderwise.csv')}>Export Order Wise</LegacyButton>
             <LegacyButton tone="navy" disabled={busy || undefined} loading={busy === 'maxpro-product' || undefined} onClick={() => makeFile('maxpro-product', 'MaxPro_Productwise.csv')}>Export Product Wise</LegacyButton>
