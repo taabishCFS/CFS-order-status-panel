@@ -1,4 +1,4 @@
-// "Assigned By Container / Freestock" (legacy order page): where an item set to Allocated From Stock came from.
+// "Assigned By Container / Freestock" (legacy order page): where the stock given to the order came from.
 import type { GivenStock } from './stockAllocation';
 
 export const ALLOCATED_FROM_STOCK = 43;
@@ -16,12 +16,11 @@ export function describeAllocation(a: GivenStock, source: 'container' | 'free'):
   return [`${a.productCode} X ${a.qty} From Freestock${a.warehouseCode ? ` : ${a.warehouseCode}` : ''}`, `Order line #${a.lineId.split('/').pop()}`];
 }
 
-/** Allocations to show: only those on lines whose status is an "allocated" one, container first (as the legacy box). */
-export function assignedBlocks(lineStatus: Record<string, number | undefined>, free: GivenStock[], container: GivenStock[]): { key: string; source: 'container' | 'free'; text: string[] }[] {
-  const ok = (a: GivenStock) => isAllocatedStatus(lineStatus[a.lineId]);
+/** Allocations to show. Like the legacy box there is no status rule: any stock given to the order shows, container first. */
+export function assignedBlocks(free: GivenStock[], container: GivenStock[]): { key: string; id: string; source: 'container' | 'free'; text: string[] }[] {
   return [
-    ...container.filter(ok).map((a) => ({ key: `c-${a.id}`, source: 'container' as const, text: describeAllocation(a, 'container') })),
-    ...free.filter(ok).map((a) => ({ key: `f-${a.id}`, source: 'free' as const, text: describeAllocation(a, 'free') })),
+    ...container.map((a) => ({ key: `c-${a.id}`, id: a.id, source: 'container' as const, text: describeAllocation(a, 'container') })),
+    ...free.map((a) => ({ key: `f-${a.id}`, id: a.id, source: 'free' as const, text: describeAllocation(a, 'free') })),
   ];
 }
 

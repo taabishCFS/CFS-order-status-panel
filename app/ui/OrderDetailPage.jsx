@@ -200,7 +200,7 @@ export default function OrderDetailPage({ id }) {
           <ReviewSection id={id} verified={verified} emails={emails} setNotice={setNotice} />
           <CustomerSection {...customerProps} part="instructions" />
           <NotesSection key={detail.state.instructions?.at ?? 'none'} detail={detail} writer={writer} part="instructions" />
-          <AssignedStockBox id={id} state={state} lines={lines} />
+          <AssignedStockBox id={id} verified={verified} />
         </Column>
         <Column>
           <s-section heading="Process Order & Chase Up">

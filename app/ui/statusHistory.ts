@@ -1,4 +1,4 @@
-// Order Status History (legacy pop-up): every status change on the order, oldest first, one row per item changed.
+// Order Status History (legacy pop-up): every status change on the order, newest first, one row per item changed.
 import type { HistoryEntry } from '../../extensions/cfs-order-status/src/types';
 
 export interface StatusRow { id: string; at: string; code: string; name: string; qty: string; statusId: number; status: string; operator: string }
@@ -22,7 +22,7 @@ export function statusRows(history: HistoryEntry[], lines: LineInfo[]): StatusRo
       });
     });
   }
-  return rows.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  return rows.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 
 const PALETTE = ['#e8912d', '#d4457f', '#2f7fb8', '#2f9e5b', '#7a5bc4', '#5b6878', '#b9444f'];

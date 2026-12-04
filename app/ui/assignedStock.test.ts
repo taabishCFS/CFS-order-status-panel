@@ -17,10 +17,11 @@ describe('assigned stock box', () => {
   it('words free stock like the legacy page', () => {
     expect(describeAllocation({ ...base, qty: 1, warehouseCode: 'WHS : FSS17676' }, 'free')).toEqual(['HL01 X 1 From Freestock : WHS : FSS17676', 'Order line #2678444']);
   });
-  it('shows only lines whose status is allocated', () => {
+  it('shows every allocation on the order whatever the status, container first', () => {
     const other = { ...base, id: 'a2', lineId: 'gid://shopify/LineItem/9' };
-    const out = assignedBlocks({ [base.lineId]: 43, [other.lineId]: 4 }, [base, other], []);
-    expect(out.map((b) => b.key)).toEqual(['f-a1']);
+    const cont = { ...base, id: 'c1', containerNo: '31', expectedDate: '07/12/2026' };
+    expect(assignedBlocks([base, other], [cont]).map((b) => b.key)).toEqual(['c-c1', 'f-a1', 'f-a2']);
+    expect(assignedBlocks([], [])).toEqual([]);
   });
 });
 

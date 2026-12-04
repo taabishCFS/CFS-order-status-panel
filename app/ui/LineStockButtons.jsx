@@ -4,6 +4,7 @@ import { stockButtonFor } from './assignedStock';
 
 const CSS = `
 .cfs-stk-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.cfs-stk-given { margin-top: 6px; font-weight: 700; color: #1e7b3a; font-size: 12px; }
 .cfs-stk-btn { border: 0; border-radius: 4px; padding: 8px 14px; color: #fff; font-weight: 700; font-size: 12px; text-transform: uppercase; cursor: pointer; }
 .cfs-stk-green { background: #1e7b3a; } .cfs-stk-red { background: #e0161b; }
 .cfs-stk-back { position: fixed; inset: 0; background: rgba(20,24,30,.55); z-index: 9999; display: flex; align-items: flex-start; justify-content: center; padding: 60px 16px; overflow: auto; }
@@ -50,6 +51,9 @@ export default function LineStockButtons({ id, orderName, line, statusId, stock,
   return (
     <>
       <style>{CSS}</style>
+      {(countGiven(stock.free.allocations, line.id) > 0 || countGiven(stock.container.allocations, line.id) > 0) && (
+        <div className="cfs-stk-given">{countGiven(stock.container.allocations, line.id) > 0 ? `From container stock: ${countGiven(stock.container.allocations, line.id)} of ${line.quantity}` : `From free stock: ${countGiven(stock.free.allocations, line.id)} of ${line.quantity}`}</div>
+      )}
       <div className="cfs-stk-row">
         {wantFree && <button type="button" className="cfs-stk-btn cfs-stk-green" onClick={() => setKind('free')}>Free stock listed item</button>}
         {wantContainer && <button type="button" className="cfs-stk-btn cfs-stk-red" onClick={() => setKind('container')}>Allocate from container</button>}
