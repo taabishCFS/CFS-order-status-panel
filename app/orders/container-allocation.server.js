@@ -14,6 +14,7 @@ const shapeAllocation = (a, stock) => ({
   createdAt: a.createdAt.toISOString(),
   brand: stock?.itemVendor ?? "",
   containerNo: stock?.containerNo ?? "",
+  expectedDate: stock ? ukDate(stock.expectedDate) : "",
   productName: stock?.productName ?? "",
   productCode: stock?.productCode ?? "",
   warehouseCode: stock ? containerCodeOf(stock) : "",

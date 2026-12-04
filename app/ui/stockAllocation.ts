@@ -21,6 +21,7 @@ export interface StockOption {
 export interface GivenStock {
   id: string;
   containerNo?: string; // container stock only
+  expectedDate?: string; // container stock only, "" when none
   lineId: string;
   qty: number;
   unitCost: string;
@@ -64,6 +65,7 @@ async function post(orderNumber: string, payload: unknown, fetchFn: typeof fetch
   try {
     const res = await callBackendResult(`api/orders/${orderNumber}/${SUFFIX[kind]}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }, fetchFn);
     const body = res.body as { ok?: boolean; error?: string } | null;
+    if (res.ok && body?.ok && typeof window !== 'undefined') window.dispatchEvent(new Event('cfs-stock-changed')); // so the order page's "Assigned By" box reloads
     return res.ok && body?.ok ? { ok: true } : { ok: false, message: explain(res.status, body) };
   } catch (e) {
     return failure(e);

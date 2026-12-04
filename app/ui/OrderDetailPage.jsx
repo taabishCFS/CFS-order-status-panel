@@ -14,6 +14,8 @@ import CustomerSection from './CustomerSection.jsx';
 import DamageSection from './DamageSection.jsx';
 import DeliveryBookingSection from './DeliveryBookingSection.jsx';
 import DocumentsSection from './DocumentsSection.jsx';
+import AssignedStockBox from './AssignedStockBox.jsx';
+import StatusHistoryLink from './StatusHistoryLink.jsx';
 import EmailComposer from './EmailComposer.jsx';
 import EmailsSection from './EmailsSection.jsx';
 import ExpectedDateSection from './ExpectedDateSection.jsx';
@@ -195,6 +197,7 @@ export default function OrderDetailPage({ id }) {
           <ReviewSection id={id} verified={verified} emails={emails} setNotice={setNotice} />
           <CustomerSection {...customerProps} part="instructions" />
           <NotesSection key={detail.state.instructions?.at ?? 'none'} detail={detail} writer={writer} part="instructions" />
+          <AssignedStockBox id={id} state={state} lines={lines} />
         </Column>
         <Column>
           <s-section heading="Process Order & Chase Up">
@@ -211,6 +214,7 @@ export default function OrderDetailPage({ id }) {
       </div>
 
       <StatusSection orderId={orderId} detail={detail} picked={picked} loading={loading} loadFailed={loadFailed} writer={writer} setNotice={setNotice} emails={emails} />
+      <div style={{ margin: '-4px 0 12px 4px' }}><StatusHistoryLink history={[...state.history, ...older.entries]} lines={lines} canShowOlder={canShowOlder} loadingOlder={older.loading} onShowOlder={showOlder} /></div>
 
       <s-section heading="Items" padding="none">
         <s-table>
