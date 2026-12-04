@@ -123,7 +123,7 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
   const saveDate = () => runBulk((groups, actor) => bulkExpectedDate({ groups, date: bulkDate || null, actor }), 'Expected date saved');
 
   return (
-    <s-page heading={title ? `${title} : (${summary.lines})` : lineTitle(applied.brand, summary.lines)}>
+    <s-page inlineSize="large" heading={title ? `${title} : (${summary.lines})` : lineTitle(applied.brand, summary.lines)}>
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" href="/">By Order</s-button>
       <s-button slot="secondary-actions" href="/refunds">Refund Orders List</s-button>

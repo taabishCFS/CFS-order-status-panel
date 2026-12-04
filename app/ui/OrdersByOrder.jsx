@@ -72,7 +72,7 @@ export default function OrdersByOrder() {
   }
 
   return (
-    <s-page heading="Orders">
+    <s-page heading="Orders" inlineSize="large">
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" href="/orders-by-brand">Orders by Brand</s-button>
       <s-button slot="secondary-actions" href="/refunds">Refund Orders List</s-button>

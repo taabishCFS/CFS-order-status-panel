@@ -130,7 +130,7 @@ export default function ContainersPage() {
   const canWrite = Boolean(staff);
 
   return (
-    <s-page heading="Container Items">
+    <s-page heading="Container Items" inlineSize="large">
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" href="/stock">Stock</s-button>
       <s-button slot="secondary-actions" href="/">Orders</s-button>

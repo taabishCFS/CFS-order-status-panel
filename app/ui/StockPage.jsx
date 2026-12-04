@@ -122,7 +122,7 @@ export default function StockPage() {
   const canWrite = Boolean(staff);
 
   return (
-    <s-page heading="Free Stock">
+    <s-page heading="Free Stock" inlineSize="large">
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" href="/">Orders</s-button>
 
