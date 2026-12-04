@@ -30,3 +30,14 @@ export function assignedBlocks(lineStatus: Record<string, number | undefined>, f
 const NO_FREE_BUTTON = new Set([46, 40, 47, 49, 17, 44]);
 export const showFreeButton = (statusId: number | null | undefined, optionCount: number): boolean => optionCount > 0 && !NO_FREE_BUTTON.has(statusId ?? -1);
 export const showContainerButton = (optionCount: number): boolean => optionCount > 0;
+
+/**
+ * Which one button an item gets. An item is either free stock or container stock, never both:
+ * stock already given decides it; otherwise free stock (already in the warehouse) wins over a container.
+ */
+export function stockButtonFor(statusId: number | null | undefined, freeOptions: number, containerOptions: number, freeGiven: number, containerGiven: number): 'free' | 'container' | null {
+  if (containerGiven > 0) return showContainerButton(containerOptions) || containerGiven > 0 ? 'container' : null;
+  if (freeGiven > 0) return 'free';
+  if (showFreeButton(statusId, freeOptions)) return 'free';
+  return showContainerButton(containerOptions) ? 'container' : null;
+}

@@ -63,6 +63,7 @@ export async function allocateContainerStock(db, { shop, orderId, lineId, contai
     const stock = await tx.containerStock.findFirst({ where: { id: containerStockId, shop } });
     if (!stock) return { ok: false, error: "no_stock" };
     if (!sameCode(stock.productCode, line.sku)) return { ok: false, error: "no_match" };
+    if ((await tx.freeStockAllocation.count({ where: { shop, lineId } })) > 0) return { ok: false, error: "other_kind" }; // an item is either free stock or container stock
     const given = await tx.containerAllocation.findMany({ where: { shop, lineId }, select: { qty: true } });
     if (given.reduce((sum, a) => sum + a.qty, 0) + qty > line.quantity) return { ok: false, error: "too_many_for_line" };
     const taken = await tx.containerStock.updateMany({ where: { id: stock.id, shop, qty: { gte: qty } }, data: { qty: { decrement: qty } } });

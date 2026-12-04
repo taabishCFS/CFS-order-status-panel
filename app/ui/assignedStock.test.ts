@@ -37,3 +37,15 @@ describe('item stock buttons (legacy rules)', () => {
     expect(showContainerButton(0)).toBe(false);
   });
 });
+
+import { stockButtonFor } from './assignedStock';
+describe('one button per item', () => {
+  it('free stock wins when both exist and nothing is given yet', () => expect(stockButtonFor(1, 2, 3, 0, 0)).toBe('free'));
+  it('container when only container stock exists', () => expect(stockButtonFor(1, 0, 3, 0, 0)).toBe('container'));
+  it('container when the free button is hidden by status', () => expect(stockButtonFor(40, 2, 3, 0, 0)).toBe('container'));
+  it('stock already given decides the kind', () => {
+    expect(stockButtonFor(1, 2, 3, 0, 1)).toBe('container');
+    expect(stockButtonFor(1, 2, 3, 1, 0)).toBe('free');
+  });
+  it('nothing when no stock matches', () => expect(stockButtonFor(1, 0, 0, 0, 0)).toBeNull());
+});

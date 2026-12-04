@@ -46,6 +46,7 @@ const EXPLAIN: Record<string, string> = {
   not_found: 'That allocation no longer exists. Refresh the page.',
   no_match: 'That stock is a different product from this item.',
   not_enough: 'There is not enough of that stock left. Someone may have just used it. Refresh the page.',
+  other_kind: 'This item already has the other kind of stock (free stock or container). Take that back first.',
   too_many_for_line: 'That is more than this item ordered, counting what it already has.',
 };
 const explain = (status: number, body: { error?: string; message?: string } | null) => (body?.error === 'no_permission' && body.message) || (body?.error && EXPLAIN[body.error]) || `The server answered with status ${status}.`;

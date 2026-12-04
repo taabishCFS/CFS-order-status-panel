@@ -2,7 +2,7 @@
 
 Updated 4 December 2026 (second update). Answered by: ____________________ Date: ____________
 
-Questions 1 to 12 are still open from 26 November (the container freight and dollar rate questions were answered on 2 December and are removed). Questions 13 to 15 came on 30 November. Questions 16 to 23 are about the new Support tickets panel. Questions 24 to 32 are new on 3 December (stock allocation and the shop). Questions 33 to 36 are new on 4 December (review emails, return labels, manual emails). Question 3 now has more detail. Questions 37 to 41 are new on 4 December (automatic and manual stock allocation).
+Questions 1 to 12 are still open from 26 November (the container freight and dollar rate questions were answered on 2 December and are removed). Questions 13 to 15 came on 30 November. Questions 16 to 23 are about the new Support tickets panel. Questions 24 to 32 are new on 3 December (stock allocation and the shop). Questions 33 to 36 are new on 4 December (review emails, return labels, manual emails). Question 3 now has more detail. Questions 37 to 42 are new on 4 December (automatic and manual stock allocation).
 
 ## Suppliers
 
@@ -112,3 +112,4 @@ What we found by reading the old system, so you only need to confirm or correct 
 39. **Container jobs for brands other than Humz.** The old container job only handles Humz (brand 215). Should the new one handle every brand that has container stock?
 40. **Statuses after a manual allocation.** The old manual buttons left the item's status alone, so staff then set Allocated From Stock (43) by hand. Should the new app set the status for them (43 when the stock is in the warehouse, Container Stock 40 when the container has not arrived, Part Order In Stock 5 when only part is given)? The new app has a separate status "Allocated From Container Stock" (63) that the old job never used: is it still wanted, or should container stock that has arrived also use 43?
 41. **Buttons and statuses.** Are the old rules for hiding the green button (statuses 46, 40, 47, 49, 17, 44) still right, and should the red container button also be hidden for those statuses, and for Completed, Cancelled and Delivered items?
+42. **Free stock or container when both exist:** An item can be free stock or container stock, never both. When an item has no stock given yet and both kinds exist for its code, the app now offers free stock first (already in the warehouse) and a container only when there is no free stock. Is that the right order, or should it depend on the brand or the item?

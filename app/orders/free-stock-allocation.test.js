@@ -28,6 +28,7 @@ function memoryDb({ stock = [], lines = [], orders = [{ orderId: "O1", name: "#1
         state.stock.find((s) => s.id === where.id).qty += data.qty.increment;
       },
     },
+    containerAllocation: { count: async () => state.otherKind ?? 0 },
     freeStockAllocation: {
       findMany: async ({ where }) => state.allocations.filter((a) => (!where.lineId || a.lineId === where.lineId) && (!where.orderId || a.orderId === where.orderId) && (!where.freeStockId || (where.freeStockId.in ? where.freeStockId.in.includes(a.freeStockId) : a.freeStockId === where.freeStockId))).map((a) => ({ createdAt: new Date("2026-11-20T10:00:00Z"), ...a, freeStock: state.stock.find((s) => s.id === a.freeStockId) })),
       findFirst: async ({ where }) => state.allocations.find((a) => a.id === where.id && a.orderId === where.orderId) ?? null,
@@ -74,6 +75,12 @@ describe("allocateStock", () => {
     expect(await give(db, { qty: 2 })).toEqual({ ok: true });
     expect(await give(db, { qty: 1 })).toEqual({ ok: false, error: "too_many_for_line" });
     expect(db.state.stock[0].qty).toBe(1);
+  });
+  it("refuses a line that already has container stock (an item is one kind or the other)", async () => {
+    const db = memoryDb({ stock: [stockRow()], lines: [line()] });
+    db.state.otherKind = 1;
+    expect(await give(db, { qty: 1 })).toEqual({ ok: false, error: "other_kind" });
+    expect(db.state.stock[0].qty).toBe(3);
   });
   it("refuses bad quantities, an unknown line and unknown stock", async () => {
     const db = memoryDb({ stock: [stockRow()], lines: [line()] });

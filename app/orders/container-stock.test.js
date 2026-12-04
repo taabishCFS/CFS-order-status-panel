@@ -105,6 +105,7 @@ function memoryDb({ stock = [], lines = [], allocations = [], freight = [] } = {
       update: async ({ where, data }) => { state.stock.find((s) => s.id === where.id).qty += data.qty.increment; },
       deleteMany: async ({ where }) => { const n = state.stock.length; state.stock = state.stock.filter((s) => s.id !== where.id); return { count: n - state.stock.length }; },
     },
+    freeStockAllocation: { count: async () => state.otherKind ?? 0 },
     containerAllocation: {
       findMany: async ({ where }) => state.allocations.filter((a) => (!where.lineId || a.lineId === where.lineId) && (!where.orderId || a.orderId === where.orderId) && (!where.containerStockId || (where.containerStockId.in ? where.containerStockId.in.includes(a.containerStockId) : a.containerStockId === where.containerStockId))).map((a) => ({ createdAt: new Date("2026-11-20T10:00:00Z"), ...a, containerStock: state.stock.find((s) => s.id === a.containerStockId) })),
       findFirst: async ({ where }) => state.allocations.find((a) => a.id === where.id && a.orderId === where.orderId) ?? null,

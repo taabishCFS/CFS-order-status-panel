@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { allocateStock, countGiven, mostToGive } from './stockAllocation';
-import { showContainerButton, showFreeButton } from './assignedStock';
+import { stockButtonFor } from './assignedStock';
 
 const CSS = `
 .cfs-stk-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
@@ -25,8 +25,9 @@ export default function LineStockButtons({ id, orderName, line, statusId, stock,
 
   const free = stock.free.options[line.id] ?? [];
   const container = stock.container.options[line.id] ?? [];
-  const wantFree = showFreeButton(statusId, free.length);
-  const wantContainer = showContainerButton(container.length);
+  const which = stockButtonFor(statusId, free.length, container.length, countGiven(stock.free.allocations, line.id), countGiven(stock.container.allocations, line.id));
+  const wantFree = which === 'free';
+  const wantContainer = which === 'container';
   if (!wantFree && !wantContainer) return null;
 
   const options = kind === 'container' ? container : free;
