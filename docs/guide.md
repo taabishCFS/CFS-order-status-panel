@@ -1062,6 +1062,7 @@ These will be added to this guide as soon as they are built:
 ## What changed in this guide
 
 | Date | Version | What changed |
+| 4 Dec 2026 | 97 | Orders and Orders by Brand: the filter area is now laid out like the old pages, one compact row of fields (brand, status, dates, GO, Export-2/Export-3), a tinted second row (By Order, Insurance, lines selected, Change status, Send Bulk Email, Process Order, Upload Proforma, Expected date) and a third row (line, order and unit counts, paging, Find in loaded lines). On Orders: Filter, Date, GO, Archived orders, count, orders selected, paging, search at the right |
 | 4 Dec 2026 | 96 | Print Delivery Notes (Delivery Booked): one note for every ticked line, showing that line only, and only lines in statuses 4, 14 and 35, as the old system (was one note per order) |
 | 4 Dec 2026 | 95 | Payment pop-up: card brand and masked card number (and Apple/Google Pay wallet) shown for card payments; gateway field names written as in the old pop-up (Payer ID, PSP Reference ...) |
 | 4 Dec 2026 | 94 | Order page: the payment method in Order information is now a link; clicking it opens a payment details pop-up (gateway payment ID, payment status, reference, amount captured, currency, attempts, timestamp, customer IP, anything else the gateway sent, other transactions such as refunds, and the Referrer URL and Landing URL the visitor came from) |

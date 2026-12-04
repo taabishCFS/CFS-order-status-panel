@@ -9,6 +9,7 @@ input[type=file].cfs-file::file-selector-button { font-family: inherit; font-wei
 @keyframes cfs-spin { to { transform: rotate(360deg); } }
 .cfs-navy { background: #2f4560; border-color: #2a3e56; }
 .cfs-red { background: #b9444f; border-color: #9e3943; }
+.cfs-green { background: #2e7d46; border-color: #276a3b; }
 .cfs-amber { background: #f3d98b; border-color: #e0bf63; color: #5b4a1a; }
 .cfs-grey { background: #e4e7eb; border-color: #c9ced6; color: #2f3b4a; }
 `;

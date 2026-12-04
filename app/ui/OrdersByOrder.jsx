@@ -7,6 +7,7 @@ import { archiveOrders, loadBrands, loadOrderList } from './listApi';
 import { runBackfill } from './mirrorSync';
 import ExpandedOrder from './ExpandedOrder.jsx';
 import Pager from './Pager.jsx';
+import { LegacyBarCss } from './LegacyBar.jsx';
 import EmptyState from './EmptyState.jsx';
 import ProcessOrderButton from './ProcessOrderButton.jsx';
 import { formatDate, formatMoney, gatewayLabel, payTypeLabel, rangeText, statusTone } from './orderList';
@@ -84,39 +85,44 @@ export default function OrdersByOrder() {
       {notice && <s-banner tone={notice.tone} dismissible onDismiss={() => setNotice(null)}>{notice.text}</s-banner>}
       {data?.capped && <s-banner tone="warning">Showing the newest 2,000 of {data.total} orders. Narrow the filters to see the rest.</s-banner>}
 
-      <s-section>
-        <s-stack direction="inline" gap="base" alignItems="end">
-          <s-select label="Filter by brand" value={draft.brand} onChange={(e) => setDraft({ ...draft, brand: e.currentTarget.value })}>
-            <s-option value="">--- Filter By Brand ---</s-option>
-            {brands.map((b) => <s-option key={b} value={b}>{b}</s-option>)}
-          </s-select>
-          <s-date-field label="Date from" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.currentTarget.value })} />
-          <s-date-field label="Date to" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.currentTarget.value })} />
+      <LegacyBarCss />
+      <div className="cfs-barwrap">
+        <div className="cfs-bar">
+          <label className="cfs-lab">Filter</label>
+          <select aria-label="Filter by brand" value={draft.brand} onChange={(e) => setDraft({ ...draft, brand: e.target.value })}>
+            <option value="">--- Filter By Brand ---</option>
+            {brands.map((b) => <option key={b} value={b}>{b}</option>)}
+          </select>
+          <label className="cfs-lab">Date</label>
+          <input type="date" aria-label="Date from" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} />
+          <input type="date" aria-label="Date to" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
           <LegacyButton tone="navy" onClick={() => go()}>GO</LegacyButton>
-          <s-search-field label="Search" placeholder="Order no, name, email, phone or postcode" value={draft.q}
-            onInput={(e) => setDraft({ ...draft, q: e.currentTarget.value })} onChange={(e) => go({ q: e.currentTarget.value })} />
-          <s-checkbox label="Archived orders" checked={applied.archived} onChange={(e) => go({ archived: e.currentTarget.checked })} />
-        </s-stack>
-      </s-section>
-
-      <s-section>
-        <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
-          <s-text>{data ? rangeText(data.page, 50, data.total, applied.all) : 'Loading...'}</s-text>
+          <label className="cfs-chk"><input type="checkbox" checked={applied.archived} onChange={(e) => go({ archived: e.target.checked })} /> Archived orders</label>
+        </div>
+        <div className="cfs-bar">
+          <span className="cfs-count">{data ? rangeText(data.page, 50, data.total, applied.all) : 'Loading...'}</span>
+          <span className="cfs-pill">{picked.size} order{picked.size === 1 ? '' : 's'} selected</span>
           {data && <Pager page={data.page} pageCount={data.pageCount} all={applied.all} onPage={goPage} onAll={() => setApplied((a) => ({ ...a, all: true, page: 1 }))} />}
+          <span className="cfs-grow" />
           <ProcessOrderButton orderIds={[...picked]} disabled={picked.size === 0 || applied.archived} onDone={load} />
           <ProformaUpload orderIds={[...picked]} disabled={picked.size === 0 || applied.archived} onDone={load} />
           <LegacyButton tone="red" disabled={picked.size === 0 || undefined} onClick={() => setConfirming(true)}>
             {applied.archived ? 'Restore' : 'Archive'} selected ({picked.size})
           </LegacyButton>
-        </s-stack>
-        {confirming && (
+          <input type="search" placeholder="Order no, name, email, phone or postcode" aria-label="Search" value={draft.q}
+            onChange={(e) => setDraft({ ...draft, q: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') go({ q: draft.q }); }} />
+          <LegacyButton tone="navy" onClick={() => go({ q: draft.q })}>Search</LegacyButton>
+        </div>
+      </div>
+      {confirming && (
+        <s-section>
           <s-banner tone="warning" heading={`${applied.archived ? 'Restore' : 'Archive'} ${picked.size} order${picked.size === 1 ? '' : 's'}?`}>
             {applied.archived ? 'They will appear in the lists again.' : 'They are hidden from these lists, and nothing changes in Shopify. You can restore them from Archived orders.'}
             <s-button slot="primary-action" onClick={confirmArchive}>{applied.archived ? 'Restore' : 'Archive'}</s-button>
             <s-button slot="secondary-actions" onClick={() => setConfirming(false)}>Cancel</s-button>
           </s-banner>
-        )}
-      </s-section>
+        </s-section>
+      )}
 
       {open.map((o) => <ExpandedOrder key={o.orderId} orderId={o.orderId} name={o.name} onClose={() => setOpen((list) => list.filter((x) => x.orderId !== o.orderId))} />)}
 

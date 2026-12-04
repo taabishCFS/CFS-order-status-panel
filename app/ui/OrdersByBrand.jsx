@@ -9,7 +9,7 @@ import { bulkChangeStatus, bulkExpectedDate, groupByOrder } from './bulk';
 import { DEFAULT_MESSAGE, DEFAULT_SUBJECT, callBulkEmail } from './bulkEmail';
 import { loadBrands, loadExportLink, loadLineList } from './listApi';
 import Pager from './Pager.jsx';
-import SummaryStrip from './SummaryStrip.jsx';
+import { LegacyBarCss } from './LegacyBar.jsx';
 import EmptyState from './EmptyState.jsx';
 import ProcessOrderButton from './ProcessOrderButton.jsx';
 import { formatDate, formatMoney, lineTitle, matchesFind, rangeText, statusTone, stockBadge, toggleAll, toggleOne } from './orderList';
@@ -134,71 +134,64 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
       {error && <s-banner tone="critical" heading="Could not load lines">{error}</s-banner>}
       {data?.capped && <s-banner tone="warning">Showing the newest 5,000 of {summary.lines} lines. Narrow the filters to see the rest.</s-banner>}
 
-      <s-section>
-        <s-stack direction="inline" gap="base" alignItems="end">
-          <s-select label="Brand" value={draft.brand} onChange={(e) => setDraft({ ...draft, brand: e.currentTarget.value })}>
-            <s-option value="">All brands</s-option>
-            {brands.map((b) => <s-option key={b} value={b}>{b}</s-option>)}
-          </s-select>
-          <s-select label="Order status" value={draft.statusId} onChange={(e) => setDraft({ ...draft, statusId: e.currentTarget.value })}>
-            <s-option value="">--Filter By Order Status--</s-option>
-            {STATUSES.map((s) => <s-option key={s.id} value={String(s.id)}>{s.label}</s-option>)}
-          </s-select>
-          <s-date-field label="From" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.currentTarget.value })} />
-          <s-date-field label="To" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.currentTarget.value })} />
-          <LegacyButton tone="navy" onClick={() => go()}>GO</LegacyButton>
+      <LegacyBarCss />
+      <div className="cfs-barwrap">
+        <div className="cfs-bar">
+          <select aria-label="Brand" value={draft.brand} onChange={(e) => setDraft({ ...draft, brand: e.target.value })}>
+            <option value="">All brands</option>
+            {brands.map((b) => <option key={b} value={b}>{b}</option>)}
+          </select>
+          <select aria-label="Order status" value={draft.statusId} onChange={(e) => setDraft({ ...draft, statusId: e.target.value })}>
+            <option value="">--Filter By Order Status--</option>
+            {STATUSES.map((s) => <option key={s.id} value={String(s.id)}>{s.label}</option>)}
+          </select>
+          <input type="date" aria-label="From" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} />
+          <input type="date" aria-label="To" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
+          <LegacyButton tone="green" onClick={() => go()}>GO</LegacyButton>
+          <LegacyButton tone="red" disabled={exporting !== null || undefined} loading={exporting === 2 || undefined} title="Chase-up sheet" onClick={() => download(2)}>Export-2</LegacyButton>
+          <LegacyButton tone="green" disabled={exporting !== null || undefined} loading={exporting === 3 || undefined} title="Ordering sheet" onClick={() => download(3)}>Export-3</LegacyButton>
+        </div>
+        <div className="cfs-bar cfs-band">
+          <LegacyButton tone="navy" href="/">By Order</LegacyButton>
           <LegacyButton tone={applied.insurance ? 'navy' : 'grey'} onClick={() => go({ insurance: !applied.insurance })}>Insurance</LegacyButton>
-        </s-stack>
-      </s-section>
-
-      <s-section>
-        <s-stack direction="block" gap="base">
-        <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
-          <s-text>{data ? rangeText(data.page, 50, data.total, applied.all) : 'Loading...'}</s-text>
+          <span className="cfs-grow" />
+          <span className="cfs-sel">{picked.size} line{picked.size === 1 ? '' : 's'} selected</span>
+          <select aria-label="Change status" value={bulkStatus} onChange={(e) => setBulkStatus(e.target.value)}>
+            <option value="">Change status</option>
+            {STATUSES.map((st) => <option key={st.id} value={String(st.id)}>{st.label}</option>)}
+          </select>
+          <LegacyButton tone="navy" disabled={noneTicked || bulkStatus === '' || working || staff === undefined || undefined} loading={working || undefined} onClick={saveStatus}>Save status</LegacyButton>
+          <LegacyButton tone="green" disabled={noneTicked || undefined} onClick={() => { setBulkNote(null); setBulkOpen(true); }}>Send Bulk Email</LegacyButton>
+          <ProcessOrderButton lineIds={[...picked]} disabled={noneTicked || working} onDone={load} />
+          <ProformaUpload lineIds={[...picked]} disabled={noneTicked || working} onDone={load} />
+          <input type="date" aria-label="Expected date" value={bulkDate} onChange={(e) => setBulkDate(e.target.value)} />
+          <LegacyButton tone="navy" disabled={noneTicked || working || staff === undefined || undefined} onClick={saveDate}>Save Expt.Date</LegacyButton>
+          {staff === null && <input type="text" placeholder="Your name (not verified)" aria-label="Your name (not verified)" value={name} onChange={(e) => setName(e.target.value)} />}
+        </div>
+        <div className="cfs-bar">
+          <span className="cfs-stat"><b>{summary.lines}</b>lines</span>
+          <span className="cfs-stat"><b>{summary.orders}</b>orders</span>
+          <span className="cfs-stat"><b>{summary.units}</b>units</span>
+          <span className="cfs-hint">{data ? rangeText(data.page, 50, data.total, applied.all) : 'Loading...'}</span>
           {data && <Pager page={data.page} pageCount={data.pageCount} all={applied.all} onPage={goPage} onAll={() => setApplied((a) => ({ ...a, all: true, page: 1 }))} />}
-        </s-stack>
-        <s-search-field label="Find in loaded lines" placeholder="Order, product or code" value={find} onInput={(e) => setFind(e.currentTarget.value)} />
-        <SummaryStrip stats={[{ label: 'Lines', value: summary.lines }, { label: 'Orders', value: summary.orders }, { label: 'Units', value: summary.units }, { label: 'Selected', value: picked.size, tone: picked.size ? 'info' : undefined, note: 'ticked' }]} />
-        <s-stack direction="inline" gap="small" alignItems="center">
-          <LegacyButton tone="navy" disabled={exporting !== null || undefined} loading={exporting === 2 || undefined} onClick={() => download(2)}>Export 2 (chase-up sheet)</LegacyButton>
-          <LegacyButton tone="navy" disabled={exporting !== null || undefined} loading={exporting === 3 || undefined} onClick={() => download(3)}>Export 3 (ordering sheet)</LegacyButton>
-        </s-stack>
-        {exportNote && (
-          <s-banner tone={exportNote.tone} dismissible onDismiss={() => setExportNote(null)}>
-            {exportNote.text}
-            {exportNote.link && <s-link href={exportNote.link.url} target="_blank">Download {exportNote.link.filename}</s-link>}
-          </s-banner>
-        )}
-        </s-stack>
-      </s-section>
+          <span className="cfs-grow" />
+          <span className="cfs-lab">Find in loaded lines</span>
+          <input type="search" placeholder="Order, product or code" aria-label="Find in loaded lines" value={find} onChange={(e) => setFind(e.target.value)} />
+        </div>
+      </div>
 
-      <s-section>
-        <s-stack direction="block" gap="base">
-          <s-stack direction="inline" gap="base" alignItems="end">
-            <s-select label="CHANGE STATUS" value={bulkStatus} onChange={(e) => setBulkStatus(e.currentTarget.value)}>
-              <s-option value="">Change status</s-option>
-              {STATUSES.map((st) => <s-option key={st.id} value={String(st.id)}>{st.label}</s-option>)}
-            </s-select>
-            <LegacyButton tone="navy" disabled={noneTicked || bulkStatus === '' || working || staff === undefined || undefined} loading={working || undefined} onClick={saveStatus}>Save status</LegacyButton>
-          </s-stack>
-          <s-stack direction="inline" gap="base" alignItems="end">
-            <s-date-field label="Expected date" value={bulkDate} onChange={(e) => setBulkDate(e.currentTarget.value)} />
-            <LegacyButton tone="navy" disabled={noneTicked || working || staff === undefined || undefined} onClick={saveDate}>Save Expt. Date</LegacyButton>
-          </s-stack>
-          <s-stack direction="inline" gap="base" alignItems="center">
-            <LegacyButton tone="navy" disabled={noneTicked || undefined} onClick={() => { setBulkNote(null); setBulkOpen(true); }}>Send Bulk Email</LegacyButton>
-            <ProcessOrderButton lineIds={[...picked]} disabled={noneTicked || working} onDone={load} />
-            <ProformaUpload lineIds={[...picked]} disabled={noneTicked || working} onDone={load} />
-            {noneTicked && <s-text color="subdued">Tick one or more lines below to use these.</s-text>}
-          </s-stack>
-          {staff === null && <s-text-field label="Your name (not verified)" value={name} onInput={(e) => setName(e.currentTarget.value)} />}
-        </s-stack>
-        {report && (
-          <s-banner tone={report.tone} heading={report.heading} dismissible onDismiss={() => setReport(null)}>
-            {report.failed.map((f) => <s-paragraph key={f.name}>{f.name}: {f.message}</s-paragraph>)}
-          </s-banner>
-        )}
-      </s-section>
+      {exportNote && (
+        <s-banner tone={exportNote.tone} dismissible onDismiss={() => setExportNote(null)}>
+          {exportNote.text}
+          {exportNote.link && <s-link href={exportNote.link.url} target="_blank">Download {exportNote.link.filename}</s-link>}
+        </s-banner>
+      )}
+
+      {report && (
+        <s-banner tone={report.tone} heading={report.heading} dismissible onDismiss={() => setReport(null)}>
+          {report.failed.map((f) => <s-paragraph key={f.name}>{f.name}: {f.message}</s-paragraph>)}
+        </s-banner>
+      )}
 
       {bulkNote && <s-banner tone={bulkNote.tone} dismissible onDismiss={() => setBulkNote(null)}>{bulkNote.text}</s-banner>}
       {bulkOpen && (
