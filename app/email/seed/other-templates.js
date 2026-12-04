@@ -311,4 +311,15 @@ ${itemsTable("Expected Date", "{{line_expected_date}}")}
 <p>Warm regards,<br>Customer Service<br>{{site_name}}</p>`,
     mustContain: ["The expected date for the items below"],
   },
+  {
+    key: "review.request",
+    label: "Review request (needs the review page link)",
+    subject: "How was your order {{order_number}}? : {{site_name}}",
+    body: `<p>Dear <strong>{{customer_first_name}}</strong>,</p>
+<p>Thank you for your order <strong>{{order_number}}</strong> with {{site_name}}. We hope you are enjoying your new furniture.</p>
+<p>If you have a moment, we would be very grateful if you could leave us a short review of your experience. It helps other customers and helps us improve.</p>
+<p>Please add your review here: <a href="{{site_url}}" style="color:#4D403A;">{{site_url}}</a></p>
+<p>Warm regards,<br>Customer Service<br>{{site_name}}</p>`,
+    mustContain: ["leave us a short review"],
+  },
 ];

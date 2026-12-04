@@ -15,6 +15,7 @@ import DocumentsSection from './DocumentsSection.jsx';
 import EmailComposer from './EmailComposer.jsx';
 import EmailsSection from './EmailsSection.jsx';
 import ExpectedDateSection from './ExpectedDateSection.jsx';
+import ReviewSection from './ReviewSection.jsx';
 import NotesSection from './NotesSection.jsx';
 import RefundSection from './RefundSection.jsx';
 import ProcessOrderButton from './ProcessOrderButton.jsx';
@@ -179,6 +180,7 @@ export default function OrderDetailPage({ id }) {
         </Column>
         <Column>
           <CustomerSection {...customerProps} part="shipping" />
+          <ReviewSection id={id} verified={verified} emails={emails} setNotice={setNotice} />
           <CustomerSection {...customerProps} part="instructions" />
           <NotesSection key={detail.state.instructions?.at ?? 'none'} detail={detail} writer={writer} part="instructions" />
         </Column>

@@ -801,3 +801,16 @@ model OrderNoteFile {
 
   @@index([noteId])
 }
+
+// The legacy order page's Review Eligible box: has staff marked the order eligible, and has the review request email gone.
+model OrderReview {
+  shop          String
+  orderId       String
+  eligible      Boolean   @default(false)
+  requestSent   Boolean   @default(false)
+  sentAt        DateTime?
+  updatedByName String?
+  updatedAt     DateTime  @default(now()) @updatedAt
+
+  @@id([shop, orderId])
+}
