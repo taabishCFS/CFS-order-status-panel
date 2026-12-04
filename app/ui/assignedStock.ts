@@ -24,3 +24,9 @@ export function assignedBlocks(lineStatus: Record<string, number | undefined>, f
     ...free.filter(ok).map((a) => ({ key: `f-${a.id}`, source: 'free' as const, text: describeAllocation(a, 'free') })),
   ];
 }
+
+// Legacy order page buttons on each item: green "Free stock listed item" and red "Allocate from container".
+// The free-stock button is hidden for these statuses (Collection/Display Stock, Container Stock, Exchange/Display Stock, Exchange/SBTS, Send Back to Supplier, Collection/SBTS).
+const NO_FREE_BUTTON = new Set([46, 40, 47, 49, 17, 44]);
+export const showFreeButton = (statusId: number | null | undefined, optionCount: number): boolean => optionCount > 0 && !NO_FREE_BUTTON.has(statusId ?? -1);
+export const showContainerButton = (optionCount: number): boolean => optionCount > 0;

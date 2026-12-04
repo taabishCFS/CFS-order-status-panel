@@ -14,6 +14,8 @@ import CustomerSection from './CustomerSection.jsx';
 import DamageSection from './DamageSection.jsx';
 import DeliveryBookingSection from './DeliveryBookingSection.jsx';
 import DocumentsSection from './DocumentsSection.jsx';
+import LineStockButtons from './LineStockButtons.jsx';
+import { useOrderStock } from './useOrderStock';
 import AssignedStockBox from './AssignedStockBox.jsx';
 import StatusHistoryLink from './StatusHistoryLink.jsx';
 import EmailComposer from './EmailComposer.jsx';
@@ -110,6 +112,7 @@ export default function OrderDetailPage({ id }) {
   // (A hook: it must stay above the early returns below.)
   const emailCount = emails.info?.emails.length ?? 0;
   useEffect(() => { loadActivity(id).then((e) => e && setEvents(e)); }, [id, emailCount]);
+  const stock = useOrderStock(id); // a hook: stays above the early return
   if (!detail) {
     return (
       <s-page heading="Order">
@@ -240,7 +243,7 @@ export default function OrderDetailPage({ id }) {
                     <s-checkbox label={`Select ${l.title}`} labelAccessibilityVisibility="exclusive" checked={picked.includes(l.id)} onChange={(e) => toggle(l.id, e.currentTarget.checked)} />
                   )}
                 </s-table-cell>
-                <s-table-cell>{l.title}{l.variantTitle ? ` (${l.variantTitle})` : ''}</s-table-cell>
+                <s-table-cell>{l.title}{l.variantTitle ? ` (${l.variantTitle})` : ''}<LineStockButtons id={id} orderName={detail.name} line={l} statusId={state.lines[l.id]?.statusId} stock={stock} verified={verified} /></s-table-cell>
                 <s-table-cell>{l.sku || 'Unavailable'}</s-table-cell>
                 <s-table-cell>{l.quantity}</s-table-cell>
                 <s-table-cell>{money(l.unit)}</s-table-cell>

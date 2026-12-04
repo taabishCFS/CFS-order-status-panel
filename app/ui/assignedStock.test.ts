@@ -23,3 +23,17 @@ describe('assigned stock box', () => {
     expect(out.map((b) => b.key)).toEqual(['f-a1']);
   });
 });
+
+import { showContainerButton, showFreeButton } from './assignedStock';
+describe('item stock buttons (legacy rules)', () => {
+  it('free stock button needs matching stock and a status that is not Collection/Display, Container Stock, Exchange, Send Back or SBTS', () => {
+    expect(showFreeButton(1, 1)).toBe(true);
+    expect(showFreeButton(undefined, 2)).toBe(true);
+    expect(showFreeButton(1, 0)).toBe(false);
+    for (const hidden of [46, 40, 47, 49, 17, 44]) expect(showFreeButton(hidden, 1)).toBe(false);
+  });
+  it('container button needs only matching container stock', () => {
+    expect(showContainerButton(1)).toBe(true);
+    expect(showContainerButton(0)).toBe(false);
+  });
+});

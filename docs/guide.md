@@ -1062,6 +1062,7 @@ These will be added to this guide as soon as they are built:
 ## What changed in this guide
 
 | Date | Version | What changed |
+| 4 Dec 2026 | 88 | Order items table: green "Free stock listed item" and red "Allocate from container" buttons under an item when matching stock exists; each opens a pop-up where staff tick stock, choose quantities and press "Assign Item To" the order (same as the old system) |
 | 4 Dec 2026 | 87 | Order page: new "Assigned By Container / Freestock" box under Order/Delivery Instructions (shown only when an item is set to Allocated From Stock or Allocated From Container Stock; lists product code, quantity, container, vendor and date, or free stock and warehouse code); new "Order Status History" link under Order Status Updates opens a table of every status change (date, code, name, qty, status, operator) |
 | 4 Dec 2026 | 86 | Selected-state buttons (page numbers, All, Insurance, Pending/Refunded, date ranges, template list) show the chosen one in navy and the others in grey |
 | 4 Dec 2026 | 85 | Buttons keep their natural width instead of stretching across a whole box (Show, Edit, Save condition, Delivery & Services, Refresh emails, Write a new email) |
