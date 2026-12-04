@@ -12,7 +12,7 @@ describe('status history rows', () => {
     ] as never;
     const rows = statusRows(history, lines);
     expect(rows.map((r) => r.status)).toEqual(['In Stock with Supplier', 'Payment Process']);
-    expect(rows[1]).toMatchObject({ code: '---', name: '' });
+    expect(rows[1]).toMatchObject({ code: '---', name: 'Whole order' });
     expect(rows[0]).toMatchObject({ code: '108051', name: 'Coffee Table', qty: '1', operator: 'ABEER' });
   });
   it('keeps one colour per status', () => {

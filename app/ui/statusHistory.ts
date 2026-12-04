@@ -14,7 +14,7 @@ export function statusRows(history: HistoryEntry[], lines: LineInfo[]): StatusRo
         id: `${h.id}-${i}`,
         at: h.at,
         code: c.target === 'order' ? '---' : line?.sku || '---',
-        name: c.target === 'order' ? '' : line ? `${line.title}${line.variantTitle ? ` (${line.variantTitle})` : ''}` : 'Removed line',
+        name: c.target === 'order' ? 'Whole order' : line ? `${line.title}${line.variantTitle ? ` (${line.variantTitle})` : ''}` : 'Removed line',
         qty: line ? String(line.quantity) : '',
         statusId: c.toId,
         status: c.toLabel,

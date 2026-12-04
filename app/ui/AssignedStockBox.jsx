@@ -50,7 +50,7 @@ export default function AssignedStockBox({ id, verified }) {
         <div className="cfs-assigned">
           {blocks.map((b, i) => (
             <div key={b.key} style={{ marginBottom: 10 }}>
-              {b.source === 'free' && blocks[i - 1]?.source !== 'free' && <div style={{ fontWeight: 400 }}>====================================</div>}
+              {b.source === 'free' && blocks[i - 1]?.source !== 'free' && <div style={{ fontWeight: 400, overflow: 'hidden', whiteSpace: 'nowrap' }}>====================================</div>}
               {b.text.map((t, k) => (
                 <div key={k} style={k > 0 && b.source === 'free' ? { fontWeight: 400, fontSize: 12 } : undefined}>
                   {k === 0 && b.source === 'free' && verified && (
