@@ -15,14 +15,30 @@ export const loader = async ({ request }) => {
 
   const query = new URLSearchParams(link.query);
   if (kind === "doc-delivery-notes") {
+    // lines=<order>-<line>,...: one sheet per ticked line, in the order ticked. (Older links carry orders=..., one sheet per order.)
+    const pairs = (query.get("lines") ?? "").split(",").filter(Boolean).map((x) => x.split("-"));
     const numbers = (query.get("orders") ?? "").split(",").filter(Boolean);
-    if (numbers.length === 0 || numbers.length > 50 || !numbers.every((n) => /^\d{1,20}$/.test(n))) return refuse(400, "Unknown document.");
+    const okPairs = pairs.length > 0 && pairs.length <= 200 && pairs.every((p) => p.length === 2 && p.every((n) => /^\d{1,20}$/.test(n)));
+    const okNumbers = pairs.length === 0 && numbers.length > 0 && numbers.length <= 50 && numbers.every((n) => /^\d{1,20}$/.test(n));
+    if (!okPairs && !okNumbers) return refuse(400, "Unknown document.");
     try {
       const { admin } = await unauthenticated.admin(link.shop);
+      const loaded = new Map();
+      const load = async (n) => {
+        if (!loaded.has(n)) loaded.set(n, await loadDocument(admin.graphql, db, { shop: link.shop, orderId: `gid://shopify/Order/${n}` }));
+        return loaded.get(n);
+      };
       const items = [];
-      for (const n of numbers) {
-        const found = await loadDocument(admin.graphql, db, { shop: link.shop, orderId: `gid://shopify/Order/${n}` });
-        if (found) items.push(found);
+      if (okPairs) {
+        for (const [n, l] of pairs) {
+          const found = await load(n);
+          if (found) items.push({ ...found, lineId: `gid://shopify/LineItem/${l}` });
+        }
+      } else {
+        for (const n of numbers) {
+          const found = await load(n);
+          if (found) items.push(found);
+        }
       }
       if (items.length === 0) return refuse(404, "Order not found.");
       return new Response(deliveryNotesHtml(items), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });

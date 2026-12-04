@@ -120,7 +120,7 @@ Left over:
 
 ## 11. Suggested next steps (smallest first)
 
-1. Ask the admin head the open questions (42 in `docs/questions-for-admin-head.pdf`); 37-42 unlock the automatic allocation.
+1. Ask the admin head the open questions (47 in `docs/questions-for-admin-head.pdf`); 37-42 unlock the automatic allocation.
 2. Build **Store Price Update** and, if still used, **Revolut Orders** (both are plain reports).
 3. Build the missing **Service Issue By Vendor** view if staff use it.
 4. Decide which website-admin items (section 5 and 6) staff truly need; default is none.

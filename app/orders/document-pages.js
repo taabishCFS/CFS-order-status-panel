@@ -144,9 +144,10 @@ const NOTE_CSS = `
   h3{font-size:12px;margin:18px 0 4px}table.d{width:100%;border-collapse:collapse}table.d th,table.d td{border:1px solid #333;padding:4px 8px;font-size:11px;text-align:left}`;
 
 /** The inside of one delivery note page, as in the sample: only lines in a printable status, delivered items listed apart. */
-function deliveryNoteBody(doc, site) {
-  const onNote = doc.lines.filter((l) => DELIVERY_NOTE_STATUS_IDS.includes(l.statusId));
-  const delivered = doc.lines.filter((l) => l.statusId === DELIVERED_STATUS_ID);
+function deliveryNoteBody(doc, site, onlyLineId = null) {
+  // onlyLineId: the Delivery Booked print, one note per ticked line (print_delivery_notes.php): that line alone, no delivered list.
+  const onNote = doc.lines.filter((l) => DELIVERY_NOTE_STATUS_IDS.includes(l.statusId) && (!onlyLineId || l.id === onlyLineId));
+  const delivered = onlyLineId ? [] : doc.lines.filter((l) => l.statusId === DELIVERED_STATUS_ID);
   const rows = onNote
     .map(
       (l) =>
@@ -171,9 +172,9 @@ export function deliveryNoteHtml(doc, site) {
   return shell(`Details of Invoice# ${num(doc)}  [Invoice Date : ${invoiceDate}] ${site.name}`, NOTE_CSS, deliveryNoteBody(doc, site));
 }
 
-/** Several delivery notes in one printable page, one order per sheet. items: [{ doc, site }]. */
+/** Several delivery notes in one printable page, one sheet each. items: [{ doc, site, lineId? }]; with a lineId the sheet carries that line only. */
 export function deliveryNotesHtml(items) {
-  const pages = items.map(({ doc, site }) => deliveryNoteBody(doc, site).replace('<div class="pg">', '<div class="pg" style="break-after:page">')).join("");
+  const pages = items.map(({ doc, site, lineId }) => deliveryNoteBody(doc, site, lineId ?? null).replace('<div class="pg">', '<div class="pg" style="break-after:page">')).join("");
   return shell(`Delivery Notes (${items.length})`, NOTE_CSS, pages);
 }
 

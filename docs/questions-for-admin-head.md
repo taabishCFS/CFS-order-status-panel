@@ -1,8 +1,8 @@
 # Questions still open
 
-Updated 4 December 2026 (second update). Answered by: ____________________ Date: ____________
+Updated 4 December 2026 (fifth update: more answers filed under "Answered" at the end). Answered by: ____________________ Date: ____________
 
-Questions 1 to 12 are still open from 26 November (the container freight and dollar rate questions were answered on 2 December and are removed). Questions 13 to 15 came on 30 November. Questions 16 to 23 are about the new Support tickets panel. Questions 24 to 32 are new on 3 December (stock allocation and the shop). Questions 33 to 36 are new on 4 December (review emails, return labels, manual emails). Question 3 now has more detail. Questions 37 to 42 are new on 4 December (automatic and manual stock allocation).
+Open questions are listed first. Answered questions have moved to the end, with what we will do about each one.
 
 ## Suppliers
 
@@ -26,10 +26,7 @@ Questions 1 to 12 are still open from 26 November (the container freight and dol
 
 ## Delivery booking and printing
 
-9. **Scotland delivery charge on Delivery Booking:** The old Delivery Booking list hid orders that had a Scotland delivery charge unless the Scotland area (ID 10) was chosen. Do staff still rely on this? If yes, how should we tell a Scotland-charge order (by the charge, or by postcode)?
 10. **The 12 delivery areas and their postcodes:** The Area page is built but empty. Please send the list of areas (the old ones were New Castle, Area2 to Area9-10, Scotland, Ireland & Northern Ireland, Remote Postcode) with the postcode beginnings for each, for example NE, DH, SR.
-11. **Supplier collection addresses:** The Supplier Collection list shows a collection address for each supplier. Please send each supplier's address (the old system showed it in brackets after the name, for example the second trading name). Staff can also type them in on the Suppliers page.
-12. **Delivery notes, one per line or one per order:** The old Print Delivery Notes printed one note for every ticked line. The new one prints one note per order (all its lines together) to save paper. Which do you want?
 
 ## New questions (30 November)
 
@@ -53,12 +50,10 @@ Questions 1 to 12 are still open from 26 November (the container freight and dol
     | Change brand terms | |
     | Edit email templates | |
     | Edit order items, address and email customers | |
-    | Manage permissions (managers only) | |
+    | Manage permissions (admins only) | |
 
-    Everyone can still open and read every list; only these actions are restricted.
+    Everyone can still open and read every list; only these actions are restricted. **Already decided:** only an admin (someone with "Manage permissions") can change what staff may do; an admin can make another person an admin, and that person can then change permissions too. What is still needed from you is the tick-list above for each person.
 
-14. **Supplier discounts on Pay To Supplier:** The old Pay To Supplier page took a regular discount, a prepayment discount, a collection discount and an offer discount off each supplier's cost. Are these still used? If yes, where are each supplier's percentages kept, and in which order are they taken off? (The new page shows the cost without them.)
-15. **Which items count as clearance:** The new Clearance Ordered Items page treats an item as clearance when its product name contains the word "Clearance". The old system used about 33 clearance categories. Is the name rule right, or are there clearance products without "Clearance" in the name?
 
 ## Support tickets panel (new feature)
 
@@ -73,15 +68,6 @@ The idea: every customer email to our Gmail becomes a ticket in the app, is give
 22. **What is not a ticket:** Which emails should NOT become tickets (supplier emails, carrier emails, newsletters, marketing, our own order emails)? Roughly how many customer emails arrive a day, and should older emails already in the inbox be brought in when we start?
 23. **The old Help Desk and website forms:** The old system's Help Desk took requests from forms on the website (cancel order, change address, confirm delivery and others). Are those forms still used, and should those requests come into the same panel?
 
-## Stock allocation and freight (new, 3 December)
-
-Answered already and now in the plan: freight per item = (item CBM ÷ 65) × the container's freight, where item CBM is the line's total CBM ÷ quantity; the dollar rate becomes a setting starting at 1.3. Every order item will be given stock automatically. These questions finish the rules.
-
-24. **Which stock does an item come from?** HUMZ is one brand among many, and CFS sells several brands. Our plan: look for the item's product code in container stock first, then in free stock. Is that right? Or should it depend on the brand (for example HUMZ always from containers, every other brand from free stock)? Can brands other than HUMZ also arrive in containers?
-25. **Which container first, and what if there is not enough?** Our plan: use the container arriving soonest first. If there is not enough for the full quantity, give what there is and show the rest as not given stock. If an order or item is cancelled, the stock goes back. Is that right?
-26. **What happens to the item's status?** When an item is given stock in a container that has not arrived yet, should it take that container's expected date and a status such as "Due In Stock"? When it is given stock already in the warehouse, should it become "In Stock"?
-27. **The number 65:** Is 65 always the number we divide by (a standard 65 CBM container), or should it be that container's own total CBM?
-
 ## The shop and Point of Sale (new, 3 December)
 
 Point of Sale is Shopify's till for selling in person. The shop sells almost everything. These questions decide how shop sales and shop staff fit in.
@@ -92,24 +78,42 @@ Point of Sale is Shopify's till for selling in person. The shop sells almost eve
 31. **Shop staff:** Who sells in the shop, and does any of them also need to use our app, or only the till?
 32. **Shop sales in Xero:** The old Xero report left out cash-at-store sales. Should shop card sales also be left out, or included?
 
-## Order page, review emails and labels (new, 4 December)
+## Scheduled jobs on the old system (new, 4 December)
 
-33. **Review request wording:** The review email now says thank you, asks for a short review and gives the link. Please read it on the Email templates page ("Review request") and tell us the wording you want. When should staff mark an order Review Eligible: as soon as every item is Completed, or some days after delivery?
-34. **Return label types:** The Print Ret. Label button asks for a type. The app offers Free Stock, Display Stock and Send Back To Supplier. Are these all the types the old system had? Please list any others.
-35. **Sending emails by hand:** The order page now has an Email customer box (pick a template or write a new message). It is allowed for staff with the permission "Edit order items, address and email customers". Is that the right group, or should a smaller group be allowed to send? Which templates should staff NOT be able to pick here? Who should the sign-off name be ("Customer Services" is used for a blank email)?
-36. **Supplier proforma files:** Staff can now upload one proforma file for many order lines. The file is only stored and shown on each order (no amount or invoice number is typed at upload). Is that enough, or should uploading a proforma also mark the supplier invoice as received or change the item status?
+The old site runs many jobs on a timer. We read the files (see `docs/cron-audit.md`) but the schedule lives on the old server, so we need your help to see which ones really run.
 
-## Automatic and manual stock allocation (new, 4 December)
+43. **Which jobs really run?** Please ask whoever looks after the old server for the list of scheduled jobs (the "crontab") with the times they run. We need it to know which of the jobs we read are live, and how often. 
+47. **Klaviyo, Trustpilot and Revolut (please confirm each).** You answered "yes". We read that as yes to all three, but please confirm: (a) Klaviyo gets orders straight from Shopify, so our app sends nothing to Klaviyo; (b) our app sends the Trustpilot invitation after an order is Completed (see question 3 for the addresses); (c) our app sends shipping and tracking to Revolut for Revolut orders (it never went live in the old system, so is it wanted now?). - 
+49. **Who gets the balance reminder copy and the container alerts?** You said the balance reminder copy goes to "the admin", and the container alert stays an email as well as a list on the Containers page. Please give the exact email address for the admin copy, and the addresses for the container alert (the old job sent it to five people: please confirm who should still get it).
 
-What we found by reading the old system, so you only need to confirm or correct it:
+## Answered (4 December) and what we will do
 
-- **Free stock, automatic.** A scheduled job (`cronAllocateFreeStockOrders`) looks at every order line in status Payment Process (1), Order in Progress (3), Free Stock (51), Invoice Received (12), Due In Stock (57), Delayed (10), In Stock with Supplier (35), Part Order Delivered (16), Part Order In Stock (5) or Allocated From Stock (43). It skips Humz (brand 215), display items, insurance and return orders (R...). It takes free stock with the same product code, clearance stock first and then the order's own brand, oldest first. If the item's title contains a warehouse code (for example FSS15756) that exact unit is used first. All of it given: status Allocated From Stock (43). Only part: Part Order In Stock (5). No stock: nothing changes. Operator in the history: "BY CRON AUTO MARK".
-- **Container, automatic, Humz only.** A second job (`cronAllocateContainerOrders`) does the same for Humz (brand 215), lines in Payment Process (1) or Order in Progress (3). It uses the container arriving soonest first. Nothing found: Due In Stock (57). Part given: Part Order In Stock (5). All given and every container has already arrived (date today or earlier): Allocated From Stock (43). All given and every container is still to come: Container Stock (40).
-- **Manual buttons.** On each item in the old order page: the green **Free stock listed item** button shows when free stock with that code is still active and the item's status is NOT Collection/Display Stock (46), Container Stock (40), Exchange/Display Stock (47), Exchange/SBTS (49), Send Back to Supplier (17) or Collection/SBTS (44). The red **Allocate from container** button shows whenever container stock with that code still has quantity (no status rule). Each opens a pop-up where staff tick rows, choose a quantity and press "Assign Item To: order number". Manual assigning does not change the item status.
+Please correct anything we got wrong.
 
-37. **When do staff assign by hand?** Since the jobs allocate automatically, when does the team still use the buttons: when the job has not run yet, for statuses it ignores (for example In Stock, Awaiting Payment), to pick a specific unit or container, or for brands other than Humz on containers? Please give two or three real examples.
-38. **How often do the jobs run, and should they run in the new app?** At what times did the two jobs run in the old system (the schedule lives on the old server, not in the code)? Do you want the new app to run the same automatic allocation, with the same status rules above, or only manual allocation to start with?
-39. **Container jobs for brands other than Humz.** The old container job only handles Humz (brand 215). Should the new one handle every brand that has container stock?
-40. **Statuses after a manual allocation.** The old manual buttons left the item's status alone, so staff then set Allocated From Stock (43) by hand. Should the new app set the status for them (43 when the stock is in the warehouse, Container Stock 40 when the container has not arrived, Part Order In Stock 5 when only part is given)? The new app has a separate status "Allocated From Container Stock" (63) that the old job never used: is it still wanted, or should container stock that has arrived also use 43?
-41. **Buttons and statuses.** Are the old rules for hiding the green button (statuses 46, 40, 47, 49, 17, 44) still right, and should the red container button also be hidden for those statuses, and for Completed, Cancelled and Delivered items?
-42. **Free stock or container when both exist:** An item can be free stock or container stock, never both. When an item has no stock given yet and both kinds exist for its code, the app now offers free stock first (already in the warehouse) and a container only when there is no free stock. Is that the right order, or should it depend on the brand or the item?
+| No. | Your answer | What we will do |
+|---|---|---|
+| 9 | Scotland charge is recognised by the **postcode**. | Delivery Booking hides orders with a Scotland postcode unless the Scotland area is chosen, as the old list did. |
+| 11 | Copy the old system. | Supplier Collection addresses are shown as the old page showed them (type them on the Suppliers page, copied from the old list). |
+| 12 | Copy the old system exactly. | **Change:** Print Delivery Notes prints **one note per ticked line**, not one per order. |
+| 13 (rule) | Only an admin can assign permissions; no other staff can change them. An admin can make another staff member an admin, who can then change permissions. | Already how the app works: only people holding "Manage permissions" can open the Permissions page and save changes, and they can tick that box for others. The app refuses to remove the last admin. The per-person tick-list in question 13 is still open. |
+| 14 | Copy the old Pay To Supplier page exactly. | Add the regular, prepayment, collection and offer discounts, in the old order, using the old percentages. We will read the old page to get them exactly. |
+| 15 | For now copy the old system. | Clearance is decided by the old clearance categories (about 33), not by the word "Clearance" in the name. We will read the old list. |
+| 24 | Only **HUMZ** arrives in containers. | Container stock is HUMZ only. Every other brand uses free stock. |
+| 25 | If an order or item is cancelled, put the quantity back in the container and de-allocate it. | Cancelling returns the quantity to the container and removes the allocation. Container order is soonest first. |
+| 26 | Other brands: **Due In Stock**. HUMZ container stock: **Container Stock** status. | Statuses follow the old jobs (see the next row). |
+| 27 | 65 is always the number. | Freight per item = (item CBM ÷ 65) × the container's freight. |
+| 33 | Keep the wording exactly like the old system. | Replace the new review email text with the old wording. |
+| 34 | Copy the old system. | Return label types to match the old page exactly (we will check the old list and fix ours if different). |
+| 35 | Do as the old system. | Email sending, templates and sign-off follow the old order page. |
+| 36 | That is enough; also check what the old system does. | Keep as it is; we will read the old proforma upload to see whether it changed status. |
+| 37 | Staff assign by hand when the automatic job has an issue. | The buttons stay, as in the old system. |
+| 38 | The jobs run every **20 to 30 minutes**. | The new automatic allocation runs on a timer about every 20 to 30 minutes. |
+| 39 | Only HUMZ has container stock. | Container job is HUMZ only. |
+| 40 | No new status or new thing; do as the old system. | Manual assigning leaves the status alone. **The extra status "Allocated From Container Stock" (63) is not used.** |
+| 41 | Copy the old system. | Same hiding rules as the old buttons. |
+| 42 | Depends on the brand: HUMZ always container; copy the old system. | HUMZ items use container stock, all other items use free stock (replaces our "free stock first" rule). |
+| 46 | FurDeco auto-marking will **not** run. TNT will: a product that was marked TNT is marked TNT again when ordered again. | No FurDeco automation. A TNT rule is added (see question 48). |
+| 44 | The balance reminder sends **by itself** and staff also get a **manual button** to send it. The admin gets the copy. | Build the reminder for Instock orders (Sage Pay / PayPal Express with a balance, every open line Instock), automatic and with a button on the order page. Copy goes to the admin address (question 49). |
+| 45 | Yes: keep the container alert and **also show the list on the Containers page**. | Daily email of containers due in 2 and in 7 days, plus a "due soon" list on the Containers page. Recipients to confirm (question 49). |
+| 48 | Same **product code**; only lines whose product was marked TNT before; staff can change it by hand. | When a new order line has a product code that was marked TNT before, it is marked TNT automatically. Staff can change the van on the line as usual. |
+| Automatic jobs (the three notes under question 37-42, now removed) | Keep exactly as the old system only. | Build the free stock job (all statuses and rules in the old file) and the HUMZ container job, with the same status results. |

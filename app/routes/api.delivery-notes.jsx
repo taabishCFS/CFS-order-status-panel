@@ -1,5 +1,5 @@
 import db from "../db.server";
-import { deliveryNoteAllowed } from "../orders/documents";
+import { DELIVERY_NOTE_STATUS_IDS, deliveryNoteAllowed } from "../orders/documents";
 import { loadDocument, logDeliveryNote } from "../orders/documents.server";
 import { signExportLink } from "../orders/export-link.server";
 import { authenticate } from "../shopify.server";
@@ -10,9 +10,9 @@ const MAX_ORDERS = 50;
 const LINE = /^gid:\/\/shopify\/LineItem\/\d{1,20}$/;
 const ORDER = /^gid:\/\/shopify\/Order\/(\d{1,20})$/;
 
-// POST { lineIds }: delivery notes for the orders of the ticked lines, one sheet per order, in one printable page.
-// Orders the rules refuse (balance owed, 50% or 75% refund, nothing printable) are skipped and named in the answer; each note printed is logged.
-// Answers { url, printed, skipped: [{ order, reason }] }. Verified staff with the Print delivery notes permission.
+// POST { lineIds }: delivery notes for the ticked lines, ONE SHEET PER TICKED LINE (as the legacy Print Delivery Notes), in one printable page.
+// Lines the rules refuse (balance owed, 50% or 75% refund on the order, or a status that does not go on a note) are skipped and named in the answer; each order printed is logged once.
+// Answers { url, printed (sheets), skipped: [{ order, reason }] }. Verified staff with the Print delivery notes permission.
 // This action also answers the browser's OPTIONS preflight through the loader.
 export const loader = async ({ request }) => {
   const { cors } = await authenticate.admin(request);
@@ -32,32 +32,40 @@ export const action = async ({ request }) => {
   } catch {
     return json({ error: "bad_request" }, 400);
   }
-  const lineIds = Array.isArray(body?.lineIds) ? [...new Set(body.lineIds.filter((l) => typeof l === "string" && LINE.test(l)))].slice(0, 500) : [];
+  const lineIds = Array.isArray(body?.lineIds) ? [...new Set(body.lineIds.filter((l) => typeof l === "string" && LINE.test(l)))].slice(0, 200) : [];
   if (lineIds.length === 0) return json({ error: "nothing_selected" }, 400);
 
-  const lines = await db.orderLine.findMany({ where: { shop: session.shop, lineId: { in: lineIds } }, select: { orderId: true } });
-  const orderIds = [...new Set(lines.map((l) => l.orderId))].filter((id) => ORDER.test(id));
-  if (orderIds.length === 0) return json({ error: "nothing_selected" }, 400);
+  const rows = await db.orderLine.findMany({ where: { shop: session.shop, lineId: { in: lineIds } }, select: { orderId: true, lineId: true } });
+  const byLine = new Map(rows.map((r) => [r.lineId, r.orderId]));
+  const ticked = lineIds.filter((l) => byLine.has(l) && ORDER.test(byLine.get(l)));
+  if (ticked.length === 0) return json({ error: "nothing_selected" }, 400);
+  const orderIds = [...new Set(ticked.map((l) => byLine.get(l)))];
   if (orderIds.length > MAX_ORDERS) return json({ error: "too_many", message: `Select at most ${MAX_ORDERS} orders at a time (you picked ${orderIds.length}).` }, 422);
 
-  const printable = [];
+  const printable = []; // { orderId, number, lineNumber }
   const skipped = [];
   try {
-    for (const orderId of orderIds) {
-      const found = await loadDocument(admin.graphql, db, { shop: session.shop, orderId });
-      if (!found) { skipped.push({ order: ORDER.exec(orderId)[1], reason: "Order not found." }); continue; }
+    const docs = new Map();
+    for (const orderId of orderIds) docs.set(orderId, await loadDocument(admin.graphql, db, { shop: session.shop, orderId }));
+    for (const lineId of ticked) {
+      const orderId = byLine.get(lineId);
+      const found = docs.get(orderId);
+      const number = ORDER.exec(orderId)[1];
+      if (!found) { skipped.push({ order: number, reason: "Order not found." }); continue; }
       const allowed = deliveryNoteAllowed(found.doc);
-      if (!allowed.ok) { skipped.push({ order: found.doc.name, reason: allowed.reason }); continue; }
-      printable.push({ orderId, number: ORDER.exec(orderId)[1] });
+      const line = found.doc.lines.find((l) => l.id === lineId);
+      if (!allowed.ok) { if (!skipped.some((s) => s.order === found.doc.name)) skipped.push({ order: found.doc.name, reason: allowed.reason }); continue; }
+      if (!line || !DELIVERY_NOTE_STATUS_IDS.includes(line.statusId)) { skipped.push({ order: found.doc.name, reason: `${line?.title ?? "A ticked line"} is not in a status that goes on a delivery note.` }); continue; }
+      printable.push({ orderId, number, lineNumber: /(\d+)$/.exec(lineId)[1] });
     }
   } catch (error) {
     console.error("Delivery notes failed", error?.message ?? error);
     return json({ error: "shopify_unavailable", message: "Shopify could not be read just now. Try again shortly." }, 502);
   }
-  if (printable.length === 0) return json({ error: "none_allowed", message: "No delivery note can be printed for the selected orders.", skipped }, 422);
+  if (printable.length === 0) return json({ error: "none_allowed", message: "No delivery note can be printed for the selected lines.", skipped }, 422);
 
-  for (const p of printable) await logDeliveryNote(db, { shop: session.shop, orderId: p.orderId, staff });
-  const query = new URLSearchParams({ orders: printable.map((p) => p.number).join(",") });
+  for (const orderId of new Set(printable.map((p) => p.orderId))) await logDeliveryNote(db, { shop: session.shop, orderId, staff });
+  const query = new URLSearchParams({ lines: printable.map((p) => `${p.number}-${p.lineNumber}`).join(",") });
   const token = signExportLink({ shop: session.shop, kind: "doc-delivery-notes", query: query.toString() }, process.env.SHOPIFY_API_SECRET);
   const base = (process.env.SHOPIFY_APP_URL ?? "").replace(/\/$/, "");
   return json({ url: `${base}/exports/document?t=${encodeURIComponent(token)}`, printed: printable.length, skipped });
