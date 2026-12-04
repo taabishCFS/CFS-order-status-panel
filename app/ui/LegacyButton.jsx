@@ -1,6 +1,6 @@
 // A button in the legacy admin's look: small caps text on navy, red, amber or grey. Pressing shows a spinner on this button only.
 export const BTN_CSS = `
-.cfs-btn { font-family: inherit; font-weight: 700; font-size: 11px; line-height: 1; text-transform: uppercase; letter-spacing: .02em; color: #fff; border: 1px solid transparent; border-radius: 4px; padding: 10px 14px; cursor: pointer; position: relative; }
+.cfs-btn { font-family: inherit; font-weight: 700; font-size: 11px; line-height: 1; text-transform: uppercase; letter-spacing: .02em; color: #fff; border: 1px solid transparent; border-radius: 4px; padding: 10px 14px; cursor: pointer; position: relative; align-self: flex-start; justify-self: start; width: fit-content; max-width: 100%; }
 .cfs-btn:disabled { opacity: .45; cursor: not-allowed; }
 .cfs-btn.cfs-busy { cursor: progress; }
 .cfs-btn.cfs-busy::after { content: ""; display: inline-block; width: 9px; height: 9px; margin-left: 8px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; vertical-align: -1px; animation: cfs-spin .7s linear infinite; }
