@@ -305,7 +305,7 @@ const CUSTOMER_QUERY = `#graphql
       clientIp
       paymentGatewayNames
       customerJourneySummary { firstVisit { source referrerUrl landingPage } }
-      transactions(first: 25) { id kind status gateway formattedGateway paymentId amountSet { shopMoney { amount currencyCode } } processedAt createdAt errorCode test receiptJson }
+      transactions(first: 25) { id kind status gateway formattedGateway paymentId amountSet { shopMoney { amount currencyCode } } processedAt createdAt errorCode test receiptJson paymentDetails { ... on CardPaymentDetails { company number wallet } } }
       shippingAddress { ${ADDRESS} }
       billingAddress { ${ADDRESS} }
     }
@@ -351,6 +351,7 @@ export async function loadCustomerBlock(orderId: string, fetchFn: typeof fetch =
             id: t.id, kind: t.kind, status: t.status, gateway: t.gateway ?? null, formattedGateway: t.formattedGateway ?? null, paymentId: t.paymentId ?? null,
             amount: t.amountSet?.shopMoney?.amount ?? '0', currency: t.amountSet?.shopMoney?.currencyCode ?? 'GBP', processedAt: t.processedAt ?? null, createdAt: t.createdAt,
             errorCode: t.errorCode ?? null, test: !!t.test, receipt: parseReceipt(t.receiptJson),
+            card: t.paymentDetails?.company || t.paymentDetails?.number ? { brand: t.paymentDetails.company ?? '', number: t.paymentDetails.number ?? '', wallet: t.paymentDetails.wallet ?? null } : null,
           })),
           referrerUrl: o.customerJourneySummary?.firstVisit?.referrerUrl ?? null,
           landingPage: o.customerJourneySummary?.firstVisit?.landingPage ?? null,

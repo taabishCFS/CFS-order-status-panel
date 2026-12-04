@@ -15,6 +15,7 @@ export interface RawTransaction {
   errorCode: string | null;
   test: boolean;
   receipt: Record<string, unknown> | null;
+  card?: { brand: string; number: string; wallet: string | null } | null; // card brand and masked number (Shopify Payments and card gateways)
 }
 
 export interface PaymentInfo {
@@ -43,7 +44,9 @@ export const safeUrl = (u: string | null | undefined): string | null => {
   }
 };
 
-const readable = (key: string) => key.replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());
+const ACRONYM = new Set(['id', 'ip', 'psp', 'url', 'avs', 'cvv', 'bin']);
+const readable = (key: string) =>
+  key.replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').split(' ').map((w, i) => (ACRONYM.has(w.toLowerCase()) ? w.toUpperCase() : i === 0 ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join(' ');
 
 /** The first value found under any of these receipt keys, as text. */
 function pick(receipt: Record<string, unknown> | null, keys: string[]): string | null {
@@ -82,6 +85,7 @@ export function paymentRows(info: PaymentInfo): PayRow[] {
     rows.push({ label: 'Currency', value: main.currency });
     rows.push({ label: 'Transaction type', value: readable(main.kind.toLowerCase()) });
     if (main.errorCode) rows.push({ label: 'Error', value: readable(main.errorCode.toLowerCase()), tone: 'bad' });
+    if (main.card) rows.push({ label: 'Card', value: [main.card.brand, main.card.number, main.card.wallet ? `(${readable(main.card.wallet.toLowerCase())})` : ''].filter(Boolean).join(' ') });
     rows.push({ label: 'Attempts', value: String(info.transactions.filter((t) => PAYMENT_KINDS.has(t.kind)).length) });
     if (main.test) rows.push({ label: 'Test payment', value: 'Yes', tone: 'warn' });
     rows.push({ label: 'Timestamp', value: main.processedAt ?? main.createdAt });

@@ -15,6 +15,13 @@ describe('payment pop-up', () => {
     expect(by['Customer IP'].value).toBe('104.22.202.12');
     expect(by['Card brand'].value).toBe('visa');
   });
+  it('writes gateway keys the way the legacy pop-up does and shows the card', () => {
+    const rows = paymentRows({ transactions: [tx({ receipt: { payer_id: 'GKBXCK6URQ8FN', payer_status: 'verified' }, card: { brand: 'Visa', number: '•••• •••• •••• 4242', wallet: null } })], referrerUrl: null, landingPage: null, ip: null });
+    const by = Object.fromEntries(rows.map((r) => [r.label, r.value]));
+    expect(by['Payer ID']).toBe('GKBXCK6URQ8FN');
+    expect(by['Payer status']).toBe('verified');
+    expect(by.Card).toBe('Visa •••• •••• •••• 4242');
+  });
   it('counts attempts and picks the last success as the main record', () => {
     const list = [tx({ id: 'a', status: 'FAILURE', errorCode: 'CARD_DECLINED', paymentId: 'bad' }), tx({ id: 'b', paymentId: 'good' }), tx({ id: 'c', kind: 'REFUND', amount: '10.00', paymentId: null })];
     expect(mainTransaction(list)?.paymentId).toBe('good');
