@@ -28,33 +28,6 @@ Open questions are listed first. Answered questions have moved to the end, with 
 
 10. **The 12 delivery areas and their postcodes:** The Area page is built but empty. Please send the list of areas (the old ones were New Castle, Area2 to Area9-10, Scotland, Ireland & Northern Ireland, Remote Postcode) with the postcode beginnings for each, for example NE, DH, SR.
 
-## New questions (30 November)
-
-13. **Who gets which permission:** Each staff member now has a tick-list instead of a shared password. Please tick, for each person, which of these they may do:
-
-    | Permission | Staff who should have it |
-    |---|---|
-    | Change delivery and service charges | |
-    | Work the refund list | |
-    | Print delivery notes | |
-    | Process Order and chase suppliers | |
-    | Book and reschedule deliveries | |
-    | Pay suppliers | |
-    | Edit drivers, vans and slots (and areas) | |
-    | See the Marketing Sales Report | |
-    | Edit free stock, SBTS and containers | |
-    | Work the credit notes | |
-    | Add and delete damage photos | |
-    | Download the Clearance CSV (shows cost) | |
-    | Resend invoices | |
-    | Change brand terms | |
-    | Edit email templates | |
-    | Edit order items, address and email customers | |
-    | Manage permissions (admins only) | |
-
-    Everyone can still open and read every list; only these actions are restricted. **Already decided:** only an admin (someone with "Manage permissions") can change what staff may do; an admin can make another person an admin, and that person can then change permissions too. What is still needed from you is the tick-list above for each person.
-
-
 ## Support tickets panel (new feature)
 
 The idea: every customer email to our Gmail becomes a ticket in the app, is given a department and a staff member, and staff work their tickets from one panel (New, Open, Pending and so on). Everyone can see everyone's tickets; if one person answers another person's ticket, it stays in the owner's list. We already know the mail arrives in a normal Gmail account (not Google Workspace).
@@ -95,7 +68,7 @@ Please correct anything we got wrong.
 | 9 | Scotland charge is recognised by the **postcode**. | Delivery Booking hides orders with a Scotland postcode unless the Scotland area is chosen, as the old list did. |
 | 11 | Copy the old system. | Supplier Collection addresses are shown as the old page showed them (type them on the Suppliers page, copied from the old list). |
 | 12 | Copy the old system exactly. | **Change:** Print Delivery Notes prints **one note per ticked line**, not one per order. |
-| 13 (rule) | Only an admin can assign permissions; no other staff can change them. An admin can make another staff member an admin, who can then change permissions. | Already how the app works: only people holding "Manage permissions" can open the Permissions page and save changes, and they can tick that box for others. The app refuses to remove the last admin. The per-person tick-list in question 13 is still open. |
+| 13 | Only an admin can assign permissions; no other staff can change them. An admin can make another staff member an admin, who can then change permissions. | Already how the app works: only people holding "Manage permissions" can open the Permissions page and save changes, and they can tick that box for others. The app refuses to remove the last admin. The admin ticks each person's permissions in the app, so no list is needed from you. |
 | 14 | Copy the old Pay To Supplier page exactly. | Add the regular, prepayment, collection and offer discounts, in the old order, using the old percentages. We will read the old page to get them exactly. |
 | 15 | For now copy the old system. | Clearance is decided by the old clearance categories (about 33), not by the word "Clearance" in the name. We will read the old list. |
 | 24 | Only **HUMZ** arrives in containers. | Container stock is HUMZ only. Every other brand uses free stock. |

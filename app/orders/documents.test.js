@@ -112,12 +112,14 @@ describe("documents", () => {
     expect(html).toContain("Leave with neighbour");
   });
   it("a delivery note for one ticked line carries that line only, one sheet per ticked line", () => {
-    const two = { ...doc, lines: [doc.lines[0], { ...doc.lines[0], id: "gid://shopify/LineItem/2", title: "Bergen Bed", statusId: 4 }, { ...doc.lines[0], id: "gid://shopify/LineItem/3", title: "Delivered Chair", statusId: 6 }] };
+    const two = { ...doc, lines: [{ ...doc.lines[0], statusId: 35 }, { ...doc.lines[0], id: "gid://shopify/LineItem/2", title: "Bergen Bed", statusId: 4 }, { ...doc.lines[0], id: "gid://shopify/LineItem/4", title: "Allocated Desk", statusId: 43 }, { ...doc.lines[0], id: "gid://shopify/LineItem/3", title: "Delivered Chair", statusId: 6 }] };
     const html = deliveryNotesHtml([{ doc: two, site, lineId: "gid://shopify/LineItem/2" }, { doc: two, site, lineId: "gid://shopify/LineItem/1" }]);
     expect(html.match(/class="pg"/g)).toHaveLength(2);
     expect(html.match(/Bergen Bed/g)).toHaveLength(1);
     expect(html.match(/Oslo Sideboard/g)).toHaveLength(1);
     expect(html).not.toContain("Delivered Chair");
+    // the Delivery Booked print takes only statuses 4, 14 and 35, as the old page did
+    expect(deliveryNotesHtml([{ doc: two, site, lineId: "gid://shopify/LineItem/4" }])).not.toContain("Allocated Desk");
     expect(html).not.toContain("Already Delivered Items");
   });
   it("several delivery notes share one page, one sheet per order", () => {

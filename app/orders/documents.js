@@ -10,6 +10,8 @@ export const RETURN_TYPES = { Free_Stock: "Free Stock", Display_Stock: "Display 
 
 // Line statuses whose items go on a delivery note (the legacy list).
 export const DELIVERY_NOTE_STATUS_IDS = [4, 14, 31, 42, 43, 44, 45, 46, 47, 48, 49, 33, 69, 61, 73, 74, 75];
+// The Delivery Booked print (print_delivery_notes.php) only takes lines in these statuses: In Stock, 14, In Stock with Supplier.
+export const DELIVERY_BOOKED_NOTE_STATUS_IDS = [4, 14, 35];
 export const DELIVERED_STATUS_ID = 6;
 export const statusName = (id) => statuses.find((s) => s.id === id)?.label ?? "Not set";
 export const mdyDate = (iso) => new Date(iso).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric", timeZone: "UTC" });
@@ -147,9 +149,15 @@ export function shapeDocOrder(o, stateJson) {
 }
 
 /** { ok } or { ok: false, reason }: the legacy rules (balance owed, 50% or 75% refund) plus at least one line in a printable status. */
-export function deliveryNoteAllowed(doc) {
+export function orderAllowsNote(doc) {
   if (doc.balanceMinor > 0) return { ok: false, reason: "A balance is still owed on this order." };
   if (doc.condition === "75percRefund" || doc.condition === "50percRefund") return { ok: false, reason: "This order is on a 50% or 75% refund condition." };
+  return { ok: true };
+}
+
+export function deliveryNoteAllowed(doc) {
+  const order = orderAllowsNote(doc);
+  if (!order.ok) return order;
   if (!doc.lines.some((l) => DELIVERY_NOTE_STATUS_IDS.includes(l.statusId))) return { ok: false, reason: "No product on this order is in a status that goes on a delivery note." };
   return { ok: true };
 }

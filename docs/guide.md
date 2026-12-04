@@ -957,7 +957,7 @@ Open it from the **Dashboard**: **Delivery Booked** in the **Delivery** group. I
 - **Download All** gives one file for everything shown, run by run with a total for each. **Export selected** gives only the ticked lines. The file is named by day, van and drop, for example `25-11-2026_Van1_DropWise.csv`.
 - **Pick List** (one run): the run listed from the last drop back to the first, with the order total.
 - **Driver Sheet** (one run): the run in drop order, with the delivery type.
-- **Print Delivery Notes:** tick lines and press it. You get one **delivery note for every ticked line**, as in the old system (three ticked lines of the same order give three notes, each showing only its own line), all on one page, each starting a new sheet. Press **Open the delivery notes to print** and then **Print / Save as PDF**. A line is skipped, and named in the message, if a balance is still owed on its order, the order is on a 50% or 75% refund condition, or the line's status does not go on a note. Each order printed is added once to its delivery notes log. Up to 50 orders and 200 lines at a time. Needs the **Print delivery notes** permission.
+- **Print Delivery Notes:** tick lines and press it. You get one **delivery note for every ticked line**, as in the old system (three ticked lines of the same order give three notes, each showing only its own line), all on one page, each starting a new sheet. Press **Open the delivery notes to print** and then **Print / Save as PDF**. A line is skipped, and named in the message, if a balance is still owed on its order, the order is on a 50% or 75% refund condition, or the line is not In Stock (4), 14 or In Stock with Supplier (35), the only statuses the old print took. Each order printed is added once to its delivery notes log. Up to 50 orders and 200 lines at a time. Needs the **Print delivery notes** permission.
 - A link appears for five minutes; open it to save the file.
 
 **Not on the page yet:** Mark Completed, the **Box** numbers (we do not hold box data) and the greyed rows for other staff.
@@ -1062,7 +1062,7 @@ These will be added to this guide as soon as they are built:
 ## What changed in this guide
 
 | Date | Version | What changed |
-| 4 Dec 2026 | 96 | Print Delivery Notes (Delivery Booked): one note for every ticked line, showing that line only, as the old system (was one note per order) |
+| 4 Dec 2026 | 96 | Print Delivery Notes (Delivery Booked): one note for every ticked line, showing that line only, and only lines in statuses 4, 14 and 35, as the old system (was one note per order) |
 | 4 Dec 2026 | 95 | Payment pop-up: card brand and masked card number (and Apple/Google Pay wallet) shown for card payments; gateway field names written as in the old pop-up (Payer ID, PSP Reference ...) |
 | 4 Dec 2026 | 94 | Order page: the payment method in Order information is now a link; clicking it opens a payment details pop-up (gateway payment ID, payment status, reference, amount captured, currency, attempts, timestamp, customer IP, anything else the gateway sent, other transactions such as refunds, and the Referrer URL and Landing URL the visitor came from) |
 | 4 Dec 2026 | 93 | The stock buttons disappear once an item has all the stock it ordered (the "From free stock: 2 of 2" line stays); in Order Status History a change made to the whole order says "Whole order" in the Name column instead of being blank |

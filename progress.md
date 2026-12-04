@@ -600,3 +600,4 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **More answers filed (2026-12-04):** Q44, 45, 48 answered; Q49 added (admin copy address, alert recipients); PDF rebuilt.
 - **More answers filed (2026-12-04):** Q44, 45, 48 answered; Q49 added (admin copy address, alert recipients); PDF rebuilt.
 - **Delivery notes one per ticked line (2026-12-04, guide v96):** Delivery Booked Print Delivery Notes now prints one sheet per ticked line (that line only, no delivered list), as legacy print_delivery_notes.php; status/balance/refund skip rules kept; order log written once per order; limits 50 orders / 200 lines. Q13 rule filed (admin-only permissions, already how the app works).
+- **Delivery notes status rule (2026-12-04):** Delivery Booked print takes only statuses 4, 14, 35 (old rule); order-page single note unchanged. Q13 moved to Answered.

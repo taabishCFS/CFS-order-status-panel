@@ -1,5 +1,5 @@
 // Printable pages. The invoices, the delivery note and Save PDF copy the legacy pages and the sample PDFs.
-import { COMPANY, DELIVERY_NOTE_STATUS_IDS, DELIVERED_STATUS_ID, RETURN_TYPES, esc, gbp, longDate, mdyDate, dmyDate, dmy, statusName } from "./documents.js";
+import { COMPANY, DELIVERY_BOOKED_NOTE_STATUS_IDS, DELIVERY_NOTE_STATUS_IDS, DELIVERED_STATUS_ID, RETURN_TYPES, esc, gbp, longDate, mdyDate, dmyDate, dmy, statusName } from "./documents.js";
 import { TERMS_HTML } from "./terms.js";
 
 const num = (doc) => String(doc.name).replace(/^#/, "");
@@ -146,7 +146,7 @@ const NOTE_CSS = `
 /** The inside of one delivery note page, as in the sample: only lines in a printable status, delivered items listed apart. */
 function deliveryNoteBody(doc, site, onlyLineId = null) {
   // onlyLineId: the Delivery Booked print, one note per ticked line (print_delivery_notes.php): that line alone, no delivered list.
-  const onNote = doc.lines.filter((l) => DELIVERY_NOTE_STATUS_IDS.includes(l.statusId) && (!onlyLineId || l.id === onlyLineId));
+  const onNote = doc.lines.filter((l) => (onlyLineId ? DELIVERY_BOOKED_NOTE_STATUS_IDS : DELIVERY_NOTE_STATUS_IDS).includes(l.statusId) && (!onlyLineId || l.id === onlyLineId));
   const delivered = onlyLineId ? [] : doc.lines.filter((l) => l.statusId === DELIVERED_STATUS_ID);
   const rows = onNote
     .map(

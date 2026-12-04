@@ -1,5 +1,5 @@
 import db from "../db.server";
-import { DELIVERY_NOTE_STATUS_IDS, deliveryNoteAllowed } from "../orders/documents";
+import { DELIVERY_BOOKED_NOTE_STATUS_IDS, orderAllowsNote } from "../orders/documents";
 import { loadDocument, logDeliveryNote } from "../orders/documents.server";
 import { signExportLink } from "../orders/export-link.server";
 import { authenticate } from "../shopify.server";
@@ -52,10 +52,10 @@ export const action = async ({ request }) => {
       const found = docs.get(orderId);
       const number = ORDER.exec(orderId)[1];
       if (!found) { skipped.push({ order: number, reason: "Order not found." }); continue; }
-      const allowed = deliveryNoteAllowed(found.doc);
+      const allowed = orderAllowsNote(found.doc);
       const line = found.doc.lines.find((l) => l.id === lineId);
       if (!allowed.ok) { if (!skipped.some((s) => s.order === found.doc.name)) skipped.push({ order: found.doc.name, reason: allowed.reason }); continue; }
-      if (!line || !DELIVERY_NOTE_STATUS_IDS.includes(line.statusId)) { skipped.push({ order: found.doc.name, reason: `${line?.title ?? "A ticked line"} is not in a status that goes on a delivery note.` }); continue; }
+      if (!line || !DELIVERY_BOOKED_NOTE_STATUS_IDS.includes(line.statusId)) { skipped.push({ order: found.doc.name, reason: `${line?.title ?? "A ticked line"} is not in a status that goes on a delivery note.` }); continue; }
       printable.push({ orderId, number, lineNumber: /(\d+)$/.exec(lineId)[1] });
     }
   } catch (error) {
