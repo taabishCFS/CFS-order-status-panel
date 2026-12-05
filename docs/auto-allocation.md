@@ -23,6 +23,10 @@ Stock is given with the same functions staff use on the order page, and the stat
 
 With no `CRON_SECRET` or no shop named, the route does nothing. Shops in `READ_ONLY_SHOPS` cannot be written to, so their status saves fail safely.
 
+## Timer through GitHub (free alternative to a Render cron job)
+
+`.github/workflows/auto-allocate.yml` calls the route every 30 minutes. In the GitHub repository: Settings > Secrets and variables > Actions: add the secret `CRON_SECRET` (same as on Render) and the variable `APP_URL` (`https://cfs-order-status-panel.onrender.com`). Test from the Actions tab: Auto allocate stock > Run workflow (leave "Dry run" ticked). GitHub may start a run a few minutes late, and the timer must be on the default branch (main).
+
 ## Differences from the old jobs (please check)
 
 - **Clearance brand:** the old jobs used brand 179. Here the brand name "Clearance" stands for it (`CLEARANCE_BRAND` in `app/orders/auto-allocate-rules.js`). Tell us if Shopify uses another vendor name for clearance stock.

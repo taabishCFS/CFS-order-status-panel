@@ -1,0 +1,37 @@
+# Runs the automatic stock allocation jobs every 30 minutes by calling the app's protected route.
+# Needs two repository settings (Settings > Secrets and variables > Actions):
+#   secret   CRON_SECRET   the same text as CRON_SECRET on Render
+#   variable APP_URL       https://cfs-order-status-panel.onrender.com   (no slash at the end)
+# Run it by hand from the Actions tab and tick "dry run" to see what it would do without changing anything.
+name: Auto allocate stock
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (change nothing)"
+        type: boolean
+        default: true
+
+jobs:
+  allocate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the allocation route
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          APP_URL: ${{ vars.APP_URL }}
+          DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '?dry=1' || '' }}
+        run: |
+          if [ -z "$CRON_SECRET" ] || [ -z "$APP_URL" ]; then echo "CRON_SECRET or APP_URL is not set"; exit 1; fi
+          # Render may be asleep: allow up to 2 minutes for it to wake, and try again once.
+          for i in 1 2; do
+            if curl -fsS --max-time 120 -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/allocate$DRY" -o result.json; then
+              cat result.json; echo; exit 0
+            fi
+            echo "Attempt $i failed"; sleep 20
+          done
+          exit 1
