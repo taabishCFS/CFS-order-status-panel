@@ -7,6 +7,7 @@ const path = (orderId: string) => `/api/orders/${orderId.split('/').pop()}/histo
 const reason = (status: number, body: unknown) => (body as { message?: string } | null)?.message ?? `The server answered with status ${status}.`;
 
 export async function archiveViaServer(orderId: string, entries: HistoryEntry[], fetchFn: typeof fetch = fetch): Promise<ArchiveResult> {
+  if (entries.length === 0) return { ok: true }; // nothing older than the latest 20 entries: no call (the server refuses an empty list)
   try {
     const res = await callBackendResult(path(orderId), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ entries }) }, fetchFn);
     return res.ok ? { ok: true } : { ok: false, message: reason(res.status, res.body) };
