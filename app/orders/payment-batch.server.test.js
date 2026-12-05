@@ -20,6 +20,7 @@ function makeDb({ lines, contacts = [], payments = [] }) {
     orderLine: { findMany: async ({ where }) => lines.filter(hit(where)) },
     order: { findMany: async ({ where }) => lines.map((l) => ({ shop: SHOP, orderId: l.orderId, name: `#CFS${l.orderId.split("/").pop()}` })).filter(hit(where)) },
     lineSupplierInvoice: { findMany: async () => [] },
+    brandDiscount: { findMany: async () => [] },
     linePayment: {
       findMany: async ({ where }) => payments.filter(hit(where)),
       upsert: async ({ where, create, update }) => { const r = payments.find((p) => p.lineId === where.shop_lineId.lineId); if (r) Object.assign(r, update); else payments.push({ ...create }); },

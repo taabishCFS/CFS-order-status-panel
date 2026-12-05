@@ -1,5 +1,5 @@
 import db from "../db.server";
-import { importBrandTerms, listBrandTerms, saveBrandTerms } from "../orders/brand-terms.server";
+import { importBrandTerms, listBrandTerms, saveBrandDiscounts, saveBrandTerms } from "../orders/brand-terms.server";
 import { authenticate } from "../shopify.server";
 import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
@@ -12,6 +12,7 @@ export const loader = async ({ request }) => {
   return json(cors, { brands: await listBrandTerms(db, session.shop) });
 };
 
+// POST { brand, discounts: { regular, prepayment, collection } }: the brand's supplier discounts as percent text.
 // POST { brand, terms }: terms is "credit", "proforma" or null to clear. POST { rows: [{ line, brand, terms }] }: a whole spreadsheet at once. Verified staff only.
 export const action = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
@@ -28,6 +29,10 @@ export const action = async ({ request }) => {
   if (Array.isArray(body?.rows)) {
     const imported = await importBrandTerms(db, session.shop, body.rows, staff);
     return imported.ok ? json(cors, imported) : json(cors, { error: imported.error }, 400);
+  }
+  if (body?.discounts && typeof body.discounts === "object") {
+    const saved = await saveBrandDiscounts(db, session.shop, { brand: body.brand, ...body.discounts }, staff);
+    return saved.ok ? json(cors, { ok: true }) : json(cors, { error: saved.error }, 400);
   }
   const result = await saveBrandTerms(db, session.shop, { brand: body?.brand, terms: body?.terms ?? null }, staff);
   return result.ok ? json(cors, { ok: true }) : json(cors, { error: result.error }, 400);

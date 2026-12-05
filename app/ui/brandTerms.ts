@@ -6,6 +6,9 @@ export type Terms = 'credit' | 'proforma' | null;
 export interface BrandTermsRow {
   brand: string;
   terms: Terms;
+  regular: string; // supplier discounts as percent text, empty when none
+  prepayment: string;
+  collection: string;
 }
 
 export const TERMS_OPTIONS: { value: string; label: string }[] = [
@@ -17,6 +20,7 @@ export const TERMS_OPTIONS: { value: string; label: string }[] = [
 const EXPLAIN: Record<string, string> = {
   staff_not_verified: 'Only a verified staff member can change brand terms.',
   bad_request: 'That brand or setting is not valid.',
+  bad_percent: 'A discount must be a percentage from 0 to 50, with up to two decimals (for example 7.5).',
 };
 const explain = (status: number, body: { error?: string; message?: string } | null) => (body?.error === 'no_permission' && body.message) || (body?.error && EXPLAIN[body.error]) || `The server answered with status ${status}.`;
 const failure = (e: unknown) => ({ ok: false as const, message: e instanceof Error ? e.message : String(e) });
@@ -34,6 +38,18 @@ export async function loadBrandTerms(fetchFn: typeof fetch = fetch): Promise<{ o
 export async function saveBrandTerms(brand: string, terms: Terms, fetchFn: typeof fetch = fetch): Promise<{ ok: true } | { ok: false; message: string }> {
   try {
     const res = await callBackendResult('/api/brand-terms', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ brand, terms }) }, fetchFn);
+    const body = res.body as { error?: string } | null;
+    return res.ok ? { ok: true } : { ok: false, message: explain(res.status, body) };
+  } catch (e) {
+    return failure(e);
+  }
+}
+
+export type Discounts = { regular: string; prepayment: string; collection: string };
+
+export async function saveBrandDiscounts(brand: string, discounts: Discounts, fetchFn: typeof fetch = fetch): Promise<{ ok: true } | { ok: false; message: string }> {
+  try {
+    const res = await callBackendResult('/api/brand-terms', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ brand, discounts }) }, fetchFn);
     const body = res.body as { error?: string } | null;
     return res.ok ? { ok: true } : { ok: false, message: explain(res.status, body) };
   } catch (e) {

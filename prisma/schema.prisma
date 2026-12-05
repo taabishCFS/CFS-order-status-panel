@@ -323,6 +323,20 @@ model BrandTerms {
   @@id([shop, brand])
 }
 
+// The supplier discounts a brand gives (legacy brand.regularDisc / prepaymentDisc / collectionDisc), in hundredths of a percent (5.5% = 550).
+// Pay To Supplier takes them off the cost in that order: regular, then pre-payment, then collection.
+model BrandDiscount {
+  shop                 String
+  brand                String
+  regularHundredths    Int      @default(0)
+  prepaymentHundredths Int      @default(0)
+  collectionHundredths Int      @default(0)
+  updatedByName        String?
+  updatedAt            DateTime @updatedAt
+
+  @@id([shop, brand])
+}
+
 // Free stock: items we already own (cancelled or returned goods and the like) that can be given to an order instead of buying again.
 // qty is what is still available; 0 means used up. Blank warehouseCode shows as "FSS" + seq.
 model FreeStock {

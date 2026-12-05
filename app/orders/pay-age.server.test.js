@@ -13,6 +13,7 @@ function makeDb(lines, orders, terms, payments = []) {
   return {
     orderLine: { findMany: async ({ where }) => lines.filter(hit(where)).sort((a, b) => b.orderCreatedAt - a.orderCreatedAt) },
     order: { findMany: async ({ where }) => orders.filter(hit(where)) },
+    brandDiscount: { findMany: async () => [] },
     brandTerms: { findMany: async ({ where }) => terms.filter(([, t]) => t === where.terms).map(([brand, t]) => ({ brand, terms: t })) },
     lineSupplierInvoice: { findMany: async () => [] },
     linePayment: { findMany: async () => payments },

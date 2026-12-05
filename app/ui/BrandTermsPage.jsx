@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStaff } from './useStaff';
 import Pager from './Pager.jsx';
 import { rangeText } from './orderList';
-import { TERMS_OPTIONS, loadBrandTerms, saveBrandTerms, termsFromValue } from './brandTerms';
+import { TERMS_OPTIONS, loadBrandTerms, saveBrandDiscounts, saveBrandTerms, termsFromValue } from './brandTerms';
 import { MAX_IMPORT_BYTES, PAGE_SIZE, filterBrands, importBrandTerms, importSummary, pageOf, parseBrandTermsCsv } from './brandTermsImport';
 import { loadReportLink } from './reports';
 
@@ -34,6 +34,22 @@ export default function BrandTermsPage() {
     if (res.ok) {
       setBrands((all) => all.map((b) => (b.brand === row.brand ? { ...b, terms } : b)));
       setNotice({ tone: 'success', text: `${row.brand}: ${terms === 'credit' ? 'Credit' : terms === 'proforma' ? 'Pro-forma' : 'Not set'}.` });
+    } else {
+      setNotice({ tone: 'critical', text: res.message });
+      load();
+    }
+  }
+
+  // The three supplier discounts (percent text). Saved when a box is left; the server refuses anything that is not 0 to 50.
+  async function changeDiscount(row, field, value) {
+    const next = { regular: row.regular, prepayment: row.prepayment, collection: row.collection, [field]: value.trim().replace(/%$/, '') };
+    if (next[field] === row[field]) return;
+    setBusy(row.brand);
+    const res = await saveBrandDiscounts(row.brand, next);
+    setBusy(null);
+    if (res.ok) {
+      setBrands((all) => all.map((b) => (b.brand === row.brand ? { ...b, ...next } : b)));
+      setNotice({ tone: 'success', text: `${row.brand}: supplier discounts saved.` });
     } else {
       setNotice({ tone: 'critical', text: res.message });
       load();
@@ -116,6 +132,7 @@ export default function BrandTermsPage() {
 
       <s-section heading="Brands">
         <s-stack gap="base">
+          <s-text color="subdued">Regular %, Pre-payment % and Collection % are the discounts the supplier gives (0 to 50). Pay To Supplier takes them off the cost in that order, as the old page did. Leave a box empty for none.</s-text>
           <s-search-field label="Search brands" placeholder="Type part of a brand name" value={search} onInput={(e) => { setSearch(e.currentTarget.value); setPage(1); }} />
           <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
             <s-text>{brands === null ? 'Loading...' : `${rangeText(view.page, PAGE_SIZE, shown.length, false)}${search.trim() ? ' found' : ''}. ${setCount} of ${total} brands have terms.`}</s-text>
@@ -126,6 +143,17 @@ export default function BrandTermsPage() {
           {view.items.map((row) => (
             <s-stack key={row.brand} direction="inline" gap="base" alignItems="center" justifyContent="space-between">
               <s-text>{row.brand}</s-text>
+              <s-stack direction="inline" gap="small-200" alignItems="center">
+                {[['regular', 'Regular %'], ['prepayment', 'Pre-payment %'], ['collection', 'Collection %']].map(([field, name]) => (
+                  <s-text-field
+                    key={`${row.brand}-${field}-${row[field]}`}
+                    label={`${name} for ${row.brand}`}
+                    placeholder={name}
+                    defaultValue={row[field]}
+                    disabled={!staff || busy === row.brand || undefined}
+                    onChange={(e) => changeDiscount(row, field, e.currentTarget.value)}
+                  />
+                ))}
               <s-select
                 label={`Terms for ${row.brand}`}
                 labelAccessibilityVisibility="exclusive"
@@ -135,6 +163,7 @@ export default function BrandTermsPage() {
               >
                 {TERMS_OPTIONS.map((o) => <s-option key={o.value} value={o.value}>{o.label}</s-option>)}
               </s-select>
+              </s-stack>
             </s-stack>
           ))}
         </s-stack>

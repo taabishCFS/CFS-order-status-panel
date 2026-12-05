@@ -3,6 +3,7 @@
 import statuses from "../../extensions/cfs-order-status/src/statuses.json" with { type: "json" };
 import { lookupCosts } from "./export-query.server.js";
 import { recordMinervaPayments } from "./minerva.server.js";
+import { discountedMinor } from "./supplier-discount.js";
 
 export const PAGE_SIZE = 50;
 export const MAX_LINES = 5000;
@@ -23,11 +24,12 @@ export function poundsToMinor(value) {
 }
 
 /**
- * What we owe the supplier for one line, as the old page did: the manual cost when there is one, else the Shopify cost times the quantity,
- * plus the DHD cost. null when neither a manual nor a Shopify cost is known. (The old supplier discount steps are not held in the app.)
+ * What we owe the supplier for one line, as the old page did: the manual cost when there is one, else the Shopify cost times the quantity
+ * with the brand's supplier discounts taken off (regular, then pre-payment, then collection), plus the DHD cost. null when neither a manual
+ * nor a Shopify cost is known. discounts: { regular, prepayment, collection } in hundredths of a percent.
  */
-export function costsOf({ unitCostMinor, quantity, manualMinor, dhdMinor }) {
-  const calculated = unitCostMinor == null ? null : unitCostMinor * quantity;
+export function costsOf({ unitCostMinor, quantity, manualMinor, dhdMinor, discounts }) {
+  const calculated = unitCostMinor == null ? null : discountedMinor(unitCostMinor * quantity, discounts);
   const manual = manualMinor && manualMinor > 0 ? manualMinor : null;
   const base = manual ?? calculated;
   return {
@@ -78,6 +80,12 @@ async function termsOf(db, shop) {
 }
 
 /** Shopify unit costs for these lines: { costs: Map(variantId -> { costMinor }), costLookup: "ok" | "unavailable" | "not_needed" }. A failure leaves costs blank. */
+/** brand -> { regular, prepayment, collection } in hundredths of a percent, for brands that give a supplier discount. */
+async function discountsOf(db, shop) {
+  const rows = await db.brandDiscount.findMany({ where: { shop } });
+  return new Map(rows.map((r) => [r.brand, { regular: r.regularHundredths, prepayment: r.prepaymentHundredths, collection: r.collectionHundredths }]));
+}
+
 async function unitCosts(graphql, lines) {
   if (!graphql || lines.length === 0) return { costs: new Map(), costLookup: "not_needed" };
   try {
@@ -90,10 +98,11 @@ async function unitCosts(graphql, lines) {
 
 export async function rowsFor(db, graphql, shop, lines, orderOf) {
   const lineIds = lines.map((l) => l.lineId);
-  const [invoices, payments, { costs, costLookup }] = await Promise.all([
+  const [invoices, payments, { costs, costLookup }, discounts] = await Promise.all([
     lineIds.length ? db.lineSupplierInvoice.findMany({ where: { shop, lineId: { in: lineIds } } }) : [],
     lineIds.length ? db.linePayment.findMany({ where: { shop, lineId: { in: lineIds } } }) : [],
     unitCosts(graphql, lines),
+    discountsOf(db, shop),
   ]);
   const invoiceOf = new Map(invoices.map((i) => [i.lineId, i]));
   const paymentOf = new Map(payments.map((p) => [p.lineId, p]));
@@ -101,7 +110,7 @@ export async function rowsFor(db, graphql, shop, lines, orderOf) {
     const inv = invoiceOf.get(l.lineId);
     const pay = paymentOf.get(l.lineId);
     const unitCostMinor = costs.get(l.variantId)?.costMinor ?? null;
-    const c = costsOf({ unitCostMinor, quantity: l.quantity, manualMinor: pay?.manualCostMinor, dhdMinor: pay?.dhdCostMinor });
+    const c = costsOf({ unitCostMinor, quantity: l.quantity, manualMinor: pay?.manualCostMinor, dhdMinor: pay?.dhdCostMinor, discounts: discounts.get(l.vendor ?? "") });
     return {
       lineId: l.lineId, orderId: l.orderId, orderName: String(orderOf.get(l.orderId)?.name ?? "").replace(/^#/, ""), orderDate: l.orderCreatedAt,
       statusId: l.lineStatusId, status: label.get(l.lineStatusId) ?? "", brand: l.vendor ?? "", title: l.title, variantTitle: l.variantTitle ?? "", code: l.sku ?? "",

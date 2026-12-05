@@ -5,7 +5,7 @@ const SHOP = "s.myshopify.com";
 const L = (n) => `gid://shopify/LineItem/${n}`;
 const O = (n) => `gid://shopify/Order/${n}`;
 
-function makeDb({ lines, orders, terms = [], minerva = [] }) {
+function makeDb({ lines, orders, terms = [], minerva = [], discounts = [] }) {
   const minervaPaid = [];
   const invoices = [];
   const payments = [];
@@ -22,6 +22,7 @@ function makeDb({ lines, orders, terms = [], minerva = [] }) {
     invoices, payments,
     orderLine: { findMany: async ({ where }) => lines.filter(matcher(where)), findFirst: async ({ where }) => lines.find(matcher(where)) ?? null },
     order: { findMany: async ({ where }) => orders.filter(matcher(where)) },
+    brandDiscount: { findMany: async () => discounts },
     brandTerms: { findMany: async () => terms.map(([brand, t]) => ({ brand, terms: t })) },
     lineSupplierInvoice: table(invoices),
     linePayment: table(payments),
@@ -45,6 +46,20 @@ describe("amounts", () => {
     expect(costsOf({ unitCostMinor: 1000, quantity: 2, manualMinor: 1800, dhdMinor: 300 })).toEqual({ calculatedMinor: 2000, finalMinor: 2100, diffMinor: 200 });
     expect(costsOf({ unitCostMinor: null, quantity: 2, manualMinor: null, dhdMinor: 300 })).toEqual({ calculatedMinor: null, finalMinor: null, diffMinor: null });
     expect(costsOf({ unitCostMinor: null, quantity: 2, manualMinor: 500, dhdMinor: null }).finalMinor).toBe(500);
+  });
+  it("takes the brand's supplier discounts off the Shopify cost, not off a manual cost (the old Final Cost)", () => {
+    const discounts = { regular: 1000, prepayment: 500, collection: 0 };
+    expect(costsOf({ unitCostMinor: 5000, quantity: 2, manualMinor: null, dhdMinor: 200, discounts })).toEqual({ calculatedMinor: 8550, finalMinor: 8750, diffMinor: null });
+    // cost diff = discounted cost - manual cost, as the old page showed it
+    expect(costsOf({ unitCostMinor: 5000, quantity: 2, manualMinor: 8000, dhdMinor: null, discounts })).toEqual({ calculatedMinor: 8550, finalMinor: 8000, diffMinor: 550 });
+  });
+  it("lists a line's final cost with its brand's discounts", async () => {
+    const line = { shop: SHOP, lineId: L(1), orderId: O(1), variantId: "v1", vendor: "Actona", quantity: 1, lineStatusId: 3, priceMinor: 20000, discountMinor: 0, title: "Bed", sku: "B1" };
+    const db = makeDb({ lines: [line], orders: [{ shop: SHOP, orderId: O(1), name: "#1" }], terms: [["Actona", "credit"]], discounts: [{ brand: "Actona", regularHundredths: 1000, prepaymentHundredths: 0, collectionHundredths: 250 }] });
+    const graphql = async () => ({ json: async () => ({ data: { nodes: [{ id: "v1", inventoryItem: { unitCost: { amount: "100.00" } } }] } }) });
+    const rows = await payRowsFor(db, graphql, SHOP, [line.lineId]);
+    expect(rows[0]).toMatchObject({ calculatedMinor: 8775, finalMinor: 8775 }); // 100.00 - 10% = 90.00, - 2.5% = 87.75
+
   });
 });
 

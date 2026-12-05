@@ -8,6 +8,7 @@ function fakeDb({ vendors = [], saved = [] } = {}) {
   return {
     ops,
     orderLine: { findMany: vi.fn(async () => vendors.map((vendor) => ({ vendor }))) },
+    brandDiscount: { findMany: vi.fn(async () => []) },
     brandTerms: {
       findMany: vi.fn(async () => saved),
       upsert: vi.fn((a) => ({ kind: "upsert", a })),

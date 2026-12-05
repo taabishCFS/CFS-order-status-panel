@@ -21,6 +21,7 @@ function makeDb(lines, orders) {
     },
     lineSupplierInvoice: { findMany: async () => [] },
     linePayment: { findMany: async () => [] },
+    brandDiscount: { findMany: async () => [] },
   };
 }
 const line = (n) => ({ shop: SHOP, orderId: O(n), lineId: L(n), vendor: "Duke Beds", title: `Bed ${n}`, variantTitle: null, sku: null, variantId: null, quantity: 1, priceMinor: 1000, discountMinor: 0, lineStatusId: 4, stockedDate: null, orderCreatedAt: new Date("2026-11-20T10:00:00Z") });

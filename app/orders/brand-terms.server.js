@@ -1,15 +1,39 @@
 // Credit or pro-forma terms per brand (how the brand's supplier is paid). Read by the payment reports.
 import { listBrands } from "./list-query.server.js";
+import { hundredthsToText, percentToHundredths } from "./supplier-discount.js";
 
 export const TERMS = ["credit", "proforma"];
 const MAX_BRAND = 200;
 
-/** [{ brand, terms: "credit" | "proforma" | null }] for every brand that has orders or a saved setting, A to Z. */
+/**
+ * [{ brand, terms: "credit" | "proforma" | null, regular, prepayment, collection }] for every brand that has orders or a saved setting, A to Z.
+ * The three discounts are percentages as text ("5.5"), empty when there is none.
+ */
 export async function listBrandTerms(db, shop) {
-  const [brands, saved] = await Promise.all([listBrands(db, shop), db.brandTerms.findMany({ where: { shop } })]);
+  const [brands, saved, discounts] = await Promise.all([listBrands(db, shop), db.brandTerms.findMany({ where: { shop } }), db.brandDiscount.findMany({ where: { shop } })]);
   const byBrand = new Map(saved.map((s) => [s.brand, s.terms]));
-  const names = [...new Set([...brands, ...byBrand.keys()])].sort((a, b) => a.localeCompare(b));
-  return names.map((brand) => ({ brand, terms: byBrand.get(brand) ?? null }));
+  const discOf = new Map(discounts.map((d) => [d.brand, d]));
+  const names = [...new Set([...brands, ...byBrand.keys(), ...discOf.keys()])].sort((a, b) => a.localeCompare(b));
+  return names.map((brand) => {
+    const d = discOf.get(brand);
+    return { brand, terms: byBrand.get(brand) ?? null, regular: hundredthsToText(d?.regularHundredths ?? 0), prepayment: hundredthsToText(d?.prepaymentHundredths ?? 0), collection: hundredthsToText(d?.collectionHundredths ?? 0) };
+  });
+}
+
+/** Set a brand's three supplier discounts (percent text, empty = none). Returns { ok: true } or { ok: false, error }. */
+export async function saveBrandDiscounts(db, shop, { brand, regular, prepayment, collection }, staff) {
+  const name = typeof brand === "string" ? brand.trim() : "";
+  if (!name || name.length > MAX_BRAND) return { ok: false, error: "bad_request" };
+  const h = [regular, prepayment, collection].map(percentToHundredths);
+  if (h.includes(undefined)) return { ok: false, error: "bad_percent" };
+  const [regularHundredths, prepaymentHundredths, collectionHundredths] = h;
+  if (h.every((x) => x === 0)) {
+    await db.brandDiscount.deleteMany({ where: { shop, brand: name } });
+    return { ok: true };
+  }
+  const data = { regularHundredths, prepaymentHundredths, collectionHundredths, updatedByName: staff?.name ?? null };
+  await db.brandDiscount.upsert({ where: { shop_brand: { shop, brand: name } }, create: { shop, brand: name, ...data }, update: data });
+  return { ok: true };
 }
 
 /** Set a brand's terms; terms null clears it. Returns { ok: true } or { ok: false, error }. */
