@@ -1,0 +1,31 @@
+# Automatic stock allocation (the two old cron jobs)
+
+Built 5 December 2026 from `cronAllocateFreeStockOrders.php` and `cronAllocateContainerOrders.php`. **Off until you switch it on** (below).
+
+## What each job does
+
+**Free stock job** (every brand except HUMZ). Looks at order lines in statuses 1, 3, 51, 12, 57, 10, 35, 16, 43, 5 that have a product code (not Insurance, not return orders starting R). Gives free stock of the same product code, oldest first:
+1. the exact unit named in the line title (for example "- FSS15756"), whatever its brand;
+2. stock tagged with the Clearance brand, then stock of the line's own brand (a Clearance line takes any brand).
+Result: fully covered = **43 Allocated From Stock**, part covered = **5 Part Order In Stock**, no stock = nothing changes. A line already at 43 is skipped (no repeat history).
+
+**Container job** (HUMZ only). Looks at lines in statuses 1 and 3. Gives container stock of the same product code: containers that have arrived (date up to today) first, then the soonest still to come.
+Result: nothing in any container = **57 Due In Stock**; short = **5**; all from arrived containers = **43**; all from containers still to come = **40 Container Stock**; mixed = **5**.
+
+Stock is given with the same functions staff use on the order page, and the status is saved in the order's status record and history under the name "FreeStock Auto" or "Container Auto", with the reason as the note.
+
+## Switching it on (Render)
+
+1. Environment variables on the web service: `CRON_SECRET` (any long random text) and `AUTO_ALLOCATE_SHOPS` (the shop domain, for example `cfs-uk.myshopify.com`; several separated by commas).
+2. A timer every 20 to 30 minutes: a Render Cron Job (or any pinger) running
+   `curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://<your-app>.onrender.com/api/cron/allocate`
+3. First, try it with `?dry=1` on the end: it lists what it would do and changes nothing.
+
+With no `CRON_SECRET` or no shop named, the route does nothing. Shops in `READ_ONLY_SHOPS` cannot be written to, so their status saves fail safely.
+
+## Differences from the old jobs (please check)
+
+- **Clearance brand:** the old jobs used brand 179. Here the brand name "Clearance" stands for it (`CLEARANCE_BRAND` in `app/orders/auto-allocate-rules.js`). Tell us if Shopify uses another vendor name for clearance stock.
+- **Lines with no status ("Not set")** are not looked at, as in the old jobs where every line already had a status. New orders only join once staff set a status such as Order in Progress.
+- **Not copied:** the old email report; turning off the website's clearance product listing when a unit runs out (that was on the website, not in this app); the "display item" exclusion (no such flag here); the per-variant "required quantity" on the container job (every item counts as 1).
+- The container job used India time for "today"; this uses UK time.

@@ -88,7 +88,7 @@ These manage the website, marketing and analytics rather than orders. Most have 
 Built: everything on the legacy layout, including Internal Notes with files, email composer, Review Eligible, activity log, Assigned By box, per-item stock buttons and the status history pop-up.
 
 Left over:
-1. Automatic stock allocation (the two old cron jobs) and automatic status afterwards. Questions 37-42.
+1. ~~Automatic stock allocation~~ Built 5 Dec (off until Render settings are added: docs/auto-allocation.md). Still to check: clearance brand name, lines with no status.
 2. Strikethrough for cancelled container allocations in the Assigned By box (the app removes them instead).
 3. Weight, volume and boxes per order line (question 5).
 4. Trustpilot invitation copy (question 3) and review email wording (question 33).

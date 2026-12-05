@@ -28,7 +28,6 @@ import ProcessOrderButton from './ProcessOrderButton.jsx';
 import ServicesSection from './ServicesSection.jsx';
 import StatusSection from './StatusSection.jsx';
 import TrackingSection from './TrackingSection.jsx';
-import StockAllocationSection from './StockAllocationSection.jsx';
 import SupplierInvoiceSection from './SupplierInvoiceSection.jsx';
 import { useEmails } from './useEmails';
 import { buildLog, loadActivity } from './activity';
@@ -261,8 +260,6 @@ export default function OrderDetailPage({ id }) {
 
       <ItemActionsBar orderId={orderId} id={id} lines={lines} picked={picked} writer={writer} verified={verified} reload={reload} setNotice={setNotice} emails={emails} />
       <ConfigurationSection id={id} currency={currency} writer={writer} verified={verified} reload={reload} />
-      <StockAllocationSection id={id} lines={lines} verified={verified} />
-      <StockAllocationSection id={id} lines={lines} verified={verified} kind="container" />
 
       <div className="cfs-cols cfs-cols2">
         <Column>
