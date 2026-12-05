@@ -147,7 +147,7 @@ export default function PaySupplierPage({ paid = false, list = false }) {
   };
 
   return (
-    <s-page heading={`${title}${data ? ` : (${data.total})` : ''}`}>
+    <s-page inlineSize="large" heading={`${title}${data ? ` : (${data.total})` : ''}`}>
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       {list ? <s-button slot="secondary-actions" href="/pay-to-supplier">Pay To Supplier</s-button> : <s-button slot="secondary-actions" href={paid ? '/pay-to-supplier' : '/supplier-paid'}>{paid ? 'Pay To Supplier' : 'Supplier Paid'}</s-button>}
       <s-button slot="primary-action" onClick={async () => { setRefreshClicked(true); try { await load(); } finally { setRefreshClicked(false); } }} loading={(loading && refreshClicked) || undefined}>Refresh</s-button>

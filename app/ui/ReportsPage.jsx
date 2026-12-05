@@ -34,7 +34,7 @@ export default function ReportsPage() {
   }
 
   return (
-    <s-page heading={only ? only.title : 'Reports'}>
+    <s-page inlineSize="large" heading={only ? only.title : 'Reports'}>
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       {only && <s-button slot="secondary-actions" href="/reports">All reports</s-button>}
       <s-button slot="secondary-actions" href="/">Orders</s-button>

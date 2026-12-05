@@ -84,7 +84,7 @@ export default function OrderReportsPage() {
   const maxBar = Math.max(1, ...bars.map((b) => b.value));
 
   return (
-    <s-page heading="Order Reports">
+    <s-page inlineSize="large" heading="Order Reports">
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="primary-action" onClick={load} loading={(loading && busy !== 'apply') || undefined}>Refresh</s-button>
       {error && <s-banner tone="critical" heading="Could not load the report">{error}</s-banner>}

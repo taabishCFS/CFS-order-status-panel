@@ -86,7 +86,7 @@ export default function SbtsPage() {
   }
 
   return (
-    <s-page heading="SBTS / Display">
+    <s-page inlineSize="large" heading="SBTS / Display">
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" href="/stock">Stock</s-button>
       <s-button slot="secondary-actions" href="/">Orders</s-button>

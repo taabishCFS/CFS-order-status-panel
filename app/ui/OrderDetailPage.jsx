@@ -115,7 +115,7 @@ export default function OrderDetailPage({ id }) {
   const stock = useOrderStock(id); // a hook: stays above the early return
   if (!detail) {
     return (
-      <s-page heading="Order">
+      <s-page inlineSize="large" heading="Order">
         <s-link href="/">← Orders</s-link>
         <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
         {notice && <s-banner tone={notice.tone} heading="Could not load this order">{notice.text}</s-banner>}

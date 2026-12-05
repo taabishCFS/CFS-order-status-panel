@@ -47,7 +47,7 @@ export default function ContainerReportPage() {
   }
 
   return (
-    <s-page heading="Container by Vendor">
+    <s-page inlineSize="large" heading="Container by Vendor">
       <s-button slot="secondary-actions" href="/containers">Container Items</s-button>
       <style>{CSS}</style>
       <div className="cfs-cr">

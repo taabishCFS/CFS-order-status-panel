@@ -85,7 +85,7 @@ export default function SupplierChasePage({ kind = 'chaseup' }) {
   }
 
   return (
-    <s-page heading={copy.heading}>
+    <s-page inlineSize="large" heading={copy.heading}>
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" href="/suppliers">Suppliers</s-button>
       <s-button slot="secondary-actions" href={kind === 'chaseup' ? '/date-lapsed' : '/supplier-chaseup'}>{kind === 'chaseup' ? 'Date Lapsed' : 'Supplier Chaseup'}</s-button>

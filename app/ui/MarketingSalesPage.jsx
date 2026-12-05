@@ -67,7 +67,7 @@ export default function MarketingSalesPage() {
   const shownFrom = data ? (data.page - 1) * data.pageSize : 0;
 
   return (
-    <s-page heading="Marketing Sales Report">
+    <s-page inlineSize="large" heading="Marketing Sales Report">
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" onClick={() => show({ group: 'order' })}>View matching orders</s-button>
       <s-button slot="primary-action" onClick={() => { setBusy('refresh'); load(); }} loading={busy === 'refresh' || undefined}>Refresh</s-button>

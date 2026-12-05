@@ -80,7 +80,7 @@ export default function EmailTemplatesPage() {
   const restoreIt = (version) => run('restore', { version, expectedVersion: current.version, reason: `Restored from the history screen` }, (r) => reloadAfter(`Restored as version ${r.version}.`));
 
   return (
-    <s-page heading="Email templates">
+    <s-page inlineSize="large" heading="Email templates">
       <s-link href="/">← Orders</s-link>
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
 

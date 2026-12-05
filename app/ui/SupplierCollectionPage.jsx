@@ -60,7 +60,7 @@ export default function SupplierCollectionPage() {
   }
 
   return (
-    <s-page heading={`Supplier Collection${data ? ` : (${data.total})` : ''}`}>
+    <s-page inlineSize="large" heading={`Supplier Collection${data ? ` : (${data.total})` : ''}`}>
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" href="/suppliers">Suppliers</s-button>
       <s-button slot="primary-action" onClick={async () => { setRefreshClicked(true); try { await load(); } finally { setRefreshClicked(false); } }} loading={(loading && refreshClicked) || undefined}>Refresh</s-button>

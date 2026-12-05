@@ -69,7 +69,7 @@ export default function AreasPage() {
   }
 
   return (
-    <s-page heading={`Area${data ? ` : (${data.total})` : ''}`}>
+    <s-page inlineSize="large" heading={`Area${data ? ` : (${data.total})` : ''}`}>
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" href="/van-management">Van Management</s-button>
       <s-button slot="primary-action" onClick={async () => { setRefreshClicked(true); try { await load(); } finally { setRefreshClicked(false); } }} loading={(loading && refreshClicked) || undefined}>Refresh</s-button>

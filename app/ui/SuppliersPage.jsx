@@ -29,7 +29,7 @@ export default function SuppliersPage() {
 
   const shown = (rows ?? []).filter((s) => s.brand.toLowerCase().includes(search.trim().toLowerCase()));
   return (
-    <s-page heading="Suppliers">
+    <s-page inlineSize="large" heading="Suppliers">
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" href="/supplier-chaseup">Supplier Chaseup</s-button>
       {error && <s-banner tone="critical" heading="Could not load suppliers">{error}</s-banner>}

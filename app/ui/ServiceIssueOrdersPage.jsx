@@ -51,7 +51,7 @@ export default function ServiceIssueOrdersPage() {
   const last = data ? (query.all ? rows.length : Math.min(data.page * data.size, data.total)) : 0;
 
   return (
-    <s-page heading={`Service Issue Orders${data ? ` : (${data.total})` : ''}`}>
+    <s-page inlineSize="large" heading={`Service Issue Orders${data ? ` : (${data.total})` : ''}`}>
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" href="/service-issues">Service Issue Report</s-button>
       <s-button slot="primary-action" loading={(loading && busy === 'refresh') || undefined} onClick={async () => { setBusy('refresh'); try { await load(); } finally { setBusy(null); } }}>Refresh</s-button>

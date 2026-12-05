@@ -102,7 +102,7 @@ export default function DeliveryBookingPage() {
   }
 
   return (
-    <s-page heading="Delivery Booking">
+    <s-page inlineSize="large" heading="Delivery Booking">
       <s-button slot="secondary-actions" href="/book-delivery">Book Delivery</s-button>
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       {error && <s-banner tone="critical" heading="Could not load the items">{error}</s-banner>}

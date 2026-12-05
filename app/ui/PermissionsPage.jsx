@@ -27,7 +27,7 @@ export default function PermissionsPage() {
 
   const me = data?.me;
   return (
-    <s-page heading="Permissions">
+    <s-page inlineSize="large" heading="Permissions">
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       {error && <s-banner tone="critical" heading="Could not load permissions">{error}</s-banner>}
       {notice && <s-banner tone={notice.tone} dismissible onDismiss={() => setNotice(null)}>{notice.text}</s-banner>}

@@ -47,7 +47,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <s-page heading="Settings">
+    <s-page inlineSize="large" heading="Settings">
       <s-section>
         <s-grid gridTemplateColumns="repeat(auto-fit, minmax(260px, 1fr))" gap="base">
           {group.items.map((item) => (

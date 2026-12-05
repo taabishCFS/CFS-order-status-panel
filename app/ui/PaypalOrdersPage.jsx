@@ -59,7 +59,7 @@ export default function PaypalOrdersPage() {
   const gateways = [...new Set(['paypal', ...(data?.gateways ?? []).map((g) => g.toLowerCase())])];
 
   return (
-    <s-page heading={`${gatewayName(query.gateway) === 'PayPal' ? 'Paypal' : gatewayName(query.gateway)} Orders`}>
+    <s-page inlineSize="large" heading={`${gatewayName(query.gateway) === 'PayPal' ? 'Paypal' : gatewayName(query.gateway)} Orders`}>
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="primary-action" loading={(loading && busy === 'refresh') || undefined} onClick={async () => { setBusy('refresh'); try { await load(); } finally { setBusy(null); } }}>Refresh</s-button>
       {error && <s-banner tone="critical" heading="Could not load the report">{error}</s-banner>}

@@ -120,7 +120,7 @@ export default function DeliveryBookedPage() {
   const summary = data ? `${data.from} to ${data.to} · ${data.summary.runs} delivery run${data.summary.runs === 1 ? '' : 's'} · ${data.summary.entries} order entr${data.summary.entries === 1 ? 'y' : 'ies'} · ${picked.size} selected` : 'Loading...';
 
   return (
-    <s-page heading="Delivery Booked">
+    <s-page inlineSize="large" heading="Delivery Booked">
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" href="/book-delivery">Book Delivery</s-button>
       <s-button slot="primary-action" onClick={async () => { setRefreshClicked(true); try { await load(); } finally { setRefreshClicked(false); } }} loading={(loading && refreshClicked) || undefined}>Refresh</s-button>

@@ -47,7 +47,7 @@ export default function DeliveryOutcomePage({ kind }) {
   }
 
   return (
-    <s-page heading={TITLES[kind]}>
+    <s-page inlineSize="large" heading={TITLES[kind]}>
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" href="/delivery-booked">Delivery Booked</s-button>
       <s-button slot="primary-action" onClick={async () => { setRefreshClicked(true); try { await load(); } finally { setRefreshClicked(false); } }} loading={(loading && refreshClicked) || undefined}>Refresh</s-button>

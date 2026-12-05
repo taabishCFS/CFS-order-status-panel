@@ -51,7 +51,7 @@ export default function DamageItemsPage() {
   const last = data ? (query.all ? rows.length : Math.min(data.page * data.size, data.total)) : 0;
 
   return (
-    <s-page heading="Damage Item(s)">
+    <s-page inlineSize="large" heading="Damage Item(s)">
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="primary-action" loading={(loading && busy === 'refresh') || undefined} onClick={async () => { setBusy('refresh'); try { await load(); } finally { setBusy(null); } }}>Refresh</s-button>
       {error && <s-banner tone="critical" heading="Could not load the list">{error}</s-banner>}

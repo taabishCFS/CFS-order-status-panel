@@ -67,7 +67,7 @@ export default function BalancePendingPage() {
   const filtered = Boolean(query.q || query.status);
 
   return (
-    <s-page heading={`Balance Pending${data ? ` : (${data.total})` : ''}`}>
+    <s-page inlineSize="large" heading={`Balance Pending${data ? ` : (${data.total})` : ''}`}>
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" href="/instock-balance">Instock Balance Due</s-button>
       <s-button slot="primary-action" onClick={async () => { setRefreshClicked(true); try { await load(); } finally { setRefreshClicked(false); } }} loading={(loading && refreshClicked) || undefined}>Refresh</s-button>

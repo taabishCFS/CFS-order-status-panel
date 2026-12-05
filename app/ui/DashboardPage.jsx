@@ -11,7 +11,7 @@ export default function DashboardPage() {
   const tiles = buildTiles(counts);
 
   return (
-    <s-page heading="Dashboard">
+    <s-page inlineSize="large" heading="Dashboard">
       <s-section>
         <s-stack gap="small-200">
           <s-heading>Welcome to the CFS Order Panel</s-heading>

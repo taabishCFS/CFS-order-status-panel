@@ -44,7 +44,7 @@ export default function PaymentHistoryPage() {
   const first = rows.length ? (page - 1) * (data?.size ?? 50) + 1 : 0;
 
   return (
-    <s-page heading="Payment History">
+    <s-page inlineSize="large" heading="Payment History">
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" href="/balance-pending">Balance Pending</s-button>
       <s-button slot="primary-action" onClick={() => { setPressed('refresh'); load(); }} loading={busy('refresh')}>Refresh</s-button>

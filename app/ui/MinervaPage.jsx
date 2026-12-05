@@ -71,7 +71,7 @@ export default function MinervaPage() {
   const brandChoices = data ? [...new Set([...data.allBrands, ...data.brands.map((b) => b.brand)])].sort((a, b) => a.localeCompare(b)) : [];
 
   return (
-    <s-page heading="Minerva Supplier Orders">
+    <s-page inlineSize="large" heading="Minerva Supplier Orders">
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="primary-action" onClick={async () => { setRefreshClicked(true); try { await load(); } finally { setRefreshClicked(false); } }} loading={(loading && refreshClicked) || undefined}>Refresh</s-button>
       {error && <s-banner tone="critical" heading="Could not load the report">{error}</s-banner>}

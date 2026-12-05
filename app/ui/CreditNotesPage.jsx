@@ -72,7 +72,7 @@ export default function CreditNotesPage() {
   const last = data ? (query.all ? rows.length : Math.min(data.page * data.size, data.total)) : 0;
 
   return (
-    <s-page heading="Credit Note">
+    <s-page inlineSize="large" heading="Credit Note">
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="primary-action" loading={(loading && busy === 'refresh') || undefined} onClick={async () => { setBusy('refresh'); try { await load(); } finally { setBusy(null); } }}>Refresh</s-button>
       {error && <s-banner tone="critical" heading="Could not load the list">{error}</s-banner>}

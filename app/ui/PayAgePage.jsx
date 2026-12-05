@@ -54,7 +54,7 @@ export default function PayAgePage({ terms }) {
   const last = data ? (applied.all ? data.total : Math.min(data.page * data.size, data.total)) : 0;
 
   return (
-    <s-page heading={`${title}${data ? ` : (${data.total})` : ''}`}>
+    <s-page inlineSize="large" heading={`${title}${data ? ` : (${data.total})` : ''}`}>
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" href={terms === 'credit' ? '/proforma-payment-report' : '/credit-payment-report'}>{PAY_AGE_TITLES[terms === 'credit' ? 'proforma' : 'credit']}</s-button>
       <s-button slot="primary-action" onClick={async () => { setRefreshClicked(true); try { await load(); } finally { setRefreshClicked(false); } }} loading={(loading && refreshClicked) || undefined}>Refresh</s-button>

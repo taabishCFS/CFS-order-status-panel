@@ -56,7 +56,7 @@ export default function ReturnedItemsPage() {
   const last = data ? Math.min(data.page * data.size, data.total) : 0;
 
   return (
-    <s-page heading={`Returned Items${data ? ` : (${data.total})` : ''}`}>
+    <s-page inlineSize="large" heading={`Returned Items${data ? ` : (${data.total})` : ''}`}>
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" href="/stock">Free Stock</s-button>
       <s-button slot="primary-action" loading={(loading && busy === 'refresh') || undefined} onClick={async () => { setBusy('refresh'); try { await load(); } finally { setBusy(null); } }}>Refresh</s-button>

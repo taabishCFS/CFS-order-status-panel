@@ -43,7 +43,7 @@ export default function SupplierSalesPage() {
   const toggleRow = (id) => setOpen((o) => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   return (
-    <s-page heading="Supplier Sales Summary">
+    <s-page inlineSize="large" heading="Supplier Sales Summary">
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="primary-action" onClick={() => { setBusy('refresh'); load(); }} loading={busy === 'refresh' || undefined}>Refresh</s-button>
       {error && <s-banner tone="critical" heading="Could not load the report">{error}</s-banner>}

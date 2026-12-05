@@ -53,7 +53,7 @@ export default function RescheduleOrdersPage() {
   const filtered = applied.brand || applied.from || applied.to || applied.q;
 
   return (
-    <s-page heading={`Reschedule Delivery Orders${data ? ` : (${data.total})` : ''}`}>
+    <s-page inlineSize="large" heading={`Reschedule Delivery Orders${data ? ` : (${data.total})` : ''}`}>
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="primary-action" onClick={async () => { setRefreshClicked(true); try { await load(); } finally { setRefreshClicked(false); } }} loading={(loading && refreshClicked) || undefined}>Refresh</s-button>
       {error && <s-banner tone="critical" heading="Could not load the list">{error}</s-banner>}

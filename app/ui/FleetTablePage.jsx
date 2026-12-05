@@ -61,7 +61,7 @@ export default function FleetTablePage({ kind }) {
   );
 
   return (
-    <s-page heading={`${title} Management`}>
+    <s-page inlineSize="large" heading={`${title} Management`}>
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       {error && <s-banner tone="critical" heading="Could not load the list">{error}</s-banner>}
       {staff === null && <s-banner tone="warning">Changing this list needs a verified Shopify staff sign-in.</s-banner>}

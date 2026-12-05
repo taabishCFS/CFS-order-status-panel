@@ -100,7 +100,7 @@ export default function FeedbackCallingPage() {
   const last = data ? (query.all ? data.rows.length : Math.min(data.page * data.size, data.total)) : 0;
 
   return (
-    <s-page heading={`Feedback Calling${data ? ` : (${data.total})` : ''}`}>
+    <s-page inlineSize="large" heading={`Feedback Calling${data ? ` : (${data.total})` : ''}`}>
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" onClick={() => setShowCallers((v) => !v)}>{showCallers ? 'Hide callers' : 'Callers'}</s-button>
       <s-button slot="primary-action" loading={(loading && busy === 'refresh') || undefined} onClick={async () => { setBusy('refresh'); try { await load(); } finally { setBusy(null); } }}>Refresh</s-button>
