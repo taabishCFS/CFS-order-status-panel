@@ -12,7 +12,7 @@ import { upsertOrder } from "./mirror.server";
 import { allocateStock } from "./free-stock-allocation.server.js";
 import { allocateContainerStock } from "./container-allocation.server.js";
 import { warehouseCodeOf } from "./free-stock-rules.js";
-import { AUTO_ACTOR_CONTAINER, AUTO_ACTOR_FREE, containerLineEligible, freeLineEligible, isPastOrToday, planContainerLine, planFreeStock, CONTAINER_ELIGIBLE, FREE_ELIGIBLE } from "./auto-allocate-rules.js";
+import { AUTO_ACTOR_CONTAINER, AUTO_ACTOR_FREE, containerLineEligible, freeLineEligible, isPastOrToday, planContainerLine, planFreeStock, CONTAINER_ELIGIBLE, FREE_ELIGIBLE, FIRST_STATUS } from "./auto-allocate-rules.js";
 
 const LINE_LIMIT = 5000;
 const todayUk = (now) => now.toLocaleDateString("en-CA", { timeZone: "Europe/London" });
@@ -50,6 +50,18 @@ export async function writeLineStatuses(db, { shop, graphql, orderId, changes, a
     if (saved.reason !== "stale" || attempt === 1) return { ok: false, message: saved.message };
   }
   return { ok: false, message: "could not save" };
+}
+
+const AUTO_ACTOR_NEW = { id: null, name: "New Order", source: "self-declared" };
+
+/** A new order: every line that has no status yet gets Payment Process (1), as in the old system. Returns how many lines. */
+export async function giveFirstStatus(db, { shop, graphql, orderId, deps = {} }) {
+  const lines = await db.orderLine.findMany({ where: { shop, orderId, quantity: { gt: 0 }, lineStatusId: null }, select: { lineId: true } });
+  if (lines.length === 0) return 0;
+  const changes = lines.map((l) => ({ lineId: l.lineId, statusId: FIRST_STATUS, reason: "New order: first status" }));
+  const r = await writeLineStatuses(db, { shop, graphql, orderId, changes, actor: AUTO_ACTOR_NEW, deps });
+  if (!r.ok) throw new Error(r.message);
+  return lines.length;
 }
 
 async function nameMap(db, shop, orderIds) {

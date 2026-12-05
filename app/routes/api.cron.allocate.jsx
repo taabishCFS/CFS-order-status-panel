@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import db from "../db.server";
 import { unauthenticated } from "../shopify.server";
 import { runAutoAllocation } from "../orders/auto-allocate.server.js";
+import { autoShops } from "../orders/auto-shops.js";
 
 // The automatic stock jobs. A timer (Render cron job or an outside pinger) calls this every 20 to 30 minutes with
 //   Authorization: Bearer <CRON_SECRET>
@@ -15,7 +16,7 @@ const same = (a, b) => {
 
 async function handle(request) {
   const secret = process.env.CRON_SECRET;
-  const shops = (process.env.AUTO_ALLOCATE_SHOPS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const shops = autoShops();
   const bearer = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!secret || !same(bearer, secret)) return Response.json({ error: "not_allowed" }, { status: 401 });
   if (shops.length === 0) return Response.json({ ok: true, note: "AUTO_ALLOCATE_SHOPS is empty: nothing to do" });

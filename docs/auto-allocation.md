@@ -6,7 +6,7 @@ Built 5 December 2026 from `cronAllocateFreeStockOrders.php` and `cronAllocateCo
 
 **Free stock job** (every brand except HUMZ). Looks at order lines in statuses 1, 3, 51, 12, 57, 10, 35, 16, 43, 5 that have a product code (not Insurance, not return orders starting R). Gives free stock of the same product code, oldest first:
 1. the exact unit named in the line title (for example "- FSS15756"), whatever its brand;
-2. stock tagged with the Clearance brand, then stock of the line's own brand (a Clearance line takes any brand).
+2. stock of the line's own brand. A clearance line (its name says "Clearance") takes the same product from any brand. Clearance is not a vendor: any vendor's item can be put on clearance after a customer cancels it.
 Result: fully covered = **43 Allocated From Stock**, part covered = **5 Part Order In Stock**, no stock = nothing changes. A line already at 43 is skipped (no repeat history).
 
 **Container job** (HUMZ only). Looks at lines in statuses 1 and 3. Gives container stock of the same product code: containers that have arrived (date up to today) first, then the soonest still to come.
@@ -29,7 +29,7 @@ With no `CRON_SECRET` or no shop named, the route does nothing. Shops in `READ_O
 
 ## Differences from the old jobs (please check)
 
-- **Clearance brand:** the old jobs used brand 179. Here the brand name "Clearance" stands for it (`CLEARANCE_BRAND` in `app/orders/auto-allocate-rules.js`). Tell us if Shopify uses another vendor name for clearance stock.
-- **Lines with no status ("Not set")** are not looked at, as in the old jobs where every line already had a status. New orders only join once staff set a status such as Order in Progress.
+- **Clearance:** decided by the line name ("Clearance"), not by a vendor. The old "use clearance-brand stock first" step is not copied, because free stock rows carry no clearance marker here.
+- **New orders** get status **Payment Process (1)** on every line when they arrive (shops named in `AUTO_ALLOCATE_SHOPS`), so the jobs pick them up. Lines of older orders with no status are still not looked at.
 - **Not copied:** the old email report; turning off the website's clearance product listing when a unit runs out (that was on the website, not in this app); the "display item" exclusion (no such flag here); the per-variant "required quantity" on the container job (every item counts as 1).
 - The container job used India time for "today"; this uses UK time.

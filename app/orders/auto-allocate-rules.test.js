@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { containerLineEligible, freeLineEligible, planContainerLine, planFreeStock, whsInText } from "./auto-allocate-rules.js";
+import { containerLineEligible, freeLineEligible, isClearanceLine, planContainerLine, planFreeStock, whsInText } from "./auto-allocate-rules.js";
 
 const line = (o = {}) => ({ quantity: 2, vendor: "Actona", title: "Bed", sku: "BED-1", lineStatusId: 3, ...o });
 const stock = (o = {}) => ({ id: "s1", qty: 5, brand: "Actona", whs: "FSS1", ...o });
@@ -41,13 +41,13 @@ describe("planFreeStock", () => {
     expect(planFreeStock(line({ quantity: 4 }), 0, [stock({ qty: 1 })])).toMatchObject({ status: 5, short: 3 });
   });
   it("only the line's own brand, never another brand", () => expect(planFreeStock(line(), 0, [stock({ brand: "Other" })])).toEqual({ kind: "nostock" }));
-  it("clearance stock is used before own-brand stock", () => {
-    const p = planFreeStock(line({ quantity: 3 }), 0, [stock({ id: "own", qty: 5 }), stock({ id: "clr", qty: 1, brand: "Clearance" })]);
-    expect(p.pieces).toEqual([{ stockId: "clr", qty: 1, source: "clearance first" }, { stockId: "own", qty: 2, source: "own brand" }]);
-  });
-  it("a clearance line takes any brand, oldest first", () => {
-    const p = planFreeStock(line({ vendor: "Clearance" }), 0, [stock({ id: "a", brand: "X", qty: 1 }), stock({ id: "b", brand: "Y", qty: 5 })]);
+  it("a clearance line (name says Clearance) takes the product from any brand, oldest first", () => {
+    const p = planFreeStock(line({ title: "Bed - Clearance", quantity: 2 }), 0, [stock({ id: "a", brand: "X", qty: 1 }), stock({ id: "b", brand: "Y", qty: 5 })]);
     expect(p.pieces.map((x) => [x.stockId, x.qty])).toEqual([["a", 1], ["b", 1]]);
+  });
+  it("any vendor's item can be clearance: the vendor does not decide it", () => {
+    expect(isClearanceLine({ title: "Oak Table - CLEARANCE", vendor: "Actona" })).toBe(true);
+    expect(isClearanceLine({ title: "Oak Table", vendor: "Clearance" })).toBe(false);
   });
   it("the exact unit named in the title goes first, whatever its brand", () => {
     const p = planFreeStock(line({ title: "Bed - FSS9" }), 0, [stock({ id: "own" }), stock({ id: "exact", brand: "Other", whs: "FSS9", qty: 1 })]);

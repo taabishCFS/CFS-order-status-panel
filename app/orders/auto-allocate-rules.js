@@ -9,8 +9,11 @@ export const ST = { PAYMENT: 1, IN_PROGRESS: 3, ALLOCATED: 43, PART: 5, CONTAINE
 export const FREE_ELIGIBLE = [1, 3, 51, 12, 57, 10, 35, 16, 43, 5];
 // Container job: only Payment Process and Order in Progress.
 export const CONTAINER_ELIGIBLE = [1, 3];
-// The old clearance brand (179). Free stock tagged with this brand is used first for other brands' lines.
-export const CLEARANCE_BRAND = "clearance";
+// Clearance is not a vendor: any vendor's item can be put on clearance after a customer cancels it. A clearance line is one whose name says
+// "Clearance" (the same rule as the Clearance Ordered Items page). The old jobs matched such lines to free stock of any brand.
+export const isClearanceLine = (line) => /clearance/i.test(line.title ?? "");
+// The first status every line of a new order gets: Payment Process.
+export const FIRST_STATUS = 1;
 
 export const AUTO_ACTOR_FREE = { id: null, name: "FreeStock Auto", source: "self-declared" };
 export const AUTO_ACTOR_CONTAINER = { id: null, name: "Container Auto", source: "self-declared" };
@@ -44,15 +47,11 @@ export function whsInText(text, code) {
 export function planFreeStock(line, already, stock) {
   const need = line.quantity - already;
   if (need <= 0) return { kind: "done", status: ST.ALLOCATED, skip: line.lineStatusId === ST.ALLOCATED, reason: "Already fully allocated, status confirmed" };
-  const clearanceLine = same(line.vendor, CLEARANCE_BRAND);
-  let rows;
-  if (clearanceLine) rows = stock.map((s) => ({ ...s, source: "any brand" }));
-  else {
-    rows = [
-      ...stock.filter((s) => same(s.brand, CLEARANCE_BRAND)).map((s) => ({ ...s, source: "clearance first" })),
-      ...stock.filter((s) => same(s.brand, line.vendor) && !same(s.brand, CLEARANCE_BRAND)).map((s) => ({ ...s, source: "own brand" })),
-    ];
-  }
+  // A clearance line takes the same product from any brand; every other line only takes its own brand's stock.
+  const rows0 = isClearanceLine(line)
+    ? stock.map((s) => ({ ...s, source: "clearance: any brand" }))
+    : stock.filter((s) => same(s.brand, line.vendor)).map((s) => ({ ...s, source: "own brand" }));
+  let rows = rows0;
   // The exact unit named in the line title (for example "- FSS15756") goes first, whatever its brand.
   const exact = stock.filter((s) => whsInText(line.title, s.whs)).map((s) => ({ ...s, source: "exact unit in title" }));
   if (exact.length) {

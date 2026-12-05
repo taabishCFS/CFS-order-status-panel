@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { runContainerJob, runFreeStockJob, writeLineStatuses } from "./auto-allocate.server.js";
+import { giveFirstStatus, runContainerJob, runFreeStockJob, writeLineStatuses } from "./auto-allocate.server.js";
 
 // A small in-memory database holding just what the two jobs and the allocate functions read and write.
 function fake({ lines = [], stock = [], containers = [], orders } = {}) {
@@ -137,5 +137,24 @@ describe("writeLineStatuses", () => {
     const r = await writeLineStatuses(db, { shop: "s", graphql: null, orderId: "O1", changes: [{ lineId: "L1", statusId: 43, reason: "x" }], actor: { id: null, name: "A", source: "self-declared" }, deps });
     expect(r.ok).toBe(false);
     expect(tries).toBe(2);
+  });
+});
+
+describe("giveFirstStatus", () => {
+  it("gives Payment Process (1) to lines with no status and leaves the others alone", async () => {
+    const { saved, deps } = statusDeps();
+    const db = fake({ lines: [L({ lineStatusId: null }), L({ lineId: "L2", lineStatusId: 3 })] });
+    db.orderLine.findMany = async () => [{ lineId: "L1" }]; // what the real query returns for lineStatusId: null
+    expect(await giveFirstStatus(db, { shop: "s", graphql: null, orderId: "O1", deps })).toBe(1);
+    expect(saved[0].lines.L1.statusId).toBe(1);
+    expect(saved[0].lines.L2).toBeUndefined();
+    expect(saved[0].history[0]).toMatchObject({ note: "New order: first status", by: { name: "New Order" } });
+  });
+  it("does nothing when every line already has a status", async () => {
+    const { saved, deps } = statusDeps();
+    const db = fake({ lines: [L()] });
+    db.orderLine.findMany = async () => [];
+    expect(await giveFirstStatus(db, { shop: "s", graphql: null, orderId: "O1", deps })).toBe(0);
+    expect(saved).toHaveLength(0);
   });
 });
