@@ -72,3 +72,16 @@ describe('searching and paging', () => {
     expect(pageOf([], 1)).toEqual({ items: [], page: 1, pageCount: 1 });
   });
 });
+
+describe('parseBrandTermsCsv discount columns', () => {
+  it('reads Regular %, Pre-payment % and Collection % when the sheet has them, keeping blanks blank', () => {
+    const csv = ['Brand,Terms,Regular %,Pre-payment %,Collection %', 'Actona,Credit,10%,,2.5', 'Duke,,,0,', ''].join('\r\n');
+    expect(parseBrandTermsCsv(csv)).toEqual({ ok: true, rows: [
+      { line: 2, brand: 'Actona', terms: 'Credit', regular: '10', prepayment: '', collection: '2.5' },
+      { line: 3, brand: 'Duke', terms: '', regular: '', prepayment: '0', collection: '' },
+    ] });
+  });
+  it('leaves the discount fields out when the sheet has no such columns (the old two-column sheet)', () => {
+    expect(parseBrandTermsCsv('Brand,Terms\nActona,Credit\n')).toEqual({ ok: true, rows: [{ line: 2, brand: 'Actona', terms: 'Credit' }] });
+  });
+});

@@ -120,8 +120,8 @@ export default function BrandTermsPage() {
       <s-section heading="Fill in many brands from a spreadsheet">
         <s-stack gap="base">
           <s-text>Choose how each brand's supplier is paid. The payment reports use this to decide which items we still owe money for.</s-text>
-          <s-text>1. Download the brand list. 2. Open it in Excel and type Credit or Pro-forma next to each brand. 3. Save it as CSV and drop it below.</s-text>
-          <s-text color="subdued">Leave Terms blank to keep a brand as it is. Type Clear to remove a brand's setting. Brands that are not in the list yet are added.</s-text>
+          <s-text>1. Download the brand list. 2. Open it in Excel and type Credit or Pro-forma next to each brand, and the supplier discounts (Regular %, Pre-payment %, Collection %, from 0 to 50). 3. Save it as CSV and drop it below.</s-text>
+          <s-text color="subdued">Leave Terms blank to keep a brand as it is. Type Clear to remove a brand's setting. For a discount, leave the cell blank to keep it, or type 0 to remove it. Brands that are not in the list yet are added.</s-text>
           <s-stack direction="inline" gap="base">
             <LegacyButton tone="navy" onClick={download} loading={busy === 'download' || undefined}>Download brand list (CSV)</LegacyButton>
           </s-stack>
@@ -143,16 +143,18 @@ export default function BrandTermsPage() {
           {view.items.map((row) => (
             <s-stack key={row.brand} direction="inline" gap="base" alignItems="center" justifyContent="space-between">
               <s-text>{row.brand}</s-text>
-              <s-stack direction="inline" gap="small-200" alignItems="center">
+              <s-stack direction="inline" gap="small-200" alignItems="center" justifyContent="end">
                 {[['regular', 'Regular %'], ['prepayment', 'Pre-payment %'], ['collection', 'Collection %']].map(([field, name]) => (
-                  <s-text-field
-                    key={`${row.brand}-${field}-${row[field]}`}
-                    label={`${name} for ${row.brand}`}
-                    placeholder={name}
-                    defaultValue={row[field]}
-                    disabled={!staff || busy === row.brand || undefined}
-                    onChange={(e) => changeDiscount(row, field, e.currentTarget.value)}
-                  />
+                  <s-box key={`${row.brand}-${field}-${row[field]}`} inlineSize="110px">
+                    <s-text-field
+                      label={`${name} for ${row.brand}`}
+                      labelAccessibilityVisibility="exclusive"
+                      placeholder={name}
+                      defaultValue={row[field]}
+                      disabled={!staff || busy === row.brand || undefined}
+                      onChange={(e) => changeDiscount(row, field, e.currentTarget.value)}
+                    />
+                  </s-box>
                 ))}
               <s-select
                 label={`Terms for ${row.brand}`}

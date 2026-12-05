@@ -3,12 +3,12 @@ import { MAX_IMPORT_ROWS, importBrandTerms, normaliseTerms } from "./brand-terms
 import { buildReport } from "./report-query.server.js";
 import { BRAND_TERMS_HEADERS, brandTermsCsv, parseReportParams, reportFilename } from "./report-rules.js";
 
-function fakeDb({ vendors = [], saved = [] } = {}) {
+function fakeDb({ vendors = [], saved = [], discounts = [] } = {}) {
   const ops = [];
   return {
     ops,
     orderLine: { findMany: vi.fn(async () => vendors.map((vendor) => ({ vendor }))) },
-    brandDiscount: { findMany: vi.fn(async () => []) },
+    brandDiscount: { findMany: vi.fn(async () => discounts), upsert: vi.fn((a) => ({ kind: "upsert", a })), deleteMany: vi.fn((a) => ({ kind: "delete", a })) },
     brandTerms: {
       findMany: vi.fn(async () => saved),
       upsert: vi.fn((a) => ({ kind: "upsert", a })),
@@ -42,7 +42,7 @@ describe("importBrandTerms", () => {
       { line: 4, brand: "Old", terms: "Clear" },
       { line: 5, brand: "Blank", terms: "" },
     ], staff);
-    expect(r).toEqual({ ok: true, saved: 2, cleared: 1, unchanged: 1, rejected: [], rejectedCount: 0 });
+    expect(r).toEqual({ ok: true, saved: 2, cleared: 1, unchanged: 1, discountsSaved: 0, rejected: [], rejectedCount: 0 });
     expect(db.brandTerms.upsert).toHaveBeenCalledWith({
       where: { shop_brand: { shop: "s", brand: "Actona" } },
       create: { shop: "s", brand: "Actona", terms: "credit", updatedById: "9", updatedByName: "Sam" },
@@ -87,10 +87,34 @@ describe("importBrandTerms", () => {
   });
 });
 
+describe("importBrandTerms discounts", () => {
+  it("saves discounts, keeps a blank cell as it is, removes on 0, and merges with what the brand has", async () => {
+    const db = fakeDb({ discounts: [{ brand: "Actona", regularHundredths: 1000, prepaymentHundredths: 500, collectionHundredths: 0 }] });
+    const r = await importBrandTerms(db, "s", [
+      { line: 2, brand: "Actona", terms: "", regular: "", prepayment: "0", collection: "2.5" },
+      { line: 3, brand: "New", terms: "Credit", regular: "7", prepayment: "", collection: "" },
+      { line: 4, brand: "Gone", terms: "", regular: "0", prepayment: "0", collection: "0" },
+      { line: 5, brand: "Nothing", terms: "", regular: "", prepayment: "", collection: "" },
+    ], { name: "Sam" });
+    expect(r).toMatchObject({ saved: 1, discountsSaved: 3, unchanged: 1, rejectedCount: 0 });
+    const up = db.brandDiscount.upsert.mock.calls.map((c) => c[0]);
+    expect(up.find((a) => a.where.shop_brand.brand === "Actona").update).toEqual({ regularHundredths: 1000, prepaymentHundredths: 0, collectionHundredths: 250, updatedByName: "Sam" });
+    expect(up.find((a) => a.where.shop_brand.brand === "New").create).toMatchObject({ regularHundredths: 700, prepaymentHundredths: 0, collectionHundredths: 0 });
+    expect(db.brandDiscount.deleteMany).toHaveBeenCalledWith({ where: { shop: "s", brand: "Gone" } });
+  });
+  it("rejects a bad percentage with the line, and still saves the brand's other rows", async () => {
+    const db = fakeDb();
+    const r = await importBrandTerms(db, "s", [{ line: 2, brand: "A", terms: "Credit", regular: "60" }, { line: 3, brand: "B", terms: "Credit", regular: "5" }], null);
+    expect(r).toMatchObject({ saved: 1, discountsSaved: 1, rejectedCount: 1 });
+    expect(r.rejected[0]).toMatchObject({ line: 2 });
+    expect(r.rejected[0].reason).toContain("Regular %");
+  });
+});
+
 describe("brand terms download", () => {
   it("writes every brand with Credit, Pro-forma or blank", () => {
-    const csv = brandTermsCsv([{ brand: "Actona", terms: "credit" }, { brand: "Duke, Beds", terms: "proforma" }, { brand: "New", terms: null }]);
-    expect(csv).toBe(`${BRAND_TERMS_HEADERS.join(",")}\r\nActona,Credit\r\n"Duke, Beds",Pro-forma\r\nNew,\r\n`);
+    const csv = brandTermsCsv([{ brand: "Actona", terms: "credit", regular: "10" }, { brand: "Duke, Beds", terms: "proforma" }, { brand: "New", terms: null }]);
+    expect(csv).toBe(`${BRAND_TERMS_HEADERS.join(",")}\r\nActona,Credit,10,,\r\n"Duke, Beds",Pro-forma,,,\r\nNew,,,,\r\n`);
   });
   it("is a known report without dates, named brand_terms.csv", () => {
     expect(parseReportParams("brandterms", () => undefined)).toEqual({ range: undefined, terms: undefined });
@@ -100,6 +124,6 @@ describe("brand terms download", () => {
     const db = fakeDb({ vendors: ["Duke Beds", "Actona"], saved: [{ brand: "Actona", terms: "credit" }] });
     const r = await buildReport({ db, shop: "s", kind: "brandterms" });
     expect(r.count).toBe(2);
-    expect(r.csv).toBe("Brand,Terms\r\nActona,Credit\r\nDuke Beds,\r\n");
+    expect(r.csv).toBe("Brand,Terms,Regular %,Pre-payment %,Collection %\r\nActona,Credit,,,\r\nDuke Beds,,,,\r\n");
   });
 });

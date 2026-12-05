@@ -165,10 +165,10 @@ export function outstandingRow(line, ctx) {
 
 export const outstandingCsv = (rows) => buildCsv(OUTSTANDING_HEADERS, rows);
 
-export const BRAND_TERMS_HEADERS = ["Brand", "Terms"];
+export const BRAND_TERMS_HEADERS = ["Brand", "Terms", "Regular %", "Pre-payment %", "Collection %"];
 
-/** The brand list as a spreadsheet: every brand with Credit, Pro-forma or blank. It is also the sample for the import. */
-export const brandTermsCsv = (rows) => buildCsv(BRAND_TERMS_HEADERS, rows.map((r) => [r.brand, TERMS_LABEL[r.terms] ?? ""]));
+/** The brand list as a spreadsheet: every brand with Credit, Pro-forma or blank, and its supplier discounts. It is also the sample for the import. */
+export const brandTermsCsv = (rows) => buildCsv(BRAND_TERMS_HEADERS, rows.map((r) => [r.brand, TERMS_LABEL[r.terms] ?? "", r.regular ?? "", r.prepayment ?? "", r.collection ?? ""]));
 
 /**
  * The two supplier-payment sheets that share one layout (legacy "Outstanding In-Stock Items" and "Unpaid Invoices Report").

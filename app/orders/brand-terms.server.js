@@ -64,9 +64,12 @@ export function normaliseTerms(text) {
   return null;
 }
 
+const DISCOUNT_FIELDS = [["regular", "regularHundredths", "Regular %"], ["prepayment", "prepaymentHundredths", "Pre-payment %"], ["collection", "collectionHundredths", "Collection %"]];
+
 /**
- * Apply a spreadsheet of { line, brand, terms } rows. Blank terms leave a brand alone; "Clear" removes its setting.
- * Returns { ok: true, saved, cleared, unchanged, rejected: [{ line, reason }] (first 50), rejectedCount } or { ok: false, error }.
+ * Apply a spreadsheet of { line, brand, terms, regular, prepayment, collection } rows. Blank terms leave a brand alone; "Clear" removes its
+ * setting. A blank discount cell leaves that discount as it is; 0 removes it; otherwise it is a percentage from 0 to 50.
+ * Returns { ok: true, saved, cleared, unchanged, discountsSaved, rejected: [{ line, reason }] (first 50), rejectedCount } or { ok: false, error }.
  * If a brand appears twice, the last row wins. Rows that are not understood are rejected and the rest still go in.
  */
 export async function importBrandTerms(db, shop, rows, staff) {
@@ -75,6 +78,7 @@ export async function importBrandTerms(db, shop, rows, staff) {
 
   const rejected = [];
   const wanted = new Map(); // brand -> "credit" | "proforma" | "clear"
+  const discountWanted = new Map(); // brand -> { regularHundredths?, prepaymentHundredths?, collectionHundredths? }
   let unchanged = 0;
   for (const row of rows) {
     const line = Number.isInteger(row?.line) ? row.line : null;
@@ -83,8 +87,20 @@ export async function importBrandTerms(db, shop, rows, staff) {
     if (brand.length > MAX_BRAND) { rejected.push({ line, reason: `The brand name "${brand.slice(0, 30)}..." is too long.` }); continue; }
     const terms = normaliseTerms(row.terms);
     if (terms === null) { rejected.push({ line, reason: `"${String(row.terms).slice(0, 30)}" for ${brand} is not Credit, Pro-forma or Clear.` }); continue; }
-    if (terms === "skip") { unchanged += 1; continue; }
-    wanted.set(brand, terms);
+    const changes = {};
+    let bad = null;
+    for (const [key, column, name] of DISCOUNT_FIELDS) {
+      const text = String(row[key] ?? "").trim();
+      if (text === "") continue;
+      const h = percentToHundredths(text);
+      if (h === undefined) { bad = `"${text.slice(0, 20)}" for ${brand} is not a ${name} from 0 to 50.`; break; }
+      changes[column] = h;
+    }
+    if (bad) { rejected.push({ line, reason: bad }); continue; }
+    const hasDiscount = Object.keys(changes).length > 0;
+    if (terms === "skip" && !hasDiscount) { unchanged += 1; continue; }
+    if (terms !== "skip") wanted.set(brand, terms);
+    if (hasDiscount) discountWanted.set(brand, { ...(discountWanted.get(brand) ?? {}), ...changes });
   }
 
   const who = { updatedById: staff?.id ?? null, updatedByName: staff?.name ?? null };
@@ -95,6 +111,21 @@ export async function importBrandTerms(db, shop, rows, staff) {
   );
   for (let i = 0; i < ops.length; i += CHUNK) await db.$transaction(ops.slice(i, i + CHUNK));
 
+  // Discounts: a column left blank keeps what the brand has now, so read the current values first.
+  const brandsToChange = [...discountWanted.keys()];
+  const current = new Map();
+  for (let i = 0; i < brandsToChange.length; i += CHUNK) {
+    for (const d of await db.brandDiscount.findMany({ where: { shop, brand: { in: brandsToChange.slice(i, i + CHUNK) } } })) current.set(d.brand, d);
+  }
+  const discountOps = brandsToChange.map((brand) => {
+    const old = current.get(brand);
+    const data = { regularHundredths: old?.regularHundredths ?? 0, prepaymentHundredths: old?.prepaymentHundredths ?? 0, collectionHundredths: old?.collectionHundredths ?? 0, ...discountWanted.get(brand) };
+    return DISCOUNT_FIELDS.every(([, column]) => data[column] === 0)
+      ? db.brandDiscount.deleteMany({ where: { shop, brand } })
+      : db.brandDiscount.upsert({ where: { shop_brand: { shop, brand } }, create: { shop, brand, ...data, updatedByName: staff?.name ?? null }, update: { ...data, updatedByName: staff?.name ?? null } });
+  });
+  for (let i = 0; i < discountOps.length; i += CHUNK) await db.$transaction(discountOps.slice(i, i + CHUNK));
+
   const cleared = [...wanted.values()].filter((t) => t === "clear").length;
-  return { ok: true, saved: wanted.size - cleared, cleared, unchanged, rejected: rejected.slice(0, MAX_REPORTED), rejectedCount: rejected.length };
+  return { ok: true, saved: wanted.size - cleared, cleared, unchanged, discountsSaved: brandsToChange.length, rejected: rejected.slice(0, MAX_REPORTED), rejectedCount: rejected.length };
 }

@@ -7,12 +7,16 @@ export interface ImportRow {
   line: number;
   brand: string;
   terms: string;
+  regular?: string; // discount columns; undefined when the sheet has no such column
+  prepayment?: string;
+  collection?: string;
 }
 
 export interface ImportResult {
   saved: number;
   cleared: number;
   unchanged: number;
+  discountsSaved?: number;
   rejected: { line: number | null; reason: string }[];
   rejectedCount: number;
 }
@@ -47,17 +51,22 @@ export function splitCsv(text: string): string[][] {
   return rows;
 }
 
-/** The brands and terms in a spreadsheet saved as CSV. The first row must have the headings Brand and Terms (any order, any case). */
+const cleanHeader = (h: string) => h.trim().toLowerCase().replace(/[\s%-]+/g, '');
+
+/** The brands, terms and supplier discounts in a spreadsheet saved as CSV. The first row must have the headings Brand and Terms; Regular %, Pre-payment % and Collection % are optional (any order, any case). */
 export function parseBrandTermsCsv(text: string): { ok: true; rows: ImportRow[] } | { ok: false; message: string } {
   const all = splitCsv(text);
-  const header = (all[0] ?? []).map((h) => h.trim().toLowerCase());
+  const header = (all[0] ?? []).map(cleanHeader);
   const brandAt = header.indexOf('brand');
   const termsAt = header.indexOf('terms');
+  const discountAt = { regular: header.indexOf('regular'), prepayment: header.indexOf('prepayment'), collection: header.indexOf('collection') };
   if (brandAt < 0 || termsAt < 0) return { ok: false, message: 'The first row must have the headings Brand and Terms. Download the brand list to see the layout.' };
   const rows: ImportRow[] = [];
   all.slice(1).forEach((cells, i) => {
     if (cells.every((c) => c.trim() === '')) return; // a blank line
-    rows.push({ line: i + 2, brand: (cells[brandAt] ?? '').trim(), terms: (cells[termsAt] ?? '').trim() });
+    const row: ImportRow = { line: i + 2, brand: (cells[brandAt] ?? '').trim(), terms: (cells[termsAt] ?? '').trim() };
+    for (const key of ['regular', 'prepayment', 'collection'] as const) if (discountAt[key] >= 0) row[key] = (cells[discountAt[key]] ?? '').trim().replace(/%$/, '');
+    rows.push(row);
   });
   if (rows.length === 0) return { ok: false, message: 'The file has no brands in it.' };
   if (rows.length > MAX_IMPORT_ROWS) return { ok: false, message: `The file has ${rows.length} brands. Please import at most ${MAX_IMPORT_ROWS} at a time.` };
@@ -85,6 +94,7 @@ export async function importBrandTerms(rows: ImportRow[], fetchFn: typeof fetch 
 export function importSummary(r: ImportResult): string {
   const parts = [`${r.saved} saved`];
   if (r.cleared) parts.push(`${r.cleared} cleared`);
+  if (r.discountsSaved) parts.push(`${r.discountsSaved} brands' discounts updated`);
   if (r.unchanged) parts.push(`${r.unchanged} left as they were (blank terms)`);
   if (r.rejectedCount) parts.push(`${r.rejectedCount} skipped`);
   return `Import finished: ${parts.join(', ')}.`;
