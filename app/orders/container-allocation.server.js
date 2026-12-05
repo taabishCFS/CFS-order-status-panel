@@ -1,6 +1,7 @@
 // Giving container stock to an order line, and taking it back. Only this file changes ContainerStock.qty for an order.
 // The vendor is shown as `brand` so the order screen can list free stock and container stock the same way.
 // Like the legacy system: matched by product code (the line's SKU), the line's status is not changed.
+import { isHumz } from "./stock-brand.js";
 import { containerCodeOf, isOnWater, ukDate } from "./container-stock-rules.js";
 
 const money = (minor) => (minor == null ? "" : (minor / 100).toFixed(2));
@@ -30,7 +31,7 @@ const sameCode = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? 
  */
 export async function getOrderContainerStock(db, shop, orderId) {
   const [lines, allocations] = await Promise.all([
-    db.orderLine.findMany({ where: { shop, orderId, quantity: { gt: 0 } }, select: { lineId: true, sku: true } }),
+    db.orderLine.findMany({ where: { shop, orderId, quantity: { gt: 0 } }, select: { lineId: true, sku: true, vendor: true } }),
     db.containerAllocation.findMany({ where: { shop, orderId }, include: { containerStock: true }, orderBy: { createdAt: "asc" } }),
   ]);
   const skus = [...new Set(lines.map((l) => (l.sku ?? "").trim()).filter(Boolean))];
@@ -39,6 +40,7 @@ export async function getOrderContainerStock(db, shop, orderId) {
     : [];
   const options = {};
   for (const line of lines) {
+    if (!isHumz(line.vendor)) continue; // only HUMZ is in containers
     const matches = stock.filter((s) => sameCode(s.productCode, line.sku)).map(shapeOption);
     if (matches.length) options[line.lineId] = matches;
   }
@@ -95,4 +97,33 @@ export async function allocationsByContainer(db, shop, containerStockIds) {
   const byStock = {};
   for (const r of rows) (byStock[r.containerStockId] ??= []).push(`${r.orderName} x${r.qty}`);
   return byStock;
+}
+
+/**
+ * After an order changes in Shopify: give back container stock for anything cancelled. A line that is gone (cancelled order, removed item)
+ * or ordered in a smaller quantity than was allocated gives the excess back to its container, newest allocation first.
+ * Returns how many units went back.
+ */
+export async function releaseExcessContainerAllocations(db, { shop, orderId }) {
+  return db.$transaction(async (tx) => {
+    const [lines, allocations] = await Promise.all([
+      tx.orderLine.findMany({ where: { shop, orderId }, select: { lineId: true, quantity: true } }),
+      tx.containerAllocation.findMany({ where: { shop, orderId }, orderBy: { createdAt: "desc" } }),
+    ]);
+    const ordered = new Map(lines.map((l) => [l.lineId, l.quantity]));
+    const given = new Map();
+    for (const a of allocations) given.set(a.lineId, (given.get(a.lineId) ?? 0) + a.qty);
+    let returned = 0;
+    for (const a of allocations) {
+      const excess = (given.get(a.lineId) ?? 0) - (ordered.get(a.lineId) ?? 0);
+      if (excess <= 0) continue;
+      const back = Math.min(a.qty, excess);
+      if (back === a.qty) await tx.containerAllocation.deleteMany({ where: { id: a.id } });
+      else await tx.containerAllocation.update({ where: { id: a.id }, data: { qty: { decrement: back } } });
+      await tx.containerStock.update({ where: { id: a.containerStockId }, data: { qty: { increment: back } } });
+      given.set(a.lineId, given.get(a.lineId) - back);
+      returned += back;
+    }
+    return returned;
+  });
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allocateContainerStock, allocationsByContainer, getOrderContainerStock, removeContainerAllocation } from "./container-allocation.server.js";
+import { allocateContainerStock, allocationsByContainer, getOrderContainerStock, releaseExcessContainerAllocations, removeContainerAllocation } from "./container-allocation.server.js";
 import { containerCsv, containerSampleCsv, freightShare, isOnWater, normaliseContainer, parseExpectedDate } from "./container-stock-rules.js";
 import { addContainerFreight, addContainerStock, deleteContainerStock, importContainerStock, listContainerFreight, listContainerStock, updateContainerStock } from "./container-stock.server.js";
 
@@ -111,6 +111,7 @@ function memoryDb({ stock = [], lines = [], allocations = [], freight = [] } = {
       findFirst: async ({ where }) => state.allocations.find((a) => a.id === where.id && a.orderId === where.orderId) ?? null,
       create: async ({ data }) => { state.allocations.push({ id: `a${state.next++}`, ...data }); },
       deleteMany: async ({ where }) => { const n = state.allocations.length; state.allocations = state.allocations.filter((a) => a.id !== where.id); return { count: n - state.allocations.length }; },
+      update: async ({ where, data }) => { state.allocations.find((a) => a.id === where.id).qty -= data.qty.decrement; },
       count: async ({ where }) => state.allocations.filter((a) => a.containerStockId === where.containerStockId).length,
     },
     shopSetting: { findUnique: async () => state.setting ?? null },
@@ -124,7 +125,7 @@ function memoryDb({ stock = [], lines = [], allocations = [], freight = [] } = {
 }
 
 const stockRow = (over = {}) => ({ id: "c1", shop: "s", itemVendor: "Vendor A", containerNo: "1234", productCode: "BED-1", productName: "Bed", qty: 3, addedQty: 3, costMinor: 8100, warehouseCode: null, seq: 1, expectedDate: null, ...over });
-const line = (over = {}) => ({ shop: "s", orderId: "O1", lineId: "L1", sku: "bed-1 ", quantity: 2, ...over });
+const line = (over = {}) => ({ shop: "s", orderId: "O1", lineId: "L1", sku: "bed-1 ", vendor: "HUMZ", quantity: 2, ...over });
 const actor = { id: "u1", name: "Sam" };
 const give = (db, over = {}) => allocateContainerStock(db, { shop: "s", orderId: "O1", lineId: "L1", containerStockId: "c1", qty: 1, actor, ...over });
 
@@ -159,6 +160,35 @@ describe("allocating container stock", () => {
     const r = await getOrderContainerStock(db, "s", "O1");
     expect(r.options.L1).toHaveLength(1);
     expect(r.options.L1[0]).toMatchObject({ brand: "Vendor A", containerNo: "1234", expectedDate: "05/01/2099", onWater: true, warehouseCode: "CON1", cost: "81.00", qty: 3 });
+  });
+});
+
+describe("HUMZ only and cancellations", () => {
+  it("offers container stock only to HUMZ lines", async () => {
+    const db = memoryDb({ stock: [stockRow()], lines: [line({ vendor: "Actona" }), line({ lineId: "L2", vendor: "humz" })] });
+    const r = await getOrderContainerStock(db, "s", "O1");
+    expect(r.options.L1).toBeUndefined();
+    expect(r.options.L2).toHaveLength(1);
+  });
+  it("gives everything back when the line is gone (cancelled order or item)", async () => {
+    const db = memoryDb({ stock: [stockRow({ qty: 1 })], lines: [], allocations: [{ id: "a1", shop: "s", orderId: "O1", lineId: "L1", containerStockId: "c1", qty: 2, createdAt: new Date() }] });
+    expect(await releaseExcessContainerAllocations(db, { shop: "s", orderId: "O1" })).toBe(2);
+    expect(db.state.allocations).toHaveLength(0);
+    expect(db.state.stock[0].qty).toBe(3);
+  });
+  it("gives back only the excess when the line quantity went down, newest first", async () => {
+    const db = memoryDb({ stock: [stockRow({ qty: 0 })], lines: [line({ quantity: 3 })], allocations: [
+      { id: "a1", shop: "s", orderId: "O1", lineId: "L1", containerStockId: "c1", qty: 2, createdAt: new Date("2026-12-01") },
+      { id: "a2", shop: "s", orderId: "O1", lineId: "L1", containerStockId: "c1", qty: 2, createdAt: new Date("2026-12-02") },
+    ] });
+    expect(await releaseExcessContainerAllocations(db, { shop: "s", orderId: "O1" })).toBe(1);
+    expect(db.state.allocations.map((a) => a.qty).sort()).toEqual([1, 2]);
+    expect(db.state.stock[0].qty).toBe(1);
+  });
+  it("changes nothing when the order still needs everything given", async () => {
+    const db = memoryDb({ stock: [stockRow({ qty: 1 })], lines: [line({ quantity: 2 })], allocations: [{ id: "a1", shop: "s", orderId: "O1", lineId: "L1", containerStockId: "c1", qty: 2, createdAt: new Date() }] });
+    expect(await releaseExcessContainerAllocations(db, { shop: "s", orderId: "O1" })).toBe(0);
+    expect(db.state.stock[0].qty).toBe(1);
   });
 });
 

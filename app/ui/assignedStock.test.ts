@@ -7,7 +7,7 @@ const base: GivenStock = { id: 'a1', lineId: 'gid://shopify/LineItem/2678444', q
 describe('assigned stock box', () => {
   it('knows the two allocated statuses', () => {
     expect(isAllocatedStatus(43)).toBe(true);
-    expect(isAllocatedStatus(63)).toBe(true);
+    expect(isAllocatedStatus(63)).toBe(false);
     expect(isAllocatedStatus(4)).toBe(false);
     expect(isAllocatedStatus(undefined)).toBe(false);
   });
@@ -41,9 +41,11 @@ describe('item stock buttons (legacy rules)', () => {
 
 import { stockButtonFor } from './assignedStock';
 describe('one button per item', () => {
-  it('free stock wins when both exist and nothing is given yet', () => expect(stockButtonFor(1, 2, 3, 0, 0)).toBe('free'));
-  it('container when only container stock exists', () => expect(stockButtonFor(1, 0, 3, 0, 0)).toBe('container'));
-  it('container when the free button is hidden by status', () => expect(stockButtonFor(40, 2, 3, 0, 0)).toBe('container'));
+  it('other brands use free stock even when container stock exists', () => expect(stockButtonFor(1, 2, 3, 0, 0)).toBe('free'));
+  it('other brands get no container button', () => expect(stockButtonFor(1, 0, 3, 0, 0)).toBeNull());
+  it('other brands get nothing when the free button is hidden by status', () => expect(stockButtonFor(40, 2, 3, 0, 0)).toBeNull());
+  it('HUMZ always uses container stock', () => expect(stockButtonFor(1, 2, 3, 0, 0, true)).toBe('container'));
+  it('HUMZ gets no free button', () => expect(stockButtonFor(1, 2, 0, 0, 0, true)).toBeNull());
   it('stock already given decides the kind', () => {
     expect(stockButtonFor(1, 2, 3, 0, 1)).toBe('container');
     expect(stockButtonFor(1, 2, 3, 1, 0)).toBe('free');

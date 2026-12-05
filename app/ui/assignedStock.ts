@@ -2,8 +2,8 @@
 import type { GivenStock } from './stockAllocation';
 
 export const ALLOCATED_FROM_STOCK = 43;
-export const ALLOCATED_FROM_CONTAINER = 63;
-export const isAllocatedStatus = (statusId: number | null | undefined): boolean => statusId === ALLOCATED_FROM_STOCK || statusId === ALLOCATED_FROM_CONTAINER;
+// Status 63 (Allocated From Container Stock) is not used: assigning container stock by hand leaves the status alone.
+export const isAllocatedStatus = (statusId: number | null | undefined): boolean => statusId === ALLOCATED_FROM_STOCK;
 
 export interface AssignedLine { code: string; qty: number; source: 'container' | 'free'; lines: string[]; orderLine: string }
 
@@ -31,12 +31,12 @@ export const showFreeButton = (statusId: number | null | undefined, optionCount:
 export const showContainerButton = (optionCount: number): boolean => optionCount > 0;
 
 /**
- * Which one button an item gets. An item is either free stock or container stock, never both:
- * stock already given decides it; otherwise free stock (already in the warehouse) wins over a container.
+ * Which one button an item gets. An item is either free stock or container stock, never both.
+ * Stock already given decides it. Otherwise the brand does: HUMZ items use container stock, every other brand uses free stock.
  */
-export function stockButtonFor(statusId: number | null | undefined, freeOptions: number, containerOptions: number, freeGiven: number, containerGiven: number): 'free' | 'container' | null {
-  if (containerGiven > 0) return showContainerButton(containerOptions) || containerGiven > 0 ? 'container' : null;
+export function stockButtonFor(statusId: number | null | undefined, freeOptions: number, containerOptions: number, freeGiven: number, containerGiven: number, humz = false): 'free' | 'container' | null {
+  if (containerGiven > 0) return 'container';
   if (freeGiven > 0) return 'free';
-  if (showFreeButton(statusId, freeOptions)) return 'free';
-  return showContainerButton(containerOptions) ? 'container' : null;
+  if (humz) return showContainerButton(containerOptions) ? 'container' : null;
+  return showFreeButton(statusId, freeOptions) ? 'free' : null;
 }

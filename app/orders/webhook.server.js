@@ -2,6 +2,7 @@
 import { fetchOrder } from "./fetch-order.server.js";
 import { mapOrder } from "./map-order.js";
 import { upsertOrder } from "./mirror.server.js";
+import { releaseExcessContainerAllocations } from "./container-allocation.server.js";
 
 // Order webhooks name the order by its gid; a refund names it by its numeric order_id.
 function orderIdOf(payload) {
@@ -25,6 +26,15 @@ export async function processOrderWebhook({ db, graphql, shop, topic, payload })
     const order = await fetchOrder(graphql, orderId);
     if (!order) return { status: 200, outcome: "order_not_found" };
     const { outcome } = await upsertOrder(db, mapOrder(shop, order));
+    if (outcome !== "stale") {
+      // Cancelled order or item: the quantity goes back to its container. A failure here must not stop the order being saved.
+      try {
+        const back = await releaseExcessContainerAllocations(db, { shop, orderId });
+        if (back > 0) console.log(`Webhook ${topic} for ${shop}: ${orderId} returned ${back} to container stock`);
+      } catch (e) {
+        console.error(`Webhook ${topic} for ${shop}: ${orderId} container release failed`, e?.message);
+      }
+    }
     console.log(`Webhook ${topic} for ${shop}: ${orderId} ${outcome}`);
     return { status: 200, outcome };
   } catch (error) {

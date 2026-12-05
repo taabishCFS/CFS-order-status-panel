@@ -26,7 +26,7 @@ export default function LineStockButtons({ id, orderName, line, statusId, stock,
 
   const free = stock.free.options[line.id] ?? [];
   const container = stock.container.options[line.id] ?? [];
-  const which = stockButtonFor(statusId, free.length, container.length, countGiven(stock.free.allocations, line.id), countGiven(stock.container.allocations, line.id));
+  const which = stockButtonFor(statusId, free.length, container.length, countGiven(stock.free.allocations, line.id), countGiven(stock.container.allocations, line.id), String(line.vendor ?? '').trim().toLowerCase() === 'humz');
   const covered = countGiven(stock.free.allocations, line.id) + countGiven(stock.container.allocations, line.id) >= line.quantity; // nothing more to give
   const wantFree = which === 'free' && !covered;
   const wantContainer = which === 'container' && !covered;
