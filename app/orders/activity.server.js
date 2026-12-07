@@ -21,7 +21,7 @@ export async function listActivity(db, shop, orderId) {
     ...notes.map((n) => ({ id: `note-${n.id}`, at: n.createdAt, by: n.authorName, type: "Internal note", text: `${n.text ? n.text.slice(0, 160) + (n.text.length > 160 ? "…" : "") : "(no text)"}${n.files.length ? ` · ${n.files.length} file${n.files.length === 1 ? "" : "s"}` : ""}` })),
   ];
   if (review?.eligible || review?.requestSent) {
-    events.push({ id: "review", at: review.sentAt ?? review.updatedAt, by: review.updatedByName ?? "Staff", type: "Review", text: review.requestSent ? "Marked review eligible; review request email sent" : "Marked review eligible" });
+    events.push({ id: "review", at: review.sentAt ?? review.updatedAt, by: review.updatedByName ?? "Staff", type: "Review", text: review.requestSent ? "Marked review eligible; Trustpilot invitation sent" : "Marked review eligible" });
   }
   return events.sort((a, b) => new Date(b.at) - new Date(a.at)).map((e) => ({ ...e, at: new Date(e.at).toISOString() }));
 }

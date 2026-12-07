@@ -6,7 +6,7 @@ const list = (value) => String(value ?? "").split(",").map((s) => s.trim().toLow
 
 /**
  * @returns {{ enabled: boolean, reason: string|null, provider: "log"|"resend", mode: "log"|"test"|"live",
- *   appEnv: string, allowlist: string[], fromAddress: string|null, internalCopyTo: string|null,
+ *   appEnv: string, allowlist: string[], fromAddress: string|null, internalCopyTo: string|null, trustpilotInviteTo: string|null,
  *   maxPerHour: number, resendApiKey: string|null }}
  */
 export function readMailConfig(env = process.env) {
@@ -19,6 +19,7 @@ export function readMailConfig(env = process.env) {
     allowlist: list(env.MAIL_TEST_ALLOWLIST),
     fromAddress: env.MAIL_FROM_ADDRESS?.trim() || null,
     internalCopyTo: env.INTERNAL_COPY_TO?.trim() || null,
+    trustpilotInviteTo: env.TRUSTPILOT_INVITE_EMAIL?.trim() || null, // the Trustpilot invitation address that Review Eligible sends to
     maxPerHour: Number.isInteger(cap) && cap > 0 ? cap : 50,
     resendApiKey: env.RESEND_API_KEY?.trim() || null,
   };

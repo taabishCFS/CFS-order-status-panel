@@ -11,7 +11,7 @@ Open questions are listed first. Answered questions have moved to the end, with 
 
 ## Reviews
 
-3. **Trustpilot review link and invitations:** The Review Eligible box on the order page now emails the customer a review request, but the link in it is only our website address for now. Please send the Trustpilot review link (or one per brand if each brand has its own page). The old system also copied every request to a Trustpilot invitation address for each brand, so Trustpilot sent its own invitation. Do you still want that? If yes, please send each brand's Trustpilot invitation address (the old ones were for CFS, TFS and FURN) and the "from" address to use for each.
+3. **Trustpilot review link and invitations:** The Review Eligible box now sends the Trustpilot invitation like the old system (decided 7 Dec). Please send the **Trustpilot invitation address** for CFS (and TFS and FURN if they are still used). The app has one setting for it today (TRUSTPILOT_INVITE_EMAIL), so tell us if each brand needs its own. Please also confirm the "from" address (the app sends from its orders address; the old one sent from hello@ the site).
 
 ## Left for later (from the first list)
 

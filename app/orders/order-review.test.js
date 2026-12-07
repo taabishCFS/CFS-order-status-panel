@@ -20,7 +20,7 @@ function fakeDb({ email = "jane@example.com", review = null } = {}) {
     },
   };
 }
-const config = { enabled: true, fromAddress: "no-reply@x", internalCopyTo: "" };
+const config = { enabled: true, fromAddress: "no-reply@x", internalCopyTo: "", trustpilotInviteTo: "tp+abc@invite.trustpilot.com" };
 const actor = { id: "u", name: "Sam" };
 const run = (db, eligible) => setOrderReview(db, { shop: "s", orderId: "gid://shopify/Order/1", eligible, actor, config });
 
@@ -32,12 +32,20 @@ describe("review eligible", () => {
   it("starts as not eligible and not sent", async () => {
     expect(await getOrderReview(fakeDb(), "s", "o")).toMatchObject({ eligible: false, requestSent: false });
   });
-  it("Yes queues one review email and records it", async () => {
+  it("Yes queues one Trustpilot invitation to the Trustpilot address (not the customer) and records it", async () => {
     const db = fakeDb();
     const r = await run(db, true);
     expect(r).toMatchObject({ ok: true, review: { eligible: true, requestSent: true }, note: null });
     expect(db.queued).toHaveLength(1);
-    expect(db.queued[0]).toMatchObject({ templateKey: "review.request", recipient: "jane@example.com", subject: "Review #1" });
+    expect(db.queued[0]).toMatchObject({ templateKey: "trustpilot.invitation", kind: "trustpilot", recipient: "tp+abc@invite.trustpilot.com", subject: "CFS Trustpilot Review Request : 1", dedupeKey: "trustpilot:gid://shopify/Order/1" });
+    expect(db.queued[0].html).toContain("jane@example.com");
+  });
+  it("marks eligible without sending when the Trustpilot address is not set", async () => {
+    const db = fakeDb();
+    const r = await setOrderReview(db, { shop: "s", orderId: "gid://shopify/Order/1", eligible: true, actor, config: { ...config, trustpilotInviteTo: null } });
+    expect(r.review).toMatchObject({ eligible: true, requestSent: false });
+    expect(r.note).toMatch(/TRUSTPILOT_INVITE_EMAIL/);
+    expect(db.queued).toHaveLength(0);
   });
   it("never sends twice: No then Yes again sends nothing more", async () => {
     const db = fakeDb();
@@ -55,7 +63,7 @@ describe("review eligible", () => {
   });
   it("saves nothing when email is off", async () => {
     const db = fakeDb();
-    const r = await setOrderReview(db, { shop: "s", orderId: "o", eligible: true, actor, config: { ...config, enabled: false } });
+    const r = await setOrderReview(db, { shop: "s", orderId: "gid://shopify/Order/1", eligible: true, actor, config: { ...config, enabled: false } });
     expect(r).toEqual({ ok: false, code: "email_off" });
     expect(db.state.review).toBeNull();
   });

@@ -1,4 +1,4 @@
-// Review Eligible on the order page: read the flag, set it (Yes also sends the review email once).
+// Review Eligible on the order page: read the flag, set it (Yes also sends the Trustpilot invitation once).
 import { callBackendResult } from './backend';
 
 export interface Review { eligible: boolean; requestSent: boolean; sentAt: string | null; updatedByName: string | null }
@@ -9,8 +9,8 @@ const MESSAGES: Record<string, string> = {
   staff_not_verified: 'Only signed-in staff can change this.',
   no_permission: 'You do not have permission to email customers.',
   no_order: 'This order is not in the app yet.',
-  unknown_template: 'The review email template is missing.',
-  email_off: 'Customer email is switched off on the backend, so the review request was not sent.',
+  unknown_template: 'The Trustpilot invitation could not be built.',
+  email_off: 'Email is switched off on the backend, so the Trustpilot invitation was not sent.',
 };
 const explain = (status: number, b: Body) => (b?.error && MESSAGES[b.error]) || b?.message || `The server answered with status ${status}.`;
 const failure = (e: unknown) => ({ ok: false as const, message: e instanceof Error ? e.message : String(e) });

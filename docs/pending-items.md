@@ -91,7 +91,7 @@ Left over:
 1. ~~Automatic stock allocation~~ Built 5 Dec (off until Render settings are added: docs/auto-allocation.md). Still to check: clearance brand name, lines with no status.
 2. Strikethrough for cancelled container allocations in the Assigned By box (the app removes them instead).
 3. Weight, volume and boxes per order line (question 5).
-4. Trustpilot invitation copy (question 3) and review email wording (question 33).
+4. ~~Trustpilot invitation (questions 3, 33)~~ Built 7 Dec: Review Eligible sends the old-style Trustpilot invitation. Needs the Trustpilot address in TRUSTPILOT_INVITE_EMAIL on Render.
 5. ~~Scotland rule on Delivery Booking (question 9)~~ Built 5 Dec (by postcode; needs an area named Scotland). Still: the 12 areas and supplier collection addresses are typed by staff (questions 10, 11).
 6. ~~Pay To Supplier discount steps (question 14)~~ Built 5 Dec.
 7. Header buttons in Shopify's page header stay Polaris-styled (Shopify controls them). Emails list shows raw template keys. Left column of the order page has empty space.

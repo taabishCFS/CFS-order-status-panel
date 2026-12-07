@@ -12,7 +12,7 @@ describe('orderReview', () => {
     expect(await saveReview('1', true, ok({ ok: true, review, note: 'x' }))).toEqual({ ok: true, data: { review, note: 'x' } });
   });
   it('explains refusals', async () => {
-    expect(await saveReview('1', true, ok({ error: 'email_off' }, 409))).toEqual({ ok: false, message: 'Customer email is switched off on the backend, so the review request was not sent.' });
+    expect(await saveReview('1', true, ok({ error: 'email_off' }, 409))).toEqual({ ok: false, message: 'Email is switched off on the backend, so the Trustpilot invitation was not sent.' });
     expect(await saveReview('1', true, ok({ error: 'no_permission' }, 403))).toMatchObject({ ok: false });
   });
 });

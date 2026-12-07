@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { loadReview, saveReview } from './orderReview';
 
-// The legacy "Review Eligible" box: choose Yes once the order is delivered and the customer gets one review request email.
+// The legacy "Review Eligible" box: choose Yes once the order is delivered and the Trustpilot invitation for it is sent (Trustpilot then emails the customer).
 // "Review Email Send?" shows whether it went. Choosing No clears the flag but never sends anything.
 export default function ReviewSection({ id, verified, emails, setNotice }) {
   const [review, setReview] = useState(null);
@@ -24,7 +24,7 @@ export default function ReviewSection({ id, verified, emails, setNotice }) {
     if (!res.ok) { setError(res.message); return; }
     setReview(res.data.review);
     if (res.data.note) setNotice?.({ tone: 'warning', text: res.data.note });
-    else if (eligible && res.data.review.requestSent) setNotice?.({ tone: 'success', text: 'Marked review eligible. The review request email is on its way: see the Emails list.' });
+    else if (eligible && res.data.review.requestSent) setNotice?.({ tone: 'success', text: 'Marked review eligible. The Trustpilot invitation is on its way: see the Emails list.' });
     await emails?.reload();
     setTimeout(() => emails?.reload(), 4000);
   }
@@ -42,7 +42,7 @@ export default function ReviewSection({ id, verified, emails, setNotice }) {
           {busy && <s-spinner size="base" />}
         </s-stack>
         <s-text>Review Email Send?{' '}<strong>{review?.requestSent ? 'Yes' : 'No'}</strong>{review?.requestSent && review.sentAt ? ` (${new Date(review.sentAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })})` : ''}</s-text>
-        <s-text color="subdued">Choosing Yes emails the customer a review request, once only.</s-text>
+        <s-text color="subdued">Choosing Yes sends the Trustpilot invitation, once only.</s-text>
       </s-stack>
     </s-section>
   );

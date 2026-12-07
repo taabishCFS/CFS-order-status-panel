@@ -1,7 +1,7 @@
 import db from "../db.server";
 import { readMailConfig } from "../email/config.server";
 import { runEmailTick } from "../email/worker.server";
-import { getOrderReview, readReview, setOrderReview } from "../orders/order-review.server";
+import { fetchProductInfo, getOrderReview, readReview, setOrderReview } from "../orders/order-review.server";
 import { authenticate } from "../shopify.server";
 import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
@@ -16,9 +16,9 @@ export const loader = async ({ request, params }) => {
   return cors(Response.json({ review: await getOrderReview(db, session.shop, `gid://shopify/Order/${params.id}`) }));
 };
 
-// POST { eligible }: set the flag; Yes also sends the review request email once. Staff who may email customers only.
+// POST { eligible }: set the flag; Yes also sends the Trustpilot invitation once. Staff who may email customers only.
 export const action = async ({ request, params }) => {
-  const { session, cors } = await authenticate.admin(request);
+  const { session, cors, admin } = await authenticate.admin(request);
   const json = (body, status = 200) => cors(Response.json(body, { status }));
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   if (!ID.test(params.id ?? "")) return json({ error: "bad_request" }, 400);
@@ -33,7 +33,9 @@ export const action = async ({ request, params }) => {
   }
   const read = readReview(body);
   if (read.error) return json({ error: read.error }, 400);
-  const done = await setOrderReview(db, { shop: session.shop, orderId: `gid://shopify/Order/${params.id}`, ...read.value, actor: staff, config: readMailConfig(process.env) });
+  const orderId = `gid://shopify/Order/${params.id}`;
+  const productInfo = read.value.eligible ? await fetchProductInfo(admin.graphql, (await db.orderLine.findMany({ where: { shop: session.shop, orderId }, select: { productId: true } })).map((l) => l.productId)) : new Map();
+  const done = await setOrderReview(db, { shop: session.shop, orderId, ...read.value, productInfo, actor: staff, config: readMailConfig(process.env) });
   if (!done.ok) return json({ error: done.code }, STATUS[done.code] ?? 400);
   void runEmailTick({ db }).catch((error) => console.error("Email send pass failed", error?.message ?? error));
   return json({ ok: true, review: done.review, note: done.note });
