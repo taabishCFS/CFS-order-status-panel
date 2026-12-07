@@ -199,7 +199,7 @@ export default function ContainersPage() {
                   <s-text-field label="Container range" value={editing.form.containerRange} onInput={setEdit('containerRange')} />
                 </s-grid>
                 <s-stack direction="inline" gap="base">
-                  <LegacyButton tone="navy" onClick={saveEdit} loading={busy === `${it.id}:save` || undefined}>Save changes</LegacyButton>
+                  <LegacyButton tone="navy" onClick={saveEdit} loading={busy === `${editing.id}:save` || undefined}>Save changes</LegacyButton>
                   <LegacyButton tone="navy" onClick={() => setEditing(null)}>Cancel</LegacyButton>
                 </s-stack>
               </s-stack>
