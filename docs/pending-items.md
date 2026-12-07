@@ -92,7 +92,7 @@ Left over:
 2. Strikethrough for cancelled container allocations in the Assigned By box (the app removes them instead).
 3. Weight, volume and boxes per order line (question 5).
 4. Trustpilot invitation copy (question 3) and review email wording (question 33).
-5. Scotland delivery charge rule on Delivery Booking (question 9); the 12 areas and supplier collection addresses are typed by staff (questions 10, 11).
+5. ~~Scotland rule on Delivery Booking (question 9)~~ Built 5 Dec (by postcode; needs an area named Scotland). Still: the 12 areas and supplier collection addresses are typed by staff (questions 10, 11).
 6. ~~Pay To Supplier discount steps (question 14)~~ Built 5 Dec.
 7. Header buttons in Shopify's page header stay Polaris-styled (Shopify controls them). Emails list shows raw template keys. Left column of the order page has empty space.
 

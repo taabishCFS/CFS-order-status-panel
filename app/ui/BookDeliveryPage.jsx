@@ -119,6 +119,7 @@ export default function BookDeliveryPage() {
               {(data?.areas ?? []).map((a) => <s-option key={a.id} value={a.id}>{a.name}</s-option>)}
             </s-select>
           </s-stack>
+          <s-text color="subdued">Orders with a Scotland postcode are not listed unless you choose the Scotland area.</s-text>
 
           <s-stack direction="inline" gap="base" alignItems="center">
             <s-text type="strong">Mark :</s-text>

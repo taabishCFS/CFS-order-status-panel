@@ -3,7 +3,7 @@ import { postcodeInArea } from "./area.server.js";
 import { duplicateOrders, listFleet } from "./delivery.server.js";
 import { pmFollowers } from "./delivery-rules.js";
 import { placeOnVan } from "./drop-shift.server.js";
-import { BOOKABLE_STATUSES, IGNORED_STATUSES, PAGE_SIZE, deliveryTypeOf, keywordIndex, splitKeywords } from "./bulk-delivery-rules.js";
+import { BOOKABLE_STATUSES, IGNORED_STATUSES, PAGE_SIZE, deliveryTypeOf, isScotlandArea, isScotlandPostcode, keywordIndex, splitKeywords } from "./bulk-delivery-rules.js";
 
 const ALLOWED = new Set([...BOOKABLE_STATUSES, ...IGNORED_STATUSES]);
 const brandOf = (vendor) => vendor?.trim() || "Unmapped";
@@ -19,6 +19,7 @@ function readyOrder(o) {
 /**
  * One page of the Book Delivery list: { rows, summary: { lines, orders }, total, page, pageCount }.
  * params: { q (order numbers or postcodes, comma separated), brand, area (an Area id: only orders whose postcode starts with one of its codes), page }.
+ * Orders with a Scotland postcode are left out unless the Scotland area is the one chosen, as the old list did.
  */
 export async function listBookable(db, shop, params) {
   const lines = await db.orderLine.findMany({ where: { shop, lineStatusId: { in: BOOKABLE_STATUSES }, orderArchived: false } });
@@ -27,6 +28,7 @@ export async function listBookable(db, shop, params) {
   const byOrder = new Map(orders.filter(readyOrder).map((o) => [o.orderId, o]));
   const keywords = splitKeywords(params.q);
   const area = params.area ? await db.area.findFirst({ where: { shop, id: params.area } }) : null;
+  const showScotland = isScotlandArea(area);
   const booked = lines.length ? await db.deliveryBooking.findMany({ where: { shop, orderId: { in: [...byOrder.keys()] } } }) : [];
   const booking = new Map(booked.map((b) => [b.lineId, b]));
   const all = orderIds.length ? await db.orderLine.findMany({ where: { shop, orderId: { in: [...byOrder.keys()] } } }) : [];
@@ -40,6 +42,7 @@ export async function listBookable(db, shop, params) {
     const b = booking.get(l.lineId);
     if (b && leavesList(b)) continue;
     if (params.brand && brandOf(l.vendor) !== params.brand) continue;
+    if (!showScotland && isScotlandPostcode(order.postcode)) continue;
     if (params.area && !(area && postcodeInArea(order.postcode, area.postcodes))) continue;
     const at = keywords.length ? keywordIndex(keywords, order) : 0;
     if (at < 0) continue;

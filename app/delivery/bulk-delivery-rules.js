@@ -89,3 +89,10 @@ export function readBulkRequest(body) {
   }
   return { error: "bad_request" };
 }
+
+// Scotland, by postcode (admin answer to question 9): the old list hid orders carrying the Scotland delivery charge unless the Scotland area
+// was chosen; here the postcode decides. Outward-code letters that are Scottish (G only counts when a digit follows, so GL and GU are not).
+const SCOTLAND = /^(?:AB|DD|DG|EH|FK|HS|IV|KA|KW|KY|ML|PA|PH|TD|ZE)\d|^G\d/;
+export const isScotlandPostcode = (postcode) => SCOTLAND.test(String(postcode ?? "").replace(/\s+/g, "").toUpperCase());
+/** Is this area the Scotland one (the old area 10)? */
+export const isScotlandArea = (area) => /scotland/i.test(area?.name ?? "");

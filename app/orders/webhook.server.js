@@ -5,6 +5,7 @@ import { upsertOrder } from "./mirror.server.js";
 import { releaseExcessContainerAllocations } from "./container-allocation.server.js";
 import { giveFirstStatus } from "./auto-allocate.server.js";
 import { isAutoShop } from "./auto-shops.js";
+import { markRepeatTnt } from "../delivery/tnt-repeat.server.js";
 
 // Order webhooks name the order by its gid; a refund names it by its numeric order_id.
 function orderIdOf(payload) {
@@ -40,6 +41,8 @@ export async function processOrderWebhook({ db, graphql, shop, topic, payload })
     // A new order starts at Payment Process, for the shops the automatic jobs are switched on for. Done in the background so Shopify gets its answer quickly.
     if (topic === "ORDERS_CREATE" && outcome !== "stale" && isAutoShop(shop)) {
       giveFirstStatus(db, { shop, graphql, orderId }).catch((e) => console.error(`Webhook ${topic} for ${shop}: ${orderId} first status failed`, e?.message ?? e));
+      // A product code that was marked TNT before is marked TNT again (the carrier mark only; staff can change it).
+      markRepeatTnt(db, { shop, orderId }).catch((e) => console.error(`Webhook ${topic} for ${shop}: ${orderId} TNT repeat failed`, e?.message ?? e));
     }
     console.log(`Webhook ${topic} for ${shop}: ${orderId} ${outcome}`);
     return { status: 200, outcome };

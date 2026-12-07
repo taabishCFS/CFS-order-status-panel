@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { deliveryTypeOf, keywordIndex, parseBulkParams, readBulkRequest, splitKeywords } from "./bulk-delivery-rules.js";
+import { isScotlandArea, isScotlandPostcode } from "./bulk-delivery-rules.js";
 import { bulkBook, bulkReschedule, listBookable, loadForBooking, markLines } from "./bulk-delivery.server.js";
 import { saveFleetItem } from "./delivery.server.js";
 
@@ -33,7 +34,7 @@ function table(rows = []) {
 }
 
 const line = (orderId, n, over = {}) => ({ shop: SHOP, orderId, lineId: `L${n}`, title: `Item ${n}`, sku: `SKU${n}`, vendor: "Acme", quantity: 1, lineStatusId: 4, orderArchived: false, ...over });
-const order = (n, over = {}) => ({ shop: SHOP, orderId: O(n), name: `UD${3160 + n}`, postcode: `AB${n} 1CD`, createdAt: new Date(2026, 10, n), outstandingMinor: 0, lineStatusIds: [4], ...over });
+const order = (n, over = {}) => ({ shop: SHOP, orderId: O(n), name: `UD${3160 + n}`, postcode: `NE${n} 1CD`, createdAt: new Date(2026, 10, n), outstandingMinor: 0, lineStatusIds: [4], ...over });
 
 let db;
 beforeEach(() => {
@@ -41,7 +42,7 @@ beforeEach(() => {
     driver: table(), van: table(), deliverySlot: table(), deliveryBooking: table(), deliveryHistory: table(),
     orderLine: table([line(O(1), 1), line(O(1), 2), line(O(2), 3), line(O(3), 4, { vendor: "Zed" }), line(O(4), 5), line(O(5), 6, { lineStatusId: 3 })]),
     order: table([order(1), order(2), order(3), order(4, { outstandingMinor: 5000 }), order(5, { lineStatusIds: [3] })]),
-    area: table([{ id: "ar1", shop: SHOP, name: "North", postcodes: "AB1, ab3", active: true }, { id: "ar2", shop: SHOP, name: "Empty", postcodes: "", active: true }]),
+    area: table([{ id: "ar1", shop: SHOP, name: "North", postcodes: "NE1, ne3", active: true }, { id: "ar2", shop: SHOP, name: "Empty", postcodes: "", active: true }]),
   };
 });
 
@@ -49,7 +50,7 @@ describe("rules", () => {
   it("reads search text, params and delivery types", () => {
     expect(splitKeywords(" UD3163, CF43 4LT ,, ")).toEqual(["UD3163", "CF43 4LT"]);
     expect(parseBulkParams(new URLSearchParams("q=ab&brand=Acme&page=3"))).toEqual({ q: "ab", brand: "Acme", area: null, page: 3 });
-    expect(keywordIndex(["zz", "ab2"], { name: "UD1", postcode: "AB2 1CD" })).toBe(1);
+    expect(keywordIndex(["zz", "ne2"], { name: "UD1", postcode: "NE2 1CD" })).toBe(1);
     expect(deliveryTypeOf(["Sofa", "Two Man Delivery [svc:two_man]", "Peace Of Mind [svc:peace_of_mind]"])).toBe("Peace Of Mind");
     expect(deliveryTypeOf(["Sofa"])).toBe("Free Door Delivery");
   });
@@ -78,6 +79,28 @@ describe("the Book Delivery list by area", () => {
   });
 });
 
+describe("Scotland by postcode", () => {
+  it("knows Scottish postcodes, with or without a space, in any case, and not look-alikes", () => {
+    for (const z of ["AB10 1AA", "eh1 2ne", "G1 1AA", "G12 8QQ", "IV1 1AA", "KW1 4AA", "PA1 1AA", "PH1 1AA", "TD1 1AA", "ZE1 0AA", "DD1 1AA", "DG1 1AA", "FK1 1AA", "HS1 2AA", "KA1 1AA", "KY1 1AA", "ML1 1AA"]) expect(isScotlandPostcode(z)).toBe(true);
+    for (const z of ["GL1 1AA", "GU1 1AA", "NE1 1AA", "EC1A 1BB", "AL1 1AA", "PO1 1AA", "", null, undefined]) expect(isScotlandPostcode(z)).toBe(false);
+  });
+  it("the Scotland area is the one called Scotland", () => {
+    expect(isScotlandArea({ name: "Scotland" })).toBe(true);
+    expect(isScotlandArea({ name: "scotland (Graham)" })).toBe(true);
+    expect(isScotlandArea({ name: "North" })).toBe(false);
+    expect(isScotlandArea(null)).toBe(false);
+  });
+  it("hides Scotland-postcode orders unless the Scotland area is chosen", async () => {
+    db.order.rows.push(order(6, { postcode: "EH1 2NE" }));
+    db.orderLine.rows.push(line(O(6), 7));
+    db.area.rows.push({ id: "sc", shop: SHOP, name: "Scotland", postcodes: "EH, G, AB", active: true });
+    const all = (await listBookable(db, SHOP, { q: "", brand: null, page: 1 })).rows.map((x) => x.lineId);
+    expect(all).not.toContain("L7");
+    expect((await listBookable(db, SHOP, { q: "", brand: null, area: "ar1", page: 1 })).rows.map((x) => x.lineId)).not.toContain("L7");
+    expect((await listBookable(db, SHOP, { q: "", brand: null, area: "sc", page: 1 })).rows.map((x) => x.lineId)).toEqual(["L7"]);
+  });
+});
+
 describe("the Book Delivery list", () => {
   it("lists only ready lines on paid, fully ready orders, newest order first", async () => {
     const r = await listBookable(db, SHOP, { q: "", brand: null, page: 1 });
@@ -87,7 +110,7 @@ describe("the Book Delivery list", () => {
   });
   it("filters by brand and searches order numbers and postcodes in the order typed", async () => {
     expect((await listBookable(db, SHOP, { q: "", brand: "Zed", page: 1 })).rows.map((x) => x.lineId)).toEqual(["L4"]);
-    expect((await listBookable(db, SHOP, { q: "UD3162, ab1", brand: null, page: 1 })).rows.map((x) => x.lineId)).toEqual(["L3", "L1", "L2"]);
+    expect((await listBookable(db, SHOP, { q: "UD3162, ne1", brand: null, page: 1 })).rows.map((x) => x.lineId)).toEqual(["L3", "L1", "L2"]);
   });
   it("hides booked and carrier-marked lines but keeps pre-booked ones", async () => {
     db.deliveryBooking.rows.push({ shop: SHOP, orderId: O(1), lineId: "L1", partner: "CFS", date: "2026-12-02" });
