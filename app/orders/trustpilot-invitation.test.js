@@ -10,7 +10,9 @@ describe("buildTrustpilotInvitation", () => {
       products: [{ productUrl: "https://shop.example/p/oak", imageUrl: "https://cdn.example/oak.jpg", name: "Oak Table", sku: "OAK-1", brand: "Actona" }],
     });
     expect(m.subject).toBe("CFS Trustpilot Review Request : 1040");
-    expect(m.html.startsWith("<p>CFS Trustpilot Review Request : 1040</p>")).toBe(true);
+    expect(m.html).toContain("CFS Trustpilot Review Request : 1040");
+    expect(m.html).toContain("Oak Table");
+    expect(m.html).toContain("OAK-1");
     expect(json(m.html)).toEqual({
       recipientName: "Jane Smith", recipientEmail: "jane@example.com", referenceId: "1040",
       products: [{ productUrl: "https://shop.example/p/oak", imageUrl: "https://cdn.example/oak.jpg", name: "Oak Table", sku: "OAK-1", brand: "Actona" }],
@@ -27,6 +29,6 @@ describe("buildTrustpilotInvitation", () => {
     expect(json(m.html).recipientName).toBe("</script><img src=x onerror=alert(1)>");
   });
   it("escapes the visible heading", () => {
-    expect(buildTrustpilotInvitation({ siteName: "A<b>", orderNumber: "1", customerName: "", customerEmail: "", products: [] }).html).toContain("<p>A&lt;b&gt; Trustpilot");
+    expect(buildTrustpilotInvitation({ siteName: "A<b>", orderNumber: "1", customerName: "", customerEmail: "", products: [] }).html).toContain("A&lt;b&gt; Trustpilot");
   });
 });

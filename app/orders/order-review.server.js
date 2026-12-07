@@ -4,6 +4,7 @@ import { enqueueEmails } from "../email/outbox.server.js";
 import { readMailConfig } from "../email/config.server.js";
 import { DEFAULT_SITE_CODE } from "../email/seed/sites.js";
 import { ensureSeeded } from "../email/seed/index.server.js";
+import { wrapInLayout } from "../email/render.server.js";
 import { buildTrustpilotInvitation } from "./trustpilot-invitation.js";
 
 export const TRUSTPILOT_TEMPLATE = "trustpilot.invitation";
@@ -55,19 +56,23 @@ export async function setOrderReview(db, { shop, orderId, eligible, actor, produ
     } else {
       if (!config.enabled) return { ok: false, code: "email_off" };
       await ensureSeeded(db, shop);
-      const [lines, siteRow, defaultSite] = await Promise.all([
+      const [lines, siteRow, defaultSite, layout] = await Promise.all([
         db.orderLine.findMany({ where: { shop, orderId } }),
         db.emailSite.findUnique({ where: { shop_code: { shop, code: order.site ?? DEFAULT_SITE_CODE } } }),
         db.emailSite.findUnique({ where: { shop_code: { shop, code: DEFAULT_SITE_CODE } } }),
+        db.emailTemplate.findUnique({ where: { shop_key: { shop, key: "layout" } } }),
       ]);
       const site = siteRow ?? defaultSite;
-      const { subject, html } = buildTrustpilotInvitation({
+      const invitation = buildTrustpilotInvitation({
         siteName: site.name,
         orderNumber: order.name,
         customerName: order.customerName,
         customerEmail: order.email,
         products: lines.filter((l) => l.quantity > 0).map((l) => ({ productUrl: productInfo.get(l.productId)?.url, imageUrl: productInfo.get(l.productId)?.imageUrl, name: l.title, sku: l.sku, brand: l.vendor })),
       });
+      const subject = invitation.subject;
+      // Same look as the other CFS emails: the content goes inside the shop's layout.
+      const html = layout ? wrapInLayout({ layout, site, data: { customerName: order.customerName, customerEmail: order.email, orderNumber: order.name }, content: invitation.html }) : invitation.html;
       const sent = await enqueueEmails(db, [{
         shop, orderId, orderName: order.name, templateKey: TRUSTPILOT_TEMPLATE, templateVersion: 0, kind: "trustpilot", recipient: config.trustpilotInviteTo,
         from: `${site.fromName} <${config.fromAddress}>`, replyTo: site.serviceEmail, subject, html, status: "queued", actorId: actor.id, actorName: actor.name,
