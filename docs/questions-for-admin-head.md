@@ -75,10 +75,10 @@ Please correct anything we got wrong.
 | 25 | If an order or item is cancelled, put the quantity back in the container and de-allocate it. | Cancelling returns the quantity to the container and removes the allocation. Container order is soonest first. |
 | 26 | Other brands: **Due In Stock**. HUMZ container stock: **Container Stock** status. | Statuses follow the old jobs (see the next row). |
 | 27 | 65 is always the number. | Freight per item = (item CBM ÷ 65) × the container's freight. |
-| 33 | Keep the wording exactly like the old system. | Replace the new review email text with the old wording. |
-| 34 | Copy the old system. | Return label types to match the old page exactly (we will check the old list and fix ours if different). |
+| 33 | Keep the wording exactly like the old system. | **Checked 7 Dec:** the old Review Eligible "email" was not a customer email. It was a Trustpilot invitation (subject "<site> Trustpilot Review Request : <order no>", with the customer and products inside, copied to each brand's Trustpilot invitation address), and Trustpilot wrote the customer's email. There is no old wording to copy. See question 3. |
+| 34 | Copy the old system. | **Checked 7 Dec:** the three types match (Free Stock, Display Stock, Send Back To Supplier). The printed label now also matches the old layout (no address or product code; items, quantity, Instructions). |
 | 35 | Do as the old system. | Email sending, templates and sign-off follow the old order page. |
-| 36 | That is enough; also check what the old system does. | Keep as it is; we will read the old proforma upload to see whether it changed status. |
+| 36 | That is enough; also check what the old system does. | **Checked 7 Dec:** the old admin has no proforma file upload (only per-item supplier invoice no., date and amount typed by hand). Ours attaches a file and changes no status, so keep it as it is. |
 | 37 | Staff assign by hand when the automatic job has an issue. | The buttons stay, as in the old system. |
 | 38 | The jobs run every **20 to 30 minutes**. | The new automatic allocation runs on a timer about every 20 to 30 minutes. |
 | 39 | Only HUMZ has container stock. | Container job is HUMZ only. |

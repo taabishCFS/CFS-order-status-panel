@@ -191,16 +191,20 @@ export function labelHtml(doc) {
   );
 }
 
-/** The return label (print_return_label.php): the ticked lines with their quantities, under the chosen type. */
+/**
+ * The return label (print_return_label.php), laid out like the old page: the title with the type and order number, a table of the ticked
+ * items (name, options) with their quantity, and the staff Instructions line when the order has one. No address and no product code.
+ */
 export function returnLabelHtml(doc, lineIds, type) {
   const picked = doc.lines.filter((l) => lineIds.includes(l.id));
   const items = picked
-    .map((l) => `<tr><td>${esc(l.title)}${optionLines(l).length ? `<br><span class="muted">${optionLines(l).map(esc).join("<br>")}</span>` : ""}</td><td>${esc(l.sku)}</td><td class="n">${l.qty}</td></tr>`)
+    .map((l) => `<tr><td>${esc(l.title)}${optionLines(l).length ? `<br><span class="muted">${optionLines(l).map(esc).join("<br>")}</span>` : ""}</td><td class="n">${l.qty}</td></tr>`)
     .join("");
+  const instructions = doc.instructions ? `<tr><td colspan="2"><b>Instructions :</b> ${esc(doc.instructions)}</td></tr>` : "";
   return shell(
     `Return Label : ${doc.name}`,
     LABEL_CSS,
-    `<div class="label"><div class="muted">Return Label - ${esc(RETURN_TYPES[type] ?? type)}</div><div>Order No: <b>${esc(doc.name)}</b></div><br>${doc.shipping.map((l) => `<b>${esc(l)}</b>`).join("<br>")}</div>
-    <h2>Items</h2><table><tr><th>Item</th><th>SKU</th><th class="n">Qty</th></tr>${items}</table>`,
+    `<h2>Return Label - ${esc(RETURN_TYPES[type] ?? type)} (${esc(doc.name)})</h2>
+    <table><tr><th>Item(s)</th><th class="n">Qty</th></tr>${items}${instructions}</table>`,
   );
 }

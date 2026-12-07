@@ -136,6 +136,14 @@ describe("documents", () => {
     expect(ret).toContain("Oslo Sideboard");
     expect(returnLabelHtml(doc, ["gid://shopify/LineItem/9"], "Free_Stock")).not.toContain("Oslo Sideboard");
   });
+  it("the return label is laid out like the old one: type and order number, items with quantity, the staff instructions, no address", () => {
+    const ret = returnLabelHtml({ ...doc, instructions: "Collect from the side gate" }, ["gid://shopify/LineItem/1"], "Send_Back_To_Supplier");
+    expect(ret).toContain(`Return Label - Send Back To Supplier (${doc.name})`);
+    expect(ret).toContain("Instructions :");
+    expect(ret).toContain("Collect from the side gate");
+    expect(ret).not.toContain("35 East Park Way");
+    expect(returnLabelHtml({ ...doc, instructions: "" }, ["gid://shopify/LineItem/1"], "Free_Stock")).not.toContain("Instructions :");
+  });
   it("escapes what comes from customers", () => {
     const d = shapeDocOrder(order({ note: "<script>x</script>" }), state);
     expect(deliveryNoteHtml(d, site)).not.toContain("<script>x");
