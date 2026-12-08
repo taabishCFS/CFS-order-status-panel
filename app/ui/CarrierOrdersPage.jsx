@@ -9,6 +9,7 @@ import { callBulkEmail } from './bulkEmail';
 import { DELIVERY_UPDATE_MESSAGE, DELIVERY_UPDATE_SUBJECT } from './maxpro';
 import { formatDate, formatMoney, rangeText, statusTone } from './orderList';
 import { COLUMN_NAMES, PAGES, carrierLink, loadCarrier } from './carrierOrders';
+const RED = { color: '#d72c0d' }; // the old pages show a balance owed in red; the tone prop alone does not colour text or links here
 
 const orderUrl = (gid) => `/orders/${gid.split('/').pop()}`;
 const dmy = (iso) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '');
@@ -16,7 +17,7 @@ const dmy = (iso) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : ''
 function cellFor(column, r, page) {
   switch (column) {
     case 'orderDate': return formatDate(r.orderDate);
-    case 'orderNo': return <><s-link href={orderUrl(r.orderId)} tone={page.columns.includes('balance') && r.balanceMinor > 0 ? 'critical' : undefined}>{r.orderName}</s-link><OrderTab gid={r.orderId} /></>;
+    case 'orderNo': return <><s-link href={orderUrl(r.orderId)} tone={page.columns.includes('balance') && r.balanceMinor > 0 ? 'critical' : undefined} style={page.columns.includes('balance') && r.balanceMinor > 0 ? RED : undefined}>{r.orderName}</s-link><OrderTab gid={r.orderId} /></>;
     case 'brand': return r.brand;
     case 'postcode': return r.postcode;
     case 'item': return r.size ? <s-stack direction="block" gap="small-500"><s-text>{r.product}</s-text><s-text color="subdued">{r.size}</s-text></s-stack> : r.product;
@@ -33,7 +34,7 @@ function cellFor(column, r, page) {
     case 'confirm': return <ConfirmCell r={r} />;
     case 'status': return r.lineStatusId != null ? <s-badge tone={statusTone(r.lineStatusId)}>{labelFor(r.lineStatusId)}</s-badge> : '';
     case 'emailed': return r.emailed ? 'Yes' : 'No';
-    case 'balance': return r.balanceMinor > 0 ? <s-text tone="critical">{formatMoney(r.balanceMinor, 'GBP')}</s-text> : '';
+    case 'balance': return r.balanceMinor > 0 ? <s-text tone="critical"><span style={RED}>{formatMoney(r.balanceMinor, 'GBP')}</span></s-text> : '';
     case 'instockDate': return dmy(r.stockedDate) || '—';
     case 'bookingStatus': return r.bookingStatus;
     case 'allStatus': return <s-stack direction="inline" gap="small-500">{r.allStatuses.map((id, i) => (id != null ? <s-badge key={i} tone={statusTone(id)}>{labelFor(id)}</s-badge> : null))}</s-stack>;

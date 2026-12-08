@@ -6,6 +6,7 @@ import EmptyState from './EmptyState.jsx';
 import Pager from './Pager.jsx';
 import { formatDate, formatMoney, gatewayLabel, statusTone } from './orderList';
 import { loadPending, pendingAllLink, pendingLink } from './balancePending';
+const RED = { color: '#d72c0d' }; // the old pages show a balance owed in red; the tone prop alone does not colour text or links here
 
 const orderUrl = (gid) => `/orders/${gid.split('/').pop()}`;
 const BY_NAME = [...STATUSES].sort((a, b) => a.label.localeCompare(b.label));
@@ -128,13 +129,13 @@ export default function BalancePendingPage() {
                 <s-table-row key={r.orderId}>
                   <s-table-cell><s-checkbox label={`Select ${r.orderName}`} labelAccessibilityVisibility="exclusive" checked={picked.has(r.orderId)} onChange={(e) => tick(r.orderId, e.currentTarget.checked)} /></s-table-cell>
                   <s-table-cell>{formatDate(r.orderDate)}</s-table-cell>
-                  <s-table-cell><><s-link href={orderUrl(r.orderId)} tone="critical">{r.orderName}</s-link><OrderTab gid={r.orderId} /></></s-table-cell>
+                  <s-table-cell><><s-link href={orderUrl(r.orderId)} tone="critical" style={RED}>{r.orderName}</s-link><OrderTab gid={r.orderId} /></></s-table-cell>
                   <s-table-cell>{r.customer.toUpperCase()}</s-table-cell>
                   <s-table-cell>{r.postcode.toUpperCase()}</s-table-cell>
                   <s-table-cell>{r.payment ? gatewayLabel(r.payment) : ''}</s-table-cell>
                   <s-table-cell>{formatMoney(r.totalMinor, 'GBP')}</s-table-cell>
                   <s-table-cell>{formatMoney(r.paidMinor, 'GBP')}</s-table-cell>
-                  <s-table-cell><s-text tone="critical">{formatMoney(r.balanceMinor, 'GBP')}</s-text></s-table-cell>
+                  <s-table-cell><s-text tone="critical"><span style={RED}>{formatMoney(r.balanceMinor, 'GBP')}</span></s-text></s-table-cell>
                   <s-table-cell>{r.refund === 'full' ? <s-badge tone="critical">Full refund</s-badge> : r.refund === 'part' ? <s-badge tone="warning">Part refund</s-badge> : ''}</s-table-cell>
                   <s-table-cell>
                     <s-stack direction="block" gap="small-500">
