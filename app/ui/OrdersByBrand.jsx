@@ -13,6 +13,7 @@ import { LegacyBarCss } from './LegacyBar.jsx';
 import EmptyState from './EmptyState.jsx';
 import ProcessOrderButton from './ProcessOrderButton.jsx';
 import { formatDate, formatMoney, lineTitle, matchesFind, rangeText, statusTone, stockBadge, toggleAll, toggleOne } from './orderList';
+import { RED } from './toneStyle';
 
 const orderUrl = (gid) => `/orders/${gid.split('/').pop()}`;
 const dmy = (d) => (d ? d.split('-').reverse().join('/') : '');
@@ -240,7 +241,7 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
                 <s-table-cell>
                   <s-stack direction="block" gap="small-500">
                     <s-stack direction="inline" gap="small-300" alignItems="center">
-                      <><s-link href={orderUrl(r.orderId)}>{r.orderName}</s-link><OrderTab gid={r.orderId} /></>
+                      <><s-link href={orderUrl(r.orderId)}>{r.partlyPaid ? <span style={RED}>{r.orderName}</span> : r.orderName}</s-link><OrderTab gid={r.orderId} /></>
                       {r.site && <s-badge>{r.site}</s-badge>}
                     </s-stack>
                     <s-text color="subdued">{formatDate(r.orderCreatedAt)}</s-text>

@@ -6,6 +6,7 @@ import EmptyState from './EmptyState.jsx';
 import Pager from './Pager.jsx';
 import { formatDate, formatMoney, gatewayLabel, statusTone } from './orderList';
 import { balanceLink, loadBalances } from './instockBalance';
+import { RED } from './toneStyle';
 
 const orderUrl = (gid) => `/orders/${gid.split('/').pop()}`;
 
@@ -91,12 +92,12 @@ export default function InstockBalancePage() {
                 <s-table-row key={r.orderId}>
                   <s-table-cell><s-checkbox label={`Select ${r.orderName}`} labelAccessibilityVisibility="exclusive" checked={picked.has(r.orderId)} onChange={(e) => tick(r.orderId, e.currentTarget.checked)} /></s-table-cell>
                   <s-table-cell><s-text tone="critical">{formatDate(r.orderDate)}</s-text></s-table-cell>
-                  <s-table-cell><><s-link href={orderUrl(r.orderId)} tone="critical">{r.orderName}</s-link><OrderTab gid={r.orderId} /></></s-table-cell>
+                  <s-table-cell><><s-link href={orderUrl(r.orderId)} tone="critical"><span style={RED}>{r.orderName}</span></s-link><OrderTab gid={r.orderId} /></></s-table-cell>
                   <s-table-cell><s-text tone="critical">{r.customer}</s-text></s-table-cell>
                   <s-table-cell><s-text tone="critical">{r.postcode}</s-text></s-table-cell>
                   <s-table-cell>{r.payment ? gatewayLabel(r.payment) : ''}</s-table-cell>
                   <s-table-cell><s-text tone="critical">{formatMoney(r.totalMinor, 'GBP')}</s-text></s-table-cell>
-                  <s-table-cell><s-text tone="critical">{formatMoney(r.balanceMinor, 'GBP')}</s-text></s-table-cell>
+                  <s-table-cell><s-text tone="critical"><span style={RED}>{formatMoney(r.balanceMinor, 'GBP')}</span></s-text></s-table-cell>
                   <s-table-cell>
                     <s-stack direction="block" gap="small-500">
                       {r.statuses.map((id, i) => <s-badge key={i} tone={statusTone(id)}>{labelFor(id)}</s-badge>)}

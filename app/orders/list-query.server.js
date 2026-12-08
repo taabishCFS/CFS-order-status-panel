@@ -81,7 +81,7 @@ export async function listLines(db, shop, params) {
   const page = params.all ? 1 : Math.min(params.page, pageCount);
   const stored = await db.orderLine.findMany({ where, orderBy: [{ orderCreatedAt: "desc" }, { lineId: "asc" }], skip: (page - 1) * size, take: size });
   const orderIds = [...new Set(stored.map((l) => l.orderId))];
-  const orders = orderIds.length ? await db.order.findMany({ where: { shop, orderId: { in: orderIds } }, select: { orderId: true, name: true, site: true } }) : [];
+  const orders = orderIds.length ? await db.order.findMany({ where: { shop, orderId: { in: orderIds } }, select: { orderId: true, name: true, site: true, financialStatus: true } }) : [];
   const byId = new Map(orders.map((o) => [o.orderId, o]));
   const paidRows = stored.length ? await db.lineSupplierInvoice.findMany({ where: { shop, paid: true, lineId: { in: stored.map((l) => l.lineId) } }, select: { lineId: true } }) : [];
   const paid = new Set(paidRows.map((r) => r.lineId));
@@ -89,6 +89,7 @@ export async function listLines(db, shop, params) {
     lineId: l.lineId,
     orderId: l.orderId,
     orderName: byId.get(l.orderId)?.name ?? "",
+    partlyPaid: byId.get(l.orderId)?.financialStatus === "PARTIALLY_PAID",
     orderCreatedAt: l.orderCreatedAt,
     site: byId.get(l.orderId)?.site ?? null,
     brand: brandOf(l.vendor),

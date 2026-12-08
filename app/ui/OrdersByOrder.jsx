@@ -11,6 +11,7 @@ import { LegacyBarCss } from './LegacyBar.jsx';
 import EmptyState from './EmptyState.jsx';
 import ProcessOrderButton from './ProcessOrderButton.jsx';
 import { formatDate, formatMoney, gatewayLabel, payTypeLabel, rangeText, statusTone } from './orderList';
+import { toneStyle } from './toneStyle';
 
 const orderUrl = (gid) => `/orders/${gid.split('/').pop()}`;
 const TONE = { red: 'critical', blue: 'info' };
@@ -149,14 +150,14 @@ export default function OrdersByOrder() {
                   <s-table-cell>{r.viewOnly ? null : <s-checkbox label={`Select ${r.name}`} labelAccessibilityVisibility="exclusive" checked={picked.has(r.orderId)} onChange={() => toggle(r.orderId)} />}</s-table-cell>
                   <s-table-cell>
                     <s-stack direction="block">
-                      <s-text tone={tone}>{formatDate(r.createdAt)}</s-text>
+                      <s-text tone={tone}><span style={toneStyle(tone)}>{formatDate(r.createdAt)}</span></s-text>
                       <s-text color="subdued">{r.name}</s-text>
                     </s-stack>
                   </s-table-cell>
                   <s-table-cell>{r.site ? <s-badge>{r.site}</s-badge> : null}</s-table-cell>
-                  <s-table-cell>{r.viewOnly ? <s-text tone={tone}>{r.name}</s-text> : <><s-link href={orderUrl(r.orderId)}><s-text tone={tone}>{r.name}</s-text></s-link><OrderTab gid={r.orderId} /></>}</s-table-cell>
+                  <s-table-cell>{r.viewOnly ? <s-text tone={tone}><span style={toneStyle(tone)}>{r.name}</span></s-text> : <><s-link href={orderUrl(r.orderId)}><s-text tone={tone}><span style={toneStyle(tone)}>{r.name}</span></s-text></s-link><OrderTab gid={r.orderId} /></>}</s-table-cell>
                   <s-table-cell>
-                    <s-text tone={tone}>{r.customerName ?? r.email ?? 'Guest'}</s-text>
+                    <s-text tone={tone}><span style={toneStyle(tone)}>{r.customerName ?? r.email ?? 'Guest'}</span></s-text>
                     {r.repeatCustomer && <s-text> ★</s-text>}
                   </s-table-cell>
                   <s-table-cell>
@@ -166,7 +167,7 @@ export default function OrdersByOrder() {
                       {r.orderSource && r.orderSource !== 'Website' && <s-badge tone="success">{r.orderSource}</s-badge>}
                     </s-stack>
                   </s-table-cell>
-                  <s-table-cell><s-text tone={tone}>{formatMoney(r.totalMinor, r.currency)}</s-text></s-table-cell>
+                  <s-table-cell><s-text tone={tone}><span style={toneStyle(tone)}>{formatMoney(r.totalMinor, r.currency)}</span></s-text></s-table-cell>
                   <s-table-cell><s-badge tone={PAY_TONE[r.payType]}>{payTypeLabel(r.payType)}</s-badge></s-table-cell>
                   <s-table-cell>
                     <s-stack direction="block" gap="small-200">

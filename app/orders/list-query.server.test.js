@@ -79,6 +79,13 @@ describe("listLines", () => {
     expect(res.rows[1].brand).toBe("Unmapped");
   });
 
+  it("flags the lines of a partially paid order so the order number can show red", async () => {
+    const db = fakeDb({ fullLines: [stored(1, 1), stored(2, 2)], grouped: [{ orderId: "gid://shopify/Order/1", _count: { _all: 2 }, _sum: { quantity: 4 } }] });
+    db.order.findMany = vi.fn(async () => [{ orderId: "gid://shopify/Order/1", name: "#1", site: "CFS", financialStatus: "PARTIALLY_PAID" }, { orderId: "gid://shopify/Order/2", name: "#2", site: "CFS", financialStatus: "PAID" }]);
+    const res = await listLines(db, "s", params());
+    expect(res.rows.map((r) => r.partlyPaid)).toEqual([true, false]);
+  });
+
   it("marks a line Supp. Invoice Paid only when staff ticked it paid", async () => {
     const db = fakeDb({ fullLines: [stored(1, 1), stored(2, 1)], paidLines: ["L2"], grouped: [{ orderId: "gid://shopify/Order/1", _count: { _all: 2 }, _sum: { quantity: 4 } }] });
     const res = await listLines(db, "s", params());
