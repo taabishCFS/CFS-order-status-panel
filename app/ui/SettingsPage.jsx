@@ -113,10 +113,10 @@ export default function SettingsPage() {
           {tpNotice && <s-banner tone={tpNotice.tone}>{tpNotice.text}</s-banner>}
           {sites === null && !tpNotice && <s-text color="subdued">Loading the brands…</s-text>}
           {(sites ?? []).map((site) => (
-            <s-stack key={site.code} direction="inline" gap="base" alignItems="end">
+            <s-grid key={site.code} gridTemplateColumns="1fr auto" gap="base" alignItems="end">
               <s-text-field label={`${site.name} (${site.code})`} value={drafts[site.code] ?? ''} placeholder="Trustpilot invitation address" onInput={(e) => setDrafts((d) => ({ ...d, [site.code]: e.currentTarget.value }))} />
               <LegacyButton tone="navy" onClick={() => saveTrustpilot(site.code)} disabled={!canWrite || (drafts[site.code] ?? '').trim() === site.address || undefined} loading={tpBusy === site.code || undefined}>Save</LegacyButton>
-            </s-stack>
+            </s-grid>
           ))}
         </s-stack>
       </s-section>
