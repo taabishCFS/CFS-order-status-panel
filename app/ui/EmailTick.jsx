@@ -1,6 +1,6 @@
 import { queueEmail } from './emails';
 
-const OFF_REASON = {
+export const OFF_REASON = {
   not_configured: 'email is not set up on the backend',
   smtp_not_built: 'the SMTP provider is not built yet',
   unknown_provider: 'the email provider setting is not recognised',

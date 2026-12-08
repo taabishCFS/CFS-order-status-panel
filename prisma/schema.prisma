@@ -461,6 +461,8 @@ model ShopSetting {
   // Comma separated email addresses set on the Settings page: who gets the daily container alert, and who is copied on balance reminders.
   containerAlertTo String?
   balanceCopyTo    String?
+  // While testing: every supplier email (Process Order, Chase-up) goes to these addresses instead of the supplier's own. Empty = real suppliers.
+  supplierTestTo   String?
   updatedById   String?
   updatedByName String?
   updatedAt     DateTime @updatedAt

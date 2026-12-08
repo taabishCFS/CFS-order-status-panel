@@ -233,9 +233,9 @@ Click an order number to open the full order.
 
 **Change the status**
 
-1. Go to the **Status** box. Under **Apply to**, choose **Whole order** or **Selected items** (tick the products first in the Items table).
-2. Pick a status and press **Save status**.
-3. Tick **Email the customer** only if they should be told.
+1. Go to the blue **Order Status Updates** box, under the billing and shipping addresses.
+2. Pick a status and press **GO**. It changes the whole order. (To change single products, use the buttons on the item rows.)
+3. Choose **Save** to just save, or **Email** to save and email the customer. **Order Status History** opens the list of past changes.
 
 ![Status and totals](guide-images/07-status-and-totals.jpg)
 
@@ -643,6 +643,9 @@ Once a read-only store's orders have been fetched (see above), the **Orders** li
 
 ### Trustpilot invitation addresses
 On the **Settings** page, under **Trustpilot invitation addresses**, type the Trustpilot invitation address of each brand and press **Save**. When an order is marked **Review Eligible** (Yes), the invitation goes to the address of that order's brand. A brand left empty uses the single address set on the server, so while testing you can put your own email there. Only staff with the **Manage permissions** permission can change them.
+
+### Supplier test address
+On the **Settings** page, in **Alert and copy email addresses**, the **Supplier test address** box sends all supplier emails (Process Order and Chase-up) to the address you type, instead of the real suppliers. Use it while testing. Clear it and press **Save** to email the real suppliers again. Only staff with **Manage permissions** can change it.
 
 ### Brand email addresses
 On the **Settings** page, under **Brand email addresses**, each brand has its **customer service**, **deliveries** and **accounts** address. Change one and press **Save** beside it. They appear in emails, invoices, the Terms & Conditions line on invoices and the customer delivery confirm page, and customer service is where customers' replies go. Only staff with the **Manage permissions** permission can change them.
@@ -1103,6 +1106,9 @@ These will be added to this guide as soon as they are built:
 | 8 Dec 2026 | 122 | **Save PDF** of an order that still owes money now prints **Amount Paid** and **Balance Due** under the Grand Total, as the old Save PDF did. Save it again after a payment and the figures are updated; once fully paid the two lines disappear |
 | 8 Dec 2026 | 123 | **Order page totals fixed:** the Subtotal is now the items at full price before any discount (as in the old system and the Save PDF), so the discount is no longer taken off twice. The **Balance** is now what is left of the Grand total after the money received, so a payment that is authorised but not yet captured still shows as owed (on the order page, the Save PDF and the balance lists) |
 | 8 Dec 2026 | 124 | **A new order now starts at Payment Process** for every shop, as in the old system (before, only when the automatic stock jobs were switched on). Orders already placed keep the status they have |
+| 8 Dec 2026 | 125 | **Save PDF** now ends with the **Terms & Conditions** (on their own page), the same text as the invoice, with the brand's customer service email in it. Like the invoice, it prints for CFS orders only |
+| 8 Dec 2026 | 126 | **Settings > Supplier test address:** type an address (for testing) and every Process Order and Supplier Chase-up email goes to it instead of the real supplier, for every brand, even one with no supplier saved. Brands marked hand-ordered still send no email. Leave it empty to email the real suppliers |
+| 8 Dec 2026 | 127 | **Order Status Updates box** on the order page now looks and sits like the old one: a compact blue box under the billing and shipping addresses (not full width), with a status list and **GO**, then **Order Status History** and the **Email / Save** choice. The **Apply to** list is gone: GO changes the whole order |
 | 5 Dec 2026 | 100 | Order page: the two boxes "Allocate from stock" and "Allocate from containers" are removed (the old page only has the per-item buttons, which do the same). New automatic stock jobs, copied from the two old cron jobs: free stock (all brands except HUMZ) and container stock (HUMZ). They give stock and set the line status (43, 5, 40 or 57) under the name FreeStock Auto or Container Auto. They stay OFF until the Render settings in docs/auto-allocation.md are added |
 | 5 Dec 2026 | 99 | Stock rules from the admin head: only HUMZ items get the red container button; every other brand gets the green free stock button. The extra status "Allocated From Container Stock" (63) is not used (assigning by hand leaves the status alone). When an order or an item is cancelled, the quantity goes back to its container and the allocation is removed (checked each time Shopify tells us the order changed). All pages use the wide layout |
 | 4 Dec 2026 | 98 | Free Stock and Container Items now look like the old pages: a bar with the count, paging, Add New and Export, a filter bar (brand or vendor, stock pills with counts, search) and one table row per item with the old columns. Container Items has an **XLSX Sheet** link to the new **Container by Vendor** page: pick This Week, This Month, Last Month, Last 2 Months, Last 6 Months, This Year, Last Year or a Custom Range and press Download XLSX for the old spreadsheet (one sheet per vendor: stock in warehouse, on the water and in production, orders in the period by HUMZ, normal, UD and shop, ratio and CBM) |

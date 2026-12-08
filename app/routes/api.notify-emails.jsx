@@ -6,13 +6,13 @@ import { staffFromSession } from "../staff/staff.server";
 
 const json = (cors, body, status = 200) => cors(Response.json(body, { status }));
 
-// GET: { containerAlertTo: string[], balanceCopyTo: string[] }, the addresses saved on the Settings page.
+// GET: { containerAlertTo: string[], balanceCopyTo: string[], supplierTestTo: string[] }, the addresses saved on the Settings page.
 export const loader = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
   return json(cors, await getNotifyEmails(db, session.shop));
 };
 
-// POST { key: "containerAlertTo" | "balanceCopyTo", text }: save one comma separated list (empty clears it). Needs "Manage permissions".
+// POST { key: "containerAlertTo" | "balanceCopyTo" | "supplierTestTo", text }: save one comma separated list (empty clears it). Needs "Manage permissions".
 export const action = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
   if (request.method !== "POST") return json(cors, { error: "method_not_allowed" }, 405);

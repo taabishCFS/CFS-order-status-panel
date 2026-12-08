@@ -1,7 +1,7 @@
 // The addresses for the daily container alert and the balance reminder copy (Settings page).
 import { callBackendResult } from './backend';
 
-export type NotifyKey = 'containerAlertTo' | 'balanceCopyTo';
+export type NotifyKey = 'containerAlertTo' | 'balanceCopyTo' | 'supplierTestTo';
 export type NotifyEmails = Record<NotifyKey, string[]>;
 type Body = ({ list?: string[] } & Partial<NotifyEmails> & { error?: string; message?: string }) | null;
 
@@ -14,7 +14,7 @@ export async function loadNotifyEmails(fetchFn: typeof fetch = fetch): Promise<{
   try {
     const res = await callBackendResult('/api/notify-emails', undefined, fetchFn);
     const b = res.body as Body;
-    return res.ok && Array.isArray(b?.containerAlertTo) && Array.isArray(b?.balanceCopyTo) ? { ok: true, emails: { containerAlertTo: b.containerAlertTo, balanceCopyTo: b.balanceCopyTo } } : { ok: false, message: explain(res.status, b) };
+    return res.ok && Array.isArray(b?.containerAlertTo) && Array.isArray(b?.balanceCopyTo) ? { ok: true, emails: { containerAlertTo: b.containerAlertTo, balanceCopyTo: b.balanceCopyTo, supplierTestTo: Array.isArray(b.supplierTestTo) ? b.supplierTestTo : [] } } : { ok: false, message: explain(res.status, b) };
   } catch (e) {
     return failure(e);
   }

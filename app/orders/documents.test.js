@@ -107,6 +107,12 @@ describe("documents", () => {
     expect(html).toContain("Delivery: 24/11/2026");
     expect(html).toContain("Print / Save as PDF");
   });
+  it("Save PDF carries the Terms & Conditions like the invoice (CFS orders only), with the brand's email", () => {
+    const withTerms = savePdfHtml(doc, { ...site, email: "service@brand.test" });
+    expect(withTerms).toContain("Terms &amp; Conditions");
+    expect(withTerms).toContain("via email at service@brand.test");
+    expect(savePdfHtml({ ...doc, siteCode: "TFS" }, site)).not.toContain("Terms &amp; Conditions");
+  });
   it("Save PDF prints Amount Paid and Balance Due only while a balance is owed, and follows each payment", () => {
     const owing = (paidMinor) => savePdfHtml({ ...doc, totalMinor: 66098, paidMinor, balanceMinor: 66098 - paidMinor }, site);
     const part = owing(33049);

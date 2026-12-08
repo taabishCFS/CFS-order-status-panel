@@ -63,6 +63,8 @@ const LOG_CSS = `
 const LAYOUT_CSS = `
 .cfs-cols { display: grid; gap: 16px; align-items: start; }
 .cfs-cols3 { grid-template-columns: 1fr 1fr 2fr; }
+.cfs-cols3 > .cfs-col3 { grid-column: 3; grid-row: 1 / span 2; }
+.cfs-cols3 > .cfs-status-wrap { grid-column: 1 / span 2; grid-row: 2; }
 .cfs-cols2 { grid-template-columns: 1fr 1fr; }
 .cfs-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .cfs-orderno { font-size: 30px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
@@ -71,7 +73,7 @@ const LAYOUT_CSS = `
 .cfs-bar-white { background: #fff; }
 .cfs-bar-grey { background: #ececec; }
 ${BTN_CSS}
-@media (max-width: 900px) { .cfs-cols3, .cfs-cols2 { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .cfs-cols3, .cfs-cols2 { grid-template-columns: 1fr; } .cfs-cols3 > .cfs-col3, .cfs-cols3 > .cfs-status-wrap { grid-column: auto; grid-row: auto; } }
 `;
 
 export default function OrderDetailPage({ id }) {
@@ -205,7 +207,7 @@ export default function OrderDetailPage({ id }) {
           <NotesSection key={detail.state.instructions?.at ?? 'none'} detail={detail} writer={writer} part="instructions" />
           <AssignedStockBox id={id} verified={verified} />
         </Column>
-        <Column>
+        <div className="cfs-col cfs-col3">
           <s-section heading="Process Order & Chase Up">
             <ProcessOrderButton orderIds={[`gid://shopify/Order/${id}`]} onDone={reload} label="Process Order (all lines)" />
           </s-section>
@@ -216,11 +218,12 @@ export default function OrderDetailPage({ id }) {
             <RefundSection id={id} detail={detail} picked={picked} writer={writer} verified={verified} setNotice={setNotice} />
             <TrackingSection orderId={orderId} detail={detail} writer={writer} setNotice={setNotice} emails={emails} />
           </CollapsibleBox>
-        </Column>
+        </div>
+        <div className="cfs-status-wrap">
+          <StatusSection orderId={orderId} detail={detail} picked={picked} loading={loading} loadFailed={loadFailed} writer={writer} setNotice={setNotice} emails={emails}
+            historyLink={<StatusHistoryLink history={[...state.history, ...older.entries]} lines={lines} canShowOlder={canShowOlder} loadingOlder={older.loading} onShowOlder={showOlder} />} />
+        </div>
       </div>
-
-      <StatusSection orderId={orderId} detail={detail} picked={picked} loading={loading} loadFailed={loadFailed} writer={writer} setNotice={setNotice} emails={emails} />
-      <div style={{ margin: '-4px 0 12px 4px' }}><StatusHistoryLink history={[...state.history, ...older.entries]} lines={lines} canShowOlder={canShowOlder} loadingOlder={older.loading} onShowOlder={showOlder} /></div>
 
       <s-section heading="Items" padding="none">
         <s-table>

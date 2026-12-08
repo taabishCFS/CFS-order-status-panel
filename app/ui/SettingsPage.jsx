@@ -46,7 +46,7 @@ export default function SettingsPage() {
   const [brandNotice, setBrandNotice] = useState(null);
   const [brandBusy, setBrandBusy] = useState(null);
   const [mails, setMails] = useState(null); // { containerAlertTo, balanceCopyTo } as saved (lists)
-  const [mailDrafts, setMailDrafts] = useState({ containerAlertTo: '', balanceCopyTo: '' });
+  const [mailDrafts, setMailDrafts] = useState({ containerAlertTo: '', balanceCopyTo: '', supplierTestTo: '' });
   const [mailNotice, setMailNotice] = useState(null);
   const [mailBusy, setMailBusy] = useState(null);
 
@@ -72,7 +72,7 @@ export default function SettingsPage() {
     let live = true;
     loadNotifyEmails().then((r) => {
       if (!live) return;
-      if (r.ok) { setMails(r.emails); setMailDrafts({ containerAlertTo: r.emails.containerAlertTo.join(', '), balanceCopyTo: r.emails.balanceCopyTo.join(', ') }); } else setMailNotice({ tone: 'critical', text: r.message });
+      if (r.ok) { setMails(r.emails); setMailDrafts({ containerAlertTo: r.emails.containerAlertTo.join(', '), balanceCopyTo: r.emails.balanceCopyTo.join(', '), supplierTestTo: r.emails.supplierTestTo.join(', ') }); } else setMailNotice({ tone: 'critical', text: r.message });
     });
     return () => { live = false; };
   }, []);
@@ -183,7 +183,7 @@ export default function SettingsPage() {
           <s-text>Type one or more addresses separated by commas. With none saved, the daily container alert is not sent and balance reminders are copied to customer service only.</s-text>
           {mailNotice && <s-banner tone={mailNotice.tone}>{mailNotice.text}</s-banner>}
           {mails === null && !mailNotice && <s-text color="subdued">Loading…</s-text>}
-          {mails !== null && [['containerAlertTo', 'Container alert (containers due in 2 and 7 days) goes to'], ['balanceCopyTo', 'Balance reminder copy goes to']].map(([key, label]) => (
+          {mails !== null && [['containerAlertTo', 'Container alert (containers due in 2 and 7 days) goes to'], ['balanceCopyTo', 'Balance reminder copy goes to'], ['supplierTestTo', 'Supplier test address: every Process Order and Chase-up email goes here instead of the supplier (leave empty to email the real suppliers)']].map(([key, label]) => (
             <AddressRow key={key} label={label} value={mailDrafts[key] ?? ''} placeholder="name@example.com, other@example.com" onInput={(e) => setMailDrafts((d) => ({ ...d, [key]: e.currentTarget.value }))} onSave={() => saveMail(key)} disabled={!canWrite || (mailDrafts[key] ?? '').trim() === mails[key].join(', ') || undefined} loading={mailBusy === key || undefined} />
           ))}
         </s-stack>

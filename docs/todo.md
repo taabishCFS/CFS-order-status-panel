@@ -17,13 +17,13 @@ Done and no longer listed: all pending commits pushed and deployed, migration `2
 - [ ] Download the Instock CSV and the FurDeco file in a real browser; print several delivery notes at once.
 - [ ] The ✖ remove in the Assigned By box and a real assign from the stock pop-up.
 
-## D. Waiting on answers (13 open questions)
-- [ ] 1-2 suppliers
-- [ ] 3 Xero codes
-- [ ] 4-6 weights, 20Kg TNT orders, empty FurDeco columns
-- [ ] 7 greyed-out rows
-- [ ] 8-12 shop and POS
-- [ ] 13 which cron jobs run
+## D. Waiting on answers (11 open questions)
+- [x] 1-2 suppliers (answered 8 Dec; sheet to be loaded once at go-live)
+- [ ] 1 Xero codes
+- [ ] 2-4 weights, 20Kg TNT orders, empty FurDeco columns
+- [ ] 5 greyed-out rows
+- [ ] 6-10 shop and POS
+- [ ] 11 which cron jobs run
 - [ ] Area page: needs the old area list (lives only in the old database `area_master`): screenshot, paste or export
 
 ## E. Small build items

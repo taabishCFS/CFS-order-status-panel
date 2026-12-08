@@ -1,6 +1,6 @@
 // Who gets the daily container alert and who is copied on balance reminders: email lists typed on the Settings page (ShopSetting).
-// Nothing is built into the code: with no address saved, the alert goes to nobody and balance reminders carry no admin copy.
-export const NOTIFY_KEYS = ["containerAlertTo", "balanceCopyTo"];
+// supplierTestTo is the temporary test address for supplier emails (see queueSupplierEmails). Nothing is built into the code: with no address saved, the alert goes to nobody and balance reminders carry no admin copy.
+export const NOTIFY_KEYS = ["containerAlertTo", "balanceCopyTo", "supplierTestTo"];
 export const MAX_ADDRESSES = 10;
 const EMAIL = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 
@@ -14,10 +14,10 @@ export function parseEmailList(text) {
   return { list };
 }
 
-/** { containerAlertTo: string[], balanceCopyTo: string[] } as saved. */
+/** { containerAlertTo: string[], balanceCopyTo: string[], supplierTestTo: string[] } as saved. */
 export async function getNotifyEmails(db, shop) {
-  const row = await db.shopSetting.findUnique({ where: { shop }, select: { containerAlertTo: true, balanceCopyTo: true } });
-  return { containerAlertTo: parseEmailList(row?.containerAlertTo).list ?? [], balanceCopyTo: parseEmailList(row?.balanceCopyTo).list ?? [] };
+  const row = await db.shopSetting.findUnique({ where: { shop }, select: { containerAlertTo: true, balanceCopyTo: true, supplierTestTo: true } });
+  return { containerAlertTo: parseEmailList(row?.containerAlertTo).list ?? [], balanceCopyTo: parseEmailList(row?.balanceCopyTo).list ?? [], supplierTestTo: parseEmailList(row?.supplierTestTo).list ?? [] };
 }
 
 /** Saves one list. @returns {Promise<{ok:true,list:string[]}|{ok:false,error:string,message:string}>} */

@@ -1,4 +1,5 @@
 // Ordering from and chasing suppliers: the Supplier Chaseup and Date Lapsed lists, supplier contacts, and the Process Order / chase-up emails.
+import { getNotifyEmails } from "../settings/notify-emails.server.js";
 import statuses from "../../extensions/cfs-order-status/src/statuses.json";
 import { enqueueEmails } from "../email/outbox.server.js";
 import { lineData } from "../email/queue-order-emails.server.js";
@@ -86,6 +87,10 @@ export async function queueSupplierEmails(db, { shop, request, actor, config, no
   const brands = [...new Set(lines.map((l) => brandOf(l.vendor)))];
   const saved = await db.supplierContact.findMany({ where: { shop, brand: { in: brands } } });
   const contacts = new Map(saved.map((s) => [s.brand, { email: s.email, cc: s.cc, handOrdered: s.handOrdered }]));
+  // Testing: with a supplier test address saved on the Settings page, every brand's order and chase-up email goes there instead of the supplier.
+  // Hand-ordered brands stay hand-ordered (no email).
+  const testTo = (await getNotifyEmails(db, shop).catch(() => null))?.supplierTestTo ?? [];
+  if (testTo.length) for (const brand of brands) contacts.set(brand, { email: testTo.join(", "), cc: null, handOrdered: contacts.get(brand)?.handOrdered ?? false });
   const plan = planSupplierEmails({ action: request.action, lines, contacts });
   const emailedLineIds = [...plan.emails.values()].flatMap((e) => e.lines.map((l) => l.lineId));
   const summary = {

@@ -177,6 +177,14 @@ describe("queueSupplierEmails", () => {
     expect(db.chases).toHaveLength(0); // an order form is not a chase-up
   });
 
+  it("with a supplier test address saved, every brand's email goes there (even a brand with no supplier), hand-ordered brands still skip", async () => {
+    db.shopSetting = { findUnique: async () => ({ supplierTestTo: "test@x.com" }) };
+    const r = await run(db, { action: "order", lineIds: [L(1), L(2), L(3), L(4)] });
+    expect(r).toMatchObject({ ok: true, emails: 3, handOrdered: 1, noSupplier: [] });
+    expect(new Set(db.rows.filter((x) => x.kind === "supplier").map((x) => x.recipient))).toEqual(new Set(["test@x.com"]));
+    expect(db.rows.some((x) => x.recipient === "w@x.com" || x.recipient === "boss@x.com")).toBe(false);
+  });
+
   it("process order for whole orders takes every line of the order", async () => {
     const r = await run(db, { action: "order", orderIds: [O(1)] });
     expect(r).toMatchObject({ ok: true, emails: 1, handOrdered: 1, noSupplier: ["Nobody"] });

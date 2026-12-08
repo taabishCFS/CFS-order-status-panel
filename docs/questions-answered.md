@@ -10,6 +10,8 @@ Please correct anything we got wrong.
 
 | No. | Your answer | What we will do |
 |---|---|---|
+| 1 | Brands that order by **website** are not emailed; the others get the order form. The full list of 72 suppliers, each with its email and WEBSITE or ORDER FORM, is in `BRAND AND DETAILS.xlsx`. The brand name outside the brackets is the Shopify vendor name. | Brands marked WEBSITE are set as hand-ordered (no email); ORDER FORM brands are emailed. Staff typed addresses stay editable on the Suppliers page. **For now (8 Dec):** a Supplier test address on Settings sends every Process Order and Chase-up to the admin's own email, for every brand. When testing is done we load the sheet once and clear the test address. |
+| 2 | Supplier emails come from the same sheet (the Email column). | Same as above: the sheet's addresses are loaded once at go-live. The sending address and who is copied are the existing email settings. |
 | 9 | Scotland charge is recognised by the **postcode**. | Delivery Booking hides orders with a Scotland postcode unless the Scotland area is chosen, as the old list did. |
 | 11 | Copy the old system. | Supplier Collection addresses are shown as the old page showed them (type them on the Suppliers page, copied from the old list). |
 | 12 | Copy the old system exactly. | **Change:** Print Delivery Notes prints **one note per ticked line**, not one per order. |

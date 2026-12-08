@@ -90,6 +90,7 @@ const PDF_CSS = `
   table.it td{padding:12px 8px;border-bottom:1px solid #e8e2d8;vertical-align:top}table.it .n{text-align:right;white-space:nowrap}table.it img{width:56px;height:56px;object-fit:cover;border:1px solid #e8e2d8}
   .tot{width:46%;margin:14px 0 0 auto;border:1px solid #e8e2d8}.tot div{display:flex;justify-content:space-between;padding:8px 12px;background:#f8f6f2;border-bottom:1px solid #e8e2d8}.tot .g{color:#2f6b4f}.tot .gt{background:#4d403a;color:#fff;font-weight:700;font-size:14px;border:none}
   .kv{display:flex;border:1px solid #e8e2d8;margin-top:6px}.kv>div{flex:1;padding:12px 14px;background:#faf8f5}.kv>div+div{border-left:1px solid #e8e2d8}.kv .row{display:flex;font-size:10px;padding:3px 0}.kv .row span:first-child{width:90px;color:#8a8279}.kv .row span:nth-child(2){width:14px;color:#8a8279}
+  .tc{border:1px solid #e8e2d8;margin:22px 0 0;break-before:page}.tc .h{padding:11px 14px;background:#f1ede7;border-bottom:1px solid #e8e2d8;font-size:10px;letter-spacing:2px;font-weight:700;text-transform:uppercase;color:#4d403a}.tc .b{padding:12px 16px;text-align:justify;font-size:10px}.tc p{margin:0 0 5px}.tc h2{color:#4d403a;font-size:20px;margin:22px 0 6px}.tc h3{font-size:16px;margin:18px 0 6px;color:#2b2420}.tc ul{margin:0 0 6px;padding-left:12px}.tc li{margin:0 0 4px}
   .ft{background:#f9f7f3;text-align:center;padding:12px;color:#6b6259;font-size:9px;margin-top:22px}.ft b{color:#4d403a}.pad{padding:0 28px}`;
 
 const kvRows = (pairs) => pairs.map(([k, v]) => `<div class="row"><span>${esc(k)}</span><span>:</span><span>${esc(v)}</span></div>`).join("");
@@ -132,7 +133,8 @@ export function savePdfHtml(doc, site) {
     <table class="it"><tr><th>Image</th><th>Description</th><th class="n">Unit Price</th><th class="n">Qty</th><th class="n">Amount</th></tr>${rows}</table>
     <div class="tot">${money.join("")}</div>
     <h4>DELIVERY &amp; BILLING INFORMATION</h4>
-    <div class="kv"><div><span class="pillb">Delivery Details</span>${kvRows(addressPairs(ship, doc.shippingPhone))}</div><div><span class="pillb">Billing Details</span>${kvRows(addressPairs(bill, doc.billingPhone, [["Mobile", ""], ["Email", doc.email]]))}</div></div></div>
+    <div class="kv"><div><span class="pillb">Delivery Details</span>${kvRows(addressPairs(ship, doc.shippingPhone))}</div><div><span class="pillb">Billing Details</span>${kvRows(addressPairs(bill, doc.billingPhone, [["Mobile", ""], ["Email", doc.email]]))}</div></div>
+    ${showTerms(doc) ? `<div class="tc"><div class="h">Terms &amp; Conditions</div><div class="b">${termsHtml(site.email)}</div></div>` : ""}</div>
     <div class="ft">Thank you for choosing <b>${esc(site.name)}</b> — We appreciate your business<br>${esc(site.url)} &nbsp;•&nbsp; Tel: ${esc(site.phone)}${site.email ? ` &nbsp;•&nbsp; ${esc(site.email)}` : ""}</div></div>`,
   );
 }

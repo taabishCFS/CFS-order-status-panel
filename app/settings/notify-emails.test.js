@@ -12,11 +12,11 @@ describe("notify emails", () => {
     expect(parseEmailList(Array.from({ length: 11 }, (_, i) => `u${i}@x.com`).join(",")).error).toBe("bad_request");
   });
   it("gives empty lists when nothing is saved", async () => {
-    expect(await getNotifyEmails({ shopSetting: { findUnique: async () => null } }, "s")).toEqual({ containerAlertTo: [], balanceCopyTo: [] });
+    expect(await getNotifyEmails({ shopSetting: { findUnique: async () => null } }, "s")).toEqual({ containerAlertTo: [], balanceCopyTo: [], supplierTestTo: [] });
   });
   it("reads what is saved", async () => {
-    const db = { shopSetting: { findUnique: async () => ({ containerAlertTo: "a@x.com, b@x.com", balanceCopyTo: "c@x.com" }) } };
-    expect(await getNotifyEmails(db, "s")).toEqual({ containerAlertTo: ["a@x.com", "b@x.com"], balanceCopyTo: ["c@x.com"] });
+    const db = { shopSetting: { findUnique: async () => ({ containerAlertTo: "a@x.com, b@x.com", balanceCopyTo: "c@x.com", supplierTestTo: "t@x.com" }) } };
+    expect(await getNotifyEmails(db, "s")).toEqual({ containerAlertTo: ["a@x.com", "b@x.com"], balanceCopyTo: ["c@x.com"], supplierTestTo: ["t@x.com"] });
   });
   it("saves one list, stores an empty one as null, and refuses an unknown setting", async () => {
     const upsert = vi.fn(async () => ({}));
