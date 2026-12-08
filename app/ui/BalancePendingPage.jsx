@@ -129,7 +129,7 @@ export default function BalancePendingPage() {
                 <s-table-row key={r.orderId}>
                   <s-table-cell><s-checkbox label={`Select ${r.orderName}`} labelAccessibilityVisibility="exclusive" checked={picked.has(r.orderId)} onChange={(e) => tick(r.orderId, e.currentTarget.checked)} /></s-table-cell>
                   <s-table-cell>{formatDate(r.orderDate)}</s-table-cell>
-                  <s-table-cell><><s-link href={orderUrl(r.orderId)} tone="critical" style={RED}>{r.orderName}</s-link><OrderTab gid={r.orderId} /></></s-table-cell>
+                  <s-table-cell><><s-link href={orderUrl(r.orderId)} tone="critical"><span style={RED}>{r.orderName}</span></s-link><OrderTab gid={r.orderId} /></></s-table-cell>
                   <s-table-cell>{r.customer.toUpperCase()}</s-table-cell>
                   <s-table-cell>{r.postcode.toUpperCase()}</s-table-cell>
                   <s-table-cell>{r.payment ? gatewayLabel(r.payment) : ''}</s-table-cell>
