@@ -44,8 +44,22 @@ describe("review eligible", () => {
     const db = fakeDb();
     const r = await setOrderReview(db, { shop: "s", orderId: "gid://shopify/Order/1", eligible: true, actor, config: { ...config, trustpilotInviteTo: null } });
     expect(r.review).toMatchObject({ eligible: true, requestSent: false });
-    expect(r.note).toMatch(/TRUSTPILOT_INVITE_EMAIL/);
+    expect(r.note).toMatch(/no Trustpilot invitation address/);
     expect(db.queued).toHaveLength(0);
+  });
+  it("sends to the brand's own Trustpilot address when it has one, and falls back to the server address otherwise", async () => {
+    const db = fakeDb();
+    db.emailSite.findUnique = async () => ({ ...site, trustpilotInviteEmail: " cfs-brand@invite.trustpilot.com " });
+    await run(db, true);
+    expect(db.queued[0].recipient).toBe("cfs-brand@invite.trustpilot.com");
+    const none = fakeDb();
+    none.emailSite.findUnique = async () => ({ ...site, trustpilotInviteEmail: "  " });
+    await run(none, true);
+    expect(none.queued[0].recipient).toBe("tp+abc@invite.trustpilot.com");
+    const onlyBrand = fakeDb();
+    onlyBrand.emailSite.findUnique = async () => ({ ...site, trustpilotInviteEmail: "own@invite.trustpilot.com" });
+    await setOrderReview(onlyBrand, { shop: "s", orderId: "gid://shopify/Order/1", eligible: true, actor, config: { ...config, trustpilotInviteTo: null } });
+    expect(onlyBrand.queued[0].recipient).toBe("own@invite.trustpilot.com");
   });
   it("never sends twice: No then Yes again sends nothing more", async () => {
     const db = fakeDb();

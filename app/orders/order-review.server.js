@@ -49,20 +49,22 @@ export async function setOrderReview(db, { shop, orderId, eligible, actor, produ
   let sentAt = current.sentAt;
   let note = null;
   if (eligible && !requestSent) {
+    await ensureSeeded(db, shop);
+    const [lines, siteRow, defaultSite, layout] = await Promise.all([
+      db.orderLine.findMany({ where: { shop, orderId } }),
+      db.emailSite.findUnique({ where: { shop_code: { shop, code: order.site ?? DEFAULT_SITE_CODE } } }),
+      db.emailSite.findUnique({ where: { shop_code: { shop, code: DEFAULT_SITE_CODE } } }),
+      db.emailTemplate.findUnique({ where: { shop_key: { shop, key: "layout" } } }),
+    ]);
+    const site = siteRow ?? defaultSite;
+    // The brand's own Trustpilot address (Settings), else the one address on the server.
+    const inviteTo = site?.trustpilotInviteEmail?.trim() || config.trustpilotInviteTo;
     if (!order.email?.trim()) {
       note = "Marked eligible, but no Trustpilot invitation was sent: this order has no customer email address.";
-    } else if (!config.trustpilotInviteTo) {
-      note = "Marked eligible, but no Trustpilot invitation was sent: the Trustpilot invitation address is not set on the server (TRUSTPILOT_INVITE_EMAIL).";
+    } else if (!inviteTo) {
+      note = "Marked eligible, but no Trustpilot invitation was sent: this brand has no Trustpilot invitation address. Add it under Settings, Trustpilot invitation addresses.";
     } else {
       if (!config.enabled) return { ok: false, code: "email_off" };
-      await ensureSeeded(db, shop);
-      const [lines, siteRow, defaultSite, layout] = await Promise.all([
-        db.orderLine.findMany({ where: { shop, orderId } }),
-        db.emailSite.findUnique({ where: { shop_code: { shop, code: order.site ?? DEFAULT_SITE_CODE } } }),
-        db.emailSite.findUnique({ where: { shop_code: { shop, code: DEFAULT_SITE_CODE } } }),
-        db.emailTemplate.findUnique({ where: { shop_key: { shop, key: "layout" } } }),
-      ]);
-      const site = siteRow ?? defaultSite;
       const invitation = buildTrustpilotInvitation({
         siteName: site.name,
         orderNumber: order.name,
@@ -74,7 +76,7 @@ export async function setOrderReview(db, { shop, orderId, eligible, actor, produ
       // Same look as the other CFS emails: the content goes inside the shop's layout.
       const html = layout ? wrapInLayout({ layout, site, data: { customerName: order.customerName, customerEmail: order.email, orderNumber: order.name }, content: invitation.html }) : invitation.html;
       const sent = await enqueueEmails(db, [{
-        shop, orderId, orderName: order.name, templateKey: TRUSTPILOT_TEMPLATE, templateVersion: 0, kind: "trustpilot", recipient: config.trustpilotInviteTo,
+        shop, orderId, orderName: order.name, templateKey: TRUSTPILOT_TEMPLATE, templateVersion: 0, kind: "trustpilot", recipient: inviteTo,
         from: `${site.fromName} <${config.fromAddress}>`, replyTo: site.serviceEmail, subject, html, status: "queued", actorId: actor.id, actorName: actor.name,
         dedupeKey: `trustpilot:${orderId}`,
       }]);

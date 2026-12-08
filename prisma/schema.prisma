@@ -254,6 +254,8 @@ model EmailSite {
   fromName           String
   deliveriesFromName String
   logoUrl            String
+  // The Trustpilot invitation address for this brand (Review Eligible sends the invitation there). Empty: the server's TRUSTPILOT_INVITE_EMAIL is used.
+  trustpilotInviteEmail String?
 
   @@unique([shop, code])
 }

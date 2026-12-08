@@ -14,7 +14,7 @@ Status (21 November 2026): the backend email module is **built** (templates, que
 | `MAIL_TEST_ALLOWLIST` | your own address(es), comma separated. In `test` mode only these receive email; the Email templates "Send test" goes only here |
 | `EMAIL_MAX_PER_HOUR` | `50` |
 | `INTERNAL_COPY_TO` | optional: one internal address that gets a copy of each customer email |
-| `TRUSTPILOT_INVITE_EMAIL` | the Trustpilot invitation address for the brand (the old one for CFS ended `@invite.trustpilot.com`). Review Eligible = Yes sends the invitation there; Trustpilot emails the customer. Not set: the order is marked eligible but nothing is sent |
+| `TRUSTPILOT_INVITE_EMAIL` | the fallback Trustpilot invitation address, used by a brand that has none under Settings (Trustpilot invitation addresses; set one per brand there). the Trustpilot invitation address for the brand (the old one for CFS ended `@invite.trustpilot.com`). Review Eligible = Yes sends the invitation there; Trustpilot emails the customer. Not set: the order is marked eligible but nothing is sent |
 
 Settings are re-read every 30 seconds, so changing a variable and redeploying is enough; no code change.
 

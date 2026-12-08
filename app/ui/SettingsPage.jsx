@@ -4,6 +4,7 @@ import { DASHBOARD_GROUPS } from './dashboard';
 import { isReadOnly } from '../../extensions/cfs-order-status/src/readOnly';
 import { fetchNewestOrders } from './testFetch';
 import { loadDollarRate, rateText, saveDollarRate } from './settings';
+import { loadTrustpilotAddresses, saveTrustpilotAddress } from './trustpilotAddresses';
 import { useStaff } from './useStaff';
 
 // Settings: the four screens that change how the app behaves, as cards (the same ones the Dashboard lists under Settings).
@@ -17,6 +18,10 @@ export default function SettingsPage() {
   const [busy, setBusy] = useState(false);
   const [fetching, setFetching] = useState(false);
   const [fetchNotice, setFetchNotice] = useState(null);
+  const [sites, setSites] = useState(null); // [{ code, name, address }] as saved
+  const [drafts, setDrafts] = useState({}); // code -> typed address
+  const [tpNotice, setTpNotice] = useState(null);
+  const [tpBusy, setTpBusy] = useState(null); // the brand code being saved
 
   useEffect(() => {
     let live = true;
@@ -26,6 +31,26 @@ export default function SettingsPage() {
     });
     return () => { live = false; };
   }, []);
+
+  useEffect(() => {
+    let live = true;
+    loadTrustpilotAddresses().then((r) => {
+      if (!live) return;
+      if (r.ok) { setSites(r.sites); setDrafts(Object.fromEntries(r.sites.map((x) => [x.code, x.address]))); } else setTpNotice({ tone: 'critical', text: r.message });
+    });
+    return () => { live = false; };
+  }, []);
+
+  async function saveTrustpilot(code) {
+    setTpBusy(code);
+    setTpNotice(null);
+    const r = await saveTrustpilotAddress(code, drafts[code] ?? '');
+    setTpBusy(null);
+    if (!r.ok) { setTpNotice({ tone: 'critical', text: r.message }); return; }
+    setSites((list) => list.map((x) => (x.code === code ? { ...x, address: r.address } : x)));
+    setDrafts((d) => ({ ...d, [code]: r.address }));
+    setTpNotice({ tone: 'success', text: r.address ? `Saved the Trustpilot invitation address for ${code}.` : `Cleared the address for ${code}. It now uses the server address, if there is one.` });
+  }
 
   async function fetchOrders() {
     setFetching(true);
@@ -80,6 +105,19 @@ export default function SettingsPage() {
             <s-text-field label="Dollars to the pound" value={rate} onInput={(e) => setRate(e.currentTarget.value)} />
             <LegacyButton tone="navy" onClick={save} disabled={!canWrite || saved === null || rate.trim() === String(saved) || undefined} loading={busy || undefined}>Save rate</LegacyButton>
           </s-stack>
+        </s-stack>
+      </s-section>
+      <s-section heading="Trustpilot invitation addresses">
+        <s-stack gap="base">
+          <s-text>When a customer is marked Review Eligible, the Trustpilot invitation is sent to the address of the order's brand. A brand with no address uses the one address set on the server (TRUSTPILOT_INVITE_EMAIL), if there is one. Leave it empty to use that.</s-text>
+          {tpNotice && <s-banner tone={tpNotice.tone}>{tpNotice.text}</s-banner>}
+          {sites === null && !tpNotice && <s-text color="subdued">Loading the brands…</s-text>}
+          {(sites ?? []).map((site) => (
+            <s-stack key={site.code} direction="inline" gap="base" alignItems="end">
+              <s-text-field label={`${site.name} (${site.code})`} value={drafts[site.code] ?? ''} placeholder="Trustpilot invitation address" onInput={(e) => setDrafts((d) => ({ ...d, [site.code]: e.currentTarget.value }))} />
+              <LegacyButton tone="navy" onClick={() => saveTrustpilot(site.code)} disabled={!canWrite || (drafts[site.code] ?? '').trim() === site.address || undefined} loading={tpBusy === site.code || undefined}>Save</LegacyButton>
+            </s-stack>
+          ))}
         </s-stack>
       </s-section>
     </s-page>
