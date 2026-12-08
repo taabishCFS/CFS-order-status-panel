@@ -116,7 +116,7 @@ Left over:
 3. Render plan that does not sleep.
 4. Email out of test mode (needs the review link, sender and BCC answers).
 5. Run all pending migrations on the live database (latest: `20261220090000_order_notes`, `20261221090000_order_review`, `20261222090000_proforma_files`).
-6. Request the `read_all_orders` scope before the live store; install the app on the live CFS store.
+6. Add the `read_all_orders` scope (without it the app sees only the last 60 days of orders). If the app is owned by a merchant organization in the Dev Dashboard: no approval, add the scope to `shopify.app.toml` and run `shopify app deploy`. If it is owned by a Partner organization: first Dev Dashboard > Apps > the app > Settings > Access requests > Read all orders > Request access, and wait for Shopify's approval. Then install the app on the live CFS store.
 
 ## 11. Suggested next steps (smallest first)
 
