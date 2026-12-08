@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fakeDb, gqlOrder, gqlReply } from "./fixtures.js";
 import { processOrderWebhook } from "./webhook.server.js";
+import { giveFirstStatus } from "./auto-allocate.server.js";
+
+vi.mock("./auto-allocate.server.js", () => ({ giveFirstStatus: vi.fn(async () => 0) }));
 
 const graphqlFor = (order) => async () => gqlReply({ data: { order } });
 const run = (over) => processOrderWebhook({ db: fakeDb(), graphql: graphqlFor(gqlOrder()), shop: "s", topic: "ORDERS_UPDATED", payload: { admin_graphql_api_id: "gid://shopify/Order/1" }, ...over });
@@ -10,6 +13,16 @@ describe("processOrderWebhook", () => {
     const db = fakeDb();
     expect(await run({ db })).toMatchObject({ status: 200, outcome: "saved" });
     expect(db.orders.size).toBe(1);
+  });
+
+  it("gives a new order its first status (Payment Process) for any shop, and not on an update", async () => {
+    giveFirstStatus.mockClear();
+    await run({ topic: "ORDERS_CREATE" });
+    expect(giveFirstStatus).toHaveBeenCalledTimes(1);
+    expect(giveFirstStatus.mock.calls[0][1]).toMatchObject({ shop: "s", orderId: "gid://shopify/Order/1" });
+    giveFirstStatus.mockClear();
+    await run({ topic: "ORDERS_UPDATED" });
+    expect(giveFirstStatus).not.toHaveBeenCalled();
   });
 
   it("answers 200 and does nothing when the shop has no stored access", async () => {

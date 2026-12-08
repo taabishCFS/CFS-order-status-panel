@@ -38,11 +38,11 @@ export async function processOrderWebhook({ db, graphql, shop, topic, payload })
         console.error(`Webhook ${topic} for ${shop}: ${orderId} container release failed`, e?.message);
       }
     }
-    // A new order starts at Payment Process, for the shops the automatic jobs are switched on for. Done in the background so Shopify gets its answer quickly.
-    if (topic === "ORDERS_CREATE" && outcome !== "stale" && isAutoShop(shop)) {
+    // A new order starts at Payment Process, for every shop (not only the ones the automatic jobs are on for). Done in the background so Shopify gets its answer quickly.
+    if (topic === "ORDERS_CREATE" && outcome !== "stale") {
       giveFirstStatus(db, { shop, graphql, orderId }).catch((e) => console.error(`Webhook ${topic} for ${shop}: ${orderId} first status failed`, e?.message ?? e));
-      // A product code that was marked TNT before is marked TNT again (the carrier mark only; staff can change it).
-      markRepeatTnt(db, { shop, orderId }).catch((e) => console.error(`Webhook ${topic} for ${shop}: ${orderId} TNT repeat failed`, e?.message ?? e));
+      // A product code that was marked TNT before is marked TNT again (the carrier mark only; staff can change it). Only for the shops the automatic jobs are on for.
+      if (isAutoShop(shop)) markRepeatTnt(db, { shop, orderId }).catch((e) => console.error(`Webhook ${topic} for ${shop}: ${orderId} TNT repeat failed`, e?.message ?? e));
     }
     console.log(`Webhook ${topic} for ${shop}: ${orderId} ${outcome}`);
     return { status: 200, outcome };

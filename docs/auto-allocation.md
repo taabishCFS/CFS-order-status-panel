@@ -50,3 +50,7 @@ The old `cronInstockBalance` job. An order is chased when it still owes money, i
 - **Who gets it:** the customer, plus a copy to the brand's customer service address and the **Balance reminder copy** addresses typed on the Settings page (none saved: customer service only).
 - **How often:** an order is reminded at most once every 7 days by the automatic job (the old job repeated on every run). The button on the order page always sends.
 - **Timer:** `.github/workflows/balance-reminder.yml` calls `/api/cron/balance-reminder` at 08:00 every day, same `CRON_SECRET`, `APP_URL` and `AUTO_ALLOCATE_SHOPS` as the others. The email worker sends, so `MAIL_MODE` and the test allow-list apply.
+
+
+## New order first status (8 Dec 2026)
+Every new order's lines get Payment Process (status 1) from the orders/create webhook, for every shop. It no longer depends on `AUTO_ALLOCATE_SHOPS`. Only the repeat-TNT mark still waits for that setting.
