@@ -9,6 +9,21 @@ import { loadNotifyEmails, saveNotifyEmails } from './notifyEmails';
 import { loadTrustpilotAddresses, saveTrustpilotAddress } from './trustpilotAddresses';
 import { useStaff } from './useStaff';
 
+// One labelled address box with its Save button: the label sits above, and the box and button are centred on one row.
+function AddressRow({ label, value, placeholder, onInput, onSave, disabled, loading }) {
+  return (
+    <div style={{ maxWidth: 760 }}>
+      <div style={{ fontSize: 13, marginBottom: 4 }}>{label}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ flex: 1 }}>
+          <s-text-field label={label} labelAccessibilityVisibility="exclusive" value={value} placeholder={placeholder} onInput={onInput} />
+        </div>
+        <LegacyButton tone="navy" onClick={onSave} disabled={disabled} loading={loading}>Save</LegacyButton>
+      </div>
+    </div>
+  );
+}
+
 const BRAND_FIELDS = [['serviceEmail', 'Customer service'], ['deliveriesEmail', 'Deliveries'], ['accountsEmail', 'Accounts']];
 
 // Settings: the four screens that change how the app behaves, as cards (the same ones the Dashboard lists under Settings).
@@ -169,12 +184,7 @@ export default function SettingsPage() {
           {mailNotice && <s-banner tone={mailNotice.tone}>{mailNotice.text}</s-banner>}
           {mails === null && !mailNotice && <s-text color="subdued">Loading…</s-text>}
           {mails !== null && [['containerAlertTo', 'Container alert (containers due in 2 and 7 days) goes to'], ['balanceCopyTo', 'Balance reminder copy goes to']].map(([key, label]) => (
-            <div key={key} style={{ display: 'flex', alignItems: 'flex-end', gap: 12, maxWidth: 760 }}>
-              <div style={{ flex: 1 }}>
-                <s-text-field label={label} value={mailDrafts[key] ?? ''} placeholder="name@example.com, other@example.com" onInput={(e) => setMailDrafts((d) => ({ ...d, [key]: e.currentTarget.value }))} />
-              </div>
-              <LegacyButton tone="navy" onClick={() => saveMail(key)} disabled={!canWrite || (mailDrafts[key] ?? '').trim() === mails[key].join(', ') || undefined} loading={mailBusy === key || undefined}>Save</LegacyButton>
-            </div>
+            <AddressRow key={key} label={label} value={mailDrafts[key] ?? ''} placeholder="name@example.com, other@example.com" onInput={(e) => setMailDrafts((d) => ({ ...d, [key]: e.currentTarget.value }))} onSave={() => saveMail(key)} disabled={!canWrite || (mailDrafts[key] ?? '').trim() === mails[key].join(', ') || undefined} loading={mailBusy === key || undefined} />
           ))}
         </s-stack>
       </s-section>
@@ -184,20 +194,17 @@ export default function SettingsPage() {
           {brandNotice && <s-banner tone={brandNotice.tone}>{brandNotice.text}</s-banner>}
           {brands === null && !brandNotice && <s-text color="subdued">Loading the brands…</s-text>}
           {(brands ?? []).map((b) => (
-            <s-stack key={b.code} gap="small">
-              <s-text type="strong">{b.name} ({b.code})</s-text>
+            <details key={b.code} style={{ border: '1px solid #dcdcdc', borderRadius: 8, padding: '10px 14px', maxWidth: 800 }}>
+              <summary style={{ cursor: 'pointer', fontWeight: 600 }}>{b.name} ({b.code})</summary>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 12 }}>
               {BRAND_FIELDS.map(([field, label]) => {
                 const k = `${b.code}|${field}`;
                 return (
-                  <div key={k} style={{ display: 'flex', alignItems: 'flex-end', gap: 12, maxWidth: 760 }}>
-                    <div style={{ flex: 1 }}>
-                      <s-text-field label={label} value={brandDrafts[k] ?? ''} onInput={(e) => setBrandDrafts((d) => ({ ...d, [k]: e.currentTarget.value }))} />
-                    </div>
-                    <LegacyButton tone="navy" onClick={() => saveBrand(b.code, field)} disabled={!canWrite || (brandDrafts[k] ?? '').trim() === b[field] || undefined} loading={brandBusy === k || undefined}>Save</LegacyButton>
-                  </div>
+                  <AddressRow key={k} label={label} value={brandDrafts[k] ?? ''} onInput={(e) => setBrandDrafts((d) => ({ ...d, [k]: e.currentTarget.value }))} onSave={() => saveBrand(b.code, field)} disabled={!canWrite || (brandDrafts[k] ?? '').trim() === b[field] || undefined} loading={brandBusy === k || undefined} />
                 );
               })}
-            </s-stack>
+              </div>
+            </details>
           ))}
         </s-stack>
       </s-section>
@@ -207,12 +214,12 @@ export default function SettingsPage() {
           {tpNotice && <s-banner tone={tpNotice.tone}>{tpNotice.text}</s-banner>}
           {sites === null && !tpNotice && <s-text color="subdued">Loading the brands…</s-text>}
           {(sites ?? []).map((site) => (
-            <div key={site.code} style={{ display: 'flex', alignItems: 'flex-end', gap: 12, maxWidth: 760 }}>
-              <div style={{ flex: 1 }}>
-                <s-text-field label={`${site.name} (${site.code})`} value={drafts[site.code] ?? ''} placeholder="Trustpilot invitation address" onInput={(e) => setDrafts((d) => ({ ...d, [site.code]: e.currentTarget.value }))} />
+            <details key={site.code} style={{ border: '1px solid #dcdcdc', borderRadius: 8, padding: '10px 14px', maxWidth: 800 }}>
+              <summary style={{ cursor: 'pointer', fontWeight: 600 }}>{site.name} ({site.code})</summary>
+              <div style={{ marginTop: 12 }}>
+                <AddressRow label="Trustpilot invitation address" value={drafts[site.code] ?? ''} placeholder="Trustpilot invitation address" onInput={(e) => setDrafts((d) => ({ ...d, [site.code]: e.currentTarget.value }))} onSave={() => saveTrustpilot(site.code)} disabled={!canWrite || (drafts[site.code] ?? '').trim() === site.address || undefined} loading={tpBusy === site.code || undefined} />
               </div>
-              <LegacyButton tone="navy" onClick={() => saveTrustpilot(site.code)} disabled={!canWrite || (drafts[site.code] ?? '').trim() === site.address || undefined} loading={tpBusy === site.code || undefined}>Save</LegacyButton>
-            </div>
+            </details>
           ))}
         </s-stack>
       </s-section>
