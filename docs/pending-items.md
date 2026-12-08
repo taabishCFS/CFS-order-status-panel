@@ -25,7 +25,7 @@ Legend: **Built** = in the app. **Decided no** = a staff or user decision not to
 | Feedback Calling | Built |
 | Service Issue Report, Service Issue Orders | Built (Service Issues, Service Issue Orders) |
 | Service Issue Report Images / By Vendor / (Sameer) | **Not built as separate pages** (photos open from the Service Issues list). Confirm whether staff need the vendor view. |
-| Store Price Update (payment_amount_updates_report) | **Not built.** A report of price updates by operator (summary and detail, CSV). Low effort once the history already records price changes. |
+| Store Price Update (payment_amount_updates_report) | **Not built, and not buildable yet (checked 8 Dec).** It reports only store orders paid by cash or card in the shop (PayByCashStore / PayByCardStore) and reads the "Price Updated: Net Total, Cash Received, Card Received, Paid, Balance, Refundable" lines the old shop order page wrote. The new app has no store orders and records no such lines, so the report would be empty. Belongs to the POS plan (questions 28-32). |
 | Revolut Orders (RevolutOrderSummary) | **Not built.** Paypal Orders is built; Revolut has its own reporting page (609 lines). Ask whether Revolut is still used. |
 | Paypal Orders | Built |
 
@@ -116,7 +116,7 @@ Left over:
 3. Render plan that does not sleep.
 4. Email out of test mode (needs the review link, sender and BCC answers).
 5. Run all pending migrations on the live database (latest: `20261220090000_order_notes`, `20261221090000_order_review`, `20261222090000_proforma_files`).
-6. Add the `read_all_orders` scope (without it the app sees only the last 60 days of orders). If the app is owned by a merchant organization in the Dev Dashboard: no approval, add the scope to `shopify.app.toml` and run `shopify app deploy`. If it is owned by a Partner organization: first Dev Dashboard > Apps > the app > Settings > Access requests > Read all orders > Request access, and wait for Shopify's approval. Then install the app on the live CFS store.
+6. **Scope added and deployed 8 Dec (no approval asked for on the dev store):** `read_all_orders` is in `shopify.app.toml`; the dev store showed the permission screen "View orders: All orders". Still: set `SCOPES` on Render if it exists, and expect the same screen on the live CFS store. Original note: add the `read_all_orders` scope (without it the app sees only the last 60 days of orders). If the app is owned by a merchant organization in the Dev Dashboard: no approval, add the scope to `shopify.app.toml` and run `shopify app deploy`. If it is owned by a Partner organization: first Dev Dashboard > Apps > the app > Settings > Access requests > Read all orders > Request access, and wait for Shopify's approval. Then install the app on the live CFS store.
 
 ## 11. Suggested next steps (smallest first)
 

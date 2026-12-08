@@ -78,8 +78,9 @@ export function carrierCsv(rows, key = "tnt") {
   if (key === "furdeco") return furdecoCsv(rows);
   if (key === "instock") {
     return BOM + [
-      line(["Order Date", "Order Number", "Brand Name", "Item", "Code", "Qty", "Balance"]),
-      ...rows.map((r) => line([dmy(r.orderDate), r.orderName, r.brand, r.product, r.code, r.quantity, r.balanceMinor > 0 ? (r.balanceMinor / 100).toFixed(2) : ""])),
+      line(["Order Date", "Order Number", "Brand Name", "Item", "Code", "Qty", "Cost", "Balance"]),
+      // Cost = the product's unit cost x quantity (as the old file); 0 when the product has no cost.
+      ...rows.map((r) => line([dmy(r.orderDate), r.orderName, r.brand, r.product, r.code, r.quantity, ((r.costMinor ?? 0) * (r.quantity ?? 1) / 100).toFixed(2), r.balanceMinor > 0 ? (r.balanceMinor / 100).toFixed(2) : ""])),
     ].join("\r\n");
   }
   return BOM + [

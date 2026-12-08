@@ -2,6 +2,7 @@ import db from "../db.server";
 import { parseBookedParams } from "../delivery/booked-delivery-rules";
 import { listBooked, onlyLines } from "../delivery/booked-delivery.server";
 import { carrierRows } from "../delivery/carrier.server";
+import { lookupCosts } from "../orders/export-query.server";
 import { CARRIERS, carrierCsv, carrierPrintHtml, parseCarrierParams } from "../delivery/carrier-rules";
 import { outcomeRows } from "../delivery/outcome.server";
 import { KINDS, outcomeCsv, parseOutcomeParams } from "../delivery/outcome-rules";
@@ -156,6 +157,16 @@ export const loader = async ({ request }) => {
     const params = { ...parseCarrierParams(query), all: true };
     const rows = await carrierRows(db, link.shop, params);
     if (rows.length === 0) return refuse(404, "Nothing to export.");
+    if (params.key === "instock") {
+      // The old file carries each line's cost price; look the unit costs up from Shopify (left blank if Shopify cannot be reached).
+      try {
+        const graphql = (await unauthenticated.admin(link.shop)).admin.graphql;
+        const costs = await lookupCosts(graphql, rows.map((r) => r.variantId));
+        for (const r of rows) r.costMinor = costs.get(r.variantId)?.costMinor ?? null;
+      } catch (error) {
+        console.error("Instock CSV: cost lookup failed", error?.message ?? error);
+      }
+    }
     return file(carrierCsv(rows, params.key), CARRIERS[params.key].file);
   }
   if (link.kind === "delivery-outcome-completed" || link.kind === "delivery-outcome-failed") {

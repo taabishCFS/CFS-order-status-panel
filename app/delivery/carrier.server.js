@@ -71,7 +71,7 @@ export async function carrierRows(db, shop, params) {
     if (params.van && !(b?.partner === OWN && b.vanId === params.van)) continue;
     if ((params.from || params.to) && !(b?.date && (!params.from || b.date >= params.from) && (!params.to || b.date <= params.to))) continue;
     rows.push({
-      lineId: l.lineId, orderId: l.orderId, orderName: o.name, orderDate: o.createdAt.toISOString(), email: o.email ?? "",
+      lineId: l.lineId, variantId: l.variantId ?? null, orderId: l.orderId, orderName: o.name, orderDate: o.createdAt.toISOString(), email: o.email ?? "",
       brand: brandOf(l.vendor), postcode: o.postcode ?? "", product: l.title, code: l.sku ?? "", quantity: l.quantity,
       custDate: b?.date ?? l.expectedDate ?? null, expectedDate: l.expectedDate ?? null, lastChaseDate: chaseOf.get(l.lineId)?.toISOString?.() ?? null,
       date: b?.date ?? null, van: b?.partner === OWN ? vanOf.get(b.vanId)?.name ?? "" : "",

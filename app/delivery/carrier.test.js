@@ -72,8 +72,11 @@ describe("Instock Delivery Not Booked", () => {
     expect((await carrierRows(db, SHOP, { ...base, key: "instock", pay: "FULL" })).length).toBe(3);
     expect((await carrierRows(db, SHOP, { ...base, key: "instock", lines: ["L7"] })).map((r) => r.orderName)).toEqual(["#1007"]);
     const csv = carrierCsv(part, "instock").slice(1).split("\r\n");
-    expect(csv[0]).toBe("Order Date,Order Number,Brand Name,Item,Code,Qty,Balance");
-    expect(csv[1]).toBe("08/11/2026,#1008,Acme,Bed,S8,2,50.00");
+    expect(csv[0]).toBe("Order Date,Order Number,Brand Name,Item,Code,Qty,Cost,Balance");
+    expect(csv[1]).toBe("08/11/2026,#1008,Acme,Bed,S8,2,0.00,50.00");
+    // With a unit cost looked up from Shopify the Cost column is cost x quantity.
+    const costed = carrierCsv(part.map((r) => ({ ...r, costMinor: 4500 })), "instock").slice(1).split(String.fromCharCode(13, 10));
+    expect(costed[1]).toBe("08/11/2026,#1008,Acme,Bed,S8,2,90.00,50.00");
   });
 });
 
