@@ -14,6 +14,7 @@ import CustomerSection from './CustomerSection.jsx';
 import DamageSection from './DamageSection.jsx';
 import DeliveryBookingSection from './DeliveryBookingSection.jsx';
 import BookingStrip from './BookingStrip.jsx';
+import { deliveryDateText } from './bookingStrip';
 import DocumentsSection from './DocumentsSection.jsx';
 import LineStockButtons from './LineStockButtons.jsx';
 import { useOrderStock } from './useOrderStock';
@@ -38,7 +39,6 @@ import { useWriter } from './useWriter';
 const money = (m) => (m ? `${m.currency} ${m.amount}` : 'Unavailable');
 const dmy = (iso) => (iso ? iso.split('-').reverse().join('/') : 'Not set');
 const when = (iso) => new Date(iso).toLocaleString('en-GB');
-const DELIVERY = { confirmed: 'Confirmed', declined: 'Declined' };
 
 const TotalRow = ({ label, value, strong }) => (
   <s-stack direction="inline" gap="base" justifyContent="space-between">
@@ -229,7 +229,7 @@ export default function OrderDetailPage({ id }) {
             <s-table-header format="numeric">Qty</s-table-header>
             <s-table-header format="numeric">Unit price</s-table-header>
             <s-table-header>Expected date</s-table-header>
-            <s-table-header>Delivery</s-table-header>
+            <s-table-header>Delivery date</s-table-header>
             <s-table-header>Supplier delivered</s-table-header>
             <s-table-header>Line status</s-table-header>
             <s-table-header format="numeric">Discount</s-table-header>
@@ -249,7 +249,7 @@ export default function OrderDetailPage({ id }) {
                 <s-table-cell>{l.quantity}</s-table-cell>
                 <s-table-cell>{money(l.unit)}</s-table-cell>
                 <s-table-cell>{dmy(expectedOf(state, l.id))}</s-table-cell>
-                <s-table-cell>{DELIVERY[deliveryOf(state, l.id)] || 'Not set'}</s-table-cell>
+                <s-table-cell>{deliveryDateText(bookings.find((b) => b.lineId === l.id), deliveryOf(state, l.id))}</s-table-cell>
                 <s-table-cell>{state.supplierDelivered?.[l.id] ? dmy(state.supplierDelivered[l.id].date) : '—'}</s-table-cell>
                 <s-table-cell>{state.lines[l.id] ? labelFor(state.lines[l.id].statusId) : 'Not set'}</s-table-cell>
                 <s-table-cell>{money(l.discount)}</s-table-cell>

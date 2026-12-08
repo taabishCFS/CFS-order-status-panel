@@ -22,3 +22,10 @@ export function bookingStrip(booking, deliveryStamp) {
     confirmed,
   };
 }
+
+/** The "Delivery date" column: the booked date, with "(Declined)" when the customer declined it. "Not set" when nothing is booked. */
+export function deliveryDateText(booking, outcome) {
+  const date = dmyOf(booking?.date);
+  if (!date) return outcome === "declined" ? "Declined" : "Not set";
+  return outcome === "declined" ? `${date} (Declined)` : date;
+}
