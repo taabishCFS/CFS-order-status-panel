@@ -142,6 +142,13 @@ describe("mapOrder list fields", () => {
     expect(order).toMatchObject({ gateway: "kody", outstanding: { minor: 5000 }, refunded: { minor: 500 }, phone: "0116", postcode: "LE1 3LR", orderTakenBy: "ABEER", orderSource: "Leicester", orderStatusId: 3 });
   });
 
+  it("counts what is left of the total after the money received as owed, even when Shopify says nothing is outstanding (authorised, not captured)", () => {
+    const part = mapOrder("s", base({ totalOutstandingSet: money("0.0"), totalReceivedSet: money("330.49"), currentTotalPriceSet: money("660.98") })).order;
+    expect(part.outstanding.minor).toBe(33049);
+    const paid = mapOrder("s", base({ totalOutstandingSet: money("0.0"), totalReceivedSet: money("660.98"), currentTotalPriceSet: money("660.98") })).order;
+    expect(paid.outstanding.minor).toBe(0);
+  });
+
   it("falls back to the order phone and leaves absent fields null", () => {
     const { order } = mapOrder("s", base({ shippingAddress: { name: "A" }, paymentGatewayNames: [], tags: [] }));
     expect(order).toMatchObject({ phone: "0777", postcode: null, gateway: null, orderTakenBy: null, orderSource: null });

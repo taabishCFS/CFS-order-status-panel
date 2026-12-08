@@ -182,6 +182,16 @@ function serviceCharges(lines: RawLine[]): { title: string; minor: number; curre
   return out;
 }
 
+// Shopify leaves an authorised-but-not-captured amount out of "outstanding"; what is left of the total after the money received is still owed.
+function balanceOf(o: { totalReceivedSet?: MoneySet; totalOutstandingSet?: MoneySet; currentTotalPriceSet?: MoneySet }): Money | null {
+  const outstanding = asMoney(o.totalOutstandingSet);
+  const received = asMoney(o.totalReceivedSet);
+  const total = asMoney(o.currentTotalPriceSet);
+  if (!outstanding || !received || !total) return outstanding;
+  const left = toMinor(total.amount) - toMinor(received.amount);
+  return left > toMinor(outstanding.amount) ? fromMinor(left, outstanding.currency) : outstanding;
+}
+
 // Splits the order's line discounts by kind: automatic ones are the "offer", code ones are coupons,
 // and manual ones (including price changes made here) are adjustments. Each amount is the sum of the
 // allocations on the lines, added in whole pence.
@@ -192,6 +202,7 @@ export function breakdownOf(o: {
   totalReceivedSet?: MoneySet;
   totalOutstandingSet?: MoneySet;
   totalRefundedSet?: MoneySet;
+  currentTotalPriceSet?: MoneySet;
 }): Breakdown {
   const apps = o.discountApplications?.nodes ?? [];
   const sums = new Map<number, number>();
@@ -233,7 +244,7 @@ export function breakdownOf(o: {
       ...serviceCharges(o.lineItems.nodes).map((c) => ({ title: c.title, price: fromMinor(c.minor, c.currency) })),
     ],
     paid: asMoney(o.totalReceivedSet),
-    balance: asMoney(o.totalOutstandingSet),
+    balance: balanceOf(o),
     refunded: asMoney(o.totalRefundedSet),
   };
 }
@@ -269,6 +280,15 @@ function withoutServices(subtotal: Money | null, lines: RawLine[]): Money | null
   return services ? fromMinor(toMinor(subtotal.amount) - services, subtotal.currency) : subtotal;
 }
 
+// The old system's subtotal is the items at their full price, before any discount (Shopify's subtotal is after them).
+function itemsSubtotal(lines: RawLine[]): Money | null {
+  const items = lines.filter((l) => l.currentQuantity > 0 && !/\[svc:[a-z_]+\]/.test(l.title));
+  const first = items.map((l) => asMoney(l.originalUnitPriceSet)).find(Boolean);
+  if (!first) return null;
+  const minor = items.reduce((sum, l) => sum + toMinor(asMoney(l.originalUnitPriceSet)?.amount ?? '0') * l.currentQuantity, 0);
+  return fromMinor(minor, first.currency);
+}
+
 export async function loadOrderDetail(orderId: string, fetchFn: typeof fetch = fetch): Promise<OrderDetail> {
   const [{ state, digest }, body] = await Promise.all([
     loadState(orderId, fetchFn),
@@ -282,7 +302,7 @@ export async function loadOrderDetail(orderId: string, fetchFn: typeof fetch = f
     createdAt: o.createdAt,
     lines: (o.lineItems.nodes as RawLine[]).filter((l) => l.currentQuantity > 0 && !/\[svc:[a-z_]+\]/.test(l.title)).map((l) => toDetailLine(l, o.discountApplications?.nodes ?? [])),
     totals: {
-      subtotal: withoutServices(asMoney(o.currentSubtotalPriceSet), o.lineItems.nodes),
+      subtotal: itemsSubtotal(o.lineItems.nodes as RawLine[]) ?? withoutServices(asMoney(o.currentSubtotalPriceSet), o.lineItems.nodes),
       discounts: asMoney(o.currentTotalDiscountsSet),
       shipping: asMoney(o.currentShippingPriceSet),
       total: asMoney(o.currentTotalPriceSet),

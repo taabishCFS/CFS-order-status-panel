@@ -108,7 +108,9 @@ export function shapeDocOrder(o, stateJson) {
   const shippingMinor = (o.shippingLines?.nodes ?? []).reduce((sum, s) => sum + money(s.originalPriceSet), 0);
   const servicesMinor = services.reduce((sum, s) => sum + s.minor, 0);
   const totalMinor = money(o.currentTotalPriceSet);
-  const outstanding = money(o.totalOutstandingSet);
+  // Shopify does not count an authorised-but-not-captured amount as outstanding, so the balance is what is left of the total after the money received.
+  const received = money(o.totalReceivedSet);
+  const outstanding = Math.max(money(o.totalOutstandingSet), o.totalReceivedSet ? Math.max(0, totalMinor - received) : 0);
   return {
     name: o.name,
     createdAt: o.createdAt,
@@ -140,7 +142,7 @@ export function shapeDocOrder(o, stateJson) {
     shippingMinor,
     servicesMinor,
     totalMinor,
-    paidMinor: money(o.totalReceivedSet),
+    paidMinor: received,
     balanceMinor: outstanding,
     instructions: state.instructions?.text ?? "",
     condition: state.condition?.value ?? null,

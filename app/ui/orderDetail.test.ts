@@ -97,6 +97,23 @@ describe('loadOrderDetail', () => {
     });
   });
 
+  it('shows the items at full price as the subtotal (like the old system), and a held authorisation as balance owed', async () => {
+    const order = {
+      ...baseOrder([
+        line({ id: 'gid://shopify/LineItem/21', title: 'Oval Coffee Table', originalUnitPriceSet: money('619.98'), discountAllocations: [] }),
+        line({ id: 'gid://shopify/LineItem/22', title: 'Round Side Table', originalUnitPriceSet: money('379.98'), discountAllocations: [] }),
+      ]),
+      currentSubtotalPriceSet: money('660.98'), // Shopify's own subtotal is after the order discount
+      currentTotalPriceSet: money('660.98'),
+      totalReceivedSet: money('330.49'),
+      totalOutstandingSet: money('0.0'), // the other 330.49 is only authorised, so Shopify does not call it outstanding
+    };
+    const d = await loadOrderDetail(ORDER, asFetch(shopify(order)));
+    expect(d.totals.subtotal).toEqual({ amount: '999.96', currency: 'GBP' });
+    expect(d.breakdown.paid).toEqual({ amount: '330.49', currency: 'GBP' });
+    expect(d.breakdown.balance).toEqual({ amount: '330.49', currency: 'GBP' });
+  });
+
   it('gives an empty breakdown when Shopify sends none of these fields', async () => {
     const d = await loadOrderDetail(ORDER, asFetch(shopify(baseOrder([line()]))));
     expect(d.breakdown).toEqual({ offer: null, adjustments: null, coupons: [], delivery: [], paid: null, balance: null, refunded: null });

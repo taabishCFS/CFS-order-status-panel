@@ -18,6 +18,7 @@ const ORDER_QUERY = `#graphql
     order(id: $id) {
       id name createdAt updatedAt cancelledAt displayFinancialStatus sourceName tags email phone paymentGatewayNames discountCodes
       totalOutstandingSet { ${MONEY} }
+      totalReceivedSet { ${MONEY} }
       totalRefundedSet { ${MONEY} }
       metafield(namespace: "$app", key: "cfs_status") { value }
       shippingAddress { ${ADDRESS} }

@@ -27,6 +27,11 @@ describe("shapeDocOrder", () => {
     expect(doc.services).toEqual([{ label: "Two Man Delivery", minor: 2000 }]);
     expect(doc).toMatchObject({ subtotalMinor: 10000, offerMinor: 600, couponMinor: 400, couponValue: "4%", discountMinor: 1000, deliveryMethod: "Free Door Delivery", orderStatus: "", totalMinor: 11000, paidMinor: 11000, balanceMinor: 0, coupons: ["BLACK12"], siteCode: "CFS" });
   });
+  it("counts a held authorisation as balance owed (Shopify leaves it out of outstanding)", () => {
+    const part = shapeDocOrder(order({ currentTotalPriceSet: money("660.98"), totalReceivedSet: money("330.49"), totalOutstandingSet: money("0.0") }), state);
+    expect(part).toMatchObject({ totalMinor: 66098, paidMinor: 33049, balanceMinor: 33049 });
+    expect(shapeDocOrder(order(), state).balanceMinor).toBe(0);
+  });
   it("reads options, status, expected date and instructions, hiding underscore properties", () => {
     expect(doc.lines[0]).toMatchObject({ options: ["Colour: Grey"], variantTitle: "Oak", statusId: 4, expectedDate: "2026-11-24", finalMinor: 9000 });
     expect(doc.instructions).toBe("Call first");

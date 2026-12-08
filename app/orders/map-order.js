@@ -65,7 +65,13 @@ export function mapOrder(shop, o) {
     site: siteOf({ sourceName: o.sourceName, tags }),
     orderStatusId: status.orderStatusId,
     gateway: o.paymentGatewayNames?.[0] ?? null,
-    outstanding: money(o.totalOutstandingSet),
+    // Shopify leaves an authorised-but-not-captured amount out of "outstanding"; what is left of the total after the money received is still owed.
+    outstanding: (() => {
+      const shopify = money(o.totalOutstandingSet);
+      if (!o.totalReceivedSet) return shopify;
+      const left = Math.max(0, money(o.currentTotalPriceSet ?? o.totalPriceSet).minor - money(o.totalReceivedSet).minor);
+      return left > shopify.minor ? { ...shopify, minor: left } : shopify;
+    })(),
     refunded: money(o.totalRefundedSet),
     phone: o.shippingAddress?.phone ?? o.phone ?? null,
     postcode: o.shippingAddress?.zip ?? null,
