@@ -47,12 +47,12 @@ export const action = async ({ request, params }) => {
   if (read.error) return json({ error: read.error }, 400);
 
   try {
-    const { from, to } = await changeProduct(admin.graphql, {
+    const { from, to, lineId } = await changeProduct(admin.graphql, {
       orderId: `gid://shopify/Order/${params.id}`,
       ...read.value,
       note: `${read.value.replaceLineItemId ? "Product replaced" : "Product added"} by ${staff.name}`,
     });
-    return json({ ok: true, from, to });
+    return json({ ok: true, from, to, lineId });
   } catch (error) {
     console.error(`Product change ${params.id} failed at ${error?.stage ?? "?"}`, error?.message ?? error);
     return json({ error: "shopify_rejected", message: error?.message ?? "Shopify refused the change" }, 422);

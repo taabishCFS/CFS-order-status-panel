@@ -124,7 +124,7 @@ export async function listRangeProducts(graphql, brand, collectionId) {
     .sort((a, b) => byText(a.sku || a.productTitle, b.sku || b.productTitle));
 }
 
-/** { variantId, quantity, replaceLineItemId } -> { from, to } text for the history. Nothing is committed unless every step worked. */
+/** { variantId, quantity, replaceLineItemId } -> { from, to, lineId } text for the history and the new line's id (null if it could not be read). Nothing is committed unless every step worked. */
 export async function changeProduct(graphql, { orderId, variantId, quantity, replaceLineItemId, note }) {
   let from = null;
   let replaceCalc = null;
@@ -150,5 +150,14 @@ export async function changeProduct(graphql, { orderId, variantId, quantity, rep
   if (replaceCalc) await run(graphql, "remove", REMOVE, { id, lineItemId: replaceCalc, quantity: 0 }, "orderEditSetQuantity");
   await run(graphql, "commit", COMMIT, { id, notifyCustomer: false, staffNote: note }, "orderEditCommit");
   const to = lineText({ title: item.title, variantTitle: item.variantTitle, quantity: item.quantity, totalMinor: toMinor(item.originalUnitPriceSet.shopMoney.amount) * item.quantity });
-  return { from, to };
+  // Shopify gives the added line its real id only now: it is the live line that was not on the order before the edit.
+  let lineId = null;
+  try {
+    const again = await (await graphql(LINE, { variables: { id: orderId } })).json();
+    const before = new Set(order.lineItems.nodes.map((n) => n.id));
+    lineId = (again.data?.order?.lineItems?.nodes ?? []).find((n) => n.currentQuantity > 0 && !before.has(n.id))?.id ?? null;
+  } catch {
+    lineId = null; // the product is on the order; only its first status is skipped
+  }
+  return { from, to, lineId };
 }

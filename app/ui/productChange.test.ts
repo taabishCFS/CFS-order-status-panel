@@ -32,8 +32,8 @@ describe('searchProducts', () => {
 
 describe('addProduct', () => {
   it('posts the product and returns the history text', async () => {
-    const f = reply(200, { ok: true, from: 'Old x 1 = £1.00', to: 'New x 2 = £4.00' });
-    expect(await addProduct('5', { variantId: 'gid://shopify/ProductVariant/9', quantity: 2, replaceLineItemId: null }, f)).toEqual({ ok: true, from: 'Old x 1 = £1.00', to: 'New x 2 = £4.00' });
+    const f = reply(200, { ok: true, from: 'Old x 1 = £1.00', to: 'New x 2 = £4.00', lineId: 'gid://shopify/LineItem/77' });
+    expect(await addProduct('5', { variantId: 'gid://shopify/ProductVariant/9', quantity: 2, replaceLineItemId: null }, f)).toEqual({ ok: true, from: 'Old x 1 = £1.00', to: 'New x 2 = £4.00', lineId: 'gid://shopify/LineItem/77' });
     const init = (f as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1];
     expect(JSON.parse(init.body)).toEqual({ variantId: 'gid://shopify/ProductVariant/9', quantity: 2, replaceLineItemId: null });
   });

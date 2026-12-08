@@ -175,7 +175,7 @@ export default function OrderDetailPage({ id }) {
       <s-table-row key={`removed-${r.id}`}>
         <s-table-cell />
         <s-table-cell><span style={grey}>=====</span><span style={grey}>{r.title}{r.variantTitle ? ` (${r.variantTitle})` : ''}</span></s-table-cell>
-        <s-table-cell><span style={grey}>{r.sku || '—'}</span></s-table-cell>
+        <s-table-cell><span style={grey}>{r.sku || 'Unavailable'}</span></s-table-cell>
         <s-table-cell><span style={grey}>{r.quantity}</span></s-table-cell>
         <s-table-cell><span style={grey}>{money(r.unit)}</span></s-table-cell>
         <s-table-cell><span style={grey}>{dmy(expectedOf(state, r.id))}</span></s-table-cell>

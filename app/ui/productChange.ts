@@ -81,11 +81,11 @@ export async function addProduct(
   orderNumber: string,
   input: { variantId: string; quantity: number; replaceLineItemId: string | null },
   fetchFn: typeof fetch = fetch,
-): Promise<{ ok: true; from: string | null; to: string } | { ok: false; message: string }> {
+): Promise<{ ok: true; from: string | null; to: string; lineId: string | null } | { ok: false; message: string }> {
   try {
     const res = await callBackendResult(`api/orders/${orderNumber}/product`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) }, fetchFn);
-    const body = res.body as { ok?: boolean; from?: string | null; to?: string; error?: string; message?: string } | null;
-    return res.ok && body?.ok && body.to ? { ok: true, from: body.from ?? null, to: body.to } : { ok: false, message: problem(res.status, body) };
+    const body = res.body as { ok?: boolean; from?: string | null; to?: string; lineId?: string | null; error?: string; message?: string } | null;
+    return res.ok && body?.ok && body.to ? { ok: true, from: body.from ?? null, to: body.to, lineId: body.lineId ?? null } : { ok: false, message: problem(res.status, body) };
   } catch (e) {
     return failure(e);
   }

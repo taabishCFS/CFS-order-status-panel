@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import LegacyButton from './LegacyButton.jsx';
 import { applyProductChange } from '../../extensions/cfs-order-status/src/detailState';
+import { applyChange } from '../../extensions/cfs-order-status/src/state';
+import { statusById } from '../../extensions/cfs-order-status/src/statuses';
 import { addProduct, loadBrands, loadRangeProducts, loadRanges, MAX_QTY, productOptionLabel } from './productChange';
 
 const CSS = `
@@ -10,6 +12,8 @@ const CSS = `
 .cfs-pick-line { flex-basis: 100%; font-size: 12.5px; color: #3b4652; }
 `;
 
+// A new order line starts at Payment Process (1), as in the old system.
+const FIRST_STATUS = 1;
 const NEED_ONE = 'Select one existing item to replace, then choose the new product.';
 
 // Add New Product and Replacement, as in the old order page. Tick an item first to replace it, then pick Brand, then Range, then Product,
@@ -72,7 +76,11 @@ export default function ProductSection({ id, picked, lines, writer, verified, re
     const res = await addProduct(id, { variantId: choice, quantity, replaceLineItemId: replacing.id });
     if (!res.ok) { setBusy(false); setMessage({ tone: 'critical', text: res.message }); return; }
     // Shopify has the change. Record it; if that fails the product is still on the order.
-    const recorded = await writer.write((state, meta) => applyProductChange(state, { from: res.from, to: res.to, ...meta }));
+    const recorded = await writer.write((state, meta) => {
+      const changed = applyProductChange(state, { from: res.from, to: res.to, ...meta });
+      if (!res.lineId) return changed;
+      return applyChange(changed, { scope: 'lines', lineIds: [res.lineId], status: statusById(FIRST_STATUS), actor: meta.actor, allLineIds: [...lines.map((l) => l.id), res.lineId], now: meta.now, entryId: `${meta.entryId}-first` });
+    });
     if (recorded) await reload();
     setBusy(false);
     if (recorded) {
