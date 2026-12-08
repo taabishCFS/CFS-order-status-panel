@@ -13,6 +13,7 @@ import ConfigurationSection from './ConfigurationSection.jsx';
 import CustomerSection from './CustomerSection.jsx';
 import DamageSection from './DamageSection.jsx';
 import DeliveryBookingSection from './DeliveryBookingSection.jsx';
+import BookingStrip from './BookingStrip.jsx';
 import DocumentsSection from './DocumentsSection.jsx';
 import LineStockButtons from './LineStockButtons.jsx';
 import { useOrderStock } from './useOrderStock';
@@ -79,6 +80,7 @@ export default function OrderDetailPage({ id }) {
   const [refreshClicked, setRefreshClicked] = useState(false); // so only Refresh spins when it is pressed, not on other reloads
   const [older, setOlder] = useState({ entries: [], cursor: null, hasNext: true, loading: false, error: null });
   const [picked, setPicked] = useState([]);
+  const [bookings, setBookings] = useState([]);
   const [showHistory, setShowHistory] = useState(true);
   const [events, setEvents] = useState([]);
   const [visible, setVisible] = useState(5);
@@ -208,7 +210,7 @@ export default function OrderDetailPage({ id }) {
           <SupplierInvoiceSection id={id} lines={lines} currency={currency} verified={verified} />
           <CollapsibleBox heading="Customer Updates & Delivery">
             <ExpectedDateSection id={id} orderId={orderId} detail={detail} verified={verified} picked={picked} writer={writer} setNotice={setNotice} emails={emails} />
-            <DeliveryBookingSection id={id} lines={lines} picked={picked} setNotice={setNotice} />
+            <DeliveryBookingSection id={id} lines={lines} picked={picked} setNotice={setNotice} onLoaded={setBookings} />
             <RefundSection id={id} detail={detail} picked={picked} writer={writer} verified={verified} setNotice={setNotice} />
             <TrackingSection orderId={orderId} detail={detail} writer={writer} setNotice={setNotice} emails={emails} />
           </CollapsibleBox>
@@ -234,7 +236,7 @@ export default function OrderDetailPage({ id }) {
             <s-table-header format="numeric">Final price</s-table-header>
           </s-table-header-row>
           <s-table-body>
-            {lines.map((l) => (
+            {lines.flatMap((l) => [
               <s-table-row key={l.id}>
                 <s-table-cell>
                   {/* A configuration price line belongs to its product; it is not ticked or refunded on its own. */}
@@ -252,8 +254,14 @@ export default function OrderDetailPage({ id }) {
                 <s-table-cell>{state.lines[l.id] ? labelFor(state.lines[l.id].statusId) : 'Not set'}</s-table-cell>
                 <s-table-cell>{money(l.discount)}</s-table-cell>
                 <s-table-cell>{money(l.final)}</s-table-cell>
-              </s-table-row>
-            ))}
+              </s-table-row>,
+              bookings.some((b) => b.lineId === l.id) || deliveryOf(state, l.id) === 'confirmed' ? (
+                <s-table-row key={`${l.id}-booking`}>
+                  <s-table-cell />
+                  <s-table-cell><BookingStrip booking={bookings.find((b) => b.lineId === l.id)} stamp={state.delivery?.[l.id]} /></s-table-cell>
+                </s-table-row>
+              ) : null,
+            ])}
           </s-table-body>
         </s-table>
       </s-section>

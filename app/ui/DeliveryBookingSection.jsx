@@ -12,7 +12,7 @@ const dmy = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
 //   [BOOK & EMAIL] [BOOK & SAVE] [RESCHEDULE]   Delivery Update History
 // CFS has van, driver, drop and slot; the carriers (TNT, Pallet...) only get a date.
 // `id` is the numeric order id; `picked` is the ticked line ids.
-export default function DeliveryBookingSection({ id, lines, picked, setNotice }) {
+export default function DeliveryBookingSection({ id, lines, picked, setNotice, onLoaded }) {
   const staff = useStaff();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -28,8 +28,8 @@ export default function DeliveryBookingSection({ id, lines, picked, setNotice })
 
   const load = useCallback(async () => {
     const res = await loadOrderDelivery(id);
-    if (res.ok) { setData(res.data); setError(null); } else setError(res.message);
-  }, [id]);
+    if (res.ok) { setData(res.data); setError(null); onLoaded?.(res.data.bookings); } else setError(res.message);
+  }, [id, onLoaded]);
   useEffect(() => { load(); }, [load]);
 
   const own = form.partner === OWN_PARTNER;

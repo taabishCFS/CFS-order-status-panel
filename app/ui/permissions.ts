@@ -39,10 +39,13 @@ export async function savePermissions(staffId: string, keys: string[], fetchFn: 
 }
 
 /** Add or take away one permission from a list, keeping each only once. */
+export const SUPER_ADMIN = 'super_admin';
+
 export const toggleKey = (keys: string[], key: string): string[] => (keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key]);
 
 /** The one-line summary on a person's collapsed row, counting only permissions the app still knows. */
 export function allowedText(keys: string[], permissions: PermissionDef[]): string {
+  if (keys.includes(SUPER_ADMIN)) return 'Super admin: everything';
   const n = permissions.filter((p) => keys.includes(p.key)).length;
   if (n === 0) return 'No restricted actions';
   return n === permissions.length ? `All ${n} allowed` : `${n} of ${permissions.length} allowed`;

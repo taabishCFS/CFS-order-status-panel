@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { allowedText, findStaff, loadPermissions, savePermissions, toggleKey } from './permissions';
+import { SUPER_ADMIN, allowedText, findStaff, loadPermissions, savePermissions, toggleKey } from './permissions';
 
 // Who may do the restricted actions. Until a manager exists everyone can do everything; ticking "Manage permissions" for someone switches the rules on.
 export default function PermissionsPage() {
@@ -48,13 +48,16 @@ export default function PermissionsPage() {
                       <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
                         <s-stack direction="inline" gap="small" alignItems="center">
                           <s-text type="strong">{person.name}{person.staffId === me.id ? ' (you)' : ''}</s-text>
-                          {person.keys.includes('manage_permissions') && <s-badge tone="info">Manager</s-badge>}
+                          {person.keys.includes(SUPER_ADMIN) ? <s-badge tone="success">Super admin</s-badge> : person.keys.includes('manage_permissions') && <s-badge tone="info">Manager</s-badge>}
                         </s-stack>
                         <s-text color="subdued">{`${allowedText(person.keys, data.permissions)} ${isOpen ? '▲' : '▼'}`}</s-text>
                       </s-stack>
                     </s-clickable>
+                    {isOpen && (
+                      <s-checkbox label="Super admin - Can do everything, including any permission added later. Tick this to grant all of the permissions below at once." checked={person.keys.includes(SUPER_ADMIN)} disabled={busy !== null || undefined} onChange={() => toggle(person, SUPER_ADMIN)} />
+                    )}
                     {isOpen && data.permissions.map((p) => (
-                      <s-checkbox key={p.key} label={`${p.label} - ${p.detail}`} checked={person.keys.includes(p.key)} disabled={busy !== null || undefined} onChange={() => toggle(person, p.key)} />
+                      <s-checkbox key={p.key} label={`${p.label} - ${p.detail}`} checked={person.keys.includes(SUPER_ADMIN) || person.keys.includes(p.key)} disabled={busy !== null || person.keys.includes(SUPER_ADMIN) || undefined} onChange={() => toggle(person, p.key)} />
                     ))}
                   </s-stack>
                 </s-box>

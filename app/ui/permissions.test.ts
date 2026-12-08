@@ -31,3 +31,9 @@ describe('permissions', () => {
     expect(await savePermissions('1', ['refunds'], reply(200, { ok: true }))).toEqual({ ok: true });
   });
 });
+
+describe('super admin summary', () => {
+  it('says everything is allowed for a super admin', () => {
+    expect(allowedText(['super_admin'], [{ key: 'refunds', label: 'R', detail: 'd' }])).toBe('Super admin: everything');
+  });
+});

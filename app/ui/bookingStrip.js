@@ -1,0 +1,24 @@
+// The line under each product on the order page that shows how it is booked, like the old order details page:
+//   CFS own van:   truck icon, date, "VAN 1", "DROP1", driver, and a green "C" with the date when the customer confirmed
+//   any carrier:   just the partner name (TNT, FUR DECO, PALLET ...)
+const dmyOf = (iso) => (iso ? iso.split("-").reverse().join("/") : "");
+const dmyFromStamp = (at) => {
+  if (!at) return "";
+  const d = new Date(at);
+  return Number.isNaN(d.getTime()) ? "" : `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
+};
+
+/** What to draw for one line, or null when it is not booked and not confirmed. */
+export function bookingStrip(booking, deliveryStamp) {
+  const confirmed = deliveryStamp?.outcome === "confirmed" ? { date: dmyFromStamp(deliveryStamp.at) } : null;
+  if (!booking && !confirmed) return null;
+  if (booking && booking.partner && booking.partner !== "CFS") return { kind: "carrier", name: booking.partner.toUpperCase(), confirmed };
+  return {
+    kind: "own",
+    date: dmyOf(booking?.date),
+    van: booking?.vanName ? booking.vanName.toUpperCase() : "",
+    drop: booking?.drop ? `DROP${booking.drop}` : "",
+    driver: booking?.driverName ? booking.driverName.toUpperCase() : "",
+    confirmed,
+  };
+}

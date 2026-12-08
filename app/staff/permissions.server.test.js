@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { PERMISSION_KEYS, can, isRestricted, listStaff, permissionsFor, recordStaff, refusal, setStaffPermissions } from "./permissions.server.js";
+import { PERMISSION_KEYS, SUPER_ADMIN, can, isRestricted, listStaff, permissionsFor, recordStaff, refusal, setStaffPermissions } from "./permissions.server.js";
 
 // A small in-memory stand-in for the StaffMember table.
 function memoryDb(rows = []) {
   const state = { rows: rows.map((r) => ({ lastSeenAt: new Date("2026-11-20T10:00:00Z"), ...r })) };
-  const matchKeys = (r, where) => !where.keys?.has || (r.keys ?? []).includes(where.keys.has);
+  const matchKeys = (r, where) => (where.OR ? where.OR.some((w) => matchKeys(r, w)) : !where.keys?.has || (r.keys ?? []).includes(where.keys.has));
   return {
     state,
     staffMember: {
@@ -104,5 +104,22 @@ describe("refusal", () => {
     expect(await refusal(db, "s", sam, "stock")).toBeNull();
     expect(await refusal(db, "s", kim, "damage_items")).toEqual({ error: "no_permission", message: 'You do not have the "Add and delete damage photos" permission. Ask a manager.' });
     expect(await refusal(memoryDb([row(kim)]), "s", kim, "credit_notes")).toBeNull();
+  });
+});
+
+describe("super admin", () => {
+  it("grants every permission, can manage, and switches the rules on", async () => {
+    const db = memoryDb([row(sam, [SUPER_ADMIN]), row(kim, ["refunds"])]);
+    expect(await isRestricted(db, "s")).toBe(true);
+    expect(await permissionsFor(db, "s", sam)).toEqual({ restricted: true, keys: [...PERMISSION_KEYS], canManage: true, superAdmin: true });
+    expect(await can(db, "s", sam, "pay_suppliers")).toBe(true);
+    expect(await can(db, "s", kim, "pay_suppliers")).toBe(false);
+  });
+  it("can be given and listed, and counts as a manager for the last-manager rule", async () => {
+    const db = memoryDb([row(sam, [SUPER_ADMIN]), row(kim, [])]);
+    expect(await setStaffPermissions(db, "s", sam, "2", [SUPER_ADMIN])).toEqual({ ok: true });
+    expect((await listStaff(db, "s")).find((p) => p.staffId === "2").keys).toEqual([SUPER_ADMIN]);
+    expect(await setStaffPermissions(db, "s", sam, "2", [])).toEqual({ ok: true });
+    expect(await setStaffPermissions(db, "s", sam, "1", ["refunds"])).toEqual({ ok: false, error: "last_manager" });
   });
 });
