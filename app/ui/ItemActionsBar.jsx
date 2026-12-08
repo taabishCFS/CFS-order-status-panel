@@ -17,7 +17,7 @@ export default function ItemActionsBar({ orderId, id, lines, picked, writer, ver
         {picked.length === 0 && <s-text color="subdued">Tick an item in the table above to use these buttons.</s-text>}
       </div>
       <div className="cfs-bar cfs-bar-grey">
-        <button type="button" className="cfs-btn cfs-red" disabled={picked.length !== 1} title={picked.length === 1 ? undefined : 'Tick exactly one item to replace'} onClick={() => toggle('replace')}>Replacement</button>
+        <button type="button" className="cfs-btn cfs-red" onClick={() => toggle('replace')}>Replacement</button>
         <button type="button" className="cfs-btn cfs-navy" onClick={() => toggle('add')}>Add New Product</button>
         {panel && (
           <ProductSection key={panel} mode={panel} id={id} lines={lines} picked={picked} writer={writer} verified={verified} reload={reload} setNotice={setNotice} onClose={() => setPanel(null)} />

@@ -291,9 +291,9 @@ At the top of the order you will find these buttons (see the picture in section 
 4. Press **Update**.
 5. The old product stays on the table **greyed out** (with "=====" in front, its old figures and status, and the name of the person who swapped it) so everyone can see what was ordered before. The new product sits below it as a normal row.
 
-**Add a product without swapping:** untick everything, press **Add New Product** and pick Brand, Range, Product and Qty the same way. A new row is added.
+**Nothing ticked:** the Brand list still shows, with the message "Select one existing item to replace, then choose the new product." and Update stays grey until exactly one item is ticked.
 
-**Replacement** works the same way and needs exactly one ticked product.
+**Replacement** works the same way.
 
 The new product is added to the Shopify order at today's price, with the **same discount percent as the rest of the order** (for example 33.9% off). The customer is charged the difference, just like when you edit an order in Shopify, and is not emailed. The change is recorded in the order history.
 
@@ -1117,6 +1117,7 @@ These will be added to this guide as soon as they are built:
 | 8 Dec 2026 | 127 | **Order Status Updates box** on the order page now looks and sits like the old one: a compact blue box under the billing and shipping addresses (not full width), with a status list and **GO**, then **Order Status History** and the **Email / Save** choice. The **Apply to** list is gone: GO changes the whole order |
 | 8 Dec 2026 | 128 | **Add New Product works like the old page:** tick an item, press Add New Product, then choose Brand, Range, Product and Qty. and press Update. The swapped item stays on the table greyed out ("=====", its old figures, status and who swapped it) with the new product below it. Untick everything to add a product without swapping |
 | 8 Dec 2026 | 129 | Add New Product gives the new item the same discount percent as the order; Totals no longer count the discount of a swapped-out item |
+| 8 Dec 2026 | 130 | Add New Product and Replacement both swap the one ticked item, like the old page; with nothing ticked the Brand list shows "Select one existing item to replace, then choose the new product." and Update stays grey |
 | 5 Dec 2026 | 100 | Order page: the two boxes "Allocate from stock" and "Allocate from containers" are removed (the old page only has the per-item buttons, which do the same). New automatic stock jobs, copied from the two old cron jobs: free stock (all brands except HUMZ) and container stock (HUMZ). They give stock and set the line status (43, 5, 40 or 57) under the name FreeStock Auto or Container Auto. They stay OFF until the Render settings in docs/auto-allocation.md are added |
 | 5 Dec 2026 | 99 | Stock rules from the admin head: only HUMZ items get the red container button; every other brand gets the green free stock button. The extra status "Allocated From Container Stock" (63) is not used (assigning by hand leaves the status alone). When an order or an item is cancelled, the quantity goes back to its container and the allocation is removed (checked each time Shopify tells us the order changed). All pages use the wide layout |
 | 4 Dec 2026 | 98 | Free Stock and Container Items now look like the old pages: a bar with the count, paging, Add New and Export, a filter bar (brand or vendor, stock pills with counts, search) and one table row per item with the old columns. Container Items has an **XLSX Sheet** link to the new **Container by Vendor** page: pick This Week, This Month, Last Month, Last 2 Months, Last 6 Months, This Year, Last Year or a Custom Range and press Download XLSX for the old spreadsheet (one sheet per vendor: stock in warehouse, on the water and in production, orders in the period by HUMZ, normal, UD and shop, ratio and CBM) |

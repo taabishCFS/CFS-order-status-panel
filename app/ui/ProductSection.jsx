@@ -10,11 +10,14 @@ const CSS = `
 .cfs-pick-line { flex-basis: 100%; font-size: 12.5px; color: #3b4652; }
 `;
 
+const NEED_ONE = 'Select one existing item to replace, then choose the new product.';
+
 // Add New Product and Replacement, as in the old order page. Tick an item first to replace it, then pick Brand, then Range, then Product,
 // then Qty, and press Update. The old item stays on the table greyed out and the new product sits below it. The product is added to the
 // Shopify order at its current price; Shopify works out the new total and balance (the customer pays the difference, as on an order edit).
 // It draws inside the grey bar next to the two buttons.
-// `mode` 'replace' swaps the one ticked item; 'add' swaps the one ticked item, or adds a new line when nothing is ticked.
+// Both buttons swap the one ticked item (as in the old page); with none or several ticked the Brand list shows with the message
+// "Select one existing item to replace, then choose the new product." and Update stays grey.
 export default function ProductSection({ id, picked, lines, writer, verified, reload, setNotice, mode, onClose }) {
   const [brands, setBrands] = useState(null); // null while loading
   const [brand, setBrand] = useState('');
@@ -58,16 +61,15 @@ export default function ProductSection({ id, picked, lines, writer, verified, re
     if (r.items.length === 0) setMessage({ tone: 'info', text: 'No products are available in this range.' });
   }
 
-  const ready = Boolean(choice) && Boolean(qty) && verified && !busy;
+  const ready = Boolean(replacing) && Boolean(choice) && Boolean(qty) && verified && !busy;
 
   async function update() {
     const quantity = Number(qty);
     if (!choice || !Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QTY) { setMessage({ tone: 'critical', text: `Choose a product and a quantity from 1 to ${MAX_QTY}.` }); return; }
-    if (mode === 'replace' && picked.length !== 1) { setMessage({ tone: 'critical', text: 'Tick exactly one existing item to replace.' }); return; }
-    if (picked.length > 1) { setMessage({ tone: 'critical', text: 'Tick one item to replace it, or untick them all to add a new line.' }); return; }
+    if (!replacing) { setMessage({ tone: 'critical', text: NEED_ONE }); return; }
     setBusy(true);
     setMessage(null);
-    const res = await addProduct(id, { variantId: choice, quantity, replaceLineItemId: replacing ? replacing.id : null });
+    const res = await addProduct(id, { variantId: choice, quantity, replaceLineItemId: replacing.id });
     if (!res.ok) { setBusy(false); setMessage({ tone: 'critical', text: res.message }); return; }
     // Shopify has the change. Record it; if that fails the product is still on the order.
     const recorded = await writer.write((state, meta) => applyProductChange(state, { from: res.from, to: res.to, ...meta }));
@@ -110,10 +112,9 @@ export default function ProductSection({ id, picked, lines, writer, verified, re
       <div className="cfs-pick-line">
         {!verified && <s-banner tone="warning">Changing products needs a verified Shopify staff sign-in.</s-banner>}
         {message && <s-banner tone={message.tone} dismissible onDismiss={() => setMessage(null)}>{message.text}</s-banner>}
-        {brand && ranges !== null && ranges.length === 0 && !message && 'No ranges are available for this brand.'}
-        {!brand && !message && (replacing
-          ? `Will replace the ticked item: ${replacing.title}${replacing.variantTitle ? ` (${replacing.variantTitle})` : ''}. Choose the new product.`
-          : mode === 'replace' ? 'Select one existing item to replace, then choose the new product.' : 'Tick one item to replace it, or leave all unticked to add a new line. Then choose the product.')}
+        {brand && ranges !== null && ranges.length === 0 && !message && replacing && 'No ranges are available for this brand.'}
+        {!message && !replacing && NEED_ONE}
+        {!brand && !message && replacing && `Will replace the ticked item: ${replacing.title}${replacing.variantTitle ? ` (${replacing.variantTitle})` : ''}. Choose the new product.`}
       </div>
     </>
   );
