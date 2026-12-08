@@ -27,6 +27,13 @@ describe('replaced items', () => {
     expect(placed.before.get('NEW')).toEqual([old]);
     expect(placed.top).toEqual([lost]);
   });
+  it('follows a chain of swaps to the product now on the order, oldest first', () => {
+    const middle = line({ id: 'MID', title: 'Novero Table 215cm', unit: money('1559.99') });
+    const chain = [entry(lineWords(old), lineWords(middle)), { ...entry(lineWords(middle), lineWords(fresh)), id: 'h2' }];
+    const placed = placeRemoved([fresh], [middle, old], chain);
+    expect(placed.before.get('NEW')).toEqual([old, middle]);
+    expect(placed.top).toEqual([]);
+  });
   it('ignores history entries that are not product changes', () => {
     const other = { ...history[0], scope: 'order' } as unknown as HistoryEntry;
     expect(replacedBy([other], old)).toBeNull();

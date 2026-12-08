@@ -22,18 +22,33 @@ export function replacedBy(history: HistoryEntry[], removed: DetailLine): { name
 }
 
 /**
- * Where each greyed-out row goes: directly above the product that replaced it. `before` maps a current line id to the greyed rows above it;
+ * Where each greyed-out row goes: directly above the product that finally replaced it. An item swapped for another that was later swapped
+ * again follows the chain to the product now on the order, oldest swap first. `before` maps a current line id to the greyed rows above it;
  * `top` holds those with no match (for example an item removed in Shopify itself).
  */
 export function placeRemoved(lines: DetailLine[], removed: DetailLine[], history: HistoryEntry[]): { before: Map<string, DetailLine[]>; top: DetailLine[] } {
-  const before = new Map<string, DetailLine[]>();
-  const top: DetailLine[] = [];
   const entries = productEntries(history);
+  const live = new Map(lines.map((l) => [lineWords(l), l]));
+  const gone = new Map(removed.map((r) => [lineWords(r), r]));
+  const before = new Map<string, { row: DetailLine; depth: number }[]>();
+  const top: DetailLine[] = [];
   for (const r of removed) {
-    const entry = entries.find((e) => e.values?.[0]?.from === lineWords(r));
-    const target = entry ? lines.find((l) => lineWords(l) === entry.values?.[0]?.to) : undefined;
-    if (target) before.set(target.id, [...(before.get(target.id) ?? []), r]);
+    let words = lineWords(r);
+    let depth = 0;
+    let target: DetailLine | undefined;
+    for (let step = 0; step < 50; step += 1) {
+      const to = entries.find((e) => e.values?.[0]?.from === words)?.values?.[0]?.to;
+      if (!to) break;
+      target = live.get(to);
+      if (target) break;
+      if (!gone.has(to) || to === words) break;
+      words = to;
+      depth += 1;
+    }
+    if (target) before.set(target.id, [...(before.get(target.id) ?? []), { row: r, depth }]);
     else top.push(r);
   }
-  return { before, top };
+  const ordered = new Map<string, DetailLine[]>();
+  for (const [id, rows] of before) ordered.set(id, rows.sort((x, y) => y.depth - x.depth).map((x) => x.row));
+  return { before: ordered, top };
 }
