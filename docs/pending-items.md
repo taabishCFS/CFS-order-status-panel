@@ -112,7 +112,7 @@ Left over:
 ## 10. Going live
 
 1. Check the whole app as a non-admin staff member (permissions).
-2. Security audit and `npm audit`.
+2. Security audit and `npm audit`. **Done 8 Dec (first pass):** non-breaking fixes applied (critical cross-spawn gone) and React Router raised from 7.18.2 to 7.18.7 (fixes the unauthenticated denial-of-service finding); production findings 16 -> 10, none in React Router. **Left:** the Prisma chain (prisma CLI/config, deepmerge-ts, effect: needs Prisma 7, a major upgrade, build tooling not the query engine) and minimatch via @shopify/ui-extensions (build tooling). Plan the Prisma 7 upgrade separately. API routes reviewed: every route that writes data has a permission check or a Shopify admin session; 3 helper routes (backfill, quote, order sync) have only the Shopify admin session and change nothing a staff member could not already do.
 3. Render plan that does not sleep.
 4. Email out of test mode (needs the review link, sender and BCC answers).
 5. Run all pending migrations on the live database (latest: `20261220090000_order_notes`, `20261221090000_order_review`, `20261222090000_proforma_files`).
