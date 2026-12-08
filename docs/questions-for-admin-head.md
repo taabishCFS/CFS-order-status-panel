@@ -11,7 +11,7 @@ Only questions that are still open are listed here. The answered ones, and what 
 
 ## Reviews
 
-3. **Trustpilot invitation addresses and the sender:** The Review Eligible box sends the Trustpilot invitation like the old system. The CFS invitation address is set (taken from the old code). Please send the invitation address for TFS and FURN if they are still used. The app has one setting for it today (TRUSTPILOT_INVITE_EMAIL), so tell us if each brand needs its own. Please also confirm the "from" address (the app sends from its orders address; the old one sent from hello@ the site).
+3. **Trustpilot invitation addresses and the sender:** The Review Eligible box sends the Trustpilot invitation like the old system. The CFS invitation address is set (taken from the old code). Please send the invitation address for TFS and FURN if they are still used. The app has one setting for it today (TRUSTPILOT_INVITE_EMAIL), so tell us if each brand needs its own. Please also confirm the "from" address (the app sends from its orders address; the old one sent from hello@ the site). - i had given it yesterday right but for ttesting we will use my email also each brand will need its own so give a setting for trustpilot link
 
 ## Left for later (from the first list)
 
@@ -39,4 +39,4 @@ Point of Sale is Shopify's till for selling in person. The shop sells almost eve
 The old site runs many jobs on a timer. We read the files (see `docs/cron-audit.md`) but the schedule lives on the old server, so we need your help to see which ones really run.
 
 14. **Which jobs really run?** Please ask whoever looks after the old server for the list of scheduled jobs (the "crontab") with the times they run. We need it to know which of the jobs we read are live, and how often. 
-15. **Klaviyo, Trustpilot and Revolut (please confirm each).** You answered "yes". We read that as yes to all three, but please confirm: (a) Klaviyo gets orders straight from Shopify, so our app sends nothing to Klaviyo; (b) our app sends the Trustpilot invitation after an order is Completed (see question 3 for the addresses); (c) our app sends shipping and tracking to Revolut for Revolut orders (it never went live in the old system, so is it wanted now?).
+15. **Klaviyo, Trustpilot and Revolut (please confirm each).** You answered "yes". We read that as yes to all three, but please confirm: (a) Klaviyo gets orders straight from Shopify, so our app sends nothing to Klaviyo; (b) our app sends the Trustpilot invitation after an order is Completed (see question 3 for the addresses); (c) our app sends shipping and tracking to Revolut for Revolut orders (it never went live in the old system, so is it wanted now?). - klaviyo is needed if shopify sends it then we are good. b) yes. c) skip this

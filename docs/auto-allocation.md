@@ -33,3 +33,11 @@ With no `CRON_SECRET` or no shop named, the route does nothing. Shops in `READ_O
 - **New orders** get status **Payment Process (1)** on every line when they arrive (shops named in `AUTO_ALLOCATE_SHOPS`), so the jobs pick them up. Lines of older orders with no status are still not looked at.
 - **Not copied:** the old email report; turning off the website's clearance product listing when a unit runs out (that was on the website, not in this app); the "display item" exclusion (no such flag here); the per-variant "required quantity" on the container job (every item counts as 1).
 - The container job used India time for "today"; this uses UK time.
+
+## Daily container alert (added 8 December 2026)
+
+The old `cronIncomingContainerAlert` job. Once a day the app queues an email, "Container Date : dd/mm/yyyy", with a table of containers due in 2 days and another for 7 days (nothing is sent for a day with no containers). The email worker sends them, so `MAIL_MODE` and the test allow-list still apply.
+
+- **Who gets it:** the five addresses the old job used (prvnupdy@gmail.com, heena@, sameershaikh@, customerservice@ and junaid@cfsonline.co.uk). Set `CONTAINER_ALERT_TO` on Render (comma separated) to change them. Needs `MAIL_FROM_ADDRESS`.
+- **Timer:** `.github/workflows/container-alert.yml` calls `/api/cron/container-alert` at 07:00 every day (same `CRON_SECRET` and `APP_URL` as the allocation timer). It runs for the shops in `AUTO_ALLOCATE_SHOPS`.
+- Running it twice the same day sends nothing extra.

@@ -1,0 +1,48 @@
+import { describe, expect, it, vi } from "vitest";
+import { ALERT_DAYS, OLD_ALERT_TO, alertHtml, alertRecipients, queueContainerAlerts } from "./container-alert.server.js";
+
+const row = (n, vendor, name, date) => ({ containerNo: n, itemVendor: vendor, productName: name, expectedDate: new Date(date) });
+const today = new Date("2026-12-08T09:00:00Z");
+
+function fakeDb(byDay) {
+  const created = [];
+  return {
+    created,
+    containerStock: { findMany: vi.fn(async ({ where }) => byDay[where.expectedDate.gte.toISOString().slice(0, 10)] ?? []) },
+    emailOutbox: { create: vi.fn(async ({ data }) => { created.push(data); return data; }), findMany: vi.fn(async () => []) },
+  };
+}
+
+describe("container alert", () => {
+  it("uses the five old addresses unless CONTAINER_ALERT_TO says otherwise", () => {
+    expect(alertRecipients({})).toEqual(OLD_ALERT_TO);
+    expect(OLD_ALERT_TO).toHaveLength(5);
+    expect(alertRecipients({ CONTAINER_ALERT_TO: " a@x.com , b@x.com " })).toEqual(["a@x.com", "b@x.com"]);
+  });
+
+  it("builds the old table and escapes text", () => {
+    const html = alertHtml([row("9002", "HUMZ", "Chair <b>", "2026-12-10T00:00:00Z")]);
+    expect(html).toContain("<th>Container No.</th>");
+    expect(html).toContain("Container 9002");
+    expect(html).toContain("Chair &lt;b&gt;");
+    expect(html).toContain("10/12/2026");
+  });
+
+  it("looks 2 and 7 days ahead and queues one email per address for each day that has containers", async () => {
+    const db = fakeDb({ "2026-12-10": [row("9002", "HUMZ", "Chair", "2026-12-10T00:00:00Z")] });
+    const res = await queueContainerAlerts(db, { shop: "s", today, config: { enabled: true, fromAddress: "orders@x.com" }, to: ["a@x.com", "b@x.com"] });
+    expect(ALERT_DAYS).toEqual([2, 7]);
+    expect(res.queued).toBe(2);
+    expect(res.days).toEqual([{ days: 2, date: "10/12/2026", rows: 1 }, { days: 7, date: "15/12/2026", rows: 0 }]);
+    expect(db.created.map((d) => d.recipient)).toEqual(["a@x.com", "b@x.com"]);
+    expect(db.created[0]).toMatchObject({ subject: "Container Date : 10/12/2026", kind: "container_alert", dedupeKey: "container-alert:10/12/2026:a@x.com", status: "queued" });
+  });
+
+  it("queues nothing when email is off or no containers are due", async () => {
+    expect(await queueContainerAlerts(fakeDb({}), { shop: "s", today, config: { enabled: false } })).toEqual({ ok: false, code: "email_off" });
+    const db = fakeDb({});
+    const res = await queueContainerAlerts(db, { shop: "s", today, config: { enabled: true, fromAddress: "o@x.com" } });
+    expect(res.queued).toBe(0);
+    expect(db.created).toHaveLength(0);
+  });
+});
