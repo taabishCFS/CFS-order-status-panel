@@ -23,6 +23,7 @@ import StatusHistoryLink from './StatusHistoryLink.jsx';
 import EmailComposer from './EmailComposer.jsx';
 import EmailsSection from './EmailsSection.jsx';
 import ExpectedDateSection from './ExpectedDateSection.jsx';
+import BalanceReminderSection from './BalanceReminderSection.jsx';
 import ReviewSection from './ReviewSection.jsx';
 import NotesSection from './NotesSection.jsx';
 import RefundSection from './RefundSection.jsx';
@@ -199,6 +200,7 @@ export default function OrderDetailPage({ id }) {
         <Column>
           <CustomerSection {...customerProps} part="shipping" />
           <ReviewSection id={id} verified={verified} emails={emails} setNotice={setNotice} />
+          <BalanceReminderSection id={id} balance={detail.breakdown.balance} verified={verified} emails={emails} setNotice={setNotice} />
           <CustomerSection {...customerProps} part="instructions" />
           <NotesSection key={detail.state.instructions?.at ?? 'none'} detail={detail} writer={writer} part="instructions" />
           <AssignedStockBox id={id} verified={verified} />

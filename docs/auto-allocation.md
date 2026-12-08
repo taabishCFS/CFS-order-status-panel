@@ -41,3 +41,12 @@ The old `cronIncomingContainerAlert` job. Once a day the app queues an email, "C
 - **Who gets it:** the five addresses the old job used (prvnupdy@gmail.com, heena@, sameershaikh@, customerservice@ and junaid@cfsonline.co.uk). Set `CONTAINER_ALERT_TO` on Render (comma separated) to change them. Needs `MAIL_FROM_ADDRESS`.
 - **Timer:** `.github/workflows/container-alert.yml` calls `/api/cron/container-alert` at 07:00 every day (same `CRON_SECRET` and `APP_URL` as the allocation timer). It runs for the shops in `AUTO_ALLOCATE_SHOPS`.
 - Running it twice the same day sends nothing extra.
+
+## Daily balance reminder (added 8 December 2026)
+
+The old `cronInstockBalance` job. An order is chased when it still owes money, is not cancelled, and every open line (ignoring Completed, Deleted, Order Failed, Awaiting V12 Approval, Awaiting Payment) is In Stock. The old job also required the payment method to be Sage Pay or PayPal Express; those no longer exist in Shopify, so every payment method is included.
+
+- **Email:** the old "Gentle Reminder: Balance Payment" wording, with Shopify's own payment link (`paymentCollectionDetails.additionalPaymentCollectionUrl`). If Shopify gives no link, the email asks the customer to contact us.
+- **Who gets it:** the customer, plus a copy to the brand's customer service address and the admin copy address. The admin copy is prvnupdy@gmail.com as in the old job; set `BALANCE_COPY_TO` on Render (comma separated) to change it.
+- **How often:** an order is reminded at most once every 7 days by the automatic job (the old job repeated on every run). The button on the order page always sends.
+- **Timer:** `.github/workflows/balance-reminder.yml` calls `/api/cron/balance-reminder` at 08:00 every day, same `CRON_SECRET`, `APP_URL` and `AUTO_ALLOCATE_SHOPS` as the others. The email worker sends, so `MAIL_MODE` and the test allow-list apply.

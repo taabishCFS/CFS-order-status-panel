@@ -1,0 +1,27 @@
+# Sends the daily balance reminders (Instock orders that still owe money) by calling the app's protected route once a day.
+# Needs the same two repository settings as auto-allocate.yml: secret CRON_SECRET and variable APP_URL.
+name: Balance reminder
+
+on:
+  schedule:
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the balance reminder route
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          if [ -z "$CRON_SECRET" ] || [ -z "$APP_URL" ]; then echo "CRON_SECRET or APP_URL is not set"; exit 1; fi
+          for i in 1 2; do
+            if curl -fsS --max-time 120 -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/balance-reminder" -o result.json; then
+              cat result.json; echo; exit 0
+            fi
+            echo "Attempt $i failed"; sleep 20
+          done
+          exit 1
