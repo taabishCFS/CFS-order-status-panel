@@ -10,7 +10,7 @@ const gbp = (minor) => `£${(minor / 100).toLocaleString('en-GB', { minimumFract
 const dmy = (d) => (d ? d.split('-').reverse().join('/') : '');
 const pct = (part, whole) => (whole ? `${Math.round((part / whole) * 1000) / 10}%` : '0%');
 const RANGES = [['7d', '7 Days'], ['30d', '30 Days'], ['90d', '90 Days'], ['6m', '6 Months'], ['1y', '1 Year'], ['all', 'All Time']];
-const gatewayName = (g) => (g === 'paypal' ? 'PayPal' : g);
+const gatewayName = (g) => (g === 'paypal' ? 'PayPal' : g === 'revolut' ? 'Revolut' : g);
 
 function Tile({ label, value, sub }) {
   return (
@@ -25,8 +25,9 @@ function Tile({ label, value, sub }) {
 }
 
 // Paypal Orders (old Order menu): the items of PayPal orders in a date range, grouped by colour group, then status, then order.
-export default function PaypalOrdersPage() {
-  const [query, setQuery] = useState({ from: '', to: '', range: '90d', gateway: 'paypal' });
+// `fixedGateway` makes it a page for one payment method only (Revolut Orders): no Payment method choice.
+export default function PaypalOrdersPage({ fixedGateway }) {
+  const [query, setQuery] = useState({ from: '', to: '', range: '90d', gateway: fixedGateway ?? 'paypal' });
   const [draft, setDraft] = useState({ from: '', to: '' });
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -71,9 +72,9 @@ export default function PaypalOrdersPage() {
             <s-date-field label="From" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.currentTarget.value })} />
             <s-date-field label="To" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.currentTarget.value })} />
             <LegacyButton tone="navy" onClick={() => setQuery((q) => ({ ...q, ...draft, range: 'custom' }))}>Apply</LegacyButton>
-            <s-select label="Payment method" value={query.gateway} onChange={(e) => { const gateway = e.currentTarget.value; setQuery((q) => ({ ...q, gateway })); }}>
+            {!fixedGateway && <s-select label="Payment method" value={query.gateway} onChange={(e) => { const gateway = e.currentTarget.value; setQuery((q) => ({ ...q, gateway })); }}>
               {gateways.map((g) => <s-option key={g} value={g}>{gatewayName(g)}</s-option>)}
-            </s-select>
+            </s-select>}
           </s-stack>
           <s-stack direction="inline" gap="small">
             {RANGES.map(([key, label]) => (

@@ -10,7 +10,7 @@ Legend: **Built** = in the app. **Decided no** = a staff or user decision not to
 |---|---|
 | Orders (ord) | Built (Orders, with the order page) |
 | Online Order / Store Order (ord_mark) | **Not built** (mark-and-process list per order type). Check what staff use it for. |
-| Shop Orders, Pay by Card, Pay by Cash, Shop Delivery Booked (ord_shop, orderdetail_shop) | **Not built.** Belongs to the POS plan (questions 28-32). |
+| Shop Orders, Pay by Card, Pay by Cash, Shop Delivery Booked (ord_shop, orderdetail_shop) | **Not built.** Belongs to the POS plan (questions 9-13 on the open list). |
 | Balance Pending, Payment History | Built |
 | V12 Approval Status | Decided no |
 | Instock Balance Due, Instock Date Lapsed | Built |
@@ -25,7 +25,7 @@ Legend: **Built** = in the app. **Decided no** = a staff or user decision not to
 | Feedback Calling | Built |
 | Service Issue Report, Service Issue Orders | Built (Service Issues, Service Issue Orders) |
 | Service Issue Report Images / By Vendor / (Sameer) | **Not built as separate pages** (photos open from the Service Issues list). Confirm whether staff need the vendor view. |
-| Store Price Update (payment_amount_updates_report) | **Not built, and not buildable yet (checked 8 Dec).** It reports only store orders paid by cash or card in the shop (PayByCashStore / PayByCardStore) and reads the "Price Updated: Net Total, Cash Received, Card Received, Paid, Balance, Refundable" lines the old shop order page wrote. The new app has no store orders and records no such lines, so the report would be empty. Belongs to the POS plan (questions 28-32). |
+| Store Price Update (payment_amount_updates_report) | **Not built, and not buildable yet (checked 8 Dec).** It reports only store orders paid by cash or card in the shop (PayByCashStore / PayByCardStore) and reads the "Price Updated: Net Total, Cash Received, Card Received, Paid, Balance, Refundable" lines the old shop order page wrote. The new app has no store orders and records no such lines, so the report would be empty. Belongs to the POS plan (questions 9-13 on the open list). |
 | Revolut Orders (RevolutOrderSummary) | **Not built.** Paypal Orders is built; Revolut has its own reporting page (609 lines). Ask whether Revolut is still used. |
 | Paypal Orders | Built |
 
@@ -81,7 +81,7 @@ These manage the website, marketing and analytics rather than orders. Most have 
 - **Admin, people and security:** Administrators, Admin Roles & Permissions (**Built** as the Permissions page, a tick-list per staff member), Admin Login Activity (**Not built**; the app records who did what in each order's history and the Activity log, but has no login history page), Blocked IP Addresses (**Scope?**).
 - **Settings:** Coupon Codes (Shopify discounts), Newsletter Subscribers (Klaviyo), UTM Cookies, RC Brand/Range Management, Manage Static Pages, Blog Manager, Infographic Upload, Website Visitor Logs, General Data Reports, Product Sales Analysis, Range-wise Sales Report, Social Media Leads, Overall Sales Reports, Customer Notifications, Google Ads AI / Change Log / Chat. **Scope?**
 - **Settings, built:** Email Template Library is Built (Email templates page, with the editor). Dollar rate, brand terms and permissions are Built in the app's own Settings.
-- **HELP DESK and AI Support:** **Not built.** Help Desk becomes the Support tickets panel (questions 16-23). AI Support is the website chat assistant; not part of the order app.
+- **HELP DESK and AI Support:** **Not built.** Help Desk becomes the Support tickets panel (questions answered 8 Dec, see docs/support-tickets-design.md). AI Support is the website chat assistant; not part of the order app.
 
 ## 7. Order page (legacy order detail)
 
@@ -92,14 +92,14 @@ Left over:
 2. Strikethrough for cancelled container allocations in the Assigned By box (the app removes them instead).
 3. Weight, volume and boxes per order line (question 5).
 4. ~~Trustpilot invitation (questions 3, 33)~~ Built 7 Dec: Review Eligible sends the old-style Trustpilot invitation. Needs the Trustpilot address in TRUSTPILOT_INVITE_EMAIL on Render.
-5. ~~Scotland rule on Delivery Booking (question 9)~~ Built 5 Dec (by postcode; needs an area named Scotland). Still: the 12 areas and supplier collection addresses are typed by staff (questions 10, 11).
+5. ~~Scotland rule on Delivery Booking (question 9)~~ Built 5 Dec (by postcode; needs an area named Scotland). Still: the 12 areas and supplier collection addresses are typed by staff (question 9; 11 is answered).
 6. ~~Pay To Supplier discount steps (question 14)~~ Built 5 Dec.
 7. Header buttons in Shopify's page header stay Polaris-styled (Shopify controls them). Emails list shows raw template keys. Left column of the order page has empty space.
 
 ## 8. Bigger projects (not started)
 
-- Support tickets panel: design written in `docs/support-tickets-design.md`; answers to questions 16-23 still needed.
-- CFS hub and multi-store (`docs/cfs-hub-plan.md`), including POS and the shop (questions 28-32).
+- Support tickets panel: design written in `docs/support-tickets-design.md`; questions answered 8 Dec; ready to build when asked.
+- CFS hub and multi-store (`docs/cfs-hub-plan.md`), including POS and the shop (questions 9-13 on the open list).
 - Productising as an order system for other businesses.
 
 ## 9. To test with real data

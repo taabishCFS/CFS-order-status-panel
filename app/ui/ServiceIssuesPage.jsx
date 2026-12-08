@@ -63,7 +63,8 @@ function Cell({ row, field, heading, kind, width, busy, onSave }) {
 const BLANK = () => ({ raisedDate: ukToday(), status: 'Open' });
 
 // Service Issue Report (old Order menu; also the old "Images" and "By Vendor" pages): the staff-kept log of service issues.
-export default function ServiceIssuesPage() {
+// `byVendor` is the old Service Issue Report By Vendor page: the same list, read for the vendor view, without Add New.
+export default function ServiceIssuesPage({ byVendor }) {
   const empty = { from: '', to: '', brand: '', takenBy: '', vendor: '', status: '', q: '', page: 1, all: false };
   const [query, setQuery] = useState(empty);
   const [draft, setDraft] = useState({ from: '', to: '', q: '' });
@@ -159,9 +160,9 @@ export default function ServiceIssuesPage() {
   );
 
   return (
-    <s-page inlineSize="large" heading={`Service Issue Report${data ? ` : (${data.total})` : ''}`}>
+    <s-page inlineSize="large" heading={`Service Issue Report${byVendor ? ' By Vendor' : ''}${data ? ` : (${data.total})` : ''}`}>
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
-      <s-button slot="secondary-actions" onClick={() => setAdding((v) => !v)}>{adding ? 'Close Add New' : 'Add New'}</s-button>
+      {!byVendor && <s-button slot="secondary-actions" onClick={() => setAdding((v) => !v)}>{adding ? 'Close Add New' : 'Add New'}</s-button>}
       <s-button slot="primary-action" loading={(loading && busy === 'refresh') || undefined} onClick={async () => { setBusy('refresh'); try { await load(); } finally { setBusy(null); } }}>Refresh</s-button>
       {error && <s-banner tone="critical" heading="Could not load the list">{error}</s-banner>}
       {notice && (
