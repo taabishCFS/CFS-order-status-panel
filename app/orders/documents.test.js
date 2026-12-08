@@ -102,6 +102,20 @@ describe("documents", () => {
     expect(html).toContain("Delivery: 24/11/2026");
     expect(html).toContain("Print / Save as PDF");
   });
+  it("Save PDF prints Amount Paid and Balance Due only while a balance is owed, and follows each payment", () => {
+    const owing = (paidMinor) => savePdfHtml({ ...doc, totalMinor: 66098, paidMinor, balanceMinor: 66098 - paidMinor }, site);
+    const part = owing(33049);
+    expect(part).toContain("Amount Paid");
+    expect(part).toContain("£330.49");
+    expect(part).toContain("Balance Due");
+    expect(owing(50000)).toContain("£160.98"); // a later payment changes the figures
+    const unpaid = owing(0);
+    expect(unpaid).toContain("Balance Due");
+    expect(unpaid).not.toContain("Amount Paid");
+    const settled = savePdfHtml({ ...doc, totalMinor: 66098, paidMinor: 66098, balanceMinor: 0 }, site);
+    expect(settled).not.toContain("Balance Due");
+    expect(settled).not.toContain("Amount Paid");
+  });
   it("the delivery note lists only printable lines and the instructions", () => {
     const html = deliveryNoteHtml(doc, site);
     expect(html).toContain("Details of Invoice# 1038");

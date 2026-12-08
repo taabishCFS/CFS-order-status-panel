@@ -112,6 +112,11 @@ export function savePdfHtml(doc, site) {
   for (const d of doc.delivery) if (d.minor) money.push(`<div><span>${esc(d.label)}</span><b>${gbp(d.minor)}</b></div>`);
   for (const sv of doc.services) money.push(`<div><span>${esc(sv.label)}</span><b>${gbp(sv.minor)}</b></div>`);
   money.push(`<div class="gt"><span>Grand Total</span><span>${gbp(doc.totalMinor)}</span></div>`);
+  // A balance still owed (as in the legacy Save PDF): what has been paid and what is left. The PDF is built from the live order, so it follows each payment.
+  if (doc.balanceMinor > 0) {
+    if (doc.paidMinor > 0) money.push(`<div class="g"><span>Amount Paid</span><b>${gbp(doc.paidMinor)}</b></div>`);
+    money.push(`<div><span><b>Balance Due</b></span><b>${gbp(doc.balanceMinor)}</b></div>`);
+  }
   const ship = doc.shippingRaw ?? {};
   const bill = doc.billingRaw ?? ship;
   return shell(
