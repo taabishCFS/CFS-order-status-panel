@@ -107,6 +107,8 @@ describe("the order's discount on the new product", () => {
   ];
   it("works out the percent from the live items, leaving out delivery, removed and edited lines", () => {
     expect(orderDiscountPercent(discounted)).toBe(33.9);
+    // an undiscounted item on the order does not water the percent down
+    expect(orderDiscountPercent([...discounted, { id: "gid://shopify/LineItem/7", title: "Bed", variantTitle: null, quantity: 1, currentQuantity: 1, originalUnitPriceSet: money("699.00"), discountAllocations: [] }])).toBe(33.9);
     expect(orderDiscountPercent([])).toBe(0);
     expect(orderDiscountPercent([{ ...discounted[0], discountAllocations: [] }])).toBe(0);
     expect(orderDiscountPercent([{ ...discounted[0], currentQuantity: 2 }])).toBe(0);
