@@ -9,6 +9,24 @@ const SEARCH = `#graphql
       nodes { id title sku price product { title } }
     }
   }`;
+const VENDORS = `#graphql
+  query CfsVendors($after: String) {
+    productVendors(first: 250, after: $after) { nodes pageInfo { hasNextPage endCursor } }
+  }`;
+const BRAND_RANGES = `#graphql
+  query CfsBrandRanges($query: String!, $after: String) {
+    products(first: 100, after: $after, query: $query) {
+      nodes { collections(first: 20) { nodes { id title } } }
+      pageInfo { hasNextPage endCursor }
+    }
+  }`;
+const RANGE_PRODUCTS = `#graphql
+  query CfsRangeProducts($query: String!, $after: String) {
+    products(first: 50, after: $after, query: $query) {
+      nodes { title variants(first: 50) { nodes { id title sku price } } }
+      pageInfo { hasNextPage endCursor }
+    }
+  }`;
 const LINE = `#graphql
   query CfsReplacedLine($id: ID!) {
     order(id: $id) {
@@ -39,6 +57,52 @@ export async function searchVariants(graphql, text) {
   return (json.data?.productVariants?.nodes ?? []).map((v) => ({
     id: v.id, productTitle: v.product?.title ?? "", variantTitle: v.title ?? "", sku: v.sku ?? "", priceMinor: toMinor(v.price),
   }));
+}
+
+const PAGES = 4; // at most this many pages of each list (1,000 vendors, 400 products), so one slow brand cannot run on
+const quoted = (text) => `"${String(text).replace(/[\\"]/g, (c) => `\\${c}`)}"`;
+
+async function pages(graphql, query, variables, pick) {
+  const out = [];
+  let after = null;
+  for (let i = 0; i < PAGES; i += 1) {
+    const json = await (await graphql(query, { variables: { ...variables, after } })).json();
+    if (json.errors?.length) throw new OrderEditError(json.errors[0].message ?? "Shopify error", "catalogue");
+    const { nodes, pageInfo } = pick(json.data);
+    out.push(...(nodes ?? []));
+    if (!pageInfo?.hasNextPage) break;
+    after = pageInfo.endCursor;
+  }
+  return out;
+}
+
+const byText = (a, b) => a.localeCompare(b, "en", { sensitivity: "base" });
+
+/** Every brand (product vendor) in the shop, A to Z. */
+export async function listBrands(graphql) {
+  const vendors = await pages(graphql, VENDORS, {}, (d) => d.productVendors);
+  return [...new Set(vendors.map((v) => String(v).trim()).filter(Boolean))].sort(byText);
+}
+
+/** The ranges (collections) that hold at least one product of the brand: [{ id, title }] A to Z. [] when the brand has none. */
+export async function listRanges(graphql, brand) {
+  const name = String(brand ?? "").trim().slice(0, 120);
+  if (!name) return [];
+  const products = await pages(graphql, BRAND_RANGES, { query: `vendor:${quoted(name)}` }, (d) => d.products);
+  const seen = new Map();
+  for (const p of products) for (const c of p.collections?.nodes ?? []) if (c.id && c.title && !seen.has(c.id)) seen.set(c.id, { id: c.id, title: c.title });
+  return [...seen.values()].sort((a, b) => byText(a.title, b.title));
+}
+
+/** The products (one per variant) of a brand inside one range, for the picker. */
+export async function listRangeProducts(graphql, brand, collectionId) {
+  const name = String(brand ?? "").trim().slice(0, 120);
+  const numeric = /^gid:\/\/shopify\/Collection\/(\d{1,20})$/.exec(String(collectionId ?? ""))?.[1];
+  if (!name || !numeric) return [];
+  const products = await pages(graphql, RANGE_PRODUCTS, { query: `vendor:${quoted(name)} AND collection_id:${numeric}` }, (d) => d.products);
+  return products
+    .flatMap((p) => (p.variants?.nodes ?? []).map((v) => ({ id: v.id, productTitle: p.title ?? "", variantTitle: v.title ?? "", sku: v.sku ?? "", priceMinor: toMinor(v.price) })))
+    .sort((a, b) => byText(a.sku || a.productTitle, b.sku || b.productTitle));
 }
 
 /** { variantId, quantity, replaceLineItemId } -> { from, to } text for the history. Nothing is committed unless every step worked. */

@@ -114,6 +114,18 @@ describe('loadOrderDetail', () => {
     expect(d.breakdown.balance).toEqual({ amount: '330.49', currency: 'GBP' });
   });
 
+  it('keeps an item swapped for another (current quantity 0) as a removed row, but not delivery service lines', async () => {
+    const order = baseOrder([
+      line({ id: 'gid://shopify/LineItem/31', title: 'Old Table', quantity: 1, currentQuantity: 0, discountAllocations: [] }),
+      line({ id: 'gid://shopify/LineItem/32', title: 'New Table', quantity: 1, currentQuantity: 1 }),
+      line({ id: 'gid://shopify/LineItem/33', title: 'Two Man Delivery [svc:two_man]', quantity: 1, currentQuantity: 0, discountAllocations: [] }),
+    ]);
+    const d = await loadOrderDetail(ORDER, asFetch(shopify(order)));
+    expect(d.lines.map((l) => l.title)).toEqual(['New Table']);
+    expect(d.removed.map((l) => l.title)).toEqual(['Old Table']);
+    expect(d.removed[0]).toMatchObject({ quantity: 1, unit: { amount: '119.99', currency: 'GBP' } });
+  });
+
   it('gives an empty breakdown when Shopify sends none of these fields', async () => {
     const d = await loadOrderDetail(ORDER, asFetch(shopify(baseOrder([line()]))));
     expect(d.breakdown).toEqual({ offer: null, adjustments: null, coupons: [], delivery: [], paid: null, balance: null, refunded: null });

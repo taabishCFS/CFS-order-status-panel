@@ -44,6 +44,8 @@ export interface OrderDetail {
   name: string;
   createdAt: string;
   lines: DetailLine[];
+  /** Items swapped for another (current quantity 0 in Shopify), kept so the order page can show them greyed out. */
+  removed: DetailLine[];
   totals: { subtotal: Money | null; discounts: Money | null; shipping: Money | null; total: Money | null };
   breakdown: Breakdown;
   state: StatusState;
@@ -301,6 +303,9 @@ export async function loadOrderDetail(orderId: string, fetchFn: typeof fetch = f
     name: o.name,
     createdAt: o.createdAt,
     lines: (o.lineItems.nodes as RawLine[]).filter((l) => l.currentQuantity > 0 && !/\[svc:[a-z_]+\]/.test(l.title)).map((l) => toDetailLine(l, o.discountApplications?.nodes ?? [])),
+    removed: (o.lineItems.nodes as RawLine[])
+      .filter((l) => l.currentQuantity === 0 && l.quantity > 0 && !/\[(svc:[a-z_]+|cfg:\d+:v\d+)\]/.test(l.title))
+      .map((l) => toDetailLine({ ...l, currentQuantity: l.quantity }, o.discountApplications?.nodes ?? [])),
     totals: {
       subtotal: itemsSubtotal(o.lineItems.nodes as RawLine[]) ?? withoutServices(asMoney(o.currentSubtotalPriceSet), o.lineItems.nodes),
       discounts: asMoney(o.currentTotalDiscountsSet),

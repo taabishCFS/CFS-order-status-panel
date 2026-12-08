@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { addProduct, choiceLabel, quantityOf, searchProducts } from './productChange';
+import { addProduct, choiceLabel, loadBrands, loadRangeProducts, loadRanges, productOptionLabel, quantityOf, searchProducts } from './productChange';
 
 const reply = (status: number, body: unknown) => vi.fn(async () => ({ ok: status < 300, status, json: async () => body })) as unknown as typeof fetch;
 
@@ -40,5 +40,26 @@ describe('addProduct', () => {
   it('explains a refusal in plain words', async () => {
     expect(await addProduct('5', { variantId: 'v', quantity: 1, replaceLineItemId: null }, reply(403, { error: 'staff_not_verified' }))).toEqual({ ok: false, message: 'Only a verified staff member can change the products on an order.' });
     expect(await addProduct('5', { variantId: 'v', quantity: 1, replaceLineItemId: null }, reply(422, { error: 'shopify_rejected', message: 'Variant not found' }))).toEqual({ ok: false, message: 'Shopify did not accept the change: Variant not found' });
+  });
+});
+
+describe('brand, range and product lists', () => {
+  it('loads brands, ranges and products from the right addresses', async () => {
+    const f1 = reply(200, { brands: ['Actona', 'Bentley'] });
+    expect(await loadBrands('5', f1)).toEqual({ ok: true, items: ['Actona', 'Bentley'] });
+    expect((f1 as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0]).toContain('api/orders/5/product?brands=1');
+    const f2 = reply(200, { ranges: [{ id: 'gid://shopify/Collection/1', title: 'A Line' }] });
+    expect(await loadRanges('5', 'Act ona', f2)).toEqual({ ok: true, items: [{ id: 'gid://shopify/Collection/1', title: 'A Line' }] });
+    expect((f2 as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0]).toContain('product?brand=Act%20ona');
+    const f3 = reply(200, { products: [] });
+    expect(await loadRangeProducts('5', 'Actona', 'gid://shopify/Collection/1', f3)).toEqual({ ok: true, items: [] });
+    expect((f3 as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0]).toContain('brand=Actona&range=gid%3A%2F%2Fshopify%2FCollection%2F1');
+  });
+  it('says so when Shopify cannot be read', async () => {
+    expect(await loadBrands('5', reply(502, { error: 'shopify_unavailable' }))).toEqual({ ok: false, message: 'Shopify could not be read just now. Try again shortly.' });
+  });
+  it('labels a product with its code first and leaves out Default Title', () => {
+    expect(productOptionLabel({ id: 'v', productTitle: 'A Line White Oak', variantTitle: 'Default Title', sku: '626881', priceMinor: 100 })).toBe('626881 - A Line White Oak');
+    expect(productOptionLabel({ id: 'v', productTitle: 'Bed', variantTitle: 'King', sku: '', priceMinor: 100 })).toBe('Bed (King)');
   });
 });

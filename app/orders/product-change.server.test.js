@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { changeProduct, searchVariants } from "./product-change.server";
+import { changeProduct, listBrands, listRangeProducts, listRanges, searchVariants } from "./product-change.server";
 
 const ORDER = "gid://shopify/Order/5";
 const VARIANT = "gid://shopify/ProductVariant/9";
@@ -67,5 +67,32 @@ describe("changeProduct", () => {
     const { graphql, calls } = shopify(happy({ CfsAddVariant: () => ({ data: { orderEditAddVariant: { calculatedLineItem: null, userErrors: [{ message: "Variant not found" }] } } }) }));
     await expect(changeProduct(graphql, { orderId: ORDER, variantId: VARIANT, quantity: 1, replaceLineItemId: null, note: "n" })).rejects.toThrow("Variant not found");
     expect(calls.map((c) => c.name)).not.toContain("orderEditCommit");
+  });
+});
+
+describe("brand, range and product lists", () => {
+  it("lists the brands A to Z without blanks or repeats, following the pages", async () => {
+    let page = 0;
+    const { graphql, calls } = shopify({ CfsVendors: () => ({ data: { productVendors: page++ === 0 ? { nodes: ["Zed", "actona", " "], pageInfo: { hasNextPage: true, endCursor: "c1" } } : { nodes: ["Bentley", "Zed"], pageInfo: { hasNextPage: false } } } }) });
+    expect(await listBrands(graphql)).toEqual(["actona", "Bentley", "Zed"]);
+    expect(calls[1].variables.after).toBe("c1");
+  });
+  it("lists the ranges (collections) that hold the brand's products, once each, and none for a brand without any", async () => {
+    const node = (...cs) => ({ collections: { nodes: cs.map(([id, title]) => ({ id, title })) } });
+    const { graphql, calls } = shopify({ CfsBrandRanges: () => ({ data: { products: { nodes: [node(["gid://shopify/Collection/2", "Seaford"], ["gid://shopify/Collection/1", "A Line"]), node(["gid://shopify/Collection/1", "A Line"])], pageInfo: { hasNextPage: false } } } }) });
+    expect(await listRanges(graphql, 'Ac"tona')).toEqual([{ id: "gid://shopify/Collection/1", title: "A Line" }, { id: "gid://shopify/Collection/2", title: "Seaford" }]);
+    expect(calls[0].variables.query).toBe('vendor:"Ac\\"tona"');
+    const empty = shopify({ CfsBrandRanges: () => ({ data: { products: { nodes: [node()], pageInfo: { hasNextPage: false } } } }) });
+    expect(await listRanges(empty.graphql, "HUMZ")).toEqual([]);
+    expect(await listRanges(empty.graphql, "  ")).toEqual([]);
+  });
+  it("lists the brand's products in a range, one per variant, and refuses a bad range id", async () => {
+    const { graphql, calls } = shopify({ CfsRangeProducts: () => ({ data: { products: { nodes: [{ title: "Oak Bed", variants: { nodes: [{ id: "V2", title: "Double", sku: "B-2", price: "300.0" }, { id: "V1", title: "King", sku: "A-1", price: "350.5" }] } }], pageInfo: { hasNextPage: false } } } }) });
+    expect(await listRangeProducts(graphql, "Actona", "gid://shopify/Collection/7")).toEqual([
+      { id: "V1", productTitle: "Oak Bed", variantTitle: "King", sku: "A-1", priceMinor: 35050 },
+      { id: "V2", productTitle: "Oak Bed", variantTitle: "Double", sku: "B-2", priceMinor: 30000 },
+    ]);
+    expect(calls[0].variables.query).toBe('vendor:"Actona" AND collection_id:7');
+    expect(await listRangeProducts(graphql, "Actona", "nonsense")).toEqual([]);
   });
 });

@@ -30,6 +30,7 @@ import RefundSection from './RefundSection.jsx';
 import ProcessOrderButton from './ProcessOrderButton.jsx';
 import ServicesSection from './ServicesSection.jsx';
 import StatusSection from './StatusSection.jsx';
+import { placeRemoved, replacedBy } from './replacedRows';
 import TrackingSection from './TrackingSection.jsx';
 import SupplierInvoiceSection from './SupplierInvoiceSection.jsx';
 import { useEmails } from './useEmails';
@@ -164,6 +165,29 @@ export default function OrderDetailPage({ id }) {
 
   // The legacy order page: the order number with the print buttons, then billing, shipping and the working boxes in three columns,
   // the status and items full width, and notes, email, damage, totals and history underneath.
+  // Items swapped for another stay on the table greyed out, above the product that replaced them (as in the old order page).
+  const historyAll = [...state.history, ...older.entries];
+  const placed = placeRemoved(lines, detail.removed ?? [], historyAll);
+  const greyedRow = (r) => {
+    const by = replacedBy(historyAll, r);
+    const grey = { color: '#8a8f98' };
+    return (
+      <s-table-row key={`removed-${r.id}`}>
+        <s-table-cell />
+        <s-table-cell><span style={grey}>=====</span><span style={grey}>{r.title}{r.variantTitle ? ` (${r.variantTitle})` : ''}</span></s-table-cell>
+        <s-table-cell><span style={grey}>{r.sku || '—'}</span></s-table-cell>
+        <s-table-cell><span style={grey}>{r.quantity}</span></s-table-cell>
+        <s-table-cell><span style={grey}>{money(r.unit)}</span></s-table-cell>
+        <s-table-cell><span style={grey}>{dmy(expectedOf(state, r.id))}</span></s-table-cell>
+        <s-table-cell><span style={grey}>--</span></s-table-cell>
+        <s-table-cell><span style={grey}>{state.supplierDelivered?.[r.id] ? dmy(state.supplierDelivered[r.id].date) : '—'}</span></s-table-cell>
+        <s-table-cell><span style={grey}>{state.lines[r.id] ? labelFor(state.lines[r.id].statusId) : 'Not set'}</span></s-table-cell>
+        <s-table-cell><span style={grey}>{money(r.discount)}</span></s-table-cell>
+        <s-table-cell><span style={grey}>{money(r.final)}{by ? `  ${by.name}` : ''}</span></s-table-cell>
+      </s-table-row>
+    );
+  };
+
   return (
     <s-page inlineSize="large">
       <style>{LAYOUT_CSS}</style>
@@ -241,7 +265,8 @@ export default function OrderDetailPage({ id }) {
             <s-table-header format="numeric">Final price</s-table-header>
           </s-table-header-row>
           <s-table-body>
-            {lines.flatMap((l) => [
+            {[...placed.top.map((r) => greyedRow(r)), ...lines.flatMap((l) => [
+              ...(placed.before.get(l.id) ?? []).map((r) => greyedRow(r)),
               <s-table-row key={l.id}>
                 <s-table-cell>
                   {/* A configuration price line belongs to its product; it is not ticked or refunded on its own. */}
@@ -266,7 +291,7 @@ export default function OrderDetailPage({ id }) {
                   <s-table-cell><BookingStrip booking={bookings.find((b) => b.lineId === l.id)} stamp={state.delivery?.[l.id]} /></s-table-cell>
                 </s-table-row>
               ) : null,
-            ])}
+            ])]}
           </s-table-body>
         </s-table>
       </s-section>

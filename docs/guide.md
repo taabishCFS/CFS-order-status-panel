@@ -283,13 +283,19 @@ At the top of the order you will find these buttons (see the picture in section 
 
 ![Items and Add New Product](guide-images/05-items-add-product.jpg)
 
-**Add a product**
+**Swap a product (the usual way)**
 
-1. Find **Add New Product**. Type a name or code and press **Search**.
-2. Choose the product and options, then add it.
-3. It is added to the Shopify order at today's price. The customer is charged the difference, just like when you edit an order in Shopify. The customer is not emailed.
+1. In the Items table, **tick the product** the customer no longer wants.
+2. On the grey bar press **Add New Product**. A **Brand** list appears.
+3. Choose the **Brand**, then the **Range** (if the brand has none you see "No ranges are available for this brand"), then the **Product**, then the **Qty.** (1 to 24).
+4. Press **Update**.
+5. The old product stays on the table **greyed out** (with "=====" in front, its old figures and status, and the name of the person who swapped it) so everyone can see what was ordered before. The new product sits below it as a normal row.
 
-**Swap a product:** search for the new product and choose to swap it for the line you want to replace. The old line stays on the order with quantity 0, and the new one is added.
+**Add a product without swapping:** untick everything, press **Add New Product** and pick Brand, Range, Product and Qty the same way. A new row is added.
+
+**Replacement** works the same way and needs exactly one ticked product.
+
+The new product is added to the Shopify order at today's price. The customer is charged the difference, just like when you edit an order in Shopify, and is not emailed. The change is recorded in the order history.
 
 ---
 
@@ -1109,6 +1115,7 @@ These will be added to this guide as soon as they are built:
 | 8 Dec 2026 | 125 | **Save PDF** now ends with the **Terms & Conditions** (on their own page), the same text as the invoice, with the brand's customer service email in it. Like the invoice, it prints for CFS orders only |
 | 8 Dec 2026 | 126 | **Settings > Supplier test address:** type an address (for testing) and every Process Order and Supplier Chase-up email goes to it instead of the real supplier, for every brand, even one with no supplier saved. Brands marked hand-ordered still send no email. Leave it empty to email the real suppliers |
 | 8 Dec 2026 | 127 | **Order Status Updates box** on the order page now looks and sits like the old one: a compact blue box under the billing and shipping addresses (not full width), with a status list and **GO**, then **Order Status History** and the **Email / Save** choice. The **Apply to** list is gone: GO changes the whole order |
+| 8 Dec 2026 | 128 | **Add New Product works like the old page:** tick an item, press Add New Product, then choose Brand, Range, Product and Qty. and press Update. The swapped item stays on the table greyed out ("=====", its old figures, status and who swapped it) with the new product below it. Untick everything to add a product without swapping |
 | 5 Dec 2026 | 100 | Order page: the two boxes "Allocate from stock" and "Allocate from containers" are removed (the old page only has the per-item buttons, which do the same). New automatic stock jobs, copied from the two old cron jobs: free stock (all brands except HUMZ) and container stock (HUMZ). They give stock and set the line status (43, 5, 40 or 57) under the name FreeStock Auto or Container Auto. They stay OFF until the Render settings in docs/auto-allocation.md are added |
 | 5 Dec 2026 | 99 | Stock rules from the admin head: only HUMZ items get the red container button; every other brand gets the green free stock button. The extra status "Allocated From Container Stock" (63) is not used (assigning by hand leaves the status alone). When an order or an item is cancelled, the quantity goes back to its container and the allocation is removed (checked each time Shopify tells us the order changed). All pages use the wide layout |
 | 4 Dec 2026 | 98 | Free Stock and Container Items now look like the old pages: a bar with the count, paging, Add New and Export, a filter bar (brand or vendor, stock pills with counts, search) and one table row per item with the old columns. Container Items has an **XLSX Sheet** link to the new **Container by Vendor** page: pick This Week, This Month, Last Month, Last 2 Months, Last 6 Months, This Year, Last Year or a Custom Range and press Download XLSX for the old spreadsheet (one sheet per vendor: stock in warehouse, on the water and in production, orders in the period by HUMZ, normal, UD and shop, ratio and CBM) |

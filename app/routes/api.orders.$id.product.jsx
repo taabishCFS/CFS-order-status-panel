@@ -1,5 +1,5 @@
 import { readProductInput } from "../orders/product-change";
-import { changeProduct, searchVariants } from "../orders/product-change.server";
+import { changeProduct, listBrands, listRangeProducts, listRanges, searchVariants } from "../orders/product-change.server";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { refusal } from "../staff/permissions.server";
@@ -7,14 +7,20 @@ import { staffFromSession } from "../staff/staff.server";
 
 const ID = /^\d{1,20}$/;
 
-// GET ?q=text: products (variants) matching the text, for the Add New Product picker. Also answers the browser's OPTIONS preflight.
+// GET ?brands=1: every brand. GET ?brand=X: that brand's ranges. GET ?brand=X&range=<collection id>: its products in that range.
+// GET ?q=text: products (variants) matching the text. Also answers the browser's OPTIONS preflight.
 export const loader = async ({ request }) => {
   const { admin, cors } = await authenticate.admin(request);
   try {
-    const q = new URL(request.url).searchParams.get("q") ?? "";
-    return cors(Response.json({ products: await searchVariants(admin.graphql, q) }));
+    const url = new URL(request.url);
+    const brand = url.searchParams.get("brand");
+    const range = url.searchParams.get("range");
+    if (url.searchParams.get("brands")) return cors(Response.json({ brands: await listBrands(admin.graphql) }));
+    if (brand && range) return cors(Response.json({ products: await listRangeProducts(admin.graphql, brand, range) }));
+    if (brand) return cors(Response.json({ ranges: await listRanges(admin.graphql, brand) }));
+    return cors(Response.json({ products: await searchVariants(admin.graphql, url.searchParams.get("q") ?? "") }));
   } catch (error) {
-    console.error("Product search failed", error?.message ?? error);
+    console.error("Product lookup failed", error?.message ?? error);
     return cors(Response.json({ error: "shopify_unavailable" }, { status: 502 }));
   }
 };
