@@ -113,10 +113,12 @@ export default function SettingsPage() {
           {tpNotice && <s-banner tone={tpNotice.tone}>{tpNotice.text}</s-banner>}
           {sites === null && !tpNotice && <s-text color="subdued">Loading the brands…</s-text>}
           {(sites ?? []).map((site) => (
-            <s-grid key={site.code} gridTemplateColumns="1fr auto" gap="base" alignItems="end">
-              <s-text-field label={`${site.name} (${site.code})`} value={drafts[site.code] ?? ''} placeholder="Trustpilot invitation address" onInput={(e) => setDrafts((d) => ({ ...d, [site.code]: e.currentTarget.value }))} />
+            <div key={site.code} style={{ display: 'flex', alignItems: 'flex-end', gap: 12, maxWidth: 760 }}>
+              <div style={{ flex: 1 }}>
+                <s-text-field label={`${site.name} (${site.code})`} value={drafts[site.code] ?? ''} placeholder="Trustpilot invitation address" onInput={(e) => setDrafts((d) => ({ ...d, [site.code]: e.currentTarget.value }))} />
+              </div>
               <LegacyButton tone="navy" onClick={() => saveTrustpilot(site.code)} disabled={!canWrite || (drafts[site.code] ?? '').trim() === site.address || undefined} loading={tpBusy === site.code || undefined}>Save</LegacyButton>
-            </s-grid>
+            </div>
           ))}
         </s-stack>
       </s-section>

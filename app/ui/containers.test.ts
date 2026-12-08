@@ -61,11 +61,11 @@ describe('talking to the server', () => {
     expect(await importContainers([], reply(403, { error: 'staff_not_verified' }) as typeof fetch)).toMatchObject({ ok: false, message: expect.stringContaining('verified staff') });
     expect(await addFreight('V', '1', 'x', reply(400, { error: 'bad_request', message: 'The freight must be an amount above zero, like 850.00.' }) as typeof fetch)).toMatchObject({ ok: false, message: expect.stringContaining('above zero') });
   });
-  it('loads a page with its freight, filling in no freight when the server sends none', async () => {
+  it('loads a page with its freight, filling in no freight or due-soon list when the server sends none', async () => {
     const urls: string[] = [];
     const f = (async (u: RequestInfo | URL) => { urls.push(String(u)); return reply(200, { items: [], total: 0, page: 1, pageCount: 1 })(); }) as typeof fetch;
     const r = await loadContainers({ search: ' bed ', view: 'onWater', page: 2 }, f);
-    expect(r).toEqual({ ok: true, data: { items: [], total: 0, page: 1, pageCount: 1, freight: [] } });
+    expect(r).toEqual({ ok: true, data: { items: [], total: 0, page: 1, pageCount: 1, freight: [], dueSoon: [] } });
     expect(urls[0]).toContain('search=bed');
     expect(urls[0]).toContain('view=onWater');
     expect(urls[0]).toContain('page=2');

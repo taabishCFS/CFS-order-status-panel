@@ -137,6 +137,31 @@ export default function ContainersPage() {
 
       {error && <s-banner tone="critical" heading="Could not load the containers">{error}</s-banner>}
       {staff === null && <s-banner tone="warning">Changing container stock needs a verified Shopify staff sign-in.</s-banner>}
+      {(data?.dueSoon ?? []).length > 0 && (
+        <s-section heading={`Containers due soon (next 7 days): ${data.dueSoon.length}`}>
+          <s-table>
+            <s-table-header-row>
+              <s-table-header>Container</s-table-header>
+              <s-table-header>Vendor</s-table-header>
+              <s-table-header>Expected</s-table-header>
+              <s-table-header>In</s-table-header>
+              <s-table-header>Items</s-table-header>
+            </s-table-header-row>
+            <s-table-body>
+              {data.dueSoon.map((c) => (
+                <s-table-row key={`${c.containerNo}|${c.itemVendor}|${c.date}`}>
+                  <s-table-cell>Container {c.containerNo}</s-table-cell>
+                  <s-table-cell>{c.itemVendor}</s-table-cell>
+                  <s-table-cell>{c.date}</s-table-cell>
+                  <s-table-cell>{c.days === 0 ? 'Today' : c.days === 1 ? '1 day' : `${c.days} days`}</s-table-cell>
+                  <s-table-cell>{c.items} ({c.products.join(', ')}{c.items > c.products.length ? ', …' : ''})</s-table-cell>
+                </s-table-row>
+              ))}
+            </s-table-body>
+          </s-table>
+        </s-section>
+      )}
+
       {notice && (
         <s-banner tone={notice.tone} dismissible onDismiss={() => setNotice(null)}>
           {notice.text}

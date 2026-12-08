@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ALERT_DAYS, OLD_ALERT_TO, alertHtml, alertRecipients, queueContainerAlerts } from "./container-alert.server.js";
+import { ALERT_DAYS, OLD_ALERT_TO, alertHtml, alertRecipients, listDueSoon, queueContainerAlerts } from "./container-alert.server.js";
 
 const row = (n, vendor, name, date) => ({ containerNo: n, itemVendor: vendor, productName: name, expectedDate: new Date(date) });
 const today = new Date("2026-12-08T09:00:00Z");
@@ -44,5 +44,23 @@ describe("container alert", () => {
     const res = await queueContainerAlerts(db, { shop: "s", today, config: { enabled: true, fromAddress: "o@x.com" } });
     expect(res.queued).toBe(0);
     expect(db.created).toHaveLength(0);
+  });
+
+  it("lists the containers due in the next 7 days, one row per container and vendor, soonest first", async () => {
+    const rows = [
+      { ...row("9001", "HUMZ", "Chair", "2026-12-08T00:00:00Z"), id: "1" },
+      { ...row("9002", "HUMZ", "Table", "2026-12-10T00:00:00Z"), id: "2" },
+      { ...row("9002", "HUMZ", "Bed", "2026-12-10T00:00:00Z"), id: "3" },
+      { ...row("9002", "HUMZ", "Desk", "2026-12-10T00:00:00Z"), id: "4" },
+      { ...row("9002", "HUMZ", "Lamp", "2026-12-10T00:00:00Z"), id: "5" },
+    ];
+    const findMany = vi.fn(async () => rows);
+    const out = await listDueSoon({ containerStock: { findMany } }, "s", today);
+    expect(findMany.mock.calls[0][0].where.expectedDate.gte.toISOString()).toBe("2026-12-08T00:00:00.000Z");
+    expect(findMany.mock.calls[0][0].where.expectedDate.lt.toISOString()).toBe("2026-12-16T00:00:00.000Z");
+    expect(out).toEqual([
+      { containerNo: "9001", itemVendor: "HUMZ", date: "08/12/2026", days: 0, items: 1, products: ["Chair"] },
+      { containerNo: "9002", itemVendor: "HUMZ", date: "10/12/2026", days: 2, items: 4, products: ["Table", "Bed", "Desk"] },
+    ]);
   });
 });

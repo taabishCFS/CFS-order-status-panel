@@ -50,3 +50,22 @@ export async function queueContainerAlerts(db, { shop, today = new Date(), confi
   }
   return { ok: true, queued, days };
 }
+
+export const DUE_SOON_DAYS = 7;
+
+/** The Containers page list: containers expected from today to 7 days ahead, one row per container and vendor, soonest first. */
+export async function listDueSoon(db, shop, today = new Date()) {
+  const rows = await db.containerStock.findMany({
+    where: { shop, expectedDate: { gte: dayStart(today, 0), lt: dayStart(today, DUE_SOON_DAYS + 1) } },
+    orderBy: [{ expectedDate: "asc" }, { itemVendor: "asc" }, { containerNo: "asc" }, { id: "asc" }],
+  });
+  const groups = new Map();
+  for (const r of rows) {
+    const key = `${r.expectedDate.getTime()}|${r.itemVendor}|${r.containerNo}`;
+    if (!groups.has(key)) groups.set(key, { containerNo: r.containerNo, itemVendor: r.itemVendor, date: ukDate(r.expectedDate), days: Math.round((r.expectedDate.getTime() - dayStart(today, 0).getTime()) / 86400000), items: 0, products: [] });
+    const g = groups.get(key);
+    g.items += 1;
+    if (g.products.length < 3) g.products.push(r.productName);
+  }
+  return [...groups.values()];
+}

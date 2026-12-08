@@ -5,6 +5,8 @@ import { splitCsv } from './brandTermsImport';
 
 export type ContainerView = 'available' | 'onWater' | 'used' | 'all';
 
+export interface DueSoon { containerNo: string; itemVendor: string; date: string; days: number; items: number; products: string[] }
+
 export interface ContainerItem {
   id: string;
   sku: string;
@@ -44,6 +46,7 @@ export interface ContainerPage {
   page: number;
   pageCount: number;
   freight: ContainerFreightRow[];
+  dueSoon?: DueSoon[];
   vendors?: string[];
   counts?: { available: number; used: number; all: number };
 }
@@ -107,7 +110,7 @@ export async function loadContainers(
   try {
     const res = await callBackendResult(`/api/containers${q.toString() ? `?${q}` : ''}`, undefined, fetchFn);
     const body = res.body as (Partial<ContainerPage> & { error?: string }) | null;
-    return res.ok && Array.isArray(body?.items) ? { ok: true, data: { freight: [], ...(body as ContainerPage) } } : { ok: false, message: explain(res.status, body) };
+    return res.ok && Array.isArray(body?.items) ? { ok: true, data: { freight: [], dueSoon: [], ...(body as ContainerPage) } } : { ok: false, message: explain(res.status, body) };
   } catch (e) {
     return failure(e);
   }
