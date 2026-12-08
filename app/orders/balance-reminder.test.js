@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { allInStock, copyRecipients, orderIdsToChase, queueBalanceReminder, reminderContent, runBalanceReminders } from "./balance-reminder.server.js";
+import { allInStock, orderIdsToChase, queueBalanceReminder, reminderContent, runBalanceReminders } from "./balance-reminder.server.js";
 
 vi.mock("../email/seed/index.server.js", () => ({ ensureSeeded: async () => {} }));
 
@@ -30,11 +30,6 @@ describe("balance reminder", () => {
     expect(allInStock([])).toBe(false);
   });
 
-  it("uses the old admin copy address unless BALANCE_COPY_TO says otherwise", () => {
-    expect(copyRecipients({})).toEqual(["prvnupdy@gmail.com"]);
-    expect(copyRecipients({ BALANCE_COPY_TO: "a@x.com, b@x.com" })).toEqual(["a@x.com", "b@x.com"]);
-  });
-
   it("writes the old wording with the amounts and Shopify's pay link", () => {
     const { subject, html } = reminderContent({ site, order, payUrl: "https://shop/pay?x=1&y=2" });
     expect(subject).toBe("Gentle Reminder: Balance Payment, 1044");
@@ -47,11 +42,11 @@ describe("balance reminder", () => {
     expect(reminderContent({ site, order, payUrl: null }).html).toContain("Please contact us to pay your outstanding balance.");
   });
 
-  it("queues the customer email plus the customer service and admin copies", async () => {
+  it("queues the customer email plus the customer service and admin copies (admin addresses come from the settings)", async () => {
     const db = fakeDb();
-    const r = await queueBalanceReminder(db, { shop: "s", orderId: order.orderId, graphql: payGraphql("https://pay"), config, actor: { id: "u", name: "Sam" } });
+    const r = await queueBalanceReminder(db, { shop: "s", orderId: order.orderId, graphql: payGraphql("https://pay"), config, actor: { id: "u", name: "Sam" }, copyTo: ["admin@x.com"] });
     expect(r).toMatchObject({ ok: true, queued: 3, payLink: true });
-    expect(db.created.map((d) => [d.kind, d.recipient])).toEqual([["customer", "client@example.com"], ["internal_copy", "customerservice@cfsonline.co.uk"], ["internal_copy", "prvnupdy@gmail.com"]]);
+    expect(db.created.map((d) => [d.kind, d.recipient])).toEqual([["customer", "client@example.com"], ["internal_copy", "customerservice@cfsonline.co.uk"], ["internal_copy", "admin@x.com"]]);
     expect(db.created[0].html).toContain("https://pay");
     expect(db.created[1].subject).toBe("Gentle Reminder: Balance Payment, 1044 : client@example.com");
   });
@@ -76,5 +71,11 @@ describe("balance reminder", () => {
     expect(res).toEqual({ looked: 1, queued: 1, skipped: 0 });
     const none = fakeDb(); none.orderLine.findMany = async () => [{ orderId: order.orderId, lineStatusId: 3 }];
     expect(await orderIdsToChase(none, "s")).toEqual([]);
+  });
+
+  it("with no admin copy address saved, only customer service is copied", async () => {
+    const db = fakeDb();
+    await queueBalanceReminder(db, { shop: "s", orderId: order.orderId, graphql: payGraphql(null), config });
+    expect(db.created.map((d) => d.recipient)).toEqual(["client@example.com", "customerservice@cfsonline.co.uk"]);
   });
 });

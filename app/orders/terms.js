@@ -1,5 +1,6 @@
 // The CFS website Terms & Conditions printed under the invoices (legacy: static page 6 of the old admin, copied from a sample invoice).
-export const TERMS_HTML = `
+// The terms text; the contact email inside it is the brand's customer service address (Settings), never written in the code.
+export const termsHtml = (contactEmail) => `
 <p>Welcome to the CFS website! You can access our wide range of products and services at www.choicefurnituresuperstore.co.uk.</p>
 <p>For in-store orders, please note that the following Terms &amp; Conditions don't apply. If you have any queries or need clarification about these terms and conditions, feel free to contact our store team directly.</p>
 <p>These terms and conditions govern your use of our website. By placing an order, you agree to abide by the terms and conditions outlined here. Be sure to carefully review the TERMS AND CONDITIONS, and check back on this page regularly for any updates or assistance you may need. It's important to note that all terms and conditions mentioned here comply with Distance Selling Regulations and do not impact your statutory rights.</p>
@@ -54,7 +55,7 @@ export const TERMS_HTML = `
 <h3>VOUCHER CODE</h3>
 <p>Coupon codes cannot be used on items marked as 'SALE ITEMS' and 'Lowest Price' tagged products.</p>
 <p>Please be aware that when utilising finance options such as Revolut for payment, discount vouchers cannot be applied.</p>
-<p>For any available offers regarding the brands on our site, feel free to reach out to us via email at hello@cfsonline.co.uk or call us at 0116 296 3800, Monday to Saturday, between 8:30 am and 5 pm.</p>
+<p>For any available offers regarding the brands on our site, feel free to reach out to us ${contactEmail ? `via email at ${contactEmail} or ` : ""}call us at 0116 296 3800, Monday to Saturday, between 8:30 am and 5 pm.</p>
 <p>All prices displayed are accurate. In very rare instances, human error may result in an incorrect price being displayed. We take every precaution to prevent such occurrences. However, if you suspect that the displayed price seems unrealistic and may be a mistake, please notify us immediately.</p>
 <p>If you believe a price may be incorrect, please contact us to verify before proceeding with your online order. Please note that we cannot honour orders if they are placed at an incorrect price due to human error.</p>
 <h3>DELIVERY PROTOCOLS</h3>

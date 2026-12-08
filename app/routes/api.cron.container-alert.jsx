@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import db from "../db.server";
 import { readMailConfig } from "../email/config.server";
 import { queueContainerAlerts } from "../orders/container-alert.server.js";
+import { getNotifyEmails } from "../settings/notify-emails.server.js";
 import { autoShops } from "../orders/auto-shops.js";
 
 // The daily container alert (old cronIncomingContainerAlert). A timer calls this once a day with
@@ -23,7 +24,7 @@ async function handle(request) {
   const results = [];
   for (const shop of shops) {
     try {
-      results.push({ shop, ...(await queueContainerAlerts(db, { shop, config })) });
+      results.push({ shop, ...(await queueContainerAlerts(db, { shop, config, to: (await getNotifyEmails(db, shop)).containerAlertTo })) });
     } catch (e) {
       console.error(`Container alert for ${shop} failed`, e?.message ?? e);
       results.push({ shop, error: e instanceof Error ? e.message : String(e) });

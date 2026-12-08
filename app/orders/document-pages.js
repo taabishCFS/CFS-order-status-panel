@@ -1,6 +1,6 @@
 // Printable pages. The invoices, the delivery note and Save PDF copy the legacy pages and the sample PDFs.
 import { COMPANY, DELIVERY_BOOKED_NOTE_STATUS_IDS, DELIVERY_NOTE_STATUS_IDS, DELIVERED_STATUS_ID, RETURN_TYPES, esc, gbp, longDate, mdyDate, dmyDate, dmy, statusName } from "./documents.js";
-import { TERMS_HTML } from "./terms.js";
+import { termsHtml } from "./terms.js";
 
 const num = (doc) => String(doc.name).replace(/^#/, "");
 const showTerms = (doc) => !doc.siteCode || doc.siteCode === "CFS";
@@ -71,7 +71,7 @@ export function invoiceHtml(doc, site, { vat }) {
     <h4>ORDER ITEMS</h4>
     <table class="items"><tr><th>Item</th><th>Options</th><th>Code</th><th>SKU</th><th class="n">Qty</th><th class="n">Unit<br>Price</th><th class="n">Amount</th><th class="n">Offer<br>Disc.</th><th class="n">Coupon<br>Disc.</th><th class="n">Final<br>Price</th></tr>${items}</table>
     ${invoiceTotals(doc, vat)}
-    ${showTerms(doc) ? `<div class="tc"><div class="h">Terms &amp; Conditions</div><div class="b">${TERMS_HTML}</div></div>` : ""}
+    ${showTerms(doc) ? `<div class="tc"><div class="h">Terms &amp; Conditions</div><div class="b">${termsHtml(site.email)}</div></div>` : ""}
     <div class="foot">${esc(site.name)}${vat ? ` — Reg. No: ${COMPANY.companyNo} — VAT No: ${COMPANY.vatNo}` : ""} — ${esc(dashPhone(site.phone))}${vat ? "" : " — Thank you for your order!"}</div></div>`,
   );
 }
@@ -119,7 +119,7 @@ export function savePdfHtml(doc, site) {
     PDF_CSS,
     `<div class="pg">
     <div class="hd"><div>${site.logoUrl ? `<img src="${esc(site.logoUrl)}" alt="${esc(site.name)}">` : ""}</div>
-      <div class="r"><b>${esc(site.name)}</b><div><small>${esc(COMPANY.address)}</small></div><div><small>Tel: ${esc(site.phone)} &nbsp;•&nbsp; ${esc(site.email)}</small></div><div><small>Company No: ${COMPANY.companyNo} &nbsp;•&nbsp; VAT No: ${COMPANY.vatNo}</small></div></div></div>
+      <div class="r"><b>${esc(site.name)}</b><div><small>${esc(COMPANY.address)}</small></div><div><small>Tel: ${esc(site.phone)}${site.email ? ` &nbsp;•&nbsp; ${esc(site.email)}` : ""}</small></div><div><small>Company No: ${COMPANY.companyNo} &nbsp;•&nbsp; VAT No: ${COMPANY.vatNo}</small></div></div></div>
     <div class="tb"><div><h1>Tax Invoice</h1><small>${esc(site.url)}</small></div><div class="r">Invoice No &nbsp;<b>${esc(num(doc))}</b><br>Date &nbsp;<b>${esc(longDate(doc.createdAt))}</b></div></div>
     <div class="pad"><div class="two"><div><span class="pillb">Bill To</span><b class="nm">${esc(doc.billing[0] ?? "")}</b>${doc.billing.slice(1).map(esc).join("<br>")}${doc.billingPhone ? `<br>Tel: ${esc(doc.billingPhone)}` : ""}</div>
       <div><span class="pillb">Shipping Address</span><b class="nm">${esc(doc.shipping[0] ?? "")}</b>${doc.shipping.slice(1).map(esc).join("<br>")}</div></div>
@@ -128,7 +128,7 @@ export function savePdfHtml(doc, site) {
     <div class="tot">${money.join("")}</div>
     <h4>DELIVERY &amp; BILLING INFORMATION</h4>
     <div class="kv"><div><span class="pillb">Delivery Details</span>${kvRows(addressPairs(ship, doc.shippingPhone))}</div><div><span class="pillb">Billing Details</span>${kvRows(addressPairs(bill, doc.billingPhone, [["Mobile", ""], ["Email", doc.email]]))}</div></div></div>
-    <div class="ft">Thank you for choosing <b>${esc(site.name)}</b> — We appreciate your business<br>${esc(site.url)} &nbsp;•&nbsp; Tel: ${esc(site.phone)} &nbsp;•&nbsp; ${esc(site.email)}</div></div>`,
+    <div class="ft">Thank you for choosing <b>${esc(site.name)}</b> — We appreciate your business<br>${esc(site.url)} &nbsp;•&nbsp; Tel: ${esc(site.phone)}${site.email ? ` &nbsp;•&nbsp; ${esc(site.email)}` : ""}</div></div>`,
   );
 }
 

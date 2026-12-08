@@ -1,17 +1,9 @@
 // The old cronIncomingContainerAlert job: every day, email staff a table of containers due in 2 days and in 7 days.
-// One email per day-count that has containers, sent to each alert address; a repeat run on the same day queues nothing new.
+// One email per day-count that has containers, sent to each alert address saved on the Settings page; a repeat run on the same day queues nothing new.
 import { enqueueEmails } from "../email/outbox.server.js";
 import { ukDate } from "./container-stock-rules.js";
 
 export const ALERT_DAYS = [2, 7];
-// The five addresses the old job mailed. CONTAINER_ALERT_TO (comma separated) replaces them.
-export const OLD_ALERT_TO = ["prvnupdy@gmail.com", "heena@cfsonline.co.uk", "sameershaikh@cfsonline.co.uk", "customerservice@cfsonline.co.uk", "junaid@cfsonline.co.uk"];
-
-export const alertRecipients = (env = process.env) => {
-  const set = String(env.CONTAINER_ALERT_TO ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-  return set.length ? set : OLD_ALERT_TO;
-};
-
 const esc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const dayStart = (today, plusDays) => new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + plusDays));
 
@@ -29,8 +21,9 @@ export const containersDueOn = (db, shop, today, plusDays) =>
   });
 
 /** Queues the two alerts. Returns { queued, days: [{ days, date, rows }] }. */
-export async function queueContainerAlerts(db, { shop, today = new Date(), config, to = alertRecipients() }) {
+export async function queueContainerAlerts(db, { shop, today = new Date(), config, to = [] }) {
   if (!config.enabled) return { ok: false, code: "email_off" };
+  if (to.length === 0) return { ok: false, code: "no_recipients" };
   if (!config.fromAddress) return { ok: false, code: "no_from_address" };
   const days = [];
   let queued = 0;

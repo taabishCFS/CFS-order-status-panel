@@ -17,7 +17,7 @@ const formActionFor = (request) => {
   const prefix = new URL(request.url).searchParams.get("path_prefix") ?? "";
   return PREFIX.test(prefix) ? `${prefix}/delivery-confirm` : CONFIRM_PATH;
 };
-const FALLBACK_SITE = { deliveriesEmail: "deliveries@cfsonline.co.uk", phone: "" };
+const FALLBACK_SITE = { deliveriesEmail: "", phone: "" };
 const NO_CACHE = { "Cache-Control": "no-store" };
 
 async function siteFor(shop) {

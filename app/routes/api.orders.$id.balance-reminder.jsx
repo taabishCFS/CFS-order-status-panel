@@ -2,6 +2,7 @@ import db from "../db.server";
 import { readMailConfig } from "../email/config.server";
 import { runEmailTick } from "../email/worker.server";
 import { queueBalanceReminder } from "../orders/balance-reminder.server";
+import { getNotifyEmails } from "../settings/notify-emails.server";
 import { authenticate } from "../shopify.server";
 import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
@@ -18,7 +19,7 @@ export const action = async ({ request, params }) => {
   const staff = staffFromSession(session);
   if (!staff) return json({ error: "staff_not_verified" }, 403);
   { const no = await refusal(db, session.shop, staff, "edit_orders"); if (no) return json(no, 403); }
-  const done = await queueBalanceReminder(db, { shop: session.shop, orderId: `gid://shopify/Order/${params.id}`, graphql: admin.graphql, config: readMailConfig(process.env), actor: staff, mode: "manual" });
+  const done = await queueBalanceReminder(db, { shop: session.shop, orderId: `gid://shopify/Order/${params.id}`, graphql: admin.graphql, config: readMailConfig(process.env), actor: staff, mode: "manual", copyTo: (await getNotifyEmails(db, session.shop)).balanceCopyTo });
   if (!done.ok) return json({ error: done.code }, STATUS[done.code] ?? 400);
   void runEmailTick({ db }).catch((error) => console.error("Email send pass failed", error?.message ?? error));
   return json({ ok: true, queued: done.queued, payLink: done.payLink });

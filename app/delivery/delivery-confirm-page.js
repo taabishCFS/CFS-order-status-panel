@@ -48,7 +48,9 @@ const STYLE = `<style>
 </style>`;
 
 const contact = (site) =>
-  `If you have any questions please email <a href="mailto:${esc(site.deliveriesEmail)}">${esc(site.deliveriesEmail)}</a>${site.phone ? ` or call ${esc(site.phone)}` : ""}.`;
+  site.deliveriesEmail
+    ? `If you have any questions please email <a href="mailto:${esc(site.deliveriesEmail)}">${esc(site.deliveriesEmail)}</a>${site.phone ? ` or call ${esc(site.phone)}` : ""}.`
+    : site.phone ? `If you have any questions please call ${esc(site.phone)}.` : "If you have any questions please contact us.";
 
 const answerPill = (answer) =>
   answer === "confirmed" ? `<span class="cfs-dc__pill cfs-dc__pill--ok">You confirmed</span>` : answer === "declined" ? `<span class="cfs-dc__pill cfs-dc__pill--no">You can't accept</span>` : `<span class="cfs-dc__pill">Answered</span>`;

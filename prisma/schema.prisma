@@ -458,6 +458,9 @@ model ContainerFreight {
 model ShopSetting {
   shop          String   @id
   dollarRate    Float    @default(1.3)
+  // Comma separated email addresses set on the Settings page: who gets the daily container alert, and who is copied on balance reminders.
+  containerAlertTo String?
+  balanceCopyTo    String?
   updatedById   String?
   updatedByName String?
   updatedAt     DateTime @updatedAt

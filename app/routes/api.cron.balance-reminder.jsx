@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import db from "../db.server";
 import { readMailConfig } from "../email/config.server";
 import { runBalanceReminders } from "../orders/balance-reminder.server.js";
+import { getNotifyEmails } from "../settings/notify-emails.server.js";
 import { autoShops } from "../orders/auto-shops.js";
 import { unauthenticated } from "../shopify.server";
 
@@ -26,7 +27,7 @@ async function handle(request) {
   for (const shop of shops) {
     try {
       const { admin } = await unauthenticated.admin(shop);
-      results.push({ shop, ...(await runBalanceReminders(db, { shop, graphql: admin.graphql, config })) });
+      results.push({ shop, ...(await runBalanceReminders(db, { shop, graphql: admin.graphql, config, copyTo: (await getNotifyEmails(db, shop)).balanceCopyTo })) });
     } catch (e) {
       console.error(`Balance reminders for ${shop} failed`, e?.message ?? e);
       results.push({ shop, error: e instanceof Error ? e.message : String(e) });

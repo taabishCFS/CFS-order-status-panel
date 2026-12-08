@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ALERT_DAYS, OLD_ALERT_TO, alertHtml, alertRecipients, listDueSoon, queueContainerAlerts } from "./container-alert.server.js";
+import { ALERT_DAYS, alertHtml, listDueSoon, queueContainerAlerts } from "./container-alert.server.js";
 
 const row = (n, vendor, name, date) => ({ containerNo: n, itemVendor: vendor, productName: name, expectedDate: new Date(date) });
 const today = new Date("2026-12-08T09:00:00Z");
@@ -14,10 +14,10 @@ function fakeDb(byDay) {
 }
 
 describe("container alert", () => {
-  it("uses the five old addresses unless CONTAINER_ALERT_TO says otherwise", () => {
-    expect(alertRecipients({})).toEqual(OLD_ALERT_TO);
-    expect(OLD_ALERT_TO).toHaveLength(5);
-    expect(alertRecipients({ CONTAINER_ALERT_TO: " a@x.com , b@x.com " })).toEqual(["a@x.com", "b@x.com"]);
+  it("queues nothing when no alert address is saved", async () => {
+    const db = fakeDb({ "2026-12-10": [row("9002", "HUMZ", "Chair", "2026-12-10T00:00:00Z")] });
+    expect(await queueContainerAlerts(db, { shop: "s", today, config: { enabled: true, fromAddress: "o@x.com" } })).toEqual({ ok: false, code: "no_recipients" });
+    expect(db.created).toHaveLength(0);
   });
 
   it("builds the old table and escapes text", () => {
@@ -41,7 +41,7 @@ describe("container alert", () => {
   it("queues nothing when email is off or no containers are due", async () => {
     expect(await queueContainerAlerts(fakeDb({}), { shop: "s", today, config: { enabled: false } })).toEqual({ ok: false, code: "email_off" });
     const db = fakeDb({});
-    const res = await queueContainerAlerts(db, { shop: "s", today, config: { enabled: true, fromAddress: "o@x.com" } });
+    const res = await queueContainerAlerts(db, { shop: "s", today, config: { enabled: true, fromAddress: "o@x.com" }, to: ["a@x.com"] });
     expect(res.queued).toBe(0);
     expect(db.created).toHaveLength(0);
   });

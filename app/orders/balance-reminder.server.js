@@ -1,6 +1,6 @@
 // The old cronInstockBalance job and its manual button: "Gentle Reminder: Balance Payment".
 // An order is chased when it still owes money, is not cancelled, and every open line is In Stock (status 4).
-// The email goes to the customer, with copies to the brand's customer service address and the admin copy address.
+// The email goes to the customer, with copies to the brand's customer service address and the admin copy addresses saved on the Settings page.
 // The pay link is Shopify's own order payment page (order.paymentCollectionDetails.additionalPaymentCollectionUrl).
 import { enqueueEmails } from "../email/outbox.server.js";
 import { wrapInLayout } from "../email/render.server.js";
@@ -11,14 +11,7 @@ import { run } from "./service-issues.server.js";
 export const IN_STOCK = 4;
 // Lines in these statuses are ignored when deciding (the old job's list: Completed, Deleted, Order Failed, Awaiting V12 Approval, Awaiting Payment).
 export const IGNORED_LINE_STATUSES = [6, 9, 32, 58, 50];
-// The old job copied this address on every reminder. BALANCE_COPY_TO (comma separated) replaces it.
-export const OLD_ADMIN_COPY = "prvnupdy@gmail.com";
 export const REPEAT_DAYS = 7;
-
-export const copyRecipients = (env = process.env) => {
-  const set = String(env.BALANCE_COPY_TO ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-  return set.length ? set : [OLD_ADMIN_COPY];
-};
 
 /** Is every line that counts In Stock? (at least one counting line). */
 export const allInStock = (lineStatuses) => {
@@ -72,7 +65,7 @@ export async function fetchPayUrl(graphql, orderId) {
  * mode "auto" sends at most once every REPEAT_DAYS days per order; "manual" (the button) always sends.
  * @returns {Promise<{ok:true,queued:number,duplicate:boolean,payLink:boolean}|{ok:false,code:string}>}
  */
-export async function queueBalanceReminder(db, { shop, orderId, graphql, config, actor, mode = "manual", now = new Date(), copyTo = copyRecipients() }) {
+export async function queueBalanceReminder(db, { shop, orderId, graphql, config, actor, mode = "manual", now = new Date(), copyTo = [] }) {
   if (!config.enabled) return { ok: false, code: "email_off" };
   if (!config.fromAddress) return { ok: false, code: "no_from_address" };
   const order = await db.order.findUnique({ where: { shop_orderId: { shop, orderId } } });
@@ -113,12 +106,12 @@ export async function orderIdsToChase(db, shop) {
 }
 
 /** The daily job for one shop. */
-export async function runBalanceReminders(db, { shop, graphql, config, now = new Date() }) {
+export async function runBalanceReminders(db, { shop, graphql, config, now = new Date(), copyTo = [] }) {
   const ids = await orderIdsToChase(db, shop);
   let queued = 0;
   let skipped = 0;
   for (const orderId of ids) {
-    const r = await queueBalanceReminder(db, { shop, orderId, graphql, config, actor: null, mode: "auto", now });
+    const r = await queueBalanceReminder(db, { shop, orderId, graphql, config, actor: null, mode: "auto", now, copyTo });
     if (r.ok && r.queued > 0) queued += 1; else skipped += 1;
   }
   return { looked: ids.length, queued, skipped };

@@ -4,8 +4,12 @@ import { DASHBOARD_GROUPS } from './dashboard';
 import { isReadOnly } from '../../extensions/cfs-order-status/src/readOnly';
 import { fetchNewestOrders } from './testFetch';
 import { loadDollarRate, rateText, saveDollarRate } from './settings';
+import { loadBrandEmails, saveBrandEmail } from './brandEmails';
+import { loadNotifyEmails, saveNotifyEmails } from './notifyEmails';
 import { loadTrustpilotAddresses, saveTrustpilotAddress } from './trustpilotAddresses';
 import { useStaff } from './useStaff';
+
+const BRAND_FIELDS = [['serviceEmail', 'Customer service'], ['deliveriesEmail', 'Deliveries'], ['accountsEmail', 'Accounts']];
 
 // Settings: the four screens that change how the app behaves, as cards (the same ones the Dashboard lists under Settings).
 export default function SettingsPage() {
@@ -22,6 +26,14 @@ export default function SettingsPage() {
   const [drafts, setDrafts] = useState({}); // code -> typed address
   const [tpNotice, setTpNotice] = useState(null);
   const [tpBusy, setTpBusy] = useState(null); // the brand code being saved
+  const [brands, setBrands] = useState(null); // [{ code, name, serviceEmail, deliveriesEmail, accountsEmail }] as saved
+  const [brandDrafts, setBrandDrafts] = useState({}); // `${code}|${field}` -> typed address
+  const [brandNotice, setBrandNotice] = useState(null);
+  const [brandBusy, setBrandBusy] = useState(null);
+  const [mails, setMails] = useState(null); // { containerAlertTo, balanceCopyTo } as saved (lists)
+  const [mailDrafts, setMailDrafts] = useState({ containerAlertTo: '', balanceCopyTo: '' });
+  const [mailNotice, setMailNotice] = useState(null);
+  const [mailBusy, setMailBusy] = useState(null);
 
   useEffect(() => {
     let live = true;
@@ -40,6 +52,50 @@ export default function SettingsPage() {
     });
     return () => { live = false; };
   }, []);
+
+  useEffect(() => {
+    let live = true;
+    loadNotifyEmails().then((r) => {
+      if (!live) return;
+      if (r.ok) { setMails(r.emails); setMailDrafts({ containerAlertTo: r.emails.containerAlertTo.join(', '), balanceCopyTo: r.emails.balanceCopyTo.join(', ') }); } else setMailNotice({ tone: 'critical', text: r.message });
+    });
+    return () => { live = false; };
+  }, []);
+
+  useEffect(() => {
+    let live = true;
+    loadBrandEmails().then((r) => {
+      if (!live) return;
+      if (r.ok) {
+        setBrands(r.sites);
+        setBrandDrafts(Object.fromEntries(r.sites.flatMap((x) => BRAND_FIELDS.map(([f]) => [`${x.code}|${f}`, x[f]]))));
+      } else setBrandNotice({ tone: 'critical', text: r.message });
+    });
+    return () => { live = false; };
+  }, []);
+
+  async function saveBrand(code, field) {
+    const k = `${code}|${field}`;
+    setBrandBusy(k);
+    setBrandNotice(null);
+    const r = await saveBrandEmail(code, field, brandDrafts[k] ?? '');
+    setBrandBusy(null);
+    if (!r.ok) { setBrandNotice({ tone: 'critical', text: r.message }); return; }
+    setBrands((list) => list.map((x) => (x.code === code ? { ...x, [field]: r.address } : x)));
+    setBrandDrafts((d) => ({ ...d, [k]: r.address }));
+    setBrandNotice({ tone: 'success', text: `Saved the address for ${code}.` });
+  }
+
+  async function saveMail(key) {
+    setMailBusy(key);
+    setMailNotice(null);
+    const r = await saveNotifyEmails(key, mailDrafts[key] ?? '');
+    setMailBusy(null);
+    if (!r.ok) { setMailNotice({ tone: 'critical', text: r.message }); return; }
+    setMails((m) => ({ ...m, [key]: r.list }));
+    setMailDrafts((d) => ({ ...d, [key]: r.list.join(', ') }));
+    setMailNotice({ tone: 'success', text: r.list.length ? 'Saved.' : 'Cleared. Nothing will be sent to this list until you add an address.' });
+  }
 
   async function saveTrustpilot(code) {
     setTpBusy(code);
@@ -105,6 +161,44 @@ export default function SettingsPage() {
             <s-text-field label="Dollars to the pound" value={rate} onInput={(e) => setRate(e.currentTarget.value)} />
             <LegacyButton tone="navy" onClick={save} disabled={!canWrite || saved === null || rate.trim() === String(saved) || undefined} loading={busy || undefined}>Save rate</LegacyButton>
           </s-stack>
+        </s-stack>
+      </s-section>
+      <s-section heading="Alert and copy email addresses">
+        <s-stack gap="base">
+          <s-text>Type one or more addresses separated by commas. With none saved, the daily container alert is not sent and balance reminders are copied to customer service only.</s-text>
+          {mailNotice && <s-banner tone={mailNotice.tone}>{mailNotice.text}</s-banner>}
+          {mails === null && !mailNotice && <s-text color="subdued">Loading…</s-text>}
+          {mails !== null && [['containerAlertTo', 'Container alert (containers due in 2 and 7 days) goes to'], ['balanceCopyTo', 'Balance reminder copy goes to']].map(([key, label]) => (
+            <div key={key} style={{ display: 'flex', alignItems: 'flex-end', gap: 12, maxWidth: 760 }}>
+              <div style={{ flex: 1 }}>
+                <s-text-field label={label} value={mailDrafts[key] ?? ''} placeholder="name@example.com, other@example.com" onInput={(e) => setMailDrafts((d) => ({ ...d, [key]: e.currentTarget.value }))} />
+              </div>
+              <LegacyButton tone="navy" onClick={() => saveMail(key)} disabled={!canWrite || (mailDrafts[key] ?? '').trim() === mails[key].join(', ') || undefined} loading={mailBusy === key || undefined}>Save</LegacyButton>
+            </div>
+          ))}
+        </s-stack>
+      </s-section>
+      <s-section heading="Brand email addresses">
+        <s-stack gap="base">
+          <s-text>The customer service, deliveries and accounts address of each brand. They appear in emails, invoices and the delivery confirm page, and customer service is where customers' replies go.</s-text>
+          {brandNotice && <s-banner tone={brandNotice.tone}>{brandNotice.text}</s-banner>}
+          {brands === null && !brandNotice && <s-text color="subdued">Loading the brands…</s-text>}
+          {(brands ?? []).map((b) => (
+            <s-stack key={b.code} gap="small">
+              <s-text type="strong">{b.name} ({b.code})</s-text>
+              {BRAND_FIELDS.map(([field, label]) => {
+                const k = `${b.code}|${field}`;
+                return (
+                  <div key={k} style={{ display: 'flex', alignItems: 'flex-end', gap: 12, maxWidth: 760 }}>
+                    <div style={{ flex: 1 }}>
+                      <s-text-field label={label} value={brandDrafts[k] ?? ''} onInput={(e) => setBrandDrafts((d) => ({ ...d, [k]: e.currentTarget.value }))} />
+                    </div>
+                    <LegacyButton tone="navy" onClick={() => saveBrand(b.code, field)} disabled={!canWrite || (brandDrafts[k] ?? '').trim() === b[field] || undefined} loading={brandBusy === k || undefined}>Save</LegacyButton>
+                  </div>
+                );
+              })}
+            </s-stack>
+          ))}
         </s-stack>
       </s-section>
       <s-section heading="Trustpilot invitation addresses">

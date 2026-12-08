@@ -24,7 +24,7 @@ export const COMPANY = {
   companyNo: "11530227",
   vatNo: "GB433397583",
 };
-const DEFAULT_SITE = { name: "Choice Furniture Superstore", url: "https://www.choicefurnituresuperstore.co.uk", email: "customerservice@cfsonline.co.uk", phone: "0116 296 3800", logoUrl: CFS_LOGO };
+const DEFAULT_SITE = { name: "Choice Furniture Superstore", url: "https://www.choicefurnituresuperstore.co.uk", email: "", phone: "0116 296 3800", logoUrl: CFS_LOGO };
 
 export const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 export const gbp = (minor) => `${minor < 0 ? "−" : ""}£${(Math.abs(minor) / 100).toFixed(2)}`;
