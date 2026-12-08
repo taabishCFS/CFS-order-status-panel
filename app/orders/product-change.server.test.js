@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { changeProduct, listBrands, listRangeProducts, listRanges, searchVariants } from "./product-change.server";
+import { changeProduct, listBrands, orderDiscountPercent, listRangeProducts, listRanges, searchVariants } from "./product-change.server";
 
 const ORDER = "gid://shopify/Order/5";
 const VARIANT = "gid://shopify/ProductVariant/9";
@@ -45,9 +45,9 @@ describe("changeProduct", () => {
     const { graphql, calls } = shopify(happy());
     const out = await changeProduct(graphql, { orderId: ORDER, variantId: VARIANT, quantity: 2, replaceLineItemId: null, note: "Product added by Sam" });
     expect(out).toEqual({ from: null, to: "Bergen Table x 2 = £240.00" });
-    expect(calls.map((c) => c.name)).toEqual(["orderEditBegin", "CfsAddVariant", "orderEditCommit"]);
-    expect(calls[1].variables).toEqual({ id: "CO1", variantId: VARIANT, quantity: 2 });
-    expect(calls[2].variables).toEqual({ id: "CO1", notifyCustomer: false, staffNote: "Product added by Sam" });
+    expect(calls.map((c) => c.name)).toEqual(["CfsReplacedLine", "orderEditBegin", "CfsAddVariant", "orderEditCommit"]);
+    expect(calls[2].variables).toEqual({ id: "CO1", variantId: VARIANT, quantity: 2 });
+    expect(calls[3].variables).toEqual({ id: "CO1", notifyCustomer: false, staffNote: "Product added by Sam" });
   });
   it("swaps a line: adds the new product, takes the old one off, and reports both", async () => {
     const { graphql, calls } = shopify(happy());
@@ -94,5 +94,37 @@ describe("brand, range and product lists", () => {
     ]);
     expect(calls[0].variables.query).toBe('vendor:"Actona" AND collection_id:7');
     expect(await listRangeProducts(graphql, "Actona", "nonsense")).toEqual([]);
+  });
+});
+
+describe("the order's discount on the new product", () => {
+  const alloc = (amount) => ({ allocatedAmountSet: money(amount) });
+  const discounted = [
+    { id: "gid://shopify/LineItem/3", title: "Oslo Sideboard", variantTitle: "Oak", quantity: 1, currentQuantity: 1, originalUnitPriceSet: money("619.98"), discountAllocations: [alloc("210.17")] },
+    { id: "gid://shopify/LineItem/4", title: "Side Table", variantTitle: null, quantity: 1, currentQuantity: 1, originalUnitPriceSet: money("379.98"), discountAllocations: [alloc("128.81")] },
+    { id: "gid://shopify/LineItem/5", title: "Delivery [svc:two_man]", variantTitle: null, quantity: 1, currentQuantity: 1, originalUnitPriceSet: money("50.00"), discountAllocations: [] },
+    { id: "gid://shopify/LineItem/6", title: "Old", variantTitle: null, quantity: 1, currentQuantity: 0, originalUnitPriceSet: money("100.00"), discountAllocations: [alloc("50.00")] },
+  ];
+  it("works out the percent from the live items, leaving out delivery, removed and edited lines", () => {
+    expect(orderDiscountPercent(discounted)).toBe(33.9);
+    expect(orderDiscountPercent([])).toBe(0);
+    expect(orderDiscountPercent([{ ...discounted[0], discountAllocations: [] }])).toBe(0);
+    expect(orderDiscountPercent([{ ...discounted[0], currentQuantity: 2 }])).toBe(0);
+  });
+  it("adds the same percent to the new line in the same edit, before committing", async () => {
+    const { graphql, calls } = shopify(happy({
+      CfsReplacedLine: () => ({ data: { order: { cancelledAt: null, lineItems: { nodes: discounted } } } }),
+      orderEditAddLineItemDiscount: () => ({ data: { orderEditAddLineItemDiscount: { addedDiscountStagedChange: { id: "D1" }, userErrors: [] } } }),
+    }));
+    await changeProduct(graphql, { orderId: ORDER, variantId: VARIANT, quantity: 2, replaceLineItemId: "gid://shopify/LineItem/3", note: "n" });
+    const names = calls.map((c) => c.name);
+    expect(names.indexOf("orderEditAddLineItemDiscount")).toBeGreaterThan(names.indexOf("CfsAddVariant"));
+    expect(names.indexOf("orderEditAddLineItemDiscount")).toBeLessThan(names.indexOf("orderEditCommit"));
+    expect(calls.find((c) => c.name === "orderEditAddLineItemDiscount").variables).toMatchObject({ id: "CO1", lineItemId: "CL9", discount: { percentValue: 33.9 } });
+  });
+  it("adds no discount when the order has none", async () => {
+    const { graphql, calls } = shopify(happy());
+    await changeProduct(graphql, { orderId: ORDER, variantId: VARIANT, quantity: 1, replaceLineItemId: null, note: "n" });
+    expect(calls.some((c) => c.name === "orderEditAddLineItemDiscount")).toBe(false);
   });
 });

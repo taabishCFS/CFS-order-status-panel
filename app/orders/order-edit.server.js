@@ -29,7 +29,7 @@ const ADD_ITEM = `#graphql
       calculatedLineItem { id } userErrors { field message }
     }
   }`;
-const ADD_DISCOUNT = `#graphql
+export const ADD_DISCOUNT = `#graphql
   mutation orderEditAddLineItemDiscount($id: ID!, $lineItemId: ID!, $discount: OrderEditAppliedDiscountInput!) {
     orderEditAddLineItemDiscount(id: $id, lineItemId: $lineItemId, discount: $discount) {
       addedDiscountStagedChange { id } userErrors { field message }

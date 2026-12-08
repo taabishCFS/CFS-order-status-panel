@@ -1,6 +1,6 @@
 // Adds a product to a Shopify order, or swaps an existing line for it, in one order edit.
 // Shopify then works out the new total and the balance, the same as an edit in the Shopify admin; the customer is not emailed.
-import { BEGIN, COMMIT, OrderEditError, run } from "./order-edit.server.js";
+import { ADD_DISCOUNT, BEGIN, COMMIT, OrderEditError, run } from "./order-edit.server.js";
 import { lineText } from "./product-change.js";
 
 const SEARCH = `#graphql
@@ -31,7 +31,7 @@ const LINE = `#graphql
   query CfsReplacedLine($id: ID!) {
     order(id: $id) {
       cancelledAt
-      lineItems(first: 250) { nodes { id title variantTitle currentQuantity originalUnitPriceSet { shopMoney { amount } } } }
+      lineItems(first: 250) { nodes { id title variantTitle quantity currentQuantity originalUnitPriceSet { shopMoney { amount } } discountAllocations { allocatedAmountSet { shopMoney { amount } } } } }
     }
   }`;
 const ADD = `#graphql
@@ -44,6 +44,22 @@ const REMOVE = `#graphql
   mutation CfsRemoveLine($id: ID!, $lineItemId: ID!, $quantity: Int!) {
     orderEditSetQuantity(id: $id, lineItemId: $lineItemId, quantity: $quantity) { calculatedLineItem { id } userErrors { field message } }
   }`;
+
+/**
+ * The discount percent already on the order: what its items were discounted by, over what they cost before any discount, to two decimals.
+ * Delivery and configuration lines and any item whose quantity was edited (its discount no longer matches) are left out. 0 when there is none.
+ */
+export function orderDiscountPercent(lines) {
+  let gross = 0;
+  let discount = 0;
+  for (const l of lines) {
+    if (l.currentQuantity < 1 || l.currentQuantity !== l.quantity || /\[(svc:[a-z_]+|cfg:\d+:v\d+)\]/.test(l.title)) continue;
+    gross += toMinor(l.originalUnitPriceSet.shopMoney.amount) * l.currentQuantity;
+    for (const a of l.discountAllocations ?? []) discount += toMinor(a.allocatedAmountSet.shopMoney.amount);
+  }
+  if (gross <= 0 || discount <= 0) return 0;
+  return Math.min(100, Math.round((discount / gross) * 10000) / 100);
+}
 
 const toMinor = (amount) => Math.round(Number(amount) * 100);
 const numericId = (gid) => String(gid).split("/").at(-1);
@@ -109,22 +125,25 @@ export async function listRangeProducts(graphql, brand, collectionId) {
 export async function changeProduct(graphql, { orderId, variantId, quantity, replaceLineItemId, note }) {
   let from = null;
   let replaceCalc = null;
+  const json = await (await graphql(LINE, { variables: { id: orderId } })).json();
+  if (json.errors?.length) throw new OrderEditError(json.errors[0].message ?? "Shopify error", "read");
+  const order = json.data?.order;
+  if (!order) throw new OrderEditError("Order not found", "read");
+  if (order.cancelledAt) throw new OrderEditError("The order is cancelled", "read");
   if (replaceLineItemId) {
-    const json = await (await graphql(LINE, { variables: { id: orderId } })).json();
-    if (json.errors?.length) throw new OrderEditError(json.errors[0].message ?? "Shopify error", "read");
-    const order = json.data?.order;
-    if (!order) throw new OrderEditError("Order not found", "read");
-    if (order.cancelledAt) throw new OrderEditError("The order is cancelled", "read");
     const line = order.lineItems.nodes.find((n) => n.id === replaceLineItemId);
     if (!line || line.currentQuantity < 1) throw new OrderEditError("That line is no longer on the order", "read");
     from = lineText({ title: line.title, variantTitle: line.variantTitle, quantity: line.currentQuantity, totalMinor: toMinor(line.originalUnitPriceSet.shopMoney.amount) * line.currentQuantity });
     replaceCalc = `gid://shopify/CalculatedLineItem/${numericId(line.id)}`;
   }
+  const percent = orderDiscountPercent(order.lineItems.nodes);
 
   const begin = await run(graphql, "begin", BEGIN, { id: orderId }, "orderEditBegin");
   const id = begin.calculatedOrder.id;
   const added = await run(graphql, "add", ADD, { id, variantId, quantity }, "orderEditAddVariant");
   const item = added.calculatedLineItem;
+  // The new product gets the same discount percent as the rest of the order.
+  if (percent > 0) await run(graphql, "discount", ADD_DISCOUNT, { id, lineItemId: item.id, discount: { description: `Order discount ${percent}%`, percentValue: percent } }, "orderEditAddLineItemDiscount");
   if (replaceCalc) await run(graphql, "remove", REMOVE, { id, lineItemId: replaceCalc, quantity: 0 }, "orderEditSetQuantity");
   await run(graphql, "commit", COMMIT, { id, notifyCustomer: false, staffNote: note }, "orderEditCommit");
   const to = lineText({ title: item.title, variantTitle: item.variantTitle, quantity: item.quantity, totalMinor: toMinor(item.originalUnitPriceSet.shopMoney.amount) * item.quantity });

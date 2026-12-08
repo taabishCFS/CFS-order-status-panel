@@ -210,6 +210,7 @@ export function breakdownOf(o: {
   const sums = new Map<number, number>();
   let currency = 'GBP';
   for (const line of o.lineItems.nodes) {
+    if (line.currentQuantity === 0) continue; // swapped out or removed: its discount is no longer on the order
     for (const a of line.discountAllocations ?? []) {
       const index = a.discountApplication?.index;
       const set = a.allocatedAmountSet;

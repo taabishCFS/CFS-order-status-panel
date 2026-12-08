@@ -126,6 +126,19 @@ describe('loadOrderDetail', () => {
     expect(d.removed[0]).toMatchObject({ quantity: 1, unit: { amount: '119.99', currency: 'GBP' } });
   });
 
+  it('leaves the discount of a swapped-out line (current quantity 0) out of the breakdown', async () => {
+    const alloc = (amount: string) => ({ allocatedAmountSet: money(amount), discountApplication: { index: 0 } });
+    const order = {
+      ...baseOrder([
+        line({ id: 'gid://shopify/LineItem/41', title: 'Old', quantity: 1, currentQuantity: 0, discountAllocations: [alloc('128.81')] }),
+        line({ id: 'gid://shopify/LineItem/42', title: 'Kept', quantity: 1, currentQuantity: 1, discountAllocations: [alloc('210.17')] }),
+      ]),
+      discountApplications: { nodes: [{ __typename: 'AutomaticDiscountApplication', targetType: 'LINE_ITEM', title: 'Offer', value: { __typename: 'PricingPercentageValue', percentage: 25 } }] },
+    };
+    const d = await loadOrderDetail(ORDER, asFetch(shopify(order)));
+    expect(d.breakdown.offer).toEqual({ amount: '210.17', currency: 'GBP' });
+  });
+
   it('gives an empty breakdown when Shopify sends none of these fields', async () => {
     const d = await loadOrderDetail(ORDER, asFetch(shopify(baseOrder([line()]))));
     expect(d.breakdown).toEqual({ offer: null, adjustments: null, coupons: [], delivery: [], paid: null, balance: null, refunded: null });
