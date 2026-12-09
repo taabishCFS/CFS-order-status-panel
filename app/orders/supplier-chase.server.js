@@ -9,6 +9,8 @@ import { DEFAULT_SITE_CODE } from "../email/seed/sites.js";
 import { buildCsv } from "./export-rules.js";
 import { MAX_ALL, NOT_ORDERABLE_STATUSES, PAGE_SIZE, buildChaseWhere, planSupplierEmails, splitEmails } from "./supplier-chase-rules.js";
 import { MAX_SUPPLIER_ROWS, readSupplierRows } from "./supplier-import.js";
+import { COMPANY } from "./documents.js";
+import { buildOrderForms } from "./supplier-order-form.js";
 
 const statusLabels = new Map(statuses.map((x) => [x.id, x.label]));
 const brandOf = (vendor) => vendor?.trim() || "Unmapped";
@@ -115,7 +117,8 @@ export async function queueSupplierEmails(db, { shop, request, actor, config, no
 
   const brands = [...new Set(lines.map((l) => brandOf(l.vendor)))];
   const saved = await db.supplierContact.findMany({ where: { shop, brand: { in: brands } } });
-  const contacts = new Map(saved.map((s) => [s.brand, { email: s.email, cc: s.cc, handOrdered: s.handOrdered }]));
+  const contacts = new Map(saved.map((s) => [s.brand, { email: s.email, cc: s.cc, handOrdered: s.handOrdered, address: s.address }]));
+  const realContacts = new Map(contacts); // what the form shows as the supplier, even while a test address replaces it
   // Testing: with a supplier test address saved on the Settings page, every brand's order and chase-up email goes there instead of the supplier.
   // Hand-ordered brands stay hand-ordered (no email).
   const testTo = (await getNotifyEmails(db, shop).catch(() => null))?.supplierTestTo ?? [];
@@ -131,6 +134,18 @@ export async function queueSupplierEmails(db, { shop, request, actor, config, no
     skipped: plan.skipped.length,
     processedLines: (request.action === "order" ? [...emailedLineIds, ...plan.handOrdered] : emailedLineIds).map((lineId) => ({ lineId, orderId: lines.find((l) => l.lineId === lineId).orderId })),
   };
+  if (request.dryRun && request.action === "order" && plan.emails.size > 0) {
+    // The ORDER FORM shown before sending: one per brand and order, with the supplier, the company, where it is delivered and the items.
+    const [orders, sites] = await Promise.all([
+      db.order.findMany({ where: { shop, orderId: { in: [...new Set(lines.map((l) => l.orderId))] } } }),
+      db.emailSite.findMany({ where: { shop } }),
+    ]);
+    const orderById = new Map(orders.map((o) => [o.orderId, o]));
+    const siteByCode = new Map(sites.map((s) => [s.code, s]));
+    const siteFor = (order) => siteByCode.get(order?.site ?? DEFAULT_SITE_CODE) ?? siteByCode.get(DEFAULT_SITE_CODE) ?? { name: "Choice Furniture Superstore" };
+    const forms = buildOrderForms({ emails: plan.emails, contacts: realContacts, orderById, siteFor, company: COMPANY, now });
+    return { ...summary, rows: [], forms, testTo };
+  }
   if (request.dryRun || plan.emails.size === 0) return { ...summary, rows: [] };
 
   await ensureSeeded(db, shop);

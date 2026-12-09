@@ -102,7 +102,22 @@ export async function saveSupplier(s: Supplier, fetchFn: typeof fetch = fetch): 
   }
 }
 
+export interface OrderForm {
+  brand: string;
+  orderName: string;
+  date: string;
+  logoUrl: string;
+  orderTo: { name: string; address: string; email: string; cc: string };
+  orderFrom: { name: string; address: string; phone: string; email: string };
+  deliverTo: { name: string; address: string };
+  serviceEmail: string;
+  lines: { item: string; code: string; size: string; finish: string; qty: number }[];
+}
+
 export interface ProcessReply {
+  forms?: OrderForm[]; // the ORDER FORM for each brand and order (preview of Process Order only)
+  testTo?: string[]; // set while a supplier test address replaces the real suppliers
+
   emails: number;
   orders: number;
   handOrdered: number;

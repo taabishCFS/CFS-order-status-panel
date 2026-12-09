@@ -228,6 +228,16 @@ describe("queueSupplierEmails", () => {
     expect(db.chases).toHaveLength(0);
   });
 
+  it("a Process Order preview carries the ORDER FORM for each brand and order, showing the real supplier even with a test address", async () => {
+    db.shopSetting = { findUnique: async () => ({ supplierTestTo: "test@x.com" }) };
+    db.contacts[0].address = "Cibyn Industrial Estate";
+    const r = await run(db, { action: "order", lineIds: [L(1), L(3)], dryRun: true });
+    expect(r.forms).toHaveLength(1);
+    expect(r.forms[0]).toMatchObject({ brand: "Welcome", orderName: "#1001", orderTo: { name: "Welcome", email: "w@x.com", address: "Cibyn Industrial Estate" }, lines: [{ item: "Bed", qty: 1 }] });
+    expect(r.testTo).toEqual(["test@x.com"]);
+    expect(db.rows).toHaveLength(0);
+  });
+
   it("sending the same request twice sends once and stamps once", async () => {
     await run(db, { action: "chaseup", lineIds: [L(1)] });
     const again = await run(db, { action: "chaseup", lineIds: [L(1)] });

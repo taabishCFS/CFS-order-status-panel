@@ -20,6 +20,7 @@ const CONFIG_MARKER = /\[cfg:(\d+):v\d+\]/;
 const SERVICE_MARKER = /\s*\[svc:([a-z_]+)\]/;
 
 export const COMPANY = {
+  legalName: "TDC OF LEICESTER LTD",
   address: "Unit 1 15 Bakewell Road, Loughborough, Leicester, LE11 5QY, United Kingdom",
   companyNo: "11530227",
   vatNo: "GB433397583",
