@@ -9,6 +9,7 @@ Done and no longer listed: all pending commits pushed and deployed, migration `2
 - [ ] Cancel order #1045 (unpaid duplicate of #1046), if not needed.
 
 ## C. Needs live checking
+- [ ] Order page Configuration box sometimes says "Configuration is unavailable right now (timeout)" (seen on #1046 and #1045, 8 Dec). Find out why.
 - [ ] Order #1046 in the app: Subtotal £999.96 and Balance £330.49 on the order page; Save PDF shows Amount Paid £330.49 and Balance Due £330.49. Capture the remaining £330.49 and check the two lines disappear.
 - [ ] Revolut Orders (the payment gateway name must contain "revolut") and Service Issue By Vendor.
 - [ ] Containers due-soon list and the container alert email.
@@ -28,7 +29,7 @@ Done and no longer listed: all pending commits pushed and deployed, migration `2
 
 ## E. Small build items
 - [ ] Strikethrough for cancelled container allocations in the Assigned By box (the app removes them now)
-- [ ] Weight, volume and boxes per order line (needs question 5)
+- [ ] Weight, volume and boxes per order line (needs question 2)
 - [ ] Auto-allocation: check the clearance brand name and lines with no status
 - [ ] Order page tidying: Emails list shows raw template keys; empty space in the left column
 - [ ] Import SO & Expected Dates (parked)

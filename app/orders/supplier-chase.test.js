@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fakeEmailDb } from "../email/fixtures";
-import { listChase, listSuppliers, queueSupplierEmails, saveSupplier } from "./supplier-chase.server.js";
+import { importSuppliers, listChase, listSuppliers, queueSupplierEmails, saveSupplier } from "./supplier-chase.server.js";
 import { addDays, buildChaseWhere, cleanEmails, expectedWindow, parseChaseParams, planSupplierEmails, readContactInput, readProcessRequest, ukToday } from "./supplier-chase-rules.js";
 
 const SHOP = "s.myshopify.com";
@@ -148,6 +148,26 @@ describe("suppliers", () => {
     ]);
     await saveSupplier(db, SHOP, { brand: "Actona", email: "a@x.com", cc: "", handOrdered: true }, actor);
     expect(db.contacts.find((c) => c.brand === "Actona")).toMatchObject({ email: "a@x.com", cc: null, handOrdered: true, updatedBy: "Sam Patel" });
+  });
+});
+
+describe("importSuppliers", () => {
+  it("saves a sheet: matches known brands, keeps what blank cells leave alone, reports bad rows", async () => {
+    const db = chaseDb({ contacts: [{ brand: "Alexander Rose", email: "old@x.com", cc: "keep@x.com", handOrdered: false, address: "Unit 9" }] });
+    db.orderLine.findMany = async () => [{ vendor: "Alexander Rose" }];
+    db.$transaction = async (ops) => Promise.all(ops);
+    const r = await importSuppliers(db, SHOP, [
+      { line: 2, brand: "alexander rose", email: "new@x.com", process: "ORDER FORM" },
+      { line: 3, brand: "Actona Group (Moda)", email: "support@actona.com", process: "WEBSITE" },
+      { line: 4, brand: "Bad", email: "nope" },
+    ], actor);
+    expect(r).toMatchObject({ ok: true, saved: 2, created: 1, unchanged: 0, rejectedCount: 1 });
+    expect(r.rejected).toEqual([{ line: 4, reason: "The supplier email for Bad is not valid." }]);
+    expect(db.contacts.find((c) => c.brand === "Alexander Rose")).toMatchObject({ email: "new@x.com", cc: "keep@x.com", address: "Unit 9", handOrdered: false });
+    expect(db.contacts.find((c) => c.brand === "Actona Group")).toMatchObject({ email: "support@actona.com", handOrdered: true, updatedBy: "Sam Patel" });
+  });
+  it("refuses an empty sheet", async () => {
+    expect(await importSuppliers(chaseDb({}), SHOP, [], actor)).toEqual({ ok: false, error: "bad_request" });
   });
 });
 

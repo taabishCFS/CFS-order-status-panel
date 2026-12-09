@@ -8,6 +8,7 @@ import { ensureSeeded } from "../email/seed/index.server.js";
 import { DEFAULT_SITE_CODE } from "../email/seed/sites.js";
 import { buildCsv } from "./export-rules.js";
 import { MAX_ALL, NOT_ORDERABLE_STATUSES, PAGE_SIZE, buildChaseWhere, planSupplierEmails, splitEmails } from "./supplier-chase-rules.js";
+import { MAX_SUPPLIER_ROWS, readSupplierRows } from "./supplier-import.js";
 
 const statusLabels = new Map(statuses.map((x) => [x.id, x.label]));
 const brandOf = (vendor) => vendor?.trim() || "Unmapped";
@@ -65,6 +66,34 @@ export async function saveSupplier(db, shop, input, actor) {
   const data = { email: input.email || null, cc: input.cc || null, handOrdered: input.handOrdered, address: input.address || null, updatedBy: actor?.name ?? null };
   await db.supplierContact.upsert({ where: { shop_brand: { shop, brand: input.brand } }, create: { shop, brand: input.brand, ...data }, update: data });
   return { ok: true };
+}
+
+/**
+ * Saves a whole supplier spreadsheet at once (rows: { line, brand, email?, cc?, process?, address? }). Blank cells keep what the brand has now.
+ * Returns { ok, saved, created, unchanged, rejected: [{ line, reason }], rejectedCount } or { ok:false, error }.
+ */
+export async function importSuppliers(db, shop, rows, actor) {
+  if (!Array.isArray(rows) || rows.length < 1) return { ok: false, error: "bad_request" };
+  if (rows.length > MAX_SUPPLIER_ROWS) return { ok: false, error: "too_many_rows" };
+  const existing = await listSuppliers(db, shop);
+  const saved = await db.supplierContact.findMany({ where: { shop }, select: { brand: true } });
+  const hadContact = new Set(saved.map((s) => s.brand));
+  const { changes, rejected, unchanged } = readSupplierRows(rows, existing.map((e) => e.brand));
+  const current = new Map(existing.map((e) => [e.brand, e]));
+  const ops = changes.map(({ brand, ...change }) => {
+    const base = current.get(brand);
+    const data = {
+      email: (change.email ?? base?.email) || null,
+      cc: (change.cc ?? base?.cc) || null,
+      handOrdered: change.handOrdered ?? Boolean(base?.handOrdered),
+      address: (change.address ?? base?.address) || null,
+      updatedBy: actor?.name ?? null,
+    };
+    return db.supplierContact.upsert({ where: { shop_brand: { shop, brand } }, create: { shop, brand, ...data }, update: data });
+  });
+  for (let i = 0; i < ops.length; i += 100) await db.$transaction(ops.slice(i, i + 100));
+  const created = changes.filter((c) => !hadContact.has(c.brand)).length;
+  return { ok: true, saved: changes.length, created, unchanged, rejected: rejected.slice(0, 50), rejectedCount: rejected.length };
 }
 
 async function loadLines(db, shop, request) {

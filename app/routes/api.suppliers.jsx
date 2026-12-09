@@ -1,12 +1,12 @@
 import db from "../db.server";
-import { listSuppliers, saveSupplier } from "../orders/supplier-chase.server";
+import { importSuppliers, listSuppliers, saveSupplier } from "../orders/supplier-chase.server";
 import { readContactInput } from "../orders/supplier-chase-rules";
 import { authenticate } from "../shopify.server";
 import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 
 // GET: every brand with its supplier email, copy address and "ordered by hand" flag.
-// POST { brand, email, cc, handOrdered }: save one brand's details. Verified staff only.
+// POST { brand, email, cc, handOrdered }: save one brand's details. POST { rows: [{ line, brand, email, cc, process, address }] }: a whole spreadsheet at once. Verified staff only.
 // This loader also answers the browser's OPTIONS preflight.
 export const loader = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
@@ -25,6 +25,10 @@ export const action = async ({ request }) => {
     body = await request.json();
   } catch {
     return json({ error: "bad_request" }, 400);
+  }
+  if (Array.isArray(body?.rows)) {
+    const imported = await importSuppliers(db, session.shop, body.rows, staff);
+    return imported.ok ? json(imported) : json({ error: imported.error }, 400);
   }
   const read = readContactInput(body);
   if (read.error) return json({ error: read.error }, 400);
