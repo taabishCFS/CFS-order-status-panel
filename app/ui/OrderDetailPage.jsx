@@ -222,13 +222,13 @@ export default function OrderDetailPage({ id }) {
         <Column>
           <CustomerSection {...customerProps} part="billing" />
           <CustomerSection {...customerProps} part="info" />
+          <CustomerSection {...customerProps} part="instructions" />
+          <NotesSection key={detail.state.instructions?.at ?? 'none'} detail={detail} writer={writer} part="instructions" />
         </Column>
         <Column>
           <CustomerSection {...customerProps} part="shipping" />
           <ReviewSection id={id} verified={verified} emails={emails} setNotice={setNotice} />
           <BalanceReminderSection id={id} balance={detail.breakdown.balance} verified={verified} emails={emails} setNotice={setNotice} />
-          <CustomerSection {...customerProps} part="instructions" />
-          <NotesSection key={detail.state.instructions?.at ?? 'none'} detail={detail} writer={writer} part="instructions" />
           <AssignedStockBox id={id} verified={verified} />
         </Column>
         <div className="cfs-col cfs-col3">

@@ -33,7 +33,6 @@ Done and no longer listed: all pending commits pushed and deployed, migration `2
 - [ ] Strikethrough for cancelled container allocations in the Assigned By box (the app removes them now)
 - [ ] Weight, volume and boxes per order line (needs question 2)
 - [ ] Auto-allocation: check the clearance brand name and lines with no status
-- [ ] Order page tidying: empty space in the left column (Emails list names done 12 Dec)
 - [ ] Import SO & Expected Dates (parked)
 - [ ] Admin Login Activity (not built)
 - [ ] Online Order / Store Order list: ask what staff use it for
