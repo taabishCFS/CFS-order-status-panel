@@ -113,6 +113,10 @@ describe('describeEmail and templateLabel', () => {
     expect(templateLabel('status.3')).toBe('Order in progress');
     expect(templateLabel('weird.key')).toBe('weird.key');
   });
+
+  it('has a plain name for every supplier, delivery and bulk template, not the raw key', () => {
+    for (const k of ['supplier.order_form', 'supplier.chaseup', 'supplier.payment_advice', 'delivery.rescheduled', 'delivery.new_date', 'delivery.not_confirmed', 'bulk.customer', 'review.request']) expect(templateLabel(k)).not.toBe(k);
+  });
 });
 
 describe('emailDate', () => {

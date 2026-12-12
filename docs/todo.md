@@ -9,8 +9,10 @@ Done and no longer listed: all pending commits pushed and deployed, migration `2
 - [ ] Cancel order #1045 (unpaid duplicate of #1046), if not needed.
 
 ## C. Needs live checking
-- [ ] Order page Configuration box sometimes says "Configuration is unavailable right now (timeout)" (seen on #1046 and #1045, 8 Dec). Find out why.
 - [ ] Order #1046 in the app: Subtotal £999.96 and Balance £330.49 on the order page; Save PDF shows Amount Paid £330.49 and Balance Due £330.49. Capture the remaining £330.49 and check the two lines disappear.
+- [ ] Add New Product / Replacement on a real order: greyed row, same discount percent, new line at Payment Process
+- [ ] Suppliers page: import `C:\Users\Admin\Downloads\suppliers_import.csv` (72 suppliers), then download the list and compare
+- [ ] Process Order: the ORDER FORM shows first; send one to the Supplier test address and check the email arrives (the email does not match the form yet)
 - [ ] Revolut Orders (the payment gateway name must contain "revolut") and Service Issue By Vendor.
 - [ ] Containers due-soon list and the container alert email.
 - [ ] Send balance reminder on #1044 (needs the user's OK). Check the Emails list and the pay link.
@@ -22,7 +24,7 @@ Done and no longer listed: all pending commits pushed and deployed, migration `2
 - [x] 1-2 suppliers (answered 8 Dec; sheet to be loaded once at go-live)
 - [ ] 1 Xero codes
 - [ ] 2-4 weights, 20Kg TNT orders, empty FurDeco columns
-- [ ] 5 greyed-out rows
+- [x] 5 greyed-out rows (built: Add New Product and Replacement)
 - [ ] 6-10 shop and POS
 - [ ] 11 which cron jobs run
 - [ ] Area page: needs the old area list (lives only in the old database `area_master`): screenshot, paste or export
@@ -31,7 +33,7 @@ Done and no longer listed: all pending commits pushed and deployed, migration `2
 - [ ] Strikethrough for cancelled container allocations in the Assigned By box (the app removes them now)
 - [ ] Weight, volume and boxes per order line (needs question 2)
 - [ ] Auto-allocation: check the clearance brand name and lines with no status
-- [ ] Order page tidying: Emails list shows raw template keys; empty space in the left column
+- [ ] Order page tidying: empty space in the left column (Emails list names done 12 Dec)
 - [ ] Import SO & Expected Dates (parked)
 - [ ] Admin Login Activity (not built)
 - [ ] Online Order / Store Order list: ask what staff use it for
@@ -44,6 +46,7 @@ Done and no longer listed: all pending commits pushed and deployed, migration `2
 ## G. Going live
 - [ ] Check the whole app as a non-admin staff member (permissions)
 - [ ] Move Render off the sleeping plan
+- [ ] Put the configurator on a paid instance (should stop the "Configuration is unavailable right now (timeout)" message on the order page; check after the change)
 - [ ] Set `SCOPES` on Render to include `read_all_orders`; set the `TRUSTPILOT_INVITE_EMAIL` fallback
 - [ ] Take email out of test mode (needs the review link, sender and BCC answers)
 - [ ] Run all pending migrations on the live database

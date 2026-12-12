@@ -30,6 +30,14 @@ const LABELS: Record<string, string> = {
   'enquiry.reply': 'Ticket reply',
   invoice: 'Order invoice',
   expected_date: 'Expected date',
+  'delivery.rescheduled': 'Delivery rescheduled',
+  'delivery.new_date': 'New delivery date',
+  'delivery.not_confirmed': 'Delivery not confirmed',
+  'bulk.customer': 'Bulk message to customers',
+  'supplier.order_form': 'Supplier order form',
+  'supplier.chaseup': 'Supplier chase-up',
+  'supplier.payment_advice': 'Supplier payment advice',
+  'review.request': 'Review request',
 };
 
 const STATUS_WORDS: Record<string, string> = { queued: 'Queued', sending: 'Sending', sent: 'Sent', failed: 'Failed', skipped: 'Skipped' };
