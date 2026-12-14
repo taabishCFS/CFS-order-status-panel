@@ -243,7 +243,7 @@ Click an order number to open the full order.
 
 **Select every item:** the tick box at the top of the items table ticks or unticks all items.
 
-**BOOK & EMAIL on an order:** a window shows the booking email first. **Send Email to Customer** books the delivery and sends it; **Cancel** does neither. An order with no email address cannot be emailed, so use **BOOK & SAVE**. Once the email is sent, the item shows **EMAILED: YES** under it.
+**BOOK & EMAIL on an order:** a window shows the booking email first. **Send Email to Customer** books the delivery and sends it; **Cancel** does neither. An order with no email address cannot be emailed, so use **BOOK & SAVE**. Under each item, **Email? Yes** means the booking email has been sent for it and **No** means it has not.
 
 **Refund percentage in the delay email:** it follows the saved condition (50% or 75%). Press **Save condition** before **EMAIL**.
 
@@ -1154,6 +1154,7 @@ These will be added to this guide as soon as they are built:
 | 14 Dec 2026 | 148 | **Orders by Brand** shows Choice in the **Site** column for orders with no site code |
 | 14 Dec 2026 | 149 | New orders get an **expected date** from each product's delivery time; the order page has a tick box that selects all items |
 | 14 Dec 2026 | 150 | **BOOK & EMAIL** on an order shows the email before sending; booked items show **Emailed: Yes**; the refund email follows the chosen 50% or 75%; items table layout fixed |
+| 14 Dec 2026 | 151 | Each item on the order page shows **Email? Yes / No** under it, as on the old pages |
 | 5 Dec 2026 | 100 | Order page: the two boxes "Allocate from stock" and "Allocate from containers" are removed (the old page only has the per-item buttons, which do the same). New automatic stock jobs, copied from the two old cron jobs: free stock (all brands except HUMZ) and container stock (HUMZ). They give stock and set the line status (43, 5, 40 or 57) under the name FreeStock Auto or Container Auto. They stay OFF until the Render settings in docs/auto-allocation.md are added |
 | 5 Dec 2026 | 99 | Stock rules from the admin head: only HUMZ items get the red container button; every other brand gets the green free stock button. The extra status "Allocated From Container Stock" (63) is not used (assigning by hand leaves the status alone). When an order or an item is cancelled, the quantity goes back to its container and the allocation is removed (checked each time Shopify tells us the order changed). All pages use the wide layout |
 | 4 Dec 2026 | 98 | Free Stock and Container Items now look like the old pages: a bar with the count, paging, Add New and Export, a filter bar (brand or vendor, stock pills with counts, search) and one table row per item with the old columns. Container Items has an **XLSX Sheet** link to the new **Container by Vendor** page: pick This Week, This Month, Last Month, Last 2 Months, Last 6 Months, This Year, Last Year or a Custom Range and press Download XLSX for the old spreadsheet (one sheet per vendor: stock in warehouse, on the water and in production, orders in the period by HUMZ, normal, UD and shop, ratio and CBM) |

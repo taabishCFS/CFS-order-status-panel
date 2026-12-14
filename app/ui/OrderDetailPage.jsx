@@ -13,6 +13,7 @@ import ConfigurationSection from './ConfigurationSection.jsx';
 import CustomerSection from './CustomerSection.jsx';
 import DamageSection from './DamageSection.jsx';
 import DeliveryBookingSection from './DeliveryBookingSection.jsx';
+import EmailedPill from './EmailedPill.jsx';
 import BookingStrip from './BookingStrip.jsx';
 import { deliveryDateText } from './bookingStrip';
 import DocumentsSection from './DocumentsSection.jsx';
@@ -282,6 +283,7 @@ export default function OrderDetailPage({ id }) {
                   {(bookings.some((b) => b.lineId === l.id) || deliveryOf(state, l.id) === 'confirmed') && (
                     <div><BookingStrip booking={bookings.find((b) => b.lineId === l.id)} stamp={state.delivery?.[l.id]} /></div>
                   )}
+                  {!/\[cfg:\d+:v\d+\]/.test(l.title) && <div><EmailedPill emailed={bookings.some((b) => b.lineId === l.id && b.emailed)} /></div>}
                 </s-table-cell>
                 <s-table-cell>{l.sku || 'Unavailable'}</s-table-cell>
                 <s-table-cell>{l.quantity}</s-table-cell>

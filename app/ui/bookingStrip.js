@@ -13,12 +13,10 @@ export function bookingStrip(booking, deliveryStamp) {
   const confirmed = deliveryStamp?.outcome === "confirmed" ? { date: dmyFromStamp(deliveryStamp.at) } : null;
   if (!booking && !confirmed) return null;
   const requested = booking?.requestedDate ? { requested: dmyOf(booking.requestedDate) } : {};
-  const emailed = booking?.emailed ? { emailed: true } : {};
-  if (booking && booking.partner && booking.partner !== "CFS") return { kind: "carrier", name: booking.partner.toUpperCase(), ...requested, ...emailed, confirmed };
+  if (booking && booking.partner && booking.partner !== "CFS") return { kind: "carrier", name: booking.partner.toUpperCase(), ...requested, confirmed };
   return {
     kind: "own",
     ...requested,
-    ...emailed,
     date: dmyOf(booking?.date),
     van: booking?.vanName ? booking.vanName.toUpperCase() : "",
     drop: booking?.drop ? `DROP${booking.drop}` : "",
