@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { datePage } from "./delivery-confirm-page.js";
-import { chooseDate, dateChoices, readToken, scheduleLink } from "./delivery-date.server.js";
+import { chooseDate, dateChoices, readToken, requestedDates, scheduleLink } from "./delivery-date.server.js";
 
 const shop = "s.myshopify.com";
 const orderId = "gid://shopify/Order/1";
@@ -43,14 +43,16 @@ describe("delivery date page", () => {
     expect(html).not.toContain("{{");
   });
 
-  it("books the date once and then the link expires", async () => {
+  it("records the requested date once and then the link expires", async () => {
     const db = fakeDb();
     const now = new Date("2026-12-14T10:00:00Z");
     const sent = [];
     const args = { shop, token: token(), date: "2026-12-16", now, queue: async (q) => sent.push(q) };
     expect(await chooseDate(db, { ...args, date: "2026-12-19" })).toEqual({ ok: false, code: "bad_date" });
     expect(await chooseDate(db, args)).toMatchObject({ ok: true, date: "2026-12-16" });
-    expect(db.bookings[0]).toMatchObject({ partner: "FedEx", date: "2026-12-16" });
+    expect(db.bookings[0]).toMatchObject({ partner: "FedEx" });
+    expect(db.bookings[0].date).toBeUndefined();
+    expect(requestedDates(db.history).get("l1")).toBe("2026-12-16");
     expect(sent).toEqual([{ orderId, lineIds: ["l1"], date: "16/12/2026" }]);
     expect(await chooseDate(db, args)).toEqual({ ok: false, code: "invalid" });
   });

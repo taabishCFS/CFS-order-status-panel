@@ -1,3 +1,4 @@
+import { requestedDates } from "./delivery-date.server.js";
 import { LIVE_STATUSES, pmFollowers } from "./delivery-rules.js";
 import { placeOnVan } from "./drop-shift.server.js";
 
@@ -97,9 +98,10 @@ export async function orderDelivery(db, shop, orderId) {
     db.deliveryBooking.findMany({ where: { shop, orderId } }),
     db.deliveryHistory.findMany({ where: { shop, orderId }, orderBy: [{ createdAt: "desc" }], take: 100 }),
   ]);
+  const requested = requestedDates(history);
   return {
     fleet: { drivers: fleet.drivers.filter((d) => d.active), vans: fleet.vans.filter((v) => v.active), slots: fleet.slots.filter((s) => s.active) },
-    bookings: bookings.map((b) => bookingView(b, names)),
+    bookings: bookings.map((b) => ({ ...bookingView(b, names), requestedDate: requested.get(b.lineId) ?? null })),
     history: history.map((h) => ({ id: h.id, action: h.action, partner: h.partner ?? "CFS", lineId: h.lineId, date: h.date, vanName: h.vanName ?? "", driverName: h.driverName ?? "", drop: h.drop, amPm: h.amPm, reason: h.reason ?? "", actorName: h.actorName, createdAt: h.createdAt.toISOString() })),
   };
 }

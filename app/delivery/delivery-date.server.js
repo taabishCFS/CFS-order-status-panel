@@ -6,7 +6,7 @@ import { dmy, longDate } from "./delivery-confirm.server.js";
 export const FEDEX_STATUS = 38;
 export const DATE_PATH = "/apps/cfs-delivery/delivery-date";
 const PARTNER = "FedEx";
-const CHOSEN = "customer_scheduled";
+export const CHOSEN = "customer_scheduled";
 const BY = "By Customer";
 const CHOICES = 130; // weekdays offered, about six months
 
@@ -60,7 +60,7 @@ export async function loadDatePage(db, { shop, token, now = new Date() }) {
 }
 
 /**
- * Saves the customer's date as the FedEx delivery date of the open lines and sends the confirmation (queue({ orderId, lineIds, date })).
+ * Saves the date as the customer requested date of the open lines (marked FedEx) and sends the confirmation (queue({ orderId, lineIds, date })).
  * Returns { ok: true, date, order } or { ok: false, code: "invalid" | "bad_date" }.
  */
 export async function chooseDate(db, { shop, token, date, queue, now = new Date() }) {
@@ -69,11 +69,17 @@ export async function chooseDate(db, { shop, token, date, queue, now = new Date(
   const { order, lines } = await openLines(db, shop, orderId);
   if (lines.length === 0) return { ok: false, code: "invalid" };
   if (!dateChoices(now).includes(date)) return { ok: false, code: "bad_date" };
-  const data = { date, partner: PARTNER, vanId: null, driverId: null, drop: null, amPm: null, prebook: false, confirmToken: null, confirmedAt: null, confirmNote: null, bookedByName: BY };
+  // Like the old system, the choice is only the customer's requested date: the delivery date stays empty until staff book it.
   for (const l of lines) {
-    await db.deliveryBooking.upsert({ where: { shop_lineId: { shop, lineId: l.lineId } }, update: data, create: { shop, orderId, lineId: l.lineId, ...data } });
-    await db.deliveryHistory.create({ data: { shop, orderId, lineId: l.lineId, action: CHOSEN, partner: PARTNER, date, reason: `Customer chose ${dmy(date)}`, actorName: BY } });
+    await db.deliveryBooking.upsert({ where: { shop_lineId: { shop, lineId: l.lineId } }, update: {}, create: { shop, orderId, lineId: l.lineId, partner: PARTNER, bookedByName: BY } });
+    await db.deliveryHistory.create({ data: { shop, orderId, lineId: l.lineId, action: CHOSEN, partner: PARTNER, date, reason: `Customer requested ${dmy(date)}`, actorName: BY } });
   }
   if (queue) await queue({ orderId, lineIds: lines.map((l) => l.lineId), date: dmy(date) });
   return { ok: true, date, order: { name: order.name } };
+}
+
+/** lineId -> the date the customer asked for, from delivery history rows. */
+export function requestedDates(history) {
+  const rows = history.filter((h) => h.action === CHOSEN).sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+  return new Map(rows.map((h) => [h.lineId, h.date]));
 }

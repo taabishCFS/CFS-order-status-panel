@@ -1,4 +1,5 @@
 // The Carrier Deliveries lists: order lines for one carrier (or White Glove, DHD, or allocated and booked), with their booking.
+import { CHOSEN, requestedDates } from "./delivery-date.server.js";
 import { listFleet } from "./delivery.server.js";
 import { deliveryTypeOf } from "./bulk-delivery-rules.js";
 import { orderIsWhiteGlove } from "./maxpro-rules.js";
@@ -40,6 +41,7 @@ export async function carrierRows(db, shop, params) {
     cfg.whiteGlove || cfg.booked || cfg.unbooked ? db.orderLine.findMany({ where: { shop, orderId: { in: orderIds } } }) : [],
     cfg.unbooked ? db.deliveryHistory.findMany({ where: { shop, orderId: { in: orderIds } } }) : [],
   ]);
+  const requested = requestedDates(await db.deliveryHistory.findMany({ where: { shop, action: CHOSEN, lineId: { in: lines.map((l) => l.lineId) } } }));
   const orderOf = new Map(orders.map((o) => [o.orderId, o]));
   const bookingOf = new Map(allBookings.map((b) => [b.lineId, b]));
   const chaseOf = new Map(chases.map((c) => [c.lineId, c.lastChasedAt]));
@@ -73,7 +75,7 @@ export async function carrierRows(db, shop, params) {
     rows.push({
       lineId: l.lineId, variantId: l.variantId ?? null, orderId: l.orderId, orderName: o.name, orderDate: o.createdAt.toISOString(), email: o.email ?? "",
       brand: brandOf(l.vendor), postcode: o.postcode ?? "", product: l.title, code: l.sku ?? "", quantity: l.quantity,
-      custDate: b?.date ?? l.expectedDate ?? null, expectedDate: l.expectedDate ?? null, lastChaseDate: chaseOf.get(l.lineId)?.toISOString?.() ?? null,
+      custDate: requested.get(l.lineId) ?? b?.date ?? l.expectedDate ?? null, expectedDate: l.expectedDate ?? null, lastChaseDate: chaseOf.get(l.lineId)?.toISOString?.() ?? null,
       date: b?.date ?? null, van: b?.partner === OWN ? vanOf.get(b.vanId)?.name ?? "" : "",
       driver: b?.partner === OWN ? driverOf.get(b.driverId ?? vanOf.get(b.vanId)?.driverId) ?? "" : "", drop: b?.partner === OWN ? b.drop ?? null : null,
       slot: b?.amPm === "AM" || b?.amPm === "PM" ? b.amPm : "", size: l.variantTitle ?? "", deliveryType: cfg.booked ? deliveryTypeOf(titles.get(l.orderId) ?? []) : "", confirmed: l.deliveryOutcome ?? null, confirmNote: b?.confirmNote ?? null, emailed: Boolean(b?.emailed),

@@ -12,9 +12,11 @@ const dmyFromStamp = (at) => {
 export function bookingStrip(booking, deliveryStamp) {
   const confirmed = deliveryStamp?.outcome === "confirmed" ? { date: dmyFromStamp(deliveryStamp.at) } : null;
   if (!booking && !confirmed) return null;
-  if (booking && booking.partner && booking.partner !== "CFS") return { kind: "carrier", name: booking.partner.toUpperCase(), confirmed };
+  const requested = booking?.requestedDate ? { requested: dmyOf(booking.requestedDate) } : {};
+  if (booking && booking.partner && booking.partner !== "CFS") return { kind: "carrier", name: booking.partner.toUpperCase(), ...requested, confirmed };
   return {
     kind: "own",
+    ...requested,
     date: dmyOf(booking?.date),
     van: booking?.vanName ? booking.vanName.toUpperCase() : "",
     drop: booking?.drop ? `DROP${booking.drop}` : "",
