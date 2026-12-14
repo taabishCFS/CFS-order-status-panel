@@ -1,6 +1,6 @@
 // The line under each product on the order page that shows how it is booked, like the old order details page:
 //   CFS own van:   truck icon, date, "VAN 1", "DROP1", driver, and a green "C" with the date when the customer confirmed
-//   any carrier:   just the partner name (TNT, FUR DECO, PALLET ...)
+//   any carrier:   just the partner name (FedEx, FUR DECO, PALLET ...)
 const dmyOf = (iso) => (iso ? iso.split("-").reverse().join("/") : "");
 const dmyFromStamp = (at) => {
   if (!at) return "";

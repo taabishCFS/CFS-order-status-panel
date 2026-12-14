@@ -22,6 +22,11 @@ async function createIgnoringDuplicate(create) {
 export const UPGRADES = [
   { key: "delivery.booking_confirmation", from: [BOOKING_CONFIRMATION_V1, BOOKING_CONFIRMATION_RED], to: BOOKING_CONFIRMATION_BODY, reason: "Confirm button (brown) added" },
   { key: "delivery.new_date", from: [NEW_DATE_RED], to: NEW_DATE_BODY, reason: "Confirm button made brown" },
+  // The courier changed from TNT to FedEx: the old wording is today's with the old name and link put back.
+  ...["tracking", "status.38"].map((key) => {
+    const { body } = SEEDED_TEMPLATES.find((t) => t.key === key);
+    return { key, from: [body.replaceAll("FedEx", "TNT").replace("https://www.fedex.com/en-gb/tracking.html", "https://www.tnt.com/express/en_gb/site/home.html")], to: body, reason: "Courier changed from TNT to FedEx" };
+  }),
 ];
 
 async function applyUpgrades(db, shop) {

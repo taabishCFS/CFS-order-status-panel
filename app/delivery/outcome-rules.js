@@ -6,11 +6,11 @@ export const KINDS = {
 };
 export const PAGE_SIZE = 100;
 export const ALL_SIZE = 2000;
-export const PARTNER_FILTERS = ["TNT", "Pallet", "Fur Deco", "Graham Scotland", "Graham Devon"];
+export const PARTNER_FILTERS = ["FedEx", "Pallet", "Fur Deco", "Graham Scotland", "Graham Devon"];
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Reads ?kind=&q=&brand=&van=&pay=&from=&to=&page=&all=. `van` is a van id or "partner:TNT". */
+/** Reads ?kind=&q=&brand=&van=&pay=&from=&to=&page=&all=. `van` is a van id or "partner:FedEx". */
 export function parseOutcomeParams(searchParams) {
   const page = Number(searchParams.get("page"));
   const text = (name, max = 200) => (searchParams.get(name) ?? "").trim().slice(0, max);
@@ -27,7 +27,7 @@ export function parseOutcomeParams(searchParams) {
   };
 }
 
-/** The partner named by a van filter ("partner:TNT" gives "TNT"), or null. */
+/** The partner named by a van filter ("partner:FedEx" gives "FedEx"), or null. */
 export const partnerOf = (van) => (van?.startsWith("partner:") && PARTNER_FILTERS.includes(van.slice(8)) ? van.slice(8) : null);
 
 /** Does the order match the search (order number, postcode or email contains the text)? */

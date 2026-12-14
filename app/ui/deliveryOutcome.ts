@@ -9,7 +9,7 @@ export interface OutcomeRow {
 export interface OutcomeList { rows: OutcomeRow[]; total: number; page: number; pageCount: number; size: number; vans: { id: string; name: string }[]; payModes: string[]; brands: string[] }
 export interface OutcomeFilter { kind: OutcomeKind; q: string; brand: string; van: string; pay: string; from: string; to: string; page: number; all: boolean }
 
-export const PARTNER_OPTIONS = ['TNT', 'Pallet', 'Fur Deco', 'Graham Scotland', 'Graham Devon'];
+export const PARTNER_OPTIONS = ['FedEx', 'Pallet', 'Fur Deco', 'Graham Scotland', 'Graham Devon'];
 export const TITLES: Record<OutcomeKind, string> = { completed: 'Delivery Completed', failed: 'Failed Delivery / Collection' };
 
 type Result<T> = { ok: true; data: T } | { ok: false; message: string };

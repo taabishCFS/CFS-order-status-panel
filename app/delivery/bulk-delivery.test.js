@@ -55,7 +55,7 @@ describe("rules", () => {
     expect(deliveryTypeOf(["Sofa"])).toBe("Free Door Delivery");
   });
   it("reads each action and refuses bad ones", () => {
-    expect(readBulkRequest({ action: "mark", mark: "TNT", lineIds: ["a"] }).value.mark).toBe("TNT");
+    expect(readBulkRequest({ action: "mark", mark: "FedEx", lineIds: ["a"] }).value.mark).toBe("FedEx");
     expect(readBulkRequest({ action: "mark", mark: "UPS", lineIds: ["a"] }).error).toBe("bad_request");
     const book = { action: "book", date: "2026-12-02", vanId: "v", rows: [{ lineId: "a", drop: 1, amPm: "AM" }] };
     expect(readBulkRequest(book).value).toMatchObject({ vanId: "v", rows: [{ lineId: "a", drop: 1, amPm: "AM" }] });
@@ -114,7 +114,7 @@ describe("the Book Delivery list", () => {
   });
   it("hides booked and carrier-marked lines but keeps pre-booked ones", async () => {
     db.deliveryBooking.rows.push({ shop: SHOP, orderId: O(1), lineId: "L1", partner: "CFS", date: "2026-12-02" });
-    db.deliveryBooking.rows.push({ shop: SHOP, orderId: O(2), lineId: "L3", partner: "TNT", date: null });
+    db.deliveryBooking.rows.push({ shop: SHOP, orderId: O(2), lineId: "L3", partner: "FedEx", date: null });
     db.deliveryBooking.rows.push({ shop: SHOP, orderId: O(1), lineId: "L2", partner: "CFS", date: "2026-12-03", prebook: true });
     const r = await listBookable(db, SHOP, { q: "", brand: null, page: 1 });
     expect(r.rows.map((x) => [x.lineId, x.prebook])).toEqual([["L4", false], ["L2", true]]);

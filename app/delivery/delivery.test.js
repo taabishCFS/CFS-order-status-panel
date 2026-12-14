@@ -77,8 +77,8 @@ describe("reading requests", () => {
     expect(readBookingRequest({ action: "reschedule", lineIds: ["a"], reason: "x", attempted: true, charge: "abc" }).error).toBe("bad_charge");
   });
   it("a carrier booking keeps only the date, and slots are All Day, AM or PM", () => {
-    const r = readBookingRequest({ action: "book", lineIds: ["a"], date: "2026-12-02", partner: "TNT", vanId: "v", driverId: "d", drop: 4, amPm: "PM" });
-    expect(r.value).toMatchObject({ partner: "TNT", vanId: null, driverId: null, drop: null, amPm: null });
+    const r = readBookingRequest({ action: "book", lineIds: ["a"], date: "2026-12-02", partner: "FedEx", vanId: "v", driverId: "d", drop: 4, amPm: "PM" });
+    expect(r.value).toMatchObject({ partner: "FedEx", vanId: null, driverId: null, drop: null, amPm: null });
     expect(readBookingRequest({ action: "book", lineIds: ["a"], date: "2026-12-02" }).value.partner).toBe("CFS");
     expect(readBookingRequest({ action: "book", lineIds: ["a"], date: "2026-12-02", partner: "Nobody" }).error).toBe("bad_partner");
     expect(readBookingRequest({ action: "book", lineIds: ["a"], date: "2026-12-02", amPm: "ALL" }).value.amPm).toBe("ALL");
@@ -157,10 +157,10 @@ describe("booking", () => {
     expect(failed).toMatchObject({ ok: true, email: "email_off" });
   });
   it("keeps the partner on the booking and in the history", async () => {
-    await bookDelivery(db, { shop: SHOP, orderId: O(1), request: book({ partner: "TNT" }), actor });
+    await bookDelivery(db, { shop: SHOP, orderId: O(1), request: book({ partner: "FedEx" }), actor });
     const view = await orderDelivery(db, SHOP, O(1));
-    expect(view.bookings[0].partner).toBe("TNT");
-    expect(view.history[0].partner).toBe("TNT");
+    expect(view.bookings[0].partner).toBe("FedEx");
+    expect(view.history[0].partner).toBe("FedEx");
   });
   it("re-booking replaces the booking instead of adding one", async () => {
     await bookDelivery(db, { shop: SHOP, orderId: O(1), request: book(), actor });

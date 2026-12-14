@@ -10,7 +10,7 @@ const dmy = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
 //   [Book Delivery]  [partner]
 //   [date] [Driver] [VAN] [Drop] [Delivery slot]
 //   [BOOK & EMAIL] [BOOK & SAVE] [RESCHEDULE]   Delivery Update History
-// CFS has van, driver, drop and slot; the carriers (TNT, Pallet...) only get a date.
+// CFS has van, driver, drop and slot; the carriers (FedEx, Pallet...) only get a date.
 // `id` is the numeric order id; `picked` is the ticked line ids.
 export default function DeliveryBookingSection({ id, lines, picked, setNotice, onLoaded }) {
   const staff = useStaff();
@@ -41,13 +41,14 @@ export default function DeliveryBookingSection({ id, lines, picked, setNotice, o
   const nameOf = (lineId) => lines.find((l) => l.id === lineId)?.title ?? 'Item';
 
   // Show the carrier already saved for the ticked items, like the old list.
-  const savedPartners = [...new Set(bookedPicked.map((b) => b.partner))];
+  const savedPartners = [...new Set((picked.length ? bookedPicked : data?.bookings ?? []).map((b) => b.partner))];
   const savedPartner = savedPartners.length === 1 ? savedPartners[0] : '';
   useEffect(() => { if (savedPartner) setForm((f) => ({ ...f, partner: savedPartner })); }, [savedPartner]);
 
   async function save() {
     setBusy('partner');
-    const res = await savePartner(id, picked, form.partner);
+    // With nothing ticked the partner is saved for the whole order, so it can be noted before talking to the customer.
+    const res = await savePartner(id, none ? lines.map((l) => l.id) : picked, form.partner);
     setBusy(false);
     if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
     setNotice({ tone: 'success', text: `${form.partner} saved. Book the date when the customer has agreed it.` });
@@ -107,7 +108,7 @@ export default function DeliveryBookingSection({ id, lines, picked, setNotice, o
           {PARTNERS.map((p) => <s-option key={p} value={p}>{p}</s-option>)}
         </s-select>
           </div>
-          {!own && <LegacyButton tone="navy" disabled={none || !staff || busy || undefined} loading={busy === 'partner' || undefined} onClick={save}>SAVE</LegacyButton>}
+          {!own && <LegacyButton tone="navy" disabled={!staff || busy || undefined} loading={busy === 'partner' || undefined} onClick={save}>SAVE</LegacyButton>}
         </div>
 
         <s-grid gridTemplateColumns={own ? 'minmax(180px, 1.4fr) repeat(4, minmax(0, 1fr))' : '1fr'} gap="base">

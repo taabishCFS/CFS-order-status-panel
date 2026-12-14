@@ -1,4 +1,4 @@
-// Rules for the Carrier Deliveries pages (TNT, Pallet, FurDeco, DHD, White Glove, Allocated From Stock + Delivery Booked).
+// Rules for the Carrier Deliveries pages (FedEx, Pallet, FurDeco, DHD, White Glove, Allocated From Stock + Delivery Booked).
 // One list of order lines each, from the legacy tnt_orders / pallet_orders / furdeco_orders / dhd_orders / white_glove_delivery_orders pages.
 import statuses from "../../extensions/cfs-order-status/src/statuses.json";
 
@@ -9,7 +9,7 @@ const label = new Map(statuses.map((s) => [s.id, s.label]));
  * `statuses`: only these line statuses; `except`: every status but these; `whiteGlove`: orders that bought White Glove delivery.
  */
 export const CARRIERS = {
-  tnt: { title: "TNT Orders", partner: "TNT", statuses: [4, 14, 43, 61, 31, 46, 45, 44], file: "tnt_orders.csv", emailLabel: "Send TNT Email" },
+  tnt: { title: "FedEx Orders", partner: "FedEx", statuses: [4, 14, 43, 61, 31, 46, 45, 44], file: "fedex_orders.csv", emailLabel: "Send FedEx Email" },
   pallet: { title: "Pallet Orders", partner: "Pallet", except: [6, 7, 9, 32, 58, 50], file: "pallet_orders.csv", emailLabel: "Send Pallet Email" },
   furdeco: { title: "FurDeco Orders", partner: "Fur Deco", statuses: [4, 14, 43, 61, 31, 46, 45, 44, 82, 47, 48, 49, 55], file: "Furdeco-Orders.csv", emailLabel: "Send FurDeco Email" },
   dhd: { title: "DHD Orders", statuses: [36], file: "dhd_orders.csv", emailLabel: "Send Email" },

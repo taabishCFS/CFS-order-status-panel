@@ -22,7 +22,7 @@ const CSS = `
 @media (max-width: 700px) { .cfs-status-row, .cfs-status-row2 { grid-template-columns: 1fr; } }
 `;
 
-// Order Status Updates. Like the old Go button it changes the ticked items; the order status itself is offered once every item has the same status.
+// Order Status Updates. Like the old Go button it changes the ticked items, and the order takes the status once every item has it.
 export default function StatusSection({ orderId, detail, picked, loading, loadFailed, writer, setNotice, emails, historyLink }) {
   const { saving, ready, write } = writer;
   // The save state is shared by every section of the order page, so only the button pressed here shows loading.
@@ -44,13 +44,16 @@ export default function StatusSection({ orderId, detail, picked, loading, loadFa
     // Work out the email from the record as it is now, before the save refreshes it.
     const input = statusEmailInput({ state: detail.state, allLineIds: lineIds, scope: forScope, lineIds: ids, statusId: status.id });
     let changeId = '';
+    let orderChanged = forScope === 'order';
     const ok = await write((state, meta) => {
       changeId = meta.entryId;
-      return applyChange(state, { scope: forScope, lineIds: ids, status, extras, allLineIds: lineIds, ...meta });
+      const next = applyChange(state, { scope: forScope, lineIds: ids, status, extras, allLineIds: lineIds, ...meta });
+      orderChanged = forScope === 'order' || (next.order !== state.order && next.order?.statusId === status.id);
+      return next;
     });
     if (!ok) return;
     if (email) await sendAfterSave({ body: emailRequest({ orderId, statusId: status.id, ...input, changeId }), setNotice, emails });
-    if (forScope === 'order') {
+    if (orderChanged) {
       const tag = await syncStatusTag(orderId, status.label);
       if (!tag.ok) setNotice({ tone: 'warning', text: `Status saved, but the order tag for the Orders list could not be updated: ${tag.message}` });
     }

@@ -221,10 +221,10 @@ ${table("Delivery Date", 200, "{{line_delivery_date}}<br>{{line_slot}}")}
   },
   {
     key: "status.38",
-    label: "Delivery booking request (TNT)",
+    label: "Delivery booking request (FedEx)",
     subject: "Delivery Booking Request : {{site_name}}",
     body: `${HELLO}
-<p>Your order number <strong>{{order_number}}</strong> will be delivered by our courier service TNT.</p>
+<p>Your order number <strong>{{order_number}}</strong> will be delivered by our courier service FedEx.</p>
 <p style="text-align:center;margin:20px 0;">
   <a href="{{site_url}}tntOrderSchedule.php?vOrderNo={{order_number}}&amp;vEmail={{customer_email}}"
      style="display:inline-block;background:#4D403A;color:#fff;padding:12px 28px;border-radius:5px;text-decoration:none;font-weight:bold;">
@@ -234,6 +234,6 @@ ${table("Delivery Date", 200, "{{line_delivery_date}}<br>{{line_slot}}")}
 <p>Please note this is an all-day service : delivery can be any time between 8am and 5pm on your chosen day (Monday to Friday).</p>
 <p>Please do not hesitate to email back if you need any further assistance.</p>
 <p>Warm regards,<br>Delivery Department<br>{{site_name}}</p>`,
-    mustContain: ["delivered by our courier service TNT", "Choose Your Delivery Date"],
+    mustContain: ["delivered by our courier service FedEx", "Choose Your Delivery Date"],
   },
 ];

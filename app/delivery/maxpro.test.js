@@ -38,7 +38,7 @@ describe("the Maxpro list", () => {
     expect(r.rows[0]).toMatchObject({ deliverable: 1, brands: ["Acme", "Zed"], client: "Cust 1" });
   });
   it("keeps a carrier-marked or pre-booked line on only when it is not booked for a date", async () => {
-    db.deliveryBooking = table([{ shop: SHOP, orderId: O(1), lineId: "L11", partner: "TNT", date: null, prebook: false }]);
+    db.deliveryBooking = table([{ shop: SHOP, orderId: O(1), lineId: "L11", partner: "FedEx", date: null, prebook: false }]);
     expect(names(await listMaxpro(db, SHOP, { q: "", brand: null, whiteGlove: false, all: false, page: 1 }))).toEqual(["#1007"]);
     db.deliveryBooking = table([{ shop: SHOP, orderId: O(1), lineId: "L11", partner: "CFS", date: "2026-12-01", prebook: true }]);
     expect(names(await listMaxpro(db, SHOP, { q: "", brand: null, whiteGlove: false, all: false, page: 1 }))).toEqual(["#1007", "#1001"]);

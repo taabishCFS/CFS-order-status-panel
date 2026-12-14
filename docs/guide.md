@@ -66,11 +66,11 @@ This guide shows you, step by step, how to use the new order screens in Shopify.
 | 46 | Marketing Sales Report (item sales by brand, range, category, product, month, day, source or order; CSV) | Ready |
 | 34 | Supplier Collection page (book by brand, van and date; address on Suppliers page) | Ready |
 | 33 | Instock Delivery Not Booked page (payment filter, CSV of ticked items) | Ready |
-| 32 | Carrier pages (TNT, Pallet, FurDeco, DHD, White Glove, Allocated + Booked) with filters, email and CSV | Ready |
+| 32 | Carrier pages (FedEx, Pallet, FurDeco, DHD, White Glove, Allocated + Booked) with filters, email and CSV | Ready |
 | 31 | Completed Delivery, Failed Delivery/Collection and On Hold Delivery pages with filters and CSV downloads | Ready |
 | 30 | Delivery Report CSV (Max) page (Maxpro): paid orders still to deliver, brand filter, White Glove list, Send Bulk Email, Order Wise and Product Wise files | Ready |
 | 29 | Delivery Booked page: every booked delivery by day, van and driver in drop order; change drops, reschedule, download the day, a Pick List or a Driver Sheet | Ready |
-| 28 | Book Delivery page: tick the ready lines, mark TNT/Pallet/FurDeco or book them onto a van with drops and times, email the customers | Ready |
+| 28 | Book Delivery page: tick the ready lines, mark FedEx/Pallet/FurDeco or book them onto a van with drops and times, email the customers | Ready |
 | 26 | Van Management and Driver Management: tables like the old system, with ADD NEW, INACTIVE, ACTIVE and DELETE; a van has a driver and co-driver | Ready |
 | 27 | Book Delivery box on an order, laid out like the old system: partner, date, driver, van, drop, slot, Book & Email, Book & Save, Reschedule | Ready |
 | 47 | Customer delivery confirmation: CLICK HERE TO CONFIRM in the booking email opens a page on the store website; the answer shows on the delivery pages. Bulk Reschedule and Not Confirmed Email on the delivery pages | Ready |
@@ -234,7 +234,7 @@ Click an order number to open the full order.
 **Change the status**
 
 1. Tick the products in the **Items** table, then go to the blue **Order Status Updates** box, under the billing and shipping addresses.
-2. Pick a status and press **GO**. It changes the ticked products, and the new status shows in their **Line status** column. Once every product has the same status, the app offers to set the order to that status too. (Nothing ticked: GO stays grey.)
+2. Pick a status and press **GO**. It changes the ticked products, and the new status shows in their **Line status** column. Once every product has the same status, the order takes that status too. (Nothing ticked: GO stays grey.)
 3. Choose **Save** to just save, or **Email** to save and email the customer. **Order Status History** opens the list of past changes.
 
 ![Status and totals](guide-images/07-status-and-totals.jpg)
@@ -847,7 +847,7 @@ Open it from the **Dashboard**: **Book Delivery** in the **Delivery** group. It 
 
 **Scotland:** orders whose postcode is in Scotland (AB, DD, DG, EH, FK, G, HS, IV, KA, KW, KY, ML, PA, PH, TD, ZE) are not listed here. To see and book them, choose the **Scotland** area (an area whose name contains the word Scotland; add it on the **Area** page with the Scottish postcode beginnings).
 
-**TNT again:** when a new order arrives, any line whose **product code** was marked TNT on an earlier order is marked **TNT** automatically (the history shows it was done by *TNT repeat (automatic)*). It leaves this list like any TNT mark. If it should go another way, book it onto a van or mark it differently by hand. Lines that already have a booking, and lines with no product code, are left alone. This runs only for the shops the automatic jobs are switched on for.
+**FedEx again:** when a new order arrives, any line whose **product code** was marked FedEx on an earlier order is marked **FedEx** automatically (the history shows it was done by *FedEx repeat (automatic)*). It leaves this list like any FedEx mark. If it should go another way, book it onto a van or mark it differently by hand. Lines that already have a booking, and lines with no product code, are left alone. This runs only for the shops the automatic jobs are switched on for.
 
 **What is listed.** Lines that are ready to go out: In Stock, Coming IN, Allocated From Stock, Collection and Exchange types, and so on. An order only appears when it is paid up (no balance owing) and **every** line on it is ready. Lines already booked, or marked for a carrier, are not shown. A line that has only been **pre-booked** stays on the list with a "Prebook" tag.
 
@@ -855,7 +855,7 @@ Open it from the **Dashboard**: **Book Delivery** in the **Delivery** group. It 
 
 **Upload Maxpro CSV.** Choose the file Maxpro sends back (the route file with 10 columns: Order, Task, Arrival, Departure, Vehicle, Performer and so on) and press **Load**. The order numbers in the first column are put into the search for you, without Maxpro's stop number (151-CFS333977 becomes CFS333977), and the list shows those orders in the file's order, so you can tick them and book the van and drops in route order. A file without 10 columns is refused: *Please upload a proper Maxpro CSV file (expected 10 columns).*
 
-**Mark.** Tick lines and press **TNT**, **PALLET** or **FURDECO**, then confirm. Those lines leave the list and are recorded as going by that carrier.
+**Mark.** Tick lines and press **FedEx**, **PALLET** or **FURDECO**, then confirm. Those lines leave the list and are recorded as going by that carrier.
 
 **Book Delivery / Collection.** Tick lines, press the button and confirm. You go to the **Delivery Booking** page:
 1. Choose the **Delivery date** and the **Van** (or **Prebook** for a provisional date).
@@ -874,7 +874,7 @@ Open them from the **Dashboard**, in the **Delivery** group. They are the old pa
 
 **Failed Delivery/Collection** lists items whose status is Failed Delivery or Failed Collection: order date, order number, brand, item, code, qty, delivery date, driver, the reason (the last reason typed when it was rescheduled, if any), delivery type and status. It opens on everything.
 
-**Both pages.** Filter by **Van** (a van, or a carrier such as TNT, Pallet or Fur Deco; carriers have no date, so the dates are ignored for them), **Pay mode** (Completed only), **From** and **To** (the delivery date), **Brand / vendor**, or search by order number, postcode or email. **RESET** puts the filters back. **Download CSV** gives a file of everything the filters match (all pages), with the same columns as the old files. A link appears for five minutes.
+**Both pages.** Filter by **Van** (a van, or a carrier such as FedEx, Pallet or Fur Deco; carriers have no date, so the dates are ignored for them), **Pay mode** (Completed only), **From** and **To** (the delivery date), **Brand / vendor**, or search by order number, postcode or email. **RESET** puts the filters back. **Download CSV** gives a file of everything the filters match (all pages), with the same columns as the old files. A link appears for five minutes.
 
 **On Hold Delivery** is the Orders by Brand list already filtered to the On Hold Delivery status, so you can see those items and change their status. You can still change the filter.
 
@@ -900,22 +900,22 @@ Open it from the **Dashboard**, in the **Delivery** group. It is the list of pla
 - Changing the list needs the **Book and reschedule deliveries** permission.
 
 ### Instock Delivery Not Booked
-Open it from the **Dashboard**, in the **Delivery** group. It lists items that are **In Stock** (or on their way: Allocated From Stock, Part Order In Stock, Coming IN and similar) but **have no delivery date yet**. Items already booked onto a van with a date, or marked for TNT, Pallet or another carrier, are left out. A pre-booked item (a provisional date) still shows.
+Open it from the **Dashboard**, in the **Delivery** group. It lists items that are **In Stock** (or on their way: Allocated From Stock, Part Order In Stock, Coming IN and similar) but **have no delivery date yet**. Items already booked onto a van with a date, or marked for FedEx, Pallet or another carrier, are left out. A pre-booked item (a provisional date) still shows.
 
 - **Columns:** order number, order date, brand, item, **Instock Date** (when it came into stock), **Balance Due** (red when the customer still owes money), status, **Booking Status** (the last booking action, such as Prebook or Rescheduled), the status of **every item** on the order, and postcode.
 - **Payment filter:** **Without Balance** or **With Balance**, then press **GO**.
 - **Download CSV:** tick the items first (the button asks you to tick if you did not). The file has order date, order number, brand, item, code, qty and balance. The old file also had a Cost column; we do not hold item costs, so it is left out.
 
-### Carrier pages: TNT, Pallet, FurDeco, DHD, White Glove, Allocated From Stock + Delivery Booked
+### Carrier pages: FedEx, Pallet, FurDeco, DHD, White Glove, Allocated From Stock + Delivery Booked
 Open them from the **Dashboard**, in the **Delivery** group. Each is a list of order lines, like the old pages.
 
-- **TNT Orders**, **Pallet Orders** and **FurDeco Orders** list the items you marked for that carrier on Book Delivery (or on the order). TNT and FurDeco show only items that are ready or on their way (In Stock, Coming IN, Allocated and similar); Pallet shows every item except finished ones (Completed, Cancelled and so on).
+- **FedEx Orders**, **Pallet Orders** and **FurDeco Orders** list the items you marked for that carrier on Book Delivery (or on the order). FedEx and FurDeco show only items that are ready or on their way (In Stock, Coming IN, Allocated and similar); Pallet shows every item except finished ones (Completed, Cancelled and so on).
 - **DHD Orders** lists items with the **DHD with Supplier** status.
 - **White Glove Delivery Orders** lists items on orders that bought White Glove delivery.
 - **Allocated From Stock + Delivery Booked** lists **Part Order In Stock** and **Allocated From Stock** items that are already booked onto a van with a date. It also has a **Van** filter.
 
 **Each page shows the columns of its old screen.**
-- **TNT** and **FurDeco:** order date, order number, brand, postcode, item, qty, the customer's date (booked date, or expected date if not booked yet), status and unit total. TNT also shows whether the customer was emailed. These two are the only pages with an email button (**Send TNT Email** and **Send Bulk Email**): tick lines, press it, check the box that opens (one update per customer, wording can be changed). Each order's **Emails** section shows the result.
+- **FedEx** and **FurDeco:** order date, order number, brand, postcode, item, qty, the customer's date (booked date, or expected date if not booked yet), status and unit total. FedEx also shows whether the customer was emailed. These two are the only pages with an email button (**Send FedEx Email** and **Send Bulk Email**): tick lines, press it, check the box that opens (one update per customer, wording can be changed). Each order's **Emails** section shows the result.
 - **Pallet:** order date, order number, brand, item, delivery date, status.
 - **DHD:** the same, with both the expected date and the delivery date.
 - **White Glove:** also shows the product code and qty. It has no filters, just the page list.
@@ -925,7 +925,7 @@ Open them from the **Dashboard**, in the **Delivery** group. Each is a list of o
 
 **Downloads.** Every page has **Download CSV** for everything the filters match (all pages), except **FurDeco Orders**: its download is the **FurDeco booking file** for the carrier. Tick the lines to send, press **Download CSV** (it says "Please Select Record(s) to Export" if nothing is ticked) and you get `Furdeco-Orders.csv` with the same 32 columns as the old file: trading name, order number, recipient name and address, phone numbers, email, DELIVER or COLLECT, qty, code, description and so on. **Parts, Cube, Weight and the instructions columns are empty** because we do not hold that data yet. **Allocated From Stock + Delivery Booked** also has **Download PDF**: it opens a landscape page with every column and the print box opens by itself. Choose **Save as PDF** there (or print it). Unlike the old PDF, nothing is cut off at the right.
 
-**Delivery confirmation (Del.Confirm column).** TNT, FurDeco, Pallet, DHD and White Glove now also show **Del.Confirm** (and TNT the **Delivery Date**), as Allocated and Delivery Booked do:
+**Delivery confirmation (Del.Confirm column).** FedEx, FurDeco, Pallet, DHD and White Glove now also show **Del.Confirm** (and FedEx the **Delivery Date**), as Allocated and Delivery Booked do:
 - **Confirmed** (green): the customer pressed *Yes, I can accept* on the confirm page (or staff set it on the order).
 - **Declined** (red): the customer pressed *No, I can't accept*.
 - **Not Confirmed** (yellow): the line has a delivery date but no answer yet.
@@ -940,25 +940,25 @@ The booking email (**Book & Email** on an order, or **BOOK & EMAIL** on Delivery
 4. The page is at **/apps/cfs-delivery/delivery-confirm** on the store website. Nothing needs adding to the theme: Shopify shows the page inside the theme automatically. (Not /apps/cfs: the configurator app uses that.)
 
 ### Bulk Reschedule and Not Confirmed Email
-On **TNT, Pallet, FurDeco, DHD, White Glove, Allocated From Stock + Delivery Booked** and **Delivery Booked**.
+On **FedEx, Pallet, FurDeco, DHD, White Glove, Allocated From Stock + Delivery Booked** and **Delivery Booked**.
 
 **Bulk Reschedule.** Tick the lines (for example everyone who has not confirmed, or who declined), press **Bulk Reschedule**, choose the **New delivery date** and press **Reschedule**.
 - The ticked lines move to that date. Van, driver, drop and AM/PM stay as they were (use **EDIT** on Delivery Booked to change drops).
 - Any earlier answer is cleared, because the customer has to confirm the new date. The lines show **Not Confirmed** again.
 - With **Email the customers the new date with a confirm link** ticked (it is, to start with), each customer gets one **Delivery rescheduled to a new date** email with a new **CLICK HERE TO CONFIRM** button.
-- On TNT, Pallet, FurDeco and DHD this also gives a date to lines that were only marked for the carrier, so it is how you **book a TNT date** and send the confirm email. On the other pages, a line with no booking is left out (book it on Book Delivery first) and the message says so.
+- On FedEx, Pallet, FurDeco and DHD this also gives a date to lines that were only marked for the carrier, so it is how you **book a FedEx date** and send the confirm email. On the other pages, a line with no booking is left out (book it on Book Delivery first) and the message says so.
 - Each move is written to the order's Delivery Update History.
 
 **Not Confirmed Email.** Tick the lines whose customers have not confirmed (for example a delivery due tomorrow with no answer by the end of today), press **Not Confirmed Email**, then **Send emails**. Each customer gets one **Delivery not confirmed** email: we did not get their confirmation and will arrange another delivery within the next 24-72 hours. **Only the email is sent**; nothing else changes. It is written to the Delivery Update History.
 
 The wording of all these emails can be changed on **Email Templates**: *Delivery booking confirmation*, *Delivery rescheduled to a new date*, *Delivery not confirmed* and *Delivery update (customer cannot accept)*. While email is in test mode, only addresses on the allowed list receive them.
 
-**Not on these pages:** the TNT tracking number, volume, weight and number of boxes (we do not hold them). **20Kg TNT** is not built because it depends on item weights we do not hold. The **Panther**, **Prebook** and **Kinetic** pages are not being built because they are not used.
+**Not on these pages:** the FedEx tracking number, volume, weight and number of boxes (we do not hold them). **20Kg FedEx** is not built because it depends on item weights we do not hold. The **Panther**, **Prebook** and **Kinetic** pages are not being built because they are not used.
 
 ### Delivery Report CSV (Max) page (Maxpro)
 Open it from the **Dashboard**: **Delivery Report CSV (Max)** in the **Delivery** group. It is the old Maxpro page. Use it to make the files you send to Maxpro, which plans the routes.
 
-**What is listed.** Every order that is paid up (nothing owing) and has at least one item ready to go out (In Stock, Coming IN, Allocated From Stock, Collection and Exchange types, and so on). An order is **left out** if it is already booked for a date or sent by a carrier (TNT, Pallet and so on), or if any item on it is cancelled, deleted, failed or waiting for payment. Orders with the **White Glove** service are kept off the normal list: press **White Glove Orders** to see them, and **Back to all orders** to return.
+**What is listed.** Every order that is paid up (nothing owing) and has at least one item ready to go out (In Stock, Coming IN, Allocated From Stock, Collection and Exchange types, and so on). An order is **left out** if it is already booked for a date or sent by a carrier (FedEx, Pallet and so on), or if any item on it is cancelled, deleted, failed or waiting for payment. Orders with the **White Glove** service are kept off the normal list: press **White Glove Orders** to see them, and **Back to all orders** to return.
 
 **The columns** are the ones Maxpro expects: date, order number, the two address lines, the Choice Furniture distribution centre, the drop window (7:30 to 16:00), the 15 minute drop, the client name and phone number, the dates, a coloured label for each item's status and the brands (for example "Actona | Zed |"). **Capacity** and **Volume** are empty, as they were in the old file.
 
@@ -995,7 +995,7 @@ Open it from the **Dashboard**: **Delivery Booked** in the **Delivery** group. I
 ### Book Delivery box (on an order)
 The box is laid out like the old system. Tick the items in the **Items** table, then:
 1. Choose the **delivery partner** at the top. **CFS** is the default.
-2. Choose the **Delivery date**. For CFS also choose **Driver**, **VAN**, **Drop** (1 to 16, needs a van) and **Delivery slot** (**All Day**, **AM** or **PM**). For TNT, Pallet, Graham Scotland, Graham Devon and Fur Deco only the date is needed.
+2. Choose the **Delivery date**. For CFS also choose **Driver**, **VAN**, **Drop** (1 to 16, needs a van) and **Delivery slot** (**All Day**, **AM** or **PM**). For FedEx, Pallet, Graham Scotland, Graham Devon and Fur Deco only the date is needed.
 3. Press **BOOK & EMAIL** (books and emails the customer the delivery booking confirmation) or **BOOK & SAVE** (books without emailing).
 - If another live order already has the same date, van and drop, a yellow warning names it. Press **Book anyway** or **Change it**.
 - Choosing **PM** on a drop also moves every later drop on that van and day to PM.
@@ -1081,7 +1081,7 @@ These will be added to this guide as soon as they are built:
 
 - Paying refunds straight from the system
 - Replacement orders and De-allocate
-- the 20Kg TNT page (waiting for staff to say where weight, volume, tracking and boxes are entered)
+- the 20Kg FedEx page (waiting for staff to say where weight, volume, tracking and boxes are entered)
 - Review emails
 - Export 1 and the Store Orders filter
 - Automatic emails when a status changes
@@ -1131,6 +1131,8 @@ These will be added to this guide as soon as they are built:
 | 12 Dec 2026 | 136 | **Fix:** Order Status Updates GO changes the ticked products again (as in the old system) instead of only the order header, so the new status shows beside each product; GO needs at least one tick |
 | 14 Dec 2026 | 137 | A processed order line cannot be sent to the supplier again; the order page then shows Chase Up Supplier, GO and Last processed; the order form's Deliver To is the customer's address |
 | 14 Dec 2026 | 138 | Delivery partner has its own **SAVE** button (carriers), which saves only the partner so you can book later. Expected date has an **EMAIL** button that previews the old update emails (normal, 75% refund offer, part delivery) and sends to the customer with a copy to customer service; it replaces the Email the customer tick |
+| 14 Dec 2026 | 139 | The order status follows the items once they all have the same status; the delivery partner **SAVE** works as soon as a carrier is chosen (ticked items, or the whole order when nothing is ticked) and sits beside the list |
+| 14 Dec 2026 | 140 | The courier **TNT** is now **FedEx** everywhere: delivery partner list, FedEx Orders page, Mark button, status name, tracking and booking emails |
 | 5 Dec 2026 | 100 | Order page: the two boxes "Allocate from stock" and "Allocate from containers" are removed (the old page only has the per-item buttons, which do the same). New automatic stock jobs, copied from the two old cron jobs: free stock (all brands except HUMZ) and container stock (HUMZ). They give stock and set the line status (43, 5, 40 or 57) under the name FreeStock Auto or Container Auto. They stay OFF until the Render settings in docs/auto-allocation.md are added |
 | 5 Dec 2026 | 99 | Stock rules from the admin head: only HUMZ items get the red container button; every other brand gets the green free stock button. The extra status "Allocated From Container Stock" (63) is not used (assigning by hand leaves the status alone). When an order or an item is cancelled, the quantity goes back to its container and the allocation is removed (checked each time Shopify tells us the order changed). All pages use the wide layout |
 | 4 Dec 2026 | 98 | Free Stock and Container Items now look like the old pages: a bar with the count, paging, Add New and Export, a filter bar (brand or vendor, stock pills with counts, search) and one table row per item with the old columns. Container Items has an **XLSX Sheet** link to the new **Container by Vendor** page: pick This Week, This Month, Last Month, Last 2 Months, Last 6 Months, This Year, Last Year or a Custom Range and press Download XLSX for the old spreadsheet (one sheet per vendor: stock in warehouse, on the water and in production, orders in the period by HUMZ, normal, UD and shop, ratio and CBM) |

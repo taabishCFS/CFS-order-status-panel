@@ -47,12 +47,12 @@ export const DASHBOARD_GROUPS: DashboardGroup[] = [
   {
     heading: 'Delivery',
     items: [
-      { href: '/book-delivery', title: 'Book Delivery', description: 'Tick the orders that are ready, mark TNT or Pallet, or book them onto a van with drops and times and email the customers.', icon: 'delivery' },
+      { href: '/book-delivery', title: 'Book Delivery', description: 'Tick the orders that are ready, mark FedEx or Pallet, or book them onto a van with drops and times and email the customers.', icon: 'delivery' },
       { href: '/delivery-booked', title: 'Delivery Booked', description: 'See every booked delivery by day, van and driver in drop order. Change drops, reschedule, and download the day, a Pick List or a Driver Sheet.', icon: 'delivery' },
       { href: '/delivery-completed', title: 'Completed Delivery', description: 'Lines that have been delivered, by day, van or carrier, pay mode and brand, with the final value. Download the list.', icon: 'delivery' },
       { href: '/delivery-failed', title: 'Failed Delivery/Collection', description: 'Lines whose delivery or collection failed, with the driver and the reason. Download the list.', icon: 'delivery' },
       { href: '/on-hold-delivery', title: 'On Hold Delivery', description: 'Lines on hold for delivery, shown in Orders by Brand so you can change their status.', icon: 'delivery' },
-      { href: '/tnt-orders', title: 'TNT Orders', description: 'Lines marked for TNT, with the delivery date and email status. Email the customers and download the list.', icon: 'delivery' },
+      { href: '/tnt-orders', title: 'FedEx Orders', description: 'Lines marked for FedEx, with the delivery date and email status. Email the customers and download the list.', icon: 'delivery' },
       { href: '/pallet-orders', title: 'Pallet Orders', description: 'Lines marked for Pallet delivery. Email the customers and download the list.', icon: 'delivery' },
       { href: '/furdeco-orders', title: 'FurDeco Orders', description: 'Lines marked for Fur Deco. Email the customers and download the list.', icon: 'delivery' },
       { href: '/dhd-orders', title: 'DHD Orders', description: 'Lines with the DHD with Supplier status. Email the customers and download the list.', icon: 'delivery' },

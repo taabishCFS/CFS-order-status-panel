@@ -11,8 +11,8 @@ const capture = (body: unknown) => {
 describe('loadOutcome', () => {
   it('sends only the filters that are set', async () => {
     const { urls, fetchFn } = capture({ rows: [], total: 0, page: 1, pageCount: 1, size: 100, vans: [], payModes: [], brands: [] });
-    await loadOutcome({ ...f, from: '2026-11-25', to: '2026-11-25', van: 'partner:TNT', page: 2 }, fetchFn);
-    expect(urls[0]).toMatch(/\/api\/delivery-outcome\?kind=completed&van=partner%3ATNT&from=2026-11-25&to=2026-11-25&page=2$/);
+    await loadOutcome({ ...f, from: '2026-11-25', to: '2026-11-25', van: 'partner:FedEx', page: 2 }, fetchFn);
+    expect(urls[0]).toMatch(/\/api\/delivery-outcome\?kind=completed&van=partner%3AFedEx&from=2026-11-25&to=2026-11-25&page=2$/);
     await loadOutcome({ ...f, kind: 'failed', all: true }, fetchFn);
     expect(urls[1]).toMatch(/\?kind=failed&all=1$/);
   });

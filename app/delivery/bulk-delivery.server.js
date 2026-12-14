@@ -1,4 +1,4 @@
-// The bulk Book Delivery pages: the list of lines ready to book, Mark TNT/Pallet/..., and booking many lines (many orders) at once.
+// The bulk Book Delivery pages: the list of lines ready to book, Mark FedEx/Pallet/..., and booking many lines (many orders) at once.
 import { postcodeInArea } from "./area.server.js";
 import { duplicateOrders, listFleet } from "./delivery.server.js";
 import { pmFollowers } from "./delivery-rules.js";
@@ -70,7 +70,7 @@ export async function listBookable(db, shop, params) {
   return { rows, summary: { lines: total, orders: new Set(picked.map((p) => p.l.orderId)).size }, total, page, pageCount };
 }
 
-/** Mark ticked lines as going by a carrier (TNT, Pallet ...): they leave the list. */
+/** Mark ticked lines as going by a carrier (FedEx, Pallet ...): they leave the list. */
 export async function markLines(db, { shop, lineIds, partner, actor }) {
   const lines = await db.orderLine.findMany({ where: { shop, lineId: { in: lineIds }, lineStatusId: { in: BOOKABLE_STATUSES } } });
   for (const l of lines) {

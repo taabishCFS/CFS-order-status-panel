@@ -1,10 +1,10 @@
-// A product code that was marked TNT before is marked TNT again when it is ordered again (admin answers to questions 46 and 48).
-// Only the carrier mark is made (the line leaves the Book Delivery list, like the Mark TNT button); staff can still change it by hand.
-export const TNT = "TNT";
-export const AUTO_NAME = "TNT repeat (automatic)";
+// A product code that was marked FedEx before is marked FedEx again when it is ordered again (admin answers to questions 46 and 48).
+// Only the carrier mark is made (the line leaves the Book Delivery list, like the Mark FedEx button); staff can still change it by hand.
+export const FedEx = "FedEx";
+export const AUTO_NAME = "FedEx repeat (automatic)";
 const CHUNK = 5000;
 
-/** Marks the new order's unbooked lines TNT when the same product code is marked TNT on another order. Returns how many lines. */
+/** Marks the new order's unbooked lines FedEx when the same product code is marked FedEx on another order. Returns how many lines. */
 export async function markRepeatTnt(db, { shop, orderId }) {
   const lines = await db.orderLine.findMany({ where: { shop, orderId, quantity: { gt: 0 } } });
   const booked = new Set((await db.deliveryBooking.findMany({ where: { shop, orderId }, select: { lineId: true } })).map((b) => b.lineId));
@@ -17,15 +17,15 @@ export async function markRepeatTnt(db, { shop, orderId }) {
   const tntSkus = new Set();
   const ids = [...skuOf.keys()];
   for (let i = 0; i < ids.length; i += CHUNK) {
-    for (const b of await db.deliveryBooking.findMany({ where: { shop, partner: TNT, lineId: { in: ids.slice(i, i + CHUNK) } }, select: { lineId: true } })) tntSkus.add(skuOf.get(b.lineId));
+    for (const b of await db.deliveryBooking.findMany({ where: { shop, partner: FedEx, lineId: { in: ids.slice(i, i + CHUNK) } }, select: { lineId: true } })) tntSkus.add(skuOf.get(b.lineId));
   }
 
   let marked = 0;
   for (const l of fresh) {
     if (!tntSkus.has(l.sku)) continue;
-    const data = { orderId, partner: TNT, date: null, vanId: null, driverId: null, drop: null, amPm: null, prebook: false, emailed: false, bookedByName: AUTO_NAME };
+    const data = { orderId, partner: FedEx, date: null, vanId: null, driverId: null, drop: null, amPm: null, prebook: false, emailed: false, bookedByName: AUTO_NAME };
     await db.deliveryBooking.upsert({ where: { shop_lineId: { shop, lineId: l.lineId } }, create: { shop, lineId: l.lineId, ...data }, update: data });
-    await db.deliveryHistory.create({ data: { shop, orderId, lineId: l.lineId, action: "marked", partner: TNT, actorName: AUTO_NAME } });
+    await db.deliveryHistory.create({ data: { shop, orderId, lineId: l.lineId, action: "marked", partner: FedEx, actorName: AUTO_NAME } });
     marked += 1;
   }
   return marked;

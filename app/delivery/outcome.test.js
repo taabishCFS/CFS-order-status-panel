@@ -25,7 +25,7 @@ beforeEach(() => {
     deliverySlot: table([]),
     order: table([order(1), order(2), order(3), order(4)]),
     orderLine: table([line(1), line(2, { vendor: "Zed" }), line(3, { lineStatusId: 53 }), line(4, { lineStatusId: 54 })]),
-    deliveryBooking: table([booking(1), booking(2, { partner: "TNT", date: null, vanId: null }), booking(3, { date: "2026-11-20" })]),
+    deliveryBooking: table([booking(1), booking(2, { partner: "FedEx", date: null, vanId: null }), booking(3, { date: "2026-11-20" })]),
     deliveryHistory: table([{ shop: SHOP, orderId: O(3), lineId: "L3", reason: "Nobody home", createdAt: new Date() }]),
   };
 });
@@ -34,9 +34,9 @@ const names = async (p) => (await outcomeRows(db, SHOP, { ...base, ...p })).map(
 
 describe("reading the filters", () => {
   it("reads kind, dates (swapped if backwards), van, pay and search", () => {
-    expect(parseOutcomeParams(new URLSearchParams("kind=failed&from=2026-11-30&to=2026-11-01&van=partner:TNT&pay=kody&q=ab"))).toMatchObject({ kind: "failed", from: "2026-11-01", to: "2026-11-30", van: "partner:TNT", pay: "kody", q: "ab" });
+    expect(parseOutcomeParams(new URLSearchParams("kind=failed&from=2026-11-30&to=2026-11-01&van=partner:FedEx&pay=kody&q=ab"))).toMatchObject({ kind: "failed", from: "2026-11-01", to: "2026-11-30", van: "partner:FedEx", pay: "kody", q: "ab" });
     expect(parseOutcomeParams(new URLSearchParams("kind=zzz&from=bad")).kind).toBe("completed");
-    expect(partnerOf("partner:TNT")).toBe("TNT");
+    expect(partnerOf("partner:FedEx")).toBe("FedEx");
     expect(partnerOf("partner:Evil")).toBeNull();
     expect(partnerOf("v1")).toBeNull();
   });
@@ -51,11 +51,11 @@ describe("Completed list", () => {
     const rows = await outcomeRows(db, SHOP, base);
     expect(rows.map((r) => r.orderName)).toEqual(["#1001", "#1002"]);
     expect(rows[0]).toMatchObject({ van: "Van 1", driver: "Driver1", amountMinor: 19500, payMode: "kody", deliveryType: "Free Door Delivery" });
-    expect(rows[1].van).toBe("TNT");
+    expect(rows[1].van).toBe("FedEx");
   });
   it("filters by date, a carrier (no date needed), brand and pay mode", async () => {
     expect(await names({ from: "2026-11-25", to: "2026-11-25" })).toEqual(["#1001"]);
-    expect(await names({ van: "partner:TNT", from: "2026-01-01", to: "2026-01-02" })).toEqual(["#1002"]);
+    expect(await names({ van: "partner:FedEx", from: "2026-01-01", to: "2026-01-02" })).toEqual(["#1002"]);
     expect(await names({ van: "v1" })).toEqual(["#1001"]);
     expect(await names({ brand: "Zed" })).toEqual(["#1002"]);
     expect(await names({ pay: "paypal" })).toEqual(["#1002"]);

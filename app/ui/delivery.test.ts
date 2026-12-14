@@ -76,7 +76,7 @@ describe('words', () => {
   });
   it('describes a booking and lists the drops', () => {
     expect(bookingLine({ lineId: 'L', date: '2026-12-02', vanId: 'v', vanName: 'Van 1', driverId: 'd', driverName: 'Dan', drop: 2, amPm: 'AM', partner: 'CFS', bookedByName: 'S' })).toBe('02/12/2026 · Van: Van 1 · Driver: Dan · Drop 2 · AM');
-    expect(bookingLine({ lineId: 'L', date: '2026-12-02', vanId: null, vanName: '', driverId: null, driverName: '', drop: null, amPm: null, partner: 'TNT', bookedByName: 'S' })).toBe('TNT · 02/12/2026');
+    expect(bookingLine({ lineId: 'L', date: '2026-12-02', vanId: null, vanName: '', driverId: null, driverName: '', drop: null, amPm: null, partner: 'FedEx', bookedByName: 'S' })).toBe('FedEx · 02/12/2026');
     expect(bookingLine({ lineId: 'L', date: '2026-12-02', vanId: null, vanName: '', driverId: null, driverName: '', drop: null, amPm: 'ALL', partner: 'CFS', bookedByName: 'S' })).toBe('02/12/2026 · All Day');
     expect(dropNumbers()).toHaveLength(16);
     expect(dropNumbers()[15]).toBe(16);

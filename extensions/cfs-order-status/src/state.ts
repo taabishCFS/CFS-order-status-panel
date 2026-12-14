@@ -89,6 +89,10 @@ export function applyChange(state: StatusState, input: ChangeInput): StatusState
     refund = { type: full ? 'full' : 'part', reason: extras?.cancelReason ?? state.refund?.reason ?? null, at: now, by: actor };
   }
 
+  // Like the old system: once every item of the order has the same status, the order takes it too.
+  const all = input.allLineIds ?? [];
+  if (scope === 'lines' && all.length > 0 && all.every((id) => lines[id]?.statusId === status.id)) order = stamp;
+
   const entry = { id: entryId, at: now, by: actor, scope, changes, ...(values.length ? { values } : {}), ...(note ? { note } : {}) };
   return {
     ...state,

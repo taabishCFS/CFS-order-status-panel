@@ -2,7 +2,7 @@
 
 export const MAX_DROPS = 16; // a van takes at most 16 drops a day
 export const MAX_LINES = 200;
-export const PARTNERS = ["CFS", "TNT", "Pallet", "Graham Scotland", "Graham Devon", "Fur Deco"]; // only CFS has van, driver and drop
+export const PARTNERS = ["CFS", "FedEx", "Pallet", "Graham Scotland", "Graham Devon", "Fur Deco"]; // only CFS has van, driver and drop
 export const SLOTS = { ALL: "All Day", AM: "AM", PM: "PM" };
 export const FLEET_KINDS = ["driver", "van", "slot"];
 // Order statuses that count as "live" when checking whether a drop is already taken (the legacy list).

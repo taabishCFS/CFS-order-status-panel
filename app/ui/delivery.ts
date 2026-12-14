@@ -16,7 +16,7 @@ interface Body { error?: string; message?: string; duplicates?: string[] }
 export const MAX_DROPS = 16;
 export const OWN_PARTNER = 'CFS';
 // Delivery partners: CFS has van, driver, drop and slot; the carriers only get a date.
-export const PARTNERS = ['CFS', 'TNT', 'Pallet', 'Graham Scotland', 'Graham Devon', 'Fur Deco'];
+export const PARTNERS = ['CFS', 'FedEx', 'Pallet', 'Graham Scotland', 'Graham Devon', 'Fur Deco'];
 // The delivery slots, as in the old system.
 export const SLOT_OPTIONS = [{ value: 'ALL', label: 'All Day' }, { value: 'AM', label: 'AM' }, { value: 'PM', label: 'PM' }];
 const slotLabel = (v: string | null): string => SLOT_OPTIONS.find((s) => s.value === v)?.label ?? '';

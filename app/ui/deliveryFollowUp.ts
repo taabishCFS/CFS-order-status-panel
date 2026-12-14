@@ -1,4 +1,4 @@
-// Bulk Reschedule and Not Confirmed on the delivery pages (TNT, Pallet, FurDeco, DHD, White Glove, Allocated, Delivery Booked).
+// Bulk Reschedule and Not Confirmed on the delivery pages (FedEx, Pallet, FurDeco, DHD, White Glove, Allocated, Delivery Booked).
 // Every call returns { ok: false, message } instead of throwing.
 import { callBackendResult } from './backend';
 

@@ -100,10 +100,10 @@ ${box("{{delivery_date}}")}
   },
   {
     key: "tracking",
-    label: "Tracking details (TNT)",
+    label: "Tracking details (FedEx)",
     subject: "Your Order Tracking Details : {{site_name}}",
     body: `<p>Dear {{customer_name}},</p>
-<p>Your order has been dispatched via <strong>TNT</strong>. Please find your tracking details below:</p>
+<p>Your order has been dispatched via <strong>FedEx</strong>. Please find your tracking details below:</p>
 <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f0f7ff;border:1px solid #c8dff5;border-radius:6px;margin:16px 0;text-align:center;">
   <tr>
     <td style="padding:16px;">
@@ -113,14 +113,14 @@ ${box("{{delivery_date}}")}
   </tr>
 </table>
 <p style="text-align:center;">
-  <a href="https://www.tnt.com/express/en_gb/site/home.html" target="_blank"
+  <a href="https://www.fedex.com/en-gb/tracking.html" target="_blank"
      style="display:inline-block;background:#4D403A;color:#fff;padding:11px 28px;border-radius:5px;text-decoration:none;font-weight:bold;">
-    Track on TNT Website
+    Track on FedEx Website
   </a>
 </p>
 <p>Thank you for shopping with us.</p>
 <p>Warm regards,<br>Delivery Department<br>{{site_name}}</p>`,
-    mustContain: ["dispatched via <strong>TNT</strong>", "Track on TNT Website"],
+    mustContain: ["dispatched via <strong>FedEx</strong>", "Track on FedEx Website"],
   },
   {
     key: "delivery.confirmed",

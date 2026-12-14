@@ -11,7 +11,7 @@ function table(rows) {
 }
 const order = (n, over = {}) => ({ shop: SHOP, orderId: O(n), name: `#${1000 + n}`, createdAt: new Date(Date.UTC(2026, 10, n, 12)), email: `c${n}@x.com`, postcode: `AB${n} 1CD`, cancelledAt: null, ...over });
 const line = (n, over = {}) => ({ shop: SHOP, orderId: O(n), lineId: `L${n}`, title: "Bed", sku: `S${n}`, vendor: "Acme", quantity: 2, priceMinor: 10000, discountMinor: 500, lineStatusId: 4, expectedDate: "2026-12-01", deliveryOutcome: null, ...over });
-const booking = (n, over = {}) => ({ shop: SHOP, orderId: O(n), lineId: `L${n}`, partner: "TNT", date: null, vanId: null, prebook: false, emailed: false, ...over });
+const booking = (n, over = {}) => ({ shop: SHOP, orderId: O(n), lineId: `L${n}`, partner: "FedEx", date: null, vanId: null, prebook: false, emailed: false, ...over });
 
 let db;
 beforeEach(() => {
@@ -39,7 +39,7 @@ const base = { key: "tnt", q: "", brand: null, van: null, from: "", to: "", all:
 const names = async (p) => (await carrierRows(db, SHOP, { ...base, ...p })).map((r) => r.orderName);
 
 describe("which lines each page lists", () => {
-  it("TNT: lines marked TNT in a TNT status (completed ones are left out)", async () => {
+  it("FedEx: lines marked FedEx in a FedEx status (completed ones are left out)", async () => {
     expect(await names({})).toEqual(["#1001"]);
   });
   it("Pallet: lines marked Pallet in any status except finished ones", async () => {

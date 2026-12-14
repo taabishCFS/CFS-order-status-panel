@@ -43,7 +43,7 @@ function fakeDb({ bookings = [], lines = [], orders = [] } = {}) {
   };
 }
 
-const booking = (lineId, extra = {}) => ({ id: `b-${lineId}`, shop: SHOP, orderId: "o1", lineId, partner: "TNT", date: "2026-11-30", amPm: "AM", vanId: null, driverId: null, drop: null, confirmToken: T, confirmedAt: null, confirmNote: null, ...extra });
+const booking = (lineId, extra = {}) => ({ id: `b-${lineId}`, shop: SHOP, orderId: "o1", lineId, partner: "FedEx", date: "2026-11-30", amPm: "AM", vanId: null, driverId: null, drop: null, confirmToken: T, confirmedAt: null, confirmNote: null, ...extra });
 const line = (lineId, extra = {}) => ({ shop: SHOP, orderId: "o1", lineId, title: `Item ${lineId}`, variantTitle: "Grey", quantity: 1, deliveryOutcome: null, ...extra });
 const ORDER = { orderId: "o1", name: "#1038", customerName: "Taabish Shaikh", cancelledAt: null };
 
@@ -174,9 +174,9 @@ describe("rescheduleToDate", () => {
     const r = await rescheduleToDate(db, { shop: SHOP, request: { lineIds: ["l1", "l2", "l3"], date: "2026-12-29", page: "tnt", email: true }, actor, queueEmail, deps: { write, sync: async () => {} } });
     expect(r).toMatchObject({ ok: true, lines: 3, orders: 2, emailed: 2, skipped: 0, clearFailed: 0 });
     expect(db.bookings.map((b) => [b.lineId, b.date, b.partner, b.confirmToken, b.confirmNote])).toEqual([
-      ["l1", "2026-12-29", "TNT", null, null],
-      ["l2", "2026-12-29", "TNT", null, null],
-      ["l3", "2026-12-29", "TNT", null, null],
+      ["l1", "2026-12-29", "FedEx", null, null],
+      ["l2", "2026-12-29", "FedEx", null, null],
+      ["l3", "2026-12-29", "FedEx", null, null],
     ]);
     expect(write).toHaveBeenCalledWith(expect.objectContaining({ orderId: "o1", lineIds: ["l1", "l2"], outcome: null }));
     expect(db.history[0]).toMatchObject({ action: "rescheduled", reason: "Moved from 30/11/2026 to 29/12/2026" });

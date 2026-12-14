@@ -1,4 +1,4 @@
-// The Carrier Deliveries pages (TNT, Pallet, FurDeco, DHD, White Glove, Allocated + Booked). Every call returns { ok: false, message } instead of throwing.
+// The Carrier Deliveries pages (FedEx, Pallet, FurDeco, DHD, White Glove, Allocated + Booked). Every call returns { ok: false, message } instead of throwing.
 import { callBackendResult } from './backend';
 
 export type CarrierKey = 'tnt' | 'pallet' | 'furdeco' | 'dhd' | 'white-glove' | 'allocated' | 'instock';
@@ -16,7 +16,7 @@ export const COLUMN_NAMES: Record<ColumnKey, string> = {
 };
 // Each page shows the columns of its old screen. emailLabel: the page can email the ticked customers. filters: which boxes sit above the list.
 export const PAGES: Record<CarrierKey, { title: string; emailLabel?: string; brand: boolean; dates: boolean; van: boolean; search: boolean; pdf?: boolean; pay?: boolean; exportTicked?: boolean; columns: ColumnKey[] }> = {
-  tnt: { title: 'TNT Orders', emailLabel: 'Send TNT Email', brand: true, dates: true, van: false, search: true, columns: ['orderDate', 'orderNo', 'brand', 'postcode', 'item', 'qty', 'custDate', 'delDate', 'confirm', 'status', 'emailed', 'total'] },
+  tnt: { title: 'FedEx Orders', emailLabel: 'Send FedEx Email', brand: true, dates: true, van: false, search: true, columns: ['orderDate', 'orderNo', 'brand', 'postcode', 'item', 'qty', 'custDate', 'delDate', 'confirm', 'status', 'emailed', 'total'] },
   furdeco: { title: 'FurDeco Orders', emailLabel: 'Send Bulk Email', exportTicked: true, brand: true, dates: true, van: false, search: true, columns: ['orderDate', 'orderNo', 'brand', 'postcode', 'item', 'qty', 'custDate', 'delDate', 'confirm', 'status', 'total'] },
   pallet: { title: 'Pallet Orders', brand: true, dates: true, van: false, search: true, columns: ['orderDate', 'orderNo', 'brand', 'item', 'delDate', 'confirm', 'status'] },
   dhd: { title: 'DHD Orders', brand: true, dates: true, van: false, search: true, columns: ['orderDate', 'orderNo', 'brand', 'item', 'expDate', 'delDate', 'confirm', 'status'] },

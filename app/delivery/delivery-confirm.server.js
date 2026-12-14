@@ -17,7 +17,7 @@ export const NOTE_MAX = 1000;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ANSWERS = { agree: "confirmed", disagree: "declined" };
 // The carrier each delivery page's lines go by, for a line that has no booking yet (DHD lines are listed by status, not by a mark).
-export const PAGE_PARTNER = { tnt: "TNT", pallet: "Pallet", furdeco: "Fur Deco", dhd: "DHD" };
+export const PAGE_PARTNER = { tnt: "FedEx", pallet: "Pallet", furdeco: "Fur Deco", dhd: "DHD" };
 
 export const newConfirmToken = () => randomBytes(24).toString("hex");
 // The store-website path of the confirm page (app proxy prefix + subpath). Set DELIVERY_CONFIRM_PATH if a store's proxy path was changed in its admin.
