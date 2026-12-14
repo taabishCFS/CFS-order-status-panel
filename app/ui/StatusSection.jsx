@@ -22,13 +22,13 @@ const CSS = `
 @media (max-width: 700px) { .cfs-status-row, .cfs-status-row2 { grid-template-columns: 1fr; } }
 `;
 
-// Whole-order status, with the legacy rule that a line save may propose the order status.
+// Order Status Updates. Like the old Go button it changes the ticked items; the order status itself is offered once every item has the same status.
 export default function StatusSection({ orderId, detail, picked, loading, loadFailed, writer, setNotice, emails, historyLink }) {
   const { saving, ready, write } = writer;
   // The save state is shared by every section of the order page, so only the button pressed here shows loading.
   const [mine, setMine] = useState(false);
   const track = (fn) => async (...args) => { setMine(true); try { await fn(...args); } finally { setMine(false); } };
-  const scope = 'order'; // GO applies to the whole order, as in the old system
+  const scope = 'lines'; // GO changes the ticked items, as in the old system ("Please Select a Record(s) to Action")
   const [statusId, setStatusId] = useState('');
   const [declined, setDeclined] = useState(null);
   const [emailIt, setEmailIt] = useState(false);
@@ -91,6 +91,7 @@ export default function StatusSection({ orderId, detail, picked, loading, loadFa
         </select>
         <LegacyButton tone="navy" disabled={!canSaveNow || undefined} loading={(saving && mine) || undefined} onClick={track(onSave)}>Go</LegacyButton>
       </div>
+      {statusId !== '' && picked.length === 0 && <div className="cfs-status-note">Tick at least one item in the Items table first.</div>}
       {statusId === '7' && (
         <div className="cfs-status-extra">
           <s-banner tone="warning">

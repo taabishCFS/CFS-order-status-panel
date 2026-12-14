@@ -233,8 +233,8 @@ Click an order number to open the full order.
 
 **Change the status**
 
-1. Go to the blue **Order Status Updates** box, under the billing and shipping addresses.
-2. Pick a status and press **GO**. It changes the whole order. (To change single products, use the buttons on the item rows.)
+1. Tick the products in the **Items** table, then go to the blue **Order Status Updates** box, under the billing and shipping addresses.
+2. Pick a status and press **GO**. It changes the ticked products, and the new status shows in their **Line status** column. Once every product has the same status, the app offers to set the order to that status too. (Nothing ticked: GO stays grey.)
 3. Choose **Save** to just save, or **Email** to save and email the customer. **Order Status History** opens the list of past changes.
 
 ![Status and totals](guide-images/07-status-and-totals.jpg)
@@ -1125,6 +1125,7 @@ These will be added to this guide as soon as they are built:
 | 9 Dec 2026 | 133 | Process Order shows the supplier ORDER FORM first (Order to, Order from, Deliver to, items with code, size and finish, note) with a Process Order button, like the old page |
 | 12 Dec 2026 | 134 | The Emails list on an order shows plain names for supplier, delivery and bulk emails instead of codes |
 | 12 Dec 2026 | 135 | On the order page the customer order instructions and notes boxes sit under Order information in the left column, so the left column is no longer empty |
+| 12 Dec 2026 | 136 | **Fix:** Order Status Updates GO changes the ticked products again (as in the old system) instead of only the order header, so the new status shows beside each product; GO needs at least one tick |
 | 5 Dec 2026 | 100 | Order page: the two boxes "Allocate from stock" and "Allocate from containers" are removed (the old page only has the per-item buttons, which do the same). New automatic stock jobs, copied from the two old cron jobs: free stock (all brands except HUMZ) and container stock (HUMZ). They give stock and set the line status (43, 5, 40 or 57) under the name FreeStock Auto or Container Auto. They stay OFF until the Render settings in docs/auto-allocation.md are added |
 | 5 Dec 2026 | 99 | Stock rules from the admin head: only HUMZ items get the red container button; every other brand gets the green free stock button. The extra status "Allocated From Container Stock" (63) is not used (assigning by hand leaves the status alone). When an order or an item is cancelled, the quantity goes back to its container and the allocation is removed (checked each time Shopify tells us the order changed). All pages use the wide layout |
 | 4 Dec 2026 | 98 | Free Stock and Container Items now look like the old pages: a bar with the count, paging, Add New and Export, a filter bar (brand or vendor, stock pills with counts, search) and one table row per item with the old columns. Container Items has an **XLSX Sheet** link to the new **Container by Vendor** page: pick This Week, This Month, Last Month, Last 2 Months, Last 6 Months, This Year, Last Year or a Custom Range and press Download XLSX for the old spreadsheet (one sheet per vendor: stock in warehouse, on the water and in production, orders in the period by HUMZ, normal, UD and shop, ratio and CBM) |
