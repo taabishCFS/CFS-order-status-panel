@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { addManualRefund, exportRows, listRefunds, markRefunded, removeRefunds, setClaimable } from "./refund-list.server.js";
+import { emailRefund, addManualRefund, exportRows, listRefunds, markRefunded, removeRefunds, setClaimable } from "./refund-list.server.js";
 
 const SHOP = "s.myshopify.com";
 const actor = { id: "9", name: "Sam Patel" };
@@ -134,5 +134,14 @@ describe("exportRows", () => {
     const db = fakeDb();
     await exportRows(db, SHOP, { refundedFrom: "2026-11-01", refundedTo: "2026-11-21" });
     expect(db.refundRequest.findMany.mock.calls[0][0]).toMatchObject({ where: { shop: SHOP, status: "done", refundedAt: { gte: new Date("2026-11-01T00:00:00.000Z"), lte: new Date("2026-11-21T23:59:59.999Z") } }, orderBy: { refundedAt: "desc" } });
+  });
+});
+
+describe("emailRefund", () => {
+  it("says so when the request is gone, and waits while the attachment is still processing", async () => {
+    const db = { refundRequest: { findFirst: async () => null } };
+    expect(await emailRefund(db, null, { shop: "s", id: "x", actor: {}, config: {} })).toEqual({ ok: false, code: "no_request" });
+    db.refundRequest.findFirst = async () => ({ id: "x", status: "done", attachmentId: "gid://shopify/GenericFile/1", attachmentUrl: null });
+    expect(await emailRefund(db, null, { shop: "s", id: "x", actor: {}, config: {} })).toEqual({ ok: false, code: "attachment_processing" });
   });
 });

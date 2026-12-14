@@ -355,7 +355,9 @@ Open it with **Refund Orders List** at the top of the app.
 ![The refund list](guide-images/09-refund-list.jpg)
 
 1. Use **PENDING** and **REFUNDED** to choose what you see.
-2. When accounts have paid the customer, type the transaction number in the box, press **Save**, then press **Refunded**. The date is filled in for you.
+2. When accounts have paid the customer, type the transaction number in the box and press **Save**. The request is then marked refunded and the date is filled in for you.
+2a. **Attachment:** choose a file (PDF, image, Word, Excel, CSV or text, 20 MB at most) to keep proof with the refund. Choosing another file replaces it.
+2b. **Email:** press **Contact** to send the customer the "Refund Initiated" email, with the attachment if there is one. It goes at once, with no preview. The column shows **Yes** once it is sent or waiting to be sent.
 3. **Add Order** adds a refund by hand. You must write a note, and it is marked "Manual Add".
 4. **Remove selected:** tick a record and press **Remove selected** to take it off the list (for example a refund added by mistake). The system asks you to confirm. The record is not lost: it is kept, marked as removed with your name, and shows as cancelled on the order.
 5. **Export CSV** downloads the list. **Export Refund By Date** downloads refunds for the dates you chose.
@@ -1158,6 +1160,7 @@ These will be added to this guide as soon as they are built:
 | 14 Dec 2026 | 153 | **Expected date & customer update** box laid out like the old page, with **Expected/Delivery History** |
 | 14 Dec 2026 | 154 | After booking, the delivery partner list stays on the partner used; the CFS delivery fields no longer overlap |
 | 14 Dec 2026 | 155 | **Expected/Delivery History** shows the latest update first |
+| 14 Dec 2026 | 156 | **Refund Orders List** laid out like the old one, with an **Attachment** column and the **Contact** refund email |
 | 5 Dec 2026 | 100 | Order page: the two boxes "Allocate from stock" and "Allocate from containers" are removed (the old page only has the per-item buttons, which do the same). New automatic stock jobs, copied from the two old cron jobs: free stock (all brands except HUMZ) and container stock (HUMZ). They give stock and set the line status (43, 5, 40 or 57) under the name FreeStock Auto or Container Auto. They stay OFF until the Render settings in docs/auto-allocation.md are added |
 | 5 Dec 2026 | 99 | Stock rules from the admin head: only HUMZ items get the red container button; every other brand gets the green free stock button. The extra status "Allocated From Container Stock" (63) is not used (assigning by hand leaves the status alone). When an order or an item is cancelled, the quantity goes back to its container and the allocation is removed (checked each time Shopify tells us the order changed). All pages use the wide layout |
 | 4 Dec 2026 | 98 | Free Stock and Container Items now look like the old pages: a bar with the count, paging, Add New and Export, a filter bar (brand or vendor, stock pills with counts, search) and one table row per item with the old columns. Container Items has an **XLSX Sheet** link to the new **Container by Vendor** page: pick This Week, This Month, Last Month, Last 2 Months, Last 6 Months, This Year, Last Year or a Custom Range and press Download XLSX for the old spreadsheet (one sheet per vendor: stock in warehouse, on the water and in production, orders in the period by HUMZ, normal, UD and shop, ratio and CBM) |

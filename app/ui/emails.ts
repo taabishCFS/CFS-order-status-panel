@@ -39,6 +39,7 @@ const LABELS: Record<string, string> = {
   'delivery.new_date': 'New delivery date',
   'delivery.not_confirmed': 'Delivery not confirmed',
   'bulk.customer': 'Bulk message to customers',
+  'refund.initiated': 'Refund initiated',
   'supplier.order_form': 'Supplier order form',
   'supplier.chaseup': 'Supplier chase-up',
   'supplier.payment_advice': 'Supplier payment advice',

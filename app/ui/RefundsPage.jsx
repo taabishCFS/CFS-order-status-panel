@@ -3,16 +3,36 @@ import { useCallback, useEffect, useState } from 'react';
 import { useStaff } from './useStaff';
 import Pager from './Pager.jsx';
 import { formatDate, formatMoney, gatewayLabel, rangeText } from './orderList';
-import { claimOptions, exportChoice, loadRefundExportLink, loadRefundList, recordRefunded, refundAction, refundedText, sortLink, titleFor } from './refundList';
+import { claimOptions, exportChoice, loadRefundExportLink, loadRefundList, recordRefunded, refundAction, refundedText, sortLink, titleFor, uploadRefundAttachment } from './refundList';
 import { REASON_OPTIONS, reasonLabel } from './refunds';
 
 const EMPTY_ADD = { reason: '', type: '', orderName: '', amount: '', transactionId: '', notes: '' };
 const numericId = (gid) => gid.split('/').pop();
 const ucfirst = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : '');
 const COLUMNS = [
-  ['added', 'Added On'], ['order', 'Order No'], [null, 'RefundType'], [null, 'Pay By'], ['reason', 'Reason'], ['notes', 'Notes'],
-  [null, 'Paid Amount'], ['amount', 'Refund Amount'], ['refunded', 'Refunded ?'], [null, 'Claimable..?'],
+  ['added', 'Added On'], ['order', 'Order No'], [null, 'Type'], [null, 'Pay By'], ['reason', 'Reason'], ['notes', 'Notes'],
+  [null, 'Paid Amount'], ['amount', 'Refund Amount'], ['refunded', 'Refund Status / Transaction'], [null, 'Claim'], [null, 'Attachment'], [null, 'Email'],
 ];
+
+// The old list's table: boxed cells, small capital headings, pale amount boxes.
+const CSS = `
+.cfs-rf-wrap { overflow-x: auto; background: #fff; border: 1px solid #dbe1ea; border-radius: 6px; }
+.cfs-rf { width: 100%; border-collapse: collapse; font-size: 13px; color: #1f2a37; }
+.cfs-rf th { background: #eef2f7; border: 1px solid #dbe1ea; padding: 10px 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; text-align: left; white-space: nowrap; }
+.cfs-rf th button { font: inherit; text-transform: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.cfs-rf td { border-top: 1px solid #dbe1ea; padding: 10px 8px; vertical-align: top; }
+.cfs-rf tbody tr:nth-child(odd) { background: #f1f4f9; }
+.cfs-rf-mid { text-align: center; }
+.cfs-rf-box { border: 1px solid #d3dcea; background: #e6edf7; border-radius: 4px; padding: 7px 10px; }
+.cfs-rf-amount { display: inline-block; border: 1px solid #f3c9c5; background: #fdeeec; color: #b02a2a; border-radius: 4px; padding: 6px 12px; font-weight: 700; font-size: 14px; }
+.cfs-rf-small { color: #6b7685; font-size: 11px; margin-top: 4px; }
+.cfs-rf-missing { color: #b02a2a; }
+.cfs-rf-txn { display: flex; gap: 4px; justify-content: center; margin-top: 6px; }
+.cfs-rf-txn input { font: inherit; font-size: 12px; min-width: 0; width: 140px; padding: 7px 8px; border: 1px solid #c9d2de; border-radius: 4px; }
+.cfs-rf input[type=file].cfs-file { width: 170px; }
+.cfs-rf select { font: inherit; font-size: 12px; padding: 5px; }
+.cfs-rf a { color: #1f5fa8; }
+`;
 
 // Accounts refund list (legacy Refundable Orders). Pending requests wait here until accounts refund in the payment
 // provider and save its transaction ID. No money moves in this app.
@@ -77,6 +97,19 @@ export default function RefundsPage() {
 
   const saveTransaction = (r) =>
     run(r.id, { action: 'markRefunded', id: r.id, transactionId: txn[r.id] ?? '' }, () => `${r.orderName} marked as refunded.`, (b) => b.request);
+
+  async function attach(r, file) {
+    if (!file) return;
+    setBusy(`file-${r.id}`);
+    setNotice(null);
+    const res = await uploadRefundAttachment(r.id, file);
+    setNotice(res.ok ? { tone: 'success', text: `${file.name} attached to ${r.orderName}.` } : { tone: 'critical', text: res.message });
+    if (res.ok) await load();
+    setBusy(null);
+  }
+
+  // The old "Contact" button: the Refund Initiated email, with the attachment if there is one.
+  const contact = (r) => run(`mail-${r.id}`, { action: 'email', id: r.id }, () => `Refund email queued for ${r.orderName}.`);
 
   const changeClaimable = (r, value) => run(r.id, { action: 'claimable', id: r.id, value }, () => 'Claimable choice saved.');
 
@@ -182,71 +215,77 @@ export default function RefundsPage() {
         </s-section>
       )}
 
-      <s-section padding="none">
-        <s-table>
-          <s-table-header-row>
-            <s-table-header><s-checkbox label="Select all" labelAccessibilityVisibility="exclusive" checked={allPicked} onChange={toggleAll} /></s-table-header>
-            {COLUMNS.map(([key, label]) => (
-              <s-table-header key={label}>{key ? <LegacyButton tone="grey" onClick={() => sortBy(key)}>{label}{applied.sort === key ? (applied.dir === 'asc' ? ' ↑' : ' ↓') : ''}</LegacyButton> : label}</s-table-header>
-            ))}
-          </s-table-header-row>
-          <s-table-body>
+      <style>{CSS}</style>
+      <div className="cfs-rf-wrap">
+        <table className="cfs-rf">
+          <thead>
+            <tr>
+              <th><input type="checkbox" aria-label="Select all" checked={allPicked} onChange={toggleAll} /></th>
+              {COLUMNS.map(([key, label]) => (
+                <th key={label}>{key ? <button type="button" onClick={() => sortBy(key)}>{label}{applied.sort === key ? (applied.dir === 'asc' ? ' ▲' : ' ▼') : ''}</button> : label}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
             {rows.map((r) => {
               const refunded = refundedText(r);
               const money = (minor) => formatMoney(minor, r.currency);
               return (
-                <s-table-row key={r.id}>
-                  <s-table-cell><s-checkbox label={`Select ${r.orderName}`} labelAccessibilityVisibility="exclusive" checked={picked.has(r.id)} onChange={() => toggle(r.id)} /></s-table-cell>
-                  <s-table-cell>{formatDate(r.createdAt)}</s-table-cell>
-                  <s-table-cell>
-                    <s-stack direction="block">
-                      <s-link href={`/orders/${numericId(r.orderId)}`}>{r.orderName}</s-link>
-                      {r.orderDate && <s-text color="subdued">({formatDate(r.orderDate)})</s-text>}
-                    </s-stack>
-                  </s-table-cell>
-                  <s-table-cell>{ucfirst(r.type)}</s-table-cell>
-                  <s-table-cell>{r.gateway ? <s-badge>{gatewayLabel(r.gateway)}</s-badge> : null}</s-table-cell>
-                  <s-table-cell>{reasonLabel(r.reason)}</s-table-cell>
-                  <s-table-cell>{ucfirst(r.notes)}</s-table-cell>
-                  <s-table-cell>
-                    <s-stack direction="block" gap="small-200">
-                      <s-badge tone="neutral">Paid : {r.paidMinor === null ? '---' : money(r.paidMinor)}</s-badge>
-                      {r.addedBy && <s-text color="subdued">({ucfirst(r.addedBy)})</s-text>}
-                    </s-stack>
-                  </s-table-cell>
-                  <s-table-cell>
-                    <s-stack direction="block" gap="small-200">
-                      <s-badge tone="critical">{money(r.amountMinor)}</s-badge>
-                      <s-text tone={refunded.missingId ? 'critical' : undefined}>Refunded : {refunded.refunded}</s-text>
-                      <s-text tone={refunded.missingId ? 'critical' : undefined}>Trans. ID : {refunded.transaction}</s-text>
-                    </s-stack>
-                  </s-table-cell>
-                  <s-table-cell>
-                    <s-stack direction="block" gap="small-200">
-                      {r.status === 'done' ? <s-badge tone="success">Refunded</s-badge> : <LegacyButton tone="red" href={`shopify:admin/orders/${numericId(r.orderId)}`} target="_blank">Refund</LegacyButton>}
-                      {verified && !r.transactionId && (
-                        <s-stack direction="inline" gap="small-200" alignItems="end">
-                          <s-text-field label="Transaction Id" labelAccessibilityVisibility="exclusive" placeholder="Transaction Id" value={txn[r.id] ?? ''} onInput={(e) => setTxn({ ...txn, [r.id]: e.currentTarget.value })} />
-                          <LegacyButton tone="navy" loading={busy === r.id || undefined} onClick={() => saveTransaction(r)}>Save</LegacyButton>
-                        </s-stack>
-                      )}
-                      {r.refundedAt && <s-text tone="success">{formatDate(r.refundedAt)}</s-text>}
-                    </s-stack>
-                  </s-table-cell>
-                  <s-table-cell>
-                    {r.status === 'done' && r.claimableApplies && (
-                      <s-select label="Claimable" labelAccessibilityVisibility="exclusive" value={r.claimable ?? ''} disabled={!verified || busy === r.id || undefined} onChange={(e) => changeClaimable(r, e.currentTarget.value)}>
-                        {claimOptions.map((o) => <s-option key={o.value} value={o.value}>{o.label}</s-option>)}
-                      </s-select>
+                <tr key={r.id}>
+                  <td><input type="checkbox" aria-label={`Select ${r.orderName}`} checked={picked.has(r.id)} onChange={() => toggle(r.id)} /></td>
+                  <td>{formatDate(r.createdAt)}</td>
+                  <td>
+                    <s-link href={`/orders/${numericId(r.orderId)}`}>{r.orderName}</s-link>
+                    {r.orderDate && <div className="cfs-rf-small">({formatDate(r.orderDate)})</div>}
+                  </td>
+                  <td>{ucfirst(r.type)}</td>
+                  <td><strong>{r.gateway ? gatewayLabel(r.gateway) : ''}</strong></td>
+                  <td>{reasonLabel(r.reason)}</td>
+                  <td>{ucfirst(r.notes)}</td>
+                  <td>
+                    <div className="cfs-rf-box">
+                      Paid : {r.paidMinor === null ? '---' : money(r.paidMinor)}
+                      {r.addedBy && <div>({ucfirst(r.addedBy)})</div>}
+                    </div>
+                  </td>
+                  <td>
+                    <span className="cfs-rf-amount">{money(r.amountMinor)}</span>
+                    <div className={`cfs-rf-small${refunded.missingId ? ' cfs-rf-missing' : ''}`}>Refunded : {refunded.refunded}<br />Trans. ID : {refunded.transaction}</div>
+                  </td>
+                  <td className="cfs-rf-mid">
+                    {r.status === 'done' ? <s-badge tone="success">Refunded</s-badge> : <LegacyButton tone="red" href={`shopify:admin/orders/${numericId(r.orderId)}`} target="_blank">Refund</LegacyButton>}
+                    {verified && !r.transactionId && (
+                      <div className="cfs-rf-txn">
+                        <input type="text" aria-label="Transaction ID" placeholder="Enter transaction ID" value={txn[r.id] ?? ''} onChange={(e) => setTxn({ ...txn, [r.id]: e.target.value })} />
+                        <LegacyButton tone="navy" loading={busy === r.id || undefined} onClick={() => saveTransaction(r)}>Save</LegacyButton>
+                      </div>
                     )}
-                  </s-table-cell>
-                </s-table-row>
+                    {r.refundedAt && <div className="cfs-rf-small">{formatDate(r.refundedAt)}</div>}
+                  </td>
+                  <td>
+                    {r.status === 'done' && r.claimableApplies && (
+                      <select aria-label="Claimable" value={r.claimable ?? ''} disabled={!verified || busy === r.id} onChange={(e) => changeClaimable(r, e.target.value)}>
+                        {claimOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                      </select>
+                    )}
+                  </td>
+                  <td className="cfs-rf-mid">
+                    {r.attachment && (
+                      <div>{r.attachment.url ? <a href={r.attachment.url} target="_blank" rel="noreferrer">View Attachment<br />({r.attachment.name})</a> : <span>{r.attachment.name} (processing)</span>}</div>
+                    )}
+                    {verified && <input type="file" className="cfs-file" aria-label={`Attachment for ${r.orderName}`} disabled={busy === `file-${r.id}`} onChange={(e) => { attach(r, e.target.files?.[0]); e.target.value = ''; }} />}
+                    {busy === `file-${r.id}` && <div className="cfs-rf-small">Uploading...</div>}
+                  </td>
+                  <td className="cfs-rf-mid">
+                    <div>{r.emailed ? 'Yes' : 'No'}</div>
+                    <LegacyButton tone="navy" disabled={!verified || undefined} loading={busy === `mail-${r.id}` || undefined} onClick={() => contact(r)}>Contact →</LegacyButton>
+                  </td>
+                </tr>
               );
             })}
-          </s-table-body>
-        </s-table>
-        {!loading && rows.length === 0 && !error && <s-box padding="base"><s-text>No Record Found.</s-text></s-box>}
-      </s-section>
+          </tbody>
+        </table>
+      </div>
       {loading && !data && <s-spinner accessibilityLabel="Loading refunds" />}
     </s-page>
   );

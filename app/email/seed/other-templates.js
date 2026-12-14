@@ -231,6 +231,17 @@ ${OPEN}
     mustContain: ["items on your order", "Qty"],
   },
   {
+    key: "refund.initiated",
+    label: "Refund initiated",
+    subject: "Refund Initiated - Order {{order_number}} : {{site_name}}",
+    body: `<p>Hi,</p>
+<p>Just a quick email to let you know we have now issued your refund back to the same mode of payment from which you have paid us with.</p>
+<p>Please note that, depending on your bank, it may take <strong>24 to 48 hours</strong> for the refund to reflect in your account.</p>
+<p>If there's anything else we can help with, do not hesitate to contact us.</p>
+<p>Regards,<br><strong>CFS Team</strong></p>`,
+    mustContain: ["we have now issued your refund"],
+  },
+  {
     key: "bulk.customer",
     label: "Bulk message to customers",
     subject: "Order update: {{order_numbers}} : {{site_name}}",

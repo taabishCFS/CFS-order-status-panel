@@ -1,5 +1,8 @@
 // The accounts refund list (legacy Refund Orders List): reads the requests with their order, and records what accounts do.
 // Accounts refund in the payment provider; saving the transaction id here is what marks a request refunded. No money moves here.
+import { queueOrderEmails } from "../email/queue-order-emails.server.js";
+import { CREATE, NODES, kindOf, linkOf } from "./order-notes.server.js";
+import { run } from "./service-issues.server.js";
 import { MAX_ALL, PAGE_SIZE, buildRefundWhere, claimableApplies, paidMinor, refundOrderBy, viewOf } from "./refund-list.js";
 
 const LIVE = ["requested", "done"];
@@ -15,7 +18,7 @@ const byOrderId = (orders) => new Map(orders.map((o) => [o.orderId, o]));
 const ordersOf = (db, shop, rows) => (rows.length ? db.order.findMany({ where: { shop, orderId: { in: [...new Set(rows.map((r) => r.orderId))] } } }).then(byOrderId) : new Map());
 
 /** One page of the list: { rows, total, page, pageCount, capped, view }. */
-export async function listRefunds(db, shop, params) {
+export async function listRefunds(db, shop, params, graphql) {
   const where = buildRefundWhere(shop, params);
   const total = await db.refundRequest.count({ where });
   const size = params.all ? MAX_ALL : PAGE_SIZE;
@@ -23,6 +26,8 @@ export async function listRefunds(db, shop, params) {
   const page = params.all ? 1 : Math.min(params.page, pageCount);
   const found = await db.refundRequest.findMany({ where, orderBy: refundOrderBy(params), skip: (page - 1) * size, take: size });
   const orders = await ordersOf(db, shop, found);
+  if (graphql) await fillAttachmentLinks(db, graphql, found);
+  const emailed = await emailedIds(db, found);
   const rows = found.map((r) => {
     const o = orders.get(r.orderId);
     return {
@@ -46,9 +51,59 @@ export async function listRefunds(db, shop, params) {
       manual: r.manual,
       claimable: r.claimable,
       claimableApplies: claimableApplies(r.reason),
+      attachment: r.attachmentId ? { name: r.attachmentName, url: r.attachmentUrl ?? null } : null,
+      emailed: emailed.has(r.emailOutboxId),
     };
   });
   return { rows, total, page, pageCount, capped: params.all && total > MAX_ALL, view: viewOf(params) };
+}
+
+/** A file Shopify was still processing has no link yet: look it up and keep it. */
+async function fillAttachmentLinks(db, graphql, rows) {
+  const waiting = rows.filter((r) => r.attachmentId && !r.attachmentUrl);
+  if (!waiting.length) return;
+  try {
+    const nodes = (await run(graphql, NODES, { ids: waiting.map((r) => r.attachmentId) })).nodes ?? [];
+    const urlOf = new Map(nodes.filter((n) => linkOf(n)).map((n) => [n.id, linkOf(n)]));
+    for (const r of waiting) {
+      if (!urlOf.has(r.attachmentId)) continue;
+      r.attachmentUrl = urlOf.get(r.attachmentId);
+      await db.refundRequest.update({ where: { id: r.id }, data: { attachmentUrl: r.attachmentUrl } });
+    }
+  } catch { /* shown as "processing" until the next load */ }
+}
+
+// Email column "Yes": the refund email is sent or still waiting to go. Skipped or failed counts as No.
+async function emailedIds(db, rows) {
+  const ids = rows.map((r) => r.emailOutboxId).filter(Boolean);
+  if (!ids.length) return new Set();
+  const sent = await db.emailOutbox.findMany({ where: { id: { in: ids }, status: { in: ["queued", "sending", "sent"] } }, select: { id: true } });
+  return new Set(sent.map((e) => e.id));
+}
+
+/** Makes the uploaded file a Shopify file and puts it on the request, replacing any earlier one. */
+export async function attachFile(db, graphql, { shop, id, file }) {
+  const r = await db.refundRequest.findFirst({ where: { shop, id } });
+  if (!r || r.status === "cancelled") return { ok: false, code: "no_request" };
+  const out = (await run(graphql, CREATE, { files: [{ originalSource: file.resourceUrl, contentType: kindOf(file.mimeType), filename: file.filename, alt: `Refund ${r.orderName} ${file.filename}`.slice(0, 500) }] })).fileCreate;
+  if (out.userErrors.length || out.files?.length !== 1) return { ok: false, code: "shopify", message: out.userErrors.map((e) => e.message).join("; ") || "Shopify did not accept the file." };
+  await db.refundRequest.update({ where: { id }, data: { attachmentId: out.files[0].id, attachmentName: file.filename, attachmentUrl: null } });
+  return { ok: true };
+}
+
+/** Legacy "Contact": the "Refund Initiated" email to the customer, with the attachment if there is one. */
+export async function emailRefund(db, graphql, { shop, id, actor, config }) {
+  const r = await db.refundRequest.findFirst({ where: { shop, id } });
+  if (!r || r.status === "cancelled") return { ok: false, code: "no_request" };
+  if (graphql) await fillAttachmentLinks(db, graphql, [r]);
+  if (r.attachmentId && !r.attachmentUrl) return { ok: false, code: "attachment_processing" };
+  const attachments = r.attachmentId ? [{ filename: r.attachmentName, url: r.attachmentUrl }] : undefined;
+  const sent = await queueOrderEmails(db, { shop, orderId: r.orderId, request: { templateKey: "refund.initiated", lineIds: [], attachments }, actor, config });
+  if (!sent.ok) return { ok: false, code: sent.code };
+  const customer = sent.rows.find((e) => e.kind === "customer");
+  if (!customer || customer.status === "skipped") return { ok: false, code: "no_recipient" };
+  await db.refundRequest.update({ where: { id }, data: { emailOutboxId: customer.id } });
+  return { ok: true };
 }
 
 /** Saves the transaction id and marks the request refunded. @returns {Promise<{ok:true,request:object}|{ok:false,code:string}>} */

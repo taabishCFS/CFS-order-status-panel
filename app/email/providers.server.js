@@ -23,6 +23,8 @@ function resendProvider(apiKey, fetchImpl) {
       try {
         const body = { from: message.from, to: message.to, subject: message.subject, html: message.html };
         if (message.replyTo) body.reply_to = message.replyTo;
+        // Resend fetches each file from its link.
+        if (message.attachments) body.attachments = message.attachments.map((a) => ({ filename: a.filename, path: a.url }));
         const response = await fetchImpl(RESEND_URL, {
           method: "POST",
           headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },

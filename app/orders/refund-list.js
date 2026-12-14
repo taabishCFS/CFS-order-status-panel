@@ -1,3 +1,4 @@
+import { readNoteStage } from "./order-notes.server.js";
 // Pure rules for the accounts refund list (legacy Refund Orders List): reading the filters, the database filter and sort,
 // the paid amount, and the three CSV files. No database access here.
 import REASONS from "../ui/refundReasons.json";
@@ -102,11 +103,19 @@ export function readManualInput(body) {
   return { value: { clientKey, orderName, reason, type, amountMinor: Math.round(Number(cleaned) * 100), notes: note, transactionId: txn } };
 }
 
+const STAGED = /^https:\/\/[a-z0-9.-]+\.(googleapis\.com|shopify\.com|shopifycdn\.com)\//;
 const ID = (v) => typeof v === "string" && v.length >= 1 && v.length <= 40;
 
 /** Reads a POST to the list: markRefunded { id, transactionId }, claimable { id, value }, remove { ids }. */
 export function readRefundAction(body) {
   if (!body || typeof body !== "object") return bad("bad_request");
+  if (body.action === "email" && ID(body.id)) return { value: { action: "email", id: body.id } };
+  if (body.action === "attach" && ID(body.id)) {
+    const file = readNoteStage(body.file);
+    if (file.error) return { error: file.error };
+    if (!STAGED.test(String(body.file.resourceUrl ?? ""))) return { error: "no_file" };
+    return { value: { action: "attach", id: body.id, file: { ...file.value, resourceUrl: body.file.resourceUrl } } };
+  }
   if (body.action === "markRefunded" && ID(body.id) && typeof body.transactionId === "string") return { value: { action: "markRefunded", id: body.id, transactionId: body.transactionId } };
   if (body.action === "claimable" && ID(body.id) && typeof body.value === "string") return { value: { action: "claimable", id: body.id, value: body.value } };
   if (body.action === "remove" && Array.isArray(body.ids) && body.ids.length >= 1 && body.ids.length <= 500 && body.ids.every(ID)) return { value: { action: "remove", ids: [...new Set(body.ids)] } };

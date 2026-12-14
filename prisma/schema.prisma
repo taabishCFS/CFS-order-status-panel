@@ -202,6 +202,7 @@ model EmailOutbox {
   actorId         String?
   actorName       String?
   dedupeKey       String
+  attachments     Json? // [{ filename, url }]
   createdAt       DateTime  @default(now())
   sentAt          DateTime?
 
@@ -284,6 +285,11 @@ model RefundRequest {
   manual         Boolean   @default(false) // added by hand on the list, already refunded
   removedAt      DateTime?
   removedByName  String?
+  // The accounts list's Attachment column (kept in Shopify Files) and the queued refund email of its Email column.
+  attachmentId   String?
+  attachmentName String?
+  attachmentUrl  String?
+  emailOutboxId  String?
 
   @@unique([shop, clientKey])
   @@index([shop, orderId])

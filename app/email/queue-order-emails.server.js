@@ -76,14 +76,16 @@ export async function queueOrderEmails(db, { shop, orderId, request, actor, conf
     });
 
     const delivery = DELIVERY_KEYS.has(plan.key);
+    const accounts = plan.key === "refund.initiated";
     const base = {
       shop,
       orderId,
       orderName: order.name,
       templateKey: plan.key,
       templateVersion: template.version,
-      from: `${delivery ? site.deliveriesFromName : site.fromName} <${config.fromAddress}>`,
-      replyTo: delivery ? site.deliveriesEmail : site.serviceEmail,
+      from: `${accounts ? "CFS Accounts Team" : delivery ? site.deliveriesFromName : site.fromName} <${config.fromAddress}>`,
+      replyTo: accounts ? site.accountsEmail : delivery ? site.deliveriesEmail : site.serviceEmail,
+      ...(request.attachments?.length ? { attachments: request.attachments } : {}),
       html,
       actorId: actor.id,
       actorName: actor.name,

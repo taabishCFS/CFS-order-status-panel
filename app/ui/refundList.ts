@@ -6,6 +6,8 @@ import { loadState, type SaveResult } from '../../extensions/cfs-order-status/sr
 import type { StatusState } from '../../extensions/cfs-order-status/src/types';
 import { callBackendResult } from './backend';
 import { syncOrder } from './mirrorSync';
+import { typeOf } from './orderNotes';
+import { fileProblem } from './proforma';
 import { moneyText, reasonLabel } from './refunds';
 import { saveChange } from './writes';
 
@@ -44,6 +46,8 @@ export interface RefundListRow {
   manual: boolean;
   claimable: 'claimable' | 'non_claimable' | null;
   claimableApplies: boolean;
+  attachment: { name: string; url: string | null } | null;
+  emailed: boolean;
 }
 
 export interface RefundListData {
@@ -113,6 +117,12 @@ const EXPLAIN: Record<string, string> = {
   bad_amount: 'Add the refund amount in pounds and pence, like 25.50.',
   bad_notes: 'Add refund notes (up to 1000 characters).',
   nothing_selected: 'Please select record(s) to remove.',
+  bad_type: 'That file type is not supported (PDF, images, Word, Excel, CSV or text).',
+  too_big: 'The file is too big: 20 MB at most.',
+  no_file: 'The file did not upload. Try again.',
+  no_recipient: 'This customer has no email address.',
+  email_off: 'Email is switched off.',
+  attachment_processing: 'Shopify is still processing the attachment. Try again in a moment.',
 };
 const failure = (e: unknown) => ({ ok: false as const, message: e instanceof Error ? e.message : String(e) });
 const explain = (status: number, body: { error?: string } | null) => (body?.error && EXPLAIN[body.error]) || `The server answered with status ${status}.`;
@@ -141,6 +151,27 @@ export async function refundAction(a: RefundAction | Record<string, unknown>, fe
   } catch (e) {
     return failure(e);
   }
+}
+
+/** The Attachment column: uploads the file to Shopify, then puts it on the request. */
+export async function uploadRefundAttachment(id: string, file: File, fetchFn: typeof fetch = fetch): Promise<{ ok: true } | { ok: false; message: string }> {
+  const problem = fileProblem(file);
+  if (problem) return { ok: false, message: problem };
+  const meta = { filename: file.name, mimeType: typeOf(file), size: file.size };
+  const staged = await refundAction({ stage: meta }, fetchFn);
+  if (!staged.ok) return staged;
+  const target = staged.body.target as { url: string; resourceUrl: string; parameters: { name: string; value: string }[] };
+  try {
+    const form = new FormData();
+    for (const p of target.parameters) form.append(p.name, p.value);
+    form.append('file', file);
+    const up = await fetchFn(target.url, { method: 'POST', body: form });
+    if (!up.ok) return { ok: false, message: `${file.name} could not be uploaded (status ${up.status}). Try again.` };
+  } catch (e) {
+    return failure(e);
+  }
+  const done = await refundAction({ action: 'attach', id, file: { ...meta, resourceUrl: target.resourceUrl } }, fetchFn);
+  return done.ok ? { ok: true } : done;
 }
 
 export interface RefundLink {

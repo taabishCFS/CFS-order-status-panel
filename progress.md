@@ -703,3 +703,4 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Expected date box like the old page (2026-12-14, guide v153):** own box, row 1 date + Update Conditions + GO, row 2 EMAIL, SAVE, Expected/Delivery History popup (old columns, delivery_booking_history status names). Clear date button removed (old page has none).
 - **Book Delivery box (2026-12-14, guide v154):** partner list no longer falls back to CFS after booking; CFS fields laid out three per row so the date box does not overlap Driver.
 - **Expected/Delivery History order (2026-12-14, guide v155):** latest first, at the user's request (the old page lists oldest first).
+- **Refund Orders List like the old page (2026-12-14, guide v156):** old columns and look, Attachment (Shopify Files), Email column with Contact sending `refund.initiated` with the attachment. Migration 20261230090000_refund_attachment. Not tried live.

@@ -65,7 +65,7 @@ export async function processQueue(db, { provider, config, now = new Date() }) {
 
     let outcome;
     try {
-      outcome = await provider.send({ from: row.from, replyTo: row.replyTo ?? undefined, to: [recipient], subject: row.subject, html: row.html });
+      outcome = await provider.send({ from: row.from, replyTo: row.replyTo ?? undefined, to: [recipient], subject: row.subject, html: row.html, ...(row.attachments?.length ? { attachments: row.attachments } : {}) });
     } catch (error) {
       outcome = { ok: false, error: `Send crashed: ${error?.message ?? error}`, retryable: true };
     }

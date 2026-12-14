@@ -22,7 +22,7 @@ const manual = { action: "add", clientKey: "k1", reason: "DelayRefund", type: "f
 
 beforeEach(() => {
   allowed = true;
-  admin = async () => ({ session: session(), cors: (r) => r });
+  admin = async () => ({ admin: { graphql: vi.fn() }, session: session(), cors: (r) => r });
   svc = {
     list: vi.fn(async () => ({ rows: [], total: 0, page: 1, pageCount: 1, capped: false, view: "pending" })),
     mark: vi.fn(async () => ({ ok: true, request: { id: "r1", orderId: "gid://shopify/Order/1", orderName: "#1001", amountMinor: 2500, transactionId: "T1" } })),
