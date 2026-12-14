@@ -28,13 +28,19 @@ export async function addRefundRequest(db, { shop, orderId, input, actor }) {
   const lineIds = [...new Set(input.lineIds)];
   if (lineIds.length && (await db.orderLine.count({ where: { shop, orderId, lineId: { in: lineIds } } })) !== lineIds.length) return { ok: false, code: "no_line" };
 
-  const refundable = refundableMinor(order, await requestedSum(db, shop, orderId));
+  // One delay refund per order, as in the old system: a new 50% or 75% condition replaces the one still waiting.
+  const fromCondition = (r) => r.reason === "DelayRefund" && r.notes.startsWith("Update conditions:");
+  const replaced = fromCondition(input) ? (await db.refundRequest.findMany({ where: { shop, orderId, status: "requested" } })).filter(fromCondition) : [];
+  const freed = replaced.reduce((sum, r) => sum + r.amountMinor, 0);
+
+  const refundable = refundableMinor(order, (await requestedSum(db, shop, orderId)) - freed);
   const amountMinor = input.amountMinor ?? refundable;
   if (amountMinor <= 0 || amountMinor > refundable) return { ok: false, code: "too_much", refundableMinor: refundable };
 
   const created = await db.refundRequest.create({
     data: { shop, orderId, orderName: order.name, clientKey: input.clientKey, reason: input.reason, type: input.type, amountMinor, lineIds, notes: input.notes, status: "requested", createdById: actor.id, createdByName: actor.name },
   });
+  if (replaced.length) await db.refundRequest.updateMany({ where: { shop, id: { in: replaced.map((r) => r.id) } }, data: { status: "cancelled" } });
   return { ok: true, request: shape(created) };
 }
 

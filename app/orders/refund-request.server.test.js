@@ -34,6 +34,18 @@ describe("addRefundRequest", () => {
     expect(res.request.amountMinor).toBe(7000);
   });
 
+  it("replaces the waiting delay refund when the condition changes, and leaves other requests alone", async () => {
+    const rows = [
+      { id: "old", reason: "DelayRefund", notes: "Update conditions: 75% Refund", amountMinor: 6750 },
+      { id: "staff", reason: "DelayRefund", notes: "Phoned in", amountMinor: 500 },
+    ];
+    const db = fakeDb({ requestedSum: 7250, rows });
+    db.refundRequest.updateMany = vi.fn(async () => ({}));
+    const res = await addRefundRequest(db, { shop: SHOP, orderId: ORDER, input: input({ reason: "DelayRefund", notes: "Update conditions: 50% Refund", amountMinor: 4500, lineIds: [] }), actor });
+    expect(res.ok).toBe(true);
+    expect(db.refundRequest.updateMany).toHaveBeenCalledWith({ where: { shop: SHOP, id: { in: ["old"] } }, data: { status: "cancelled" } });
+  });
+
   it("refuses more than is refundable and says how much is", async () => {
     const db = fakeDb({ requestedSum: 8000 });
     expect(await addRefundRequest(db, { shop: SHOP, orderId: ORDER, input: input({ amountMinor: 1500 }), actor })).toEqual({ ok: false, code: "too_much", refundableMinor: 1000 });
