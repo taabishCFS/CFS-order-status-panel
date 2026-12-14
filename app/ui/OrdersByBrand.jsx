@@ -8,19 +8,19 @@ import { STATUSES, labelFor, statusById } from '../../extensions/cfs-order-statu
 import { bulkChangeStatus, bulkExpectedDate, groupByOrder } from './bulk';
 import { DEFAULT_MESSAGE, DEFAULT_SUBJECT, callBulkEmail } from './bulkEmail';
 import { loadBrands, loadExportLink, loadLineList } from './listApi';
-import Pager from './Pager.jsx';
 import { LegacyBarCss } from './LegacyBar.jsx';
 import EmptyState from './EmptyState.jsx';
 import ProcessOrderButton from './ProcessOrderButton.jsx';
-import { formatDate, formatMoney, lineTitle, matchesFind, rangeText, statusTone, stockBadge, toggleAll, toggleOne } from './orderList';
+import { formatDate, formatMoney, lineTitle, matchesFind, stockBadge, toggleAll, toggleOne } from './orderList';
 import { RED } from './toneStyle';
+import { siteBadge, statusColour } from './brandRow';
 
 const orderUrl = (gid) => `/orders/${gid.split('/').pop()}`;
 const dmy = (d) => (d ? d.split('-').reverse().join('/') : '');
 
 // Orders by Brand: one row per order line. Filters run on the backend, so they cover every order.
 export default function OrdersByBrand({ initialStatusId = null, title = null }) {
-  const [applied, setApplied] = useState({ brand: '', statusId: initialStatusId, from: '', to: '', insurance: false, page: 1, all: false });
+  const [applied, setApplied] = useState({ brand: '', statusId: initialStatusId, from: '', to: '', insurance: false, page: 1, all: true });
   const [draft, setDraft] = useState({ brand: '', statusId: initialStatusId === null ? '' : String(initialStatusId), from: '', to: '' });
   const [brands, setBrands] = useState([]);
   const [data, setData] = useState(null);
@@ -32,7 +32,6 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
   // undefined while checking, null when Shopify will not say who is signed in
   const staff = useStaff();
   const [name, setName] = useState('');
-  const [bulkStatus, setBulkStatus] = useState('');
   const [bulkDate, setBulkDate] = useState('');
   const [working, setWorking] = useState(false);
   const [report, setReport] = useState(null);
@@ -58,9 +57,18 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
 
   useEffect(() => { load(); }, [load]);
 
-  const go = (extra = {}) => setApplied((a) => ({ ...a, brand: draft.brand, statusId: draft.statusId === '' ? null : Number(draft.statusId), from: draft.from, to: draft.to, page: 1, all: false, ...extra }));
-  const goPage = (page) => setApplied((a) => ({ ...a, page, all: false }));
-  const rows = useMemo(() => (data?.rows ?? []).filter((r) => matchesFind(r, find)), [data, find]);
+  const go = (extra = {}) => setApplied((a) => ({ ...a, brand: draft.brand, statusId: draft.statusId === '' ? null : Number(draft.statusId), from: draft.from, to: draft.to, page: 1, all: true, ...extra }));
+  const rows = useMemo(() => data?.rows ?? [], [data]);
+  const [found, setFound] = useState(null); // the line "Find Next" is on
+
+  // Like the old page: nothing is hidden, Find Next moves to the next line that matches and marks it.
+  function findNext() {
+    if (!find.trim()) return;
+    const hits = rows.filter((r) => matchesFind(r, find));
+    const next = hits[(hits.findIndex((r) => r.lineId === found) + 1) % hits.length];
+    setFound(next?.lineId ?? null);
+    if (next) document.getElementById(`line-${next.lineId}`)?.scrollIntoView({ block: 'center' });
+  }
   const allPicked = rows.length > 0 && rows.every((r) => picked.has(r.lineId));
   const summary = data?.summary ?? { lines: 0, orders: 0, units: 0 };
   const orderNames = useMemo(() => new Map((data?.rows ?? []).map((r) => [r.orderId, r.orderName])), [data]);
@@ -120,7 +128,8 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
   }
 
   const noneTicked = picked.size === 0;
-  const saveStatus = () => runBulk((groups, actor) => bulkChangeStatus({ groups, status: statusById(Number(bulkStatus)), actor }), 'Status changed');
+  // Like the old page: choosing a status in the table heading changes the ticked lines at once.
+  const saveStatus = (value) => runBulk((groups, actor) => bulkChangeStatus({ groups, status: statusById(Number(value)), actor }), 'Status changed');
   const saveDate = () => runBulk((groups, actor) => bulkExpectedDate({ groups, date: bulkDate || null, actor }), 'Expected date saved');
 
   return (
@@ -155,16 +164,11 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
         <div className="cfs-bar cfs-band">
           <LegacyButton tone="navy" href="/">By Order</LegacyButton>
           <LegacyButton tone={applied.insurance ? 'navy' : 'grey'} onClick={() => go({ insurance: !applied.insurance })}>Insurance</LegacyButton>
-          <span className="cfs-grow" />
-          <span className="cfs-sel">{picked.size} line{picked.size === 1 ? '' : 's'} selected</span>
-          <select aria-label="Change status" value={bulkStatus} onChange={(e) => setBulkStatus(e.target.value)}>
-            <option value="">Change status</option>
-            {STATUSES.map((st) => <option key={st.id} value={String(st.id)}>{st.label}</option>)}
-          </select>
-          <LegacyButton tone="navy" disabled={noneTicked || bulkStatus === '' || working || staff === undefined || undefined} loading={working || undefined} onClick={saveStatus}>Save status</LegacyButton>
-          <LegacyButton tone="green" disabled={noneTicked || undefined} onClick={() => { setBulkNote(null); setBulkOpen(true); }}>Send Bulk Email</LegacyButton>
           <ProcessOrderButton lineIds={[...picked]} disabled={noneTicked || working} onDone={load} />
           <ProformaUpload lineIds={[...picked]} disabled={noneTicked || working} onDone={load} />
+          <span className="cfs-grow" />
+          <span className="cfs-sel">{picked.size} line{picked.size === 1 ? '' : 's'} selected</span>
+          <LegacyButton tone="green" disabled={noneTicked || undefined} onClick={() => { setBulkNote(null); setBulkOpen(true); }}>Send Bulk Email</LegacyButton>
           <input type="date" aria-label="Expected date" value={bulkDate} onChange={(e) => setBulkDate(e.target.value)} />
           <LegacyButton tone="navy" disabled={noneTicked || working || staff === undefined || undefined} onClick={saveDate}>Save Expt.Date</LegacyButton>
           {staff === null && <input type="text" placeholder="Your name (not verified)" aria-label="Your name (not verified)" value={name} onChange={(e) => setName(e.target.value)} />}
@@ -173,11 +177,11 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
           <span className="cfs-stat"><b>{summary.lines}</b>lines</span>
           <span className="cfs-stat"><b>{summary.orders}</b>orders</span>
           <span className="cfs-stat"><b>{summary.units}</b>units</span>
-          <span className="cfs-hint">{data ? rangeText(data.page, 50, data.total, applied.all) : 'Loading...'}</span>
-          {data && <Pager page={data.page} pageCount={data.pageCount} all={applied.all} onPage={goPage} onAll={() => setApplied((a) => ({ ...a, all: true, page: 1 }))} />}
+          <span className="cfs-hint">{data ? 'No pagination' : 'Loading...'}</span>
           <span className="cfs-grow" />
           <span className="cfs-lab">Find in loaded lines</span>
-          <input type="search" placeholder="Order, product or code" aria-label="Find in loaded lines" value={find} onChange={(e) => setFind(e.target.value)} />
+          <input type="search" placeholder="Order, product or code" aria-label="Find in loaded lines" value={find} onChange={(e) => { setFind(e.target.value); setFound(null); }} onKeyDown={(e) => e.key === 'Enter' && findNext()} />
+          <LegacyButton tone="grey" onClick={findNext}>Find Next</LegacyButton>
         </div>
       </div>
 
@@ -224,54 +228,61 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
         </s-section>
       )}
 
-      <s-section padding="none">
-        <s-table>
-          <s-table-header-row>
-            <s-table-header><s-checkbox label="Select all" labelAccessibilityVisibility="exclusive" checked={allPicked} onChange={() => setPicked(toggleAll(picked, rows))} /></s-table-header>
-            <s-table-header listSlot="primary">Order</s-table-header>
-            <s-table-header>Product</s-table-header>
-            <s-table-header format="numeric">Qty</s-table-header>
-            <s-table-header format="numeric">Sold Price</s-table-header>
-            <s-table-header>Status / Delivery</s-table-header>
-          </s-table-header-row>
-          <s-table-body>
-            {rows.map((r) => (
-              <s-table-row key={r.lineId}>
-                <s-table-cell><s-checkbox label={`Select ${r.product}`} labelAccessibilityVisibility="exclusive" checked={picked.has(r.lineId)} onChange={() => setPicked(toggleOne(picked, r.lineId))} /></s-table-cell>
-                <s-table-cell>
-                  <s-stack direction="block" gap="small-500">
-                    <s-stack direction="inline" gap="small-300" alignItems="center">
-                      <><s-link href={orderUrl(r.orderId)}>{r.partlyPaid ? <span style={RED}>{r.orderName}</span> : r.orderName}</s-link><OrderTab gid={r.orderId} /></>
-                      {r.site && <s-badge>{r.site}</s-badge>}
-                    </s-stack>
-                    <s-text color="subdued">{formatDate(r.orderCreatedAt)}</s-text>
-                  </s-stack>
-                </s-table-cell>
-                <s-table-cell>
-                  <s-stack direction="block" gap="small-500">
-                    <s-text>{r.product}</s-text>
-                    <s-stack direction="inline" gap="small-300" alignItems="center">
-                      {r.brand === 'Unmapped' ? <s-badge tone="warning">No vendor</s-badge> : <s-text type="strong">{r.brand}</s-text>}
-                    </s-stack>
-                    {(r.variantTitle || r.sku) && <s-text color="subdued">{[r.variantTitle, r.sku].filter(Boolean).join(' · ')}</s-text>}
-                  </s-stack>
-                </s-table-cell>
-                <s-table-cell>{r.quantity}</s-table-cell>
-                <s-table-cell>{formatMoney(r.priceMinor, r.currency)}</s-table-cell>
-                <s-table-cell>
-                  <s-stack direction="block" gap="small-500">
-                    {r.lineStatusId != null ? <s-badge tone={statusTone(r.lineStatusId)}>{labelFor(r.lineStatusId)}</s-badge> : <s-text color="subdued">Not set</s-text>}
-                    {stockBadge(r) && <s-badge tone={stockBadge(r).tone}>{stockBadge(r).text}</s-badge>}
-                    <s-text color="subdued">Exp. Delivery: {dmy(r.expectedDate) || 'Not set'}</s-text>
-                    <s-text tone={r.supplierInvoicePaid ? 'success' : 'critical'}>Supp. invoice: {r.supplierInvoicePaid ? 'Paid' : 'Not paid'}</s-text>
-                  </s-stack>
-                </s-table-cell>
-              </s-table-row>
-            ))}
-          </s-table-body>
-        </s-table>
+      <div className="cfs-tblwrap">
+        <table className="cfs-tbl">
+          <thead>
+            <tr>
+              <th className="ctr"><input type="checkbox" aria-label="Select all" checked={allPicked} onChange={() => setPicked(toggleAll(picked, rows))} /></th>
+              <th>Site</th>
+              <th>Order No</th>
+              <th>Brand</th>
+              <th>Product</th>
+              <th>Code</th>
+              <th>Exp. Delivery</th>
+              <th className="ctr">Qty.</th>
+              <th className="num">Sold Price</th>
+              <th>Order Date</th>
+              <th className="ctr">Supp.Invoice Paid?</th>
+              <th className="ctr">
+                <select aria-label="Change status" value="" disabled={noneTicked || working || staff === undefined} title={noneTicked ? 'Tick at least one line first' : undefined} onChange={(e) => e.target.value && saveStatus(e.target.value)} style={{ height: 34, minWidth: 190, fontWeight: 700 }}>
+                  <option value="">{working ? 'SAVING...' : 'CHANGE STATUS'}</option>
+                  {STATUSES.map((st) => <option key={st.id} value={String(st.id)}>{st.label}</option>)}
+                </select>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const site = siteBadge(r.site);
+              const stock = stockBadge(r);
+              const status = r.lineStatusId != null ? labelFor(r.lineStatusId) : 'Not set';
+              return (
+                <tr key={r.lineId} id={`line-${r.lineId}`} style={found === r.lineId ? { background: '#fff6c2' } : undefined}>
+                  <td className="ctr">
+                    <input type="checkbox" aria-label={`Select ${r.product}`} checked={picked.has(r.lineId)} onChange={() => setPicked(toggleOne(picked, r.lineId))} />
+                    <div>{r.lineId.split('/').pop()}</div>
+                  </td>
+                  <td className="ctr">{site && <span style={site.style}>{site.text}</span>}</td>
+                  <td><s-link href={orderUrl(r.orderId)}>{r.partlyPaid ? <span style={RED}>{r.orderName}</span> : r.orderName}</s-link><OrderTab gid={r.orderId} /></td>
+                  <td className="ctr">{r.brand === 'Unmapped' ? <s-badge tone="warning">No vendor</s-badge> : r.brand}</td>
+                  <td>{r.product}{r.variantTitle && r.variantTitle !== 'Default Title' && <div className="small">{r.variantTitle}</div>}</td>
+                  <td>{r.sku}</td>
+                  <td>{dmy(r.expectedDate)}</td>
+                  <td className="ctr">{r.quantity}</td>
+                  <td className="num"><b>{formatMoney(r.priceMinor, r.currency)}</b></td>
+                  <td>{formatDate(r.orderCreatedAt)}</td>
+                  <td className="ctr"><span className={r.supplierInvoicePaid ? 'red' : 'green'}>{r.supplierInvoicePaid ? 'Yes' : 'No'}</span></td>
+                  <td className="ctr">
+                    <span style={{ display: 'inline-block', padding: '3px 8px', borderRadius: 3, background: statusColour(status), color: '#fff', fontWeight: 700, fontSize: 11, textTransform: 'uppercase' }}>{status}</span>
+                    {stock && <div style={{ marginTop: 4 }}><s-badge tone={stock.tone}>{stock.text}</s-badge></div>}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
         {!loading && rows.length === 0 && !error && <EmptyState title="No lines match" hint="Change the brand, status or dates and press GO." />}
-      </s-section>
+      </div>
       {loading && !data && <s-spinner accessibilityLabel="Loading lines" />}
     </s-page>
   );

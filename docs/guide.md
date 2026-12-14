@@ -217,8 +217,8 @@ Open **Paypal Orders** on the Dashboard (Orders group). It is the old PayPal Exp
 
 1. Choose a **Brand**, and an **Order status** if you want one. Finished statuses are hidden until you choose them.
 2. Press **GO**. The line under the filters shows how many lines, orders and units you have.
-3. Use **Find in loaded lines** to search inside the list.
-4. **Change many products at once:** tick the rows, choose a status under **CHANGE STATUS** and press **Save status**. Or pick a date under **Expected date** and press **Save Expt. Date**.
+3. All lines are shown on one page. To search inside the list, type in **Find in loaded lines** and press **Find Next**; it jumps to each match in turn.
+4. **Change many products at once:** tick the rows, choose a status under **CHANGE STATUS** in the table heading; it is saved at once. Or pick a date beside **Save Expt.Date** and press the button.
 5. **Send one email to many customers:** tick the rows and press **Send Bulk Email**. Each customer gets one email, even if you ticked several of their products. You can change the subject and message before you send.
 
 **Good to know:** a yellow tag "Out of stock, due on a date" means the product is not in stock yet but a date is known. A red tag means there is no date.
@@ -1140,6 +1140,7 @@ These will be added to this guide as soon as they are built:
 | 14 Dec 2026 | 143 | The customer's chosen date is shown as **Customer Requested Date**; it no longer fills the delivery date |
 | 14 Dec 2026 | 144 | The order page's **Emails** list shows plain names for the expected date and invoice emails |
 | 14 Dec 2026 | 145 | **Orders by Brand** labels the expected date **Exp. Delivery**, as the old page does |
+| 14 Dec 2026 | 146 | **Orders by Brand** is laid out like the old page: its columns, **CHANGE STATUS** in the table heading (changes the ticked lines at once), all lines on one page and **Find Next** |
 | 5 Dec 2026 | 100 | Order page: the two boxes "Allocate from stock" and "Allocate from containers" are removed (the old page only has the per-item buttons, which do the same). New automatic stock jobs, copied from the two old cron jobs: free stock (all brands except HUMZ) and container stock (HUMZ). They give stock and set the line status (43, 5, 40 or 57) under the name FreeStock Auto or Container Auto. They stay OFF until the Render settings in docs/auto-allocation.md are added |
 | 5 Dec 2026 | 99 | Stock rules from the admin head: only HUMZ items get the red container button; every other brand gets the green free stock button. The extra status "Allocated From Container Stock" (63) is not used (assigning by hand leaves the status alone). When an order or an item is cancelled, the quantity goes back to its container and the allocation is removed (checked each time Shopify tells us the order changed). All pages use the wide layout |
 | 4 Dec 2026 | 98 | Free Stock and Container Items now look like the old pages: a bar with the count, paging, Add New and Export, a filter bar (brand or vendor, stock pills with counts, search) and one table row per item with the old columns. Container Items has an **XLSX Sheet** link to the new **Container by Vendor** page: pick This Week, This Month, Last Month, Last 2 Months, Last 6 Months, This Year, Last Year or a Custom Range and press Download XLSX for the old spreadsheet (one sheet per vendor: stock in warehouse, on the water and in production, orders in the period by HUMZ, normal, UD and shop, ratio and CBM) |
