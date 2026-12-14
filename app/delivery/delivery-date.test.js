@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { datePage } from "./delivery-confirm-page.js";
 import { chooseDate, dateChoices, readToken, scheduleLink } from "./delivery-date.server.js";
 
 const shop = "s.myshopify.com";
@@ -31,6 +32,15 @@ describe("delivery date page", () => {
     expect(dateChoices(new Date("2026-12-17T10:00:00Z"))[0]).toBe("2026-12-21"); // Thursday + 4
     expect(dateChoices(new Date("2026-12-18T10:00:00Z"))[0]).toBe("2026-12-23"); // Friday + 5
     expect(dateChoices(new Date("2026-12-14T10:00:00Z"))).not.toContain("2026-12-19");
+  });
+
+  it("shows a calendar where only the offered days can be picked", () => {
+    const choices = dateChoices(new Date("2026-12-14T10:00:00Z")).map((value) => ({ value, label: value }));
+    const html = datePage({ data: { state: "open", order: { name: "#1" }, choices }, token: "t", site: {}, formAction: "/a" });
+    expect(html).toContain("December 2026");
+    expect(html).toContain('value="2026-12-16"');
+    expect(html).not.toContain('value="2026-12-19"');
+    expect(html).not.toContain("{{");
   });
 
   it("books the date once and then the link expires", async () => {

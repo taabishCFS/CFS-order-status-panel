@@ -114,6 +114,60 @@ export function answeredPage({ order, answer, site, emailed }) {
     : messagePage({ order, site, kind: "no", title: "Thank you for letting us know", text: `We have taken your delivery off the current schedule and will be in touch to arrange a new delivery date.${emailed ? " We have also sent you an email about this." : ""}` });
 }
 
+const CAL_STYLE = `<style>
+.cfs-cal{max-width:380px;margin:0 auto}
+.cfs-cal__month{border:1px solid var(--dc-line);border-radius:10px;padding:12px;margin:0 0 12px}
+.cfs-cal__bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-weight:700}
+.cfs-cal__bar button{appearance:none;width:36px;height:36px;border:1px solid var(--dc-line);border-radius:8px;background:#fff;color:var(--dc-ink);font-size:20px;cursor:pointer;visibility:hidden}
+.cfs-cal__grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cfs-cal__dow{font-size:12px;color:var(--dc-sub);padding:2px 0}
+.cfs-cal__day{position:relative;display:flex;align-items:center;justify-content:center;height:40px;border-radius:8px}
+.cfs-cal__day--off{color:#b7bcc3}
+.cfs-cal__day input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.cfs-cal__day span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:8px;background:var(--dc-soft);font-weight:600}
+.cfs-cal__day input:checked+span{background:var(--dc-ok);color:#fff}
+.cfs-cal__day input:focus-visible+span{outline:3px solid var(--dc-ink)}
+</style>`;
+
+// Shows one month at a time with arrows. Without scripting every month stays on the page, so a date can still be picked.
+const CAL_SCRIPT = `<script>
+(function () {
+  var months = document.querySelectorAll(".cfs-cal__month");
+  function show(n) { months.forEach(function (m, i) { m.hidden = i !== n; }); }
+  months.forEach(function (m, i) {
+    m.querySelectorAll("button").forEach(function (b) {
+      var to = i + Number(b.getAttribute("data-step"));
+      if (to < 0 || to >= months.length) return;
+      b.style.visibility = "visible";
+      b.addEventListener("click", function () { show(to); });
+    });
+  });
+  show(0);
+})();
+</script>`;
+
+const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/** A month grid for each month that has a date on offer; only those dates can be picked. */
+function calendar(choices) {
+  const offered = new Map(choices.map((c) => [c.value, c.label]));
+  const months = [...new Set(choices.map((c) => c.value.slice(0, 7)))];
+  const grids = months.map((month) => {
+    const [year, m] = month.split("-").map(Number);
+    const title = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(Date.UTC(year, m - 1, 1));
+    const blanks = (new Date(Date.UTC(year, m - 1, 1)).getUTCDay() + 6) % 7;
+    const days = Array.from({ length: new Date(Date.UTC(year, m, 0)).getUTCDate() }, (_, i) => {
+      const iso = `${month}-${String(i + 1).padStart(2, "0")}`;
+      return offered.has(iso)
+        ? `<label class="cfs-cal__day"><input type="radio" name="date" value="${iso}" required aria-label="${esc(offered.get(iso))}"><span>${i + 1}</span></label>`
+        : `<div class="cfs-cal__day cfs-cal__day--off">${i + 1}</div>`;
+    });
+    return `<div class="cfs-cal__month"><div class="cfs-cal__bar"><button type="button" data-step="-1" aria-label="Previous month">&lsaquo;</button><span>${title}</span><button type="button" data-step="1" aria-label="Next month">&rsaquo;</button></div>
+<div class="cfs-cal__grid">${WEEK.map((d) => `<div class="cfs-cal__dow">${d}</div>`).join("")}${"<div></div>".repeat(blanks)}${days.join("")}</div></div>`;
+  });
+  return `${CAL_STYLE}<div class="cfs-cal">${grids.join("")}</div>${CAL_SCRIPT}`;
+}
+
 /** The page behind "Choose Your Delivery Date" (legacy tntOrderSchedule.php). */
 export function datePage({ data, token, site, formAction, error }) {
   if (data.state !== "open") {
@@ -124,11 +178,8 @@ ${error ? `<p class="cfs-dc__pill cfs-dc__pill--no" role="alert" style="display:
 <p class="cfs-dc__lead">This is an all day service: delivery can be any time between 8am and 5pm on your chosen day (Monday to Friday).</p>
 <form method="post" action="${esc(formAction)}">
 <input type="hidden" name="t" value="${esc(token)}">
-<label class="cfs-dc__label" for="cfs-dc-date">Date</label>
-<select id="cfs-dc-date" name="date" required style="width:100%;padding:12px;border:1px solid var(--dc-line);border-radius:8px;font:inherit">
-<option value="">Please choose</option>
-${data.choices.map((c) => `<option value="${esc(c.value)}">${esc(c.label)}</option>`).join("")}
-</select>
+<p class="cfs-dc__label">Choose a date</p>
+${calendar(data.choices)}
 <div class="cfs-dc__actions" style="grid-template-columns:1fr"><button class="cfs-dc__btn cfs-dc__btn--ok" type="submit">Confirm Delivery Date</button></div>
 </form>
 <p class="cfs-dc__note">${contact(site)}</p>

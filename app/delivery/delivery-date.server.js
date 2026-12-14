@@ -8,7 +8,7 @@ export const DATE_PATH = "/apps/cfs-delivery/delivery-date";
 const PARTNER = "FedEx";
 const CHOSEN = "customer_scheduled";
 const BY = "By Customer";
-const CHOICES = 60; // weekdays offered
+const CHOICES = 130; // weekdays offered, about six months
 
 const sign = (shop, orderId, secret) => createHmac("sha256", secret).update(`delivery-date|${shop}|${orderId}`).digest("hex").slice(0, 48);
 
