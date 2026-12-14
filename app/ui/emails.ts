@@ -31,6 +31,7 @@ const LABELS: Record<string, string> = {
   invoice: 'Order invoice',
   expected_date: 'Expected date',
   'delivery.rescheduled': 'Delivery rescheduled',
+  'delivery.date_chosen': 'Delivery date chosen by customer',
   'delivery.new_date': 'New delivery date',
   'delivery.not_confirmed': 'Delivery not confirmed',
   'bulk.customer': 'Bulk message to customers',

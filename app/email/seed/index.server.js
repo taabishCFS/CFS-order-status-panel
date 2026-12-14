@@ -23,9 +23,15 @@ export const UPGRADES = [
   { key: "delivery.booking_confirmation", from: [BOOKING_CONFIRMATION_V1, BOOKING_CONFIRMATION_RED], to: BOOKING_CONFIRMATION_BODY, reason: "Confirm button (brown) added" },
   { key: "delivery.new_date", from: [NEW_DATE_RED], to: NEW_DATE_BODY, reason: "Confirm button made brown" },
   // The courier changed from TNT to FedEx: the old wording is today's with the old name and link put back.
-  ...["tracking", "status.38"].map((key) => {
+  ...["tracking"].map((key) => {
     const { body } = SEEDED_TEMPLATES.find((t) => t.key === key);
     return { key, from: [body.replaceAll("FedEx", "TNT").replace("https://www.fedex.com/en-gb/tracking.html", "https://www.tnt.com/express/en_gb/site/home.html")], to: body, reason: "Courier changed from TNT to FedEx" };
+  }),
+  // The booking request now opens our own delivery date page (the old one was tntOrderSchedule.php on the old website).
+  ...["status.38"].map((key) => {
+    const { body } = SEEDED_TEMPLATES.find((t) => t.key === key);
+    const oldLink = body.replace("{{schedule_link}}", "{{site_url}}tntOrderSchedule.php?vOrderNo={{order_number}}&amp;vEmail={{customer_email}}");
+    return { key, from: [oldLink, oldLink.replaceAll("FedEx", "TNT")], to: body, reason: "Delivery date page moved into the app" };
   }),
 ];
 

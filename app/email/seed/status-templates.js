@@ -226,7 +226,7 @@ ${table("Delivery Date", 200, "{{line_delivery_date}}<br>{{line_slot}}")}
     body: `${HELLO}
 <p>Your order number <strong>{{order_number}}</strong> will be delivered by our courier service FedEx.</p>
 <p style="text-align:center;margin:20px 0;">
-  <a href="{{site_url}}tntOrderSchedule.php?vOrderNo={{order_number}}&amp;vEmail={{customer_email}}"
+  <a href="{{schedule_link}}"
      style="display:inline-block;background:#4D403A;color:#fff;padding:12px 28px;border-radius:5px;text-decoration:none;font-weight:bold;">
     Choose Your Delivery Date
   </a>

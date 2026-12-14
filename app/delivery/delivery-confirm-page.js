@@ -113,3 +113,24 @@ export function answeredPage({ order, answer, site, emailed }) {
     ? messagePage({ order, site, kind: "ok", title: "Thank you, your delivery is confirmed", text: "We have recorded your confirmation. Our team will see you on the delivery date." })
     : messagePage({ order, site, kind: "no", title: "Thank you for letting us know", text: `We have taken your delivery off the current schedule and will be in touch to arrange a new delivery date.${emailed ? " We have also sent you an email about this." : ""}` });
 }
+
+/** The page behind "Choose Your Delivery Date" (legacy tntOrderSchedule.php). */
+export function datePage({ data, token, site, formAction, error }) {
+  if (data.state !== "open") {
+    return messagePage({ title: "Invalid Link / Link Expired", text: "Please contact customer service if you still need to choose a delivery date.", kind: "info", site });
+  }
+  return shell(`${head(data.order, "Choose your delivery date")}<div class="cfs-dc__body">
+${error ? `<p class="cfs-dc__pill cfs-dc__pill--no" role="alert" style="display:block;padding:10px 14px;border-radius:8px;margin:0 0 16px">${esc(error)}</p>` : ""}
+<p class="cfs-dc__lead">This is an all day service: delivery can be any time between 8am and 5pm on your chosen day (Monday to Friday).</p>
+<form method="post" action="${esc(formAction)}">
+<input type="hidden" name="t" value="${esc(token)}">
+<label class="cfs-dc__label" for="cfs-dc-date">Date</label>
+<select id="cfs-dc-date" name="date" required style="width:100%;padding:12px;border:1px solid var(--dc-line);border-radius:8px;font:inherit">
+<option value="">Please choose</option>
+${data.choices.map((c) => `<option value="${esc(c.value)}">${esc(c.label)}</option>`).join("")}
+</select>
+<div class="cfs-dc__actions" style="grid-template-columns:1fr"><button class="cfs-dc__btn cfs-dc__btn--ok" type="submit">Confirm Delivery Date</button></div>
+</form>
+<p class="cfs-dc__note">${contact(site)}</p>
+</div>`);
+}

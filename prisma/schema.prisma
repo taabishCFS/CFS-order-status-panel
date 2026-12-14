@@ -609,7 +609,7 @@ model DeliveryHistory {
   shop      String
   orderId   String
   lineId    String
-  action    String // booked | prebooked | rescheduled | marked | customer_confirmed | customer_declined | not_confirmed_emailed
+  action    String // booked | prebooked | rescheduled | marked | customer_confirmed | customer_declined | not_confirmed_emailed | customer_scheduled
   partner   String   @default("CFS")
   date      String?
   vanName   String?

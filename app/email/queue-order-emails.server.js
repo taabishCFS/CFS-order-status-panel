@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 // Turns an email request into queued outbox rows: picks the template and site, renders, and writes the rows.
+import { scheduleLink } from "../delivery/delivery-date.server.js";
 import { enqueueEmails } from "./outbox.server";
 import { renderEmail } from "./render.server";
 import { planStatusEmails } from "./rules.server";
@@ -7,7 +8,7 @@ import { ensureSeeded } from "./seed/index.server";
 import { DEFAULT_SITE_CODE } from "./seed/sites";
 
 // These go out from the deliveries address; everything else from customer service.
-const DELIVERY_KEYS = new Set(["delivery.prebooked", "delivery.rescheduled", "delivery.booking_confirmation", "delivery.new_date", "delivery.not_confirmed", "delivery.update", "tracking"]);
+const DELIVERY_KEYS = new Set(["delivery.prebooked", "delivery.rescheduled", "delivery.booking_confirmation", "delivery.new_date", "delivery.not_confirmed", "delivery.update", "delivery.date_chosen", "tracking"]);
 
 const optionsOf = (line) => {
   const props = (Array.isArray(line.properties) ? line.properties : []).filter((p) => p?.key && !String(p.key).startsWith("_"));
@@ -68,6 +69,7 @@ export async function queueOrderEmails(db, { shop, orderId, request, actor, conf
         orderNumber: order.name,
         staffName: actor.name,
         manufacturer: lines[0]?.vendor ?? "",
+        scheduleLink: scheduleLink(shop, orderId),
         ...extras,
         lines: lines.map((l) => lineData(l, request.lineExtras?.[l.lineId])),
       },
@@ -95,6 +97,9 @@ export async function queueOrderEmails(db, { shop, orderId, request, actor, conf
       ...(recipient ? { status: "queued" } : { status: "skipped", error: "no_recipient" }),
       dedupeKey: `${key}:${unit}:customer`,
     });
+    if (request.copyTo === "deliveries" && site.deliveriesEmail) {
+      drafts.push({ ...base, kind: "internal_copy", status: "queued", recipient: site.deliveriesEmail, subject, dedupeKey: `${key}:${unit}:deliveries_copy` });
+    }
     if (config.internalCopyTo) {
       drafts.push({ ...base, kind: "internal_copy", status: "queued", recipient: config.internalCopyTo, subject: `${subject} : ${actor.name}`, dedupeKey: `${key}:${unit}:internal_copy` });
     }

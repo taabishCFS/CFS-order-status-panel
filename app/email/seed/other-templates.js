@@ -148,6 +148,19 @@ ${itemsTable("Delivery", "To be rearranged")}
     mustContain: ["we have had to reschedule the delivery", "We will contact you shortly with a new delivery date"],
   },
   {
+    key: "delivery.date_chosen",
+    label: "Delivery date chosen by customer",
+    subject: "Delivery Confirmation : {{site_name}}",
+    body: `<p>Dear {{customer_name}},</p>
+<p>Thank you for confirming your delivery for {{order_number}}.</p>
+<p>Your order is scheduled for delivery on {{delivery_date}}.</p>
+<p>Please note this is an all day service and items will be delivered to you anytime between 8AM &amp; 5PM.</p>
+<p>Best regards,</p>
+<p>Delivery Department.</p>
+<p>{{site_name}}</p>`,
+    mustContain: ["Thank you for confirming your delivery for", "between 8AM &amp; 5PM"],
+  },
+  {
     key: "delivery.update",
     label: "Delivery update (customer cannot accept)",
     subject: "Order No. {{order_number}} : Delivery Update : {{site_name}}",
