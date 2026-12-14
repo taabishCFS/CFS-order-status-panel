@@ -166,6 +166,8 @@ export default function OrderDetailPage({ id }) {
   // The legacy order page: the order number with the print buttons, then billing, shipping and the working boxes in three columns,
   // the status and items full width, and notes, email, damage, totals and history underneath.
   // Items swapped for another stay on the table greyed out, above the product that replaced them (as in the old order page).
+  // A configuration price line belongs to its product; it is not ticked or refunded on its own.
+  const tickable = lines.filter((l) => !/\[cfg:\d+:v\d+\]/.test(l.title));
   const historyAll = [...state.history, ...older.entries];
   const placed = placeRemoved(lines, detail.removed ?? [], historyAll);
   const greyedRow = (r) => {
@@ -252,7 +254,9 @@ export default function OrderDetailPage({ id }) {
       <s-section heading="Items" padding="none">
         <s-table>
           <s-table-header-row>
-            <s-table-header>Tick</s-table-header>
+            <s-table-header>
+              <s-checkbox label="Select all items" labelAccessibilityVisibility="exclusive" checked={tickable.length > 0 && tickable.every((l) => picked.includes(l.id))} onChange={(e) => setPicked(e.currentTarget.checked ? tickable.map((l) => l.id) : [])} />
+            </s-table-header>
             <s-table-header listSlot="primary">Product</s-table-header>
             <s-table-header>SKU</s-table-header>
             <s-table-header format="numeric">Qty</s-table-header>

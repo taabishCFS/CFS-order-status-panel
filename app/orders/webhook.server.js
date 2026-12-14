@@ -4,6 +4,7 @@ import { mapOrder } from "./map-order.js";
 import { upsertOrder } from "./mirror.server.js";
 import { releaseExcessContainerAllocations } from "./container-allocation.server.js";
 import { giveFirstStatus } from "./auto-allocate.server.js";
+import { setLeadTimeDates } from "./lead-time.server.js";
 import { isAutoShop } from "./auto-shops.js";
 import { markRepeatTnt } from "../delivery/tnt-repeat.server.js";
 
@@ -40,7 +41,11 @@ export async function processOrderWebhook({ db, graphql, shop, topic, payload })
     }
     // A new order starts at Payment Process, for every shop (not only the ones the automatic jobs are on for). Done in the background so Shopify gets its answer quickly.
     if (topic === "ORDERS_CREATE" && outcome !== "stale") {
-      giveFirstStatus(db, { shop, graphql, orderId }).catch((e) => console.error(`Webhook ${topic} for ${shop}: ${orderId} first status failed`, e?.message ?? e));
+      // The expected dates follow from each product's delivery time, after the status so the two writes do not collide.
+      giveFirstStatus(db, { shop, graphql, orderId })
+        .catch((e) => console.error(`Webhook ${topic} for ${shop}: ${orderId} first status failed`, e?.message ?? e))
+        .then(() => setLeadTimeDates(db, { shop, graphql, orderId }))
+        .catch((e) => console.error(`Webhook ${topic} for ${shop}: ${orderId} expected dates failed`, e?.message ?? e));
       // A product code that was marked FedEx before is marked FedEx again (the carrier mark only; staff can change it). Only for the shops the automatic jobs are on for.
       if (isAutoShop(shop)) markRepeatTnt(db, { shop, orderId }).catch((e) => console.error(`Webhook ${topic} for ${shop}: ${orderId} FedEx repeat failed`, e?.message ?? e));
     }
