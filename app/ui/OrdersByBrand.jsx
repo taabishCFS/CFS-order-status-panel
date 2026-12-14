@@ -35,7 +35,7 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
   const [bulkDate, setBulkDate] = useState('');
   const [working, setWorking] = useState(false);
   const [report, setReport] = useState(null);
-  const [exporting, setExporting] = useState(null); // 2 or 3 while a download link is being prepared
+  const [exporting, setExporting] = useState(null); // 1, 2 or 3 while a download link is being prepared
   const [exportNote, setExportNote] = useState(null); // { tone, text, link? }
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkSubject, setBulkSubject] = useState(DEFAULT_SUBJECT);
@@ -129,7 +129,7 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
 
   const noneTicked = picked.size === 0;
   // Like the old page: choosing a status in the table heading changes the ticked lines at once.
-  const saveStatus = (value) => runBulk((groups, actor) => bulkChangeStatus({ groups, status: statusById(Number(value)), actor }), 'Status changed');
+  const saveStatus = (value) => runBulk((groups, actor) => bulkChangeStatus({ groups, status: statusById(Number(value)), actor, allLineIds: new Map((data?.rows ?? []).map((r) => [r.orderId, r.orderLineIds])) }), 'Status changed');
   const saveDate = () => runBulk((groups, actor) => bulkExpectedDate({ groups, date: bulkDate || null, actor }), 'Expected date saved');
 
   return (
@@ -158,6 +158,7 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
           <input type="date" aria-label="From" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} />
           <input type="date" aria-label="To" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
           <LegacyButton tone="green" onClick={() => go()}>GO</LegacyButton>
+          <LegacyButton tone="navy" disabled={exporting !== null || undefined} loading={exporting === 1 || undefined} title="Cost and sale prices" onClick={() => download(1)}>Export</LegacyButton>
           <LegacyButton tone="red" disabled={exporting !== null || undefined} loading={exporting === 2 || undefined} title="Chase-up sheet" onClick={() => download(2)}>Export-2</LegacyButton>
           <LegacyButton tone="green" disabled={exporting !== null || undefined} loading={exporting === 3 || undefined} title="Ordering sheet" onClick={() => download(3)}>Export-3</LegacyButton>
         </div>

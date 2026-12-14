@@ -4,7 +4,7 @@ import { parseListParams } from "../orders/list-rules";
 import { authenticate } from "../shopify.server";
 import { staffFromSession } from "../staff/staff.server";
 
-// GET ?kind=2|3 plus the Orders by Brand filters: a signed, five-minute download link for that export.
+// GET ?kind=1|2|3 plus the Orders by Brand filters: a signed, five-minute download link for that export.
 // The file itself is served by /exports/line, which a plain browser tab can open.
 export const loader = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
@@ -13,7 +13,7 @@ export const loader = async ({ request }) => {
 
   const search = new URL(request.url).searchParams;
   const kind = Number(search.get("kind"));
-  if (kind !== 2 && kind !== 3) return json({ error: "bad_request" }, 400);
+  if (![1, 2, 3].includes(kind)) return json({ error: "bad_request" }, 400);
 
   const filters = new URLSearchParams(search);
   for (const key of ["kind", "page", "all"]) filters.delete(key);

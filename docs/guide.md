@@ -379,6 +379,7 @@ A link appears on screen and works for 5 minutes. Click it to download.
 | Button | Where | What you get |
 |---|---|---|
 | **Export CSV** | Refund Orders List | The refund list |
+| **Export** | Orders by Brand | One row per product with cost, sale price and size |
 | **Export 2 (chase-up sheet)** | Orders by Brand | One row per product, for chasing suppliers |
 | **Export 3 (ordering sheet)** | Orders by Brand | The sheet used to place supplier orders |
 
@@ -1141,6 +1142,7 @@ These will be added to this guide as soon as they are built:
 | 14 Dec 2026 | 144 | The order page's **Emails** list shows plain names for the expected date and invoice emails |
 | 14 Dec 2026 | 145 | **Orders by Brand** labels the expected date **Exp. Delivery**, as the old page does |
 | 14 Dec 2026 | 146 | **Orders by Brand** is laid out like the old page: its columns, **CHANGE STATUS** in the table heading (changes the ticked lines at once), all lines on one page and **Find Next** |
+| 14 Dec 2026 | 147 | **Orders by Brand** has the first **Export** (cost and sale prices); changing the status of several orders there also updates each order's own status |
 | 5 Dec 2026 | 100 | Order page: the two boxes "Allocate from stock" and "Allocate from containers" are removed (the old page only has the per-item buttons, which do the same). New automatic stock jobs, copied from the two old cron jobs: free stock (all brands except HUMZ) and container stock (HUMZ). They give stock and set the line status (43, 5, 40 or 57) under the name FreeStock Auto or Container Auto. They stay OFF until the Render settings in docs/auto-allocation.md are added |
 | 5 Dec 2026 | 99 | Stock rules from the admin head: only HUMZ items get the red container button; every other brand gets the green free stock button. The extra status "Allocated From Container Stock" (63) is not used (assigning by hand leaves the status alone). When an order or an item is cancelled, the quantity goes back to its container and the allocation is removed (checked each time Shopify tells us the order changed). All pages use the wide layout |
 | 4 Dec 2026 | 98 | Free Stock and Container Items now look like the old pages: a bar with the count, paging, Add New and Export, a filter bar (brand or vendor, stock pills with counts, search) and one table row per item with the old columns. Container Items has an **XLSX Sheet** link to the new **Container by Vendor** page: pick This Week, This Month, Last Month, Last 2 Months, Last 6 Months, This Year, Last Year or a Custom Range and press Download XLSX for the old spreadsheet (one sheet per vendor: stock in warehouse, on the water and in production, orders in the period by HUMZ, normal, UD and shop, ratio and CBM) |

@@ -9,6 +9,7 @@ const COST_QUERY = `#graphql
     nodes(ids: $ids) {
       ... on ProductVariant {
         id
+        compareAtPrice
         inventoryItem { unitCost { amount } }
         product { collections(first: 10) { nodes { title } } }
       }
@@ -30,6 +31,7 @@ export async function lookupCosts(graphql, variantIds) {
       found.set(n.id, {
         costMinor: amount == null ? null : Math.round(Number(amount) * 100),
         range: (n.product?.collections?.nodes ?? []).map((c) => c.title).join(" / "),
+        ...(Number(n.compareAtPrice) > 0 ? { compareAtMinor: Math.round(Number(n.compareAtPrice) * 100) } : {}),
       });
     }
   }
@@ -51,7 +53,7 @@ export async function buildExport({ db, graphql, shop, params, kind }) {
 
   let costs = new Map();
   let costLookup = "not_needed";
-  if (kind === 3 && lines.length) {
+  if (kind !== 2 && lines.length) {
     try {
       costs = await lookupCosts(graphql, lines.map((l) => l.variantId));
       costLookup = "ok";

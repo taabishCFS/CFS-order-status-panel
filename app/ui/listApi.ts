@@ -50,6 +50,7 @@ export interface OrderListData {
 
 export interface LineRow {
   lineId: string;
+  orderLineIds?: string[];
   orderId: string;
   orderName: string;
   orderCreatedAt: string;
@@ -140,7 +141,7 @@ export interface ExportLink {
 }
 
 // A short-lived download link for Export 2 (supplier chase-up sheet) or 3 (per-brand ordering sheet), covering every line the filters match.
-export async function loadExportLink(kind: 2 | 3, f: Filters, fetchFn: typeof fetch = fetch): Promise<{ ok: true; data: ExportLink } | { ok: false; message: string }> {
+export async function loadExportLink(kind: 1 | 2 | 3, f: Filters, fetchFn: typeof fetch = fetch): Promise<{ ok: true; data: ExportLink } | { ok: false; message: string }> {
   const filters = buildQuery({ ...f, page: undefined, all: false });
   const res = await call<ExportLink>(`/api/line-export?kind=${kind}${filters ? `&${filters.slice(1)}` : ''}`, undefined, fetchFn, {
     staff_not_verified: 'Only a verified staff member can download exports.',

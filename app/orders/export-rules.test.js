@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { EXPORT_HEADERS, exportRow, describe, expect, it } from "vitest";
 import { EXPORT_HEADERS, buildCsv, csvCell, exportRow } from "./export-rules.js";
 
 const line = (over = {}) => ({
@@ -85,5 +85,15 @@ describe("export 3 (per-brand ordering sheet)", () => {
     const noCost = exportRow(3, line(), { ...ctx, cost: { costMinor: null, range: "R" } });
     expect(noCost.slice(3, 4)).toEqual(["R"]);
     expect(noCost.slice(7, 9)).toEqual(["", ""]);
+  });
+});
+
+describe("Export 1", () => {
+  it("matches the old sheet's columns for a sized product", () => {
+    const line = { orderCreatedAt: new Date("2026-12-13T10:00:00Z"), productId: "gid://shopify/Product/9", title: "Table", sku: "T1", vendor: "Humz", variantTitle: "180cm", quantity: 2, priceMinor: 147998 };
+    const row = exportRow(1, line, { orderName: "#1", statusLabel: "Container Stock", cost: { costMinor: 15189, compareAtMinor: 160000, range: "Milan" } });
+    expect(row).toHaveLength(EXPORT_HEADERS[1].length);
+    expect(row.slice(4, 13)).toEqual(["9", "Table", "T1", "Size::", "180cm=151.89=1479.98::", "151.89", "1479.98", "303.78", "2959.96"]);
+    expect(row.slice(24)).toEqual(["151.89", "1600", "303.78", "3200", "303.78", "1479.98", 2, "2959.96", "Container Stock"]);
   });
 });

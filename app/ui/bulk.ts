@@ -6,6 +6,7 @@ import { applyChange } from '../../extensions/cfs-order-status/src/state';
 import type { CfsStatus } from '../../extensions/cfs-order-status/src/statuses';
 import { loadState, type SaveResult } from '../../extensions/cfs-order-status/src/store';
 import type { StatusState } from '../../extensions/cfs-order-status/src/types';
+import { syncStatusTag } from '../../extensions/cfs-order-status/src/tags';
 import type { LineRow } from './listApi';
 import { syncOrder } from './mirrorSync';
 import { saveChange } from './writes';
@@ -21,6 +22,7 @@ export interface BulkDeps {
   sync?: (orderId: string) => Promise<void>;
   now?: () => string;
   newId?: () => string;
+  tag?: (orderId: string, label: string) => Promise<unknown>;
 }
 
 const STALE = 'Someone else changed this order. Open it and try again.';
@@ -39,7 +41,8 @@ export function groupByOrder(rows: LineRow[], selected: Set<string>): Map<string
 async function eachOrder(
   groups: Map<string, string[]>,
   deps: BulkDeps,
-  build: (lineIds: string[], meta: { now: string; entryId: string }) => (s: StatusState) => StatusState,
+  build: (lineIds: string[], meta: { now: string; entryId: string }, orderId: string) => (s: StatusState) => StatusState,
+  after?: (orderId: string) => Promise<unknown>,
 ): Promise<BulkResult> {
   const load = deps.load ?? ((id: string) => loadState(id));
   const save = deps.save ?? ((id, loaded, b) => saveChange(id, loaded, b));
@@ -51,10 +54,11 @@ async function eachOrder(
   for (const [orderId, lineIds] of groups) {
     try {
       const loaded = await load(orderId);
-      const res = await save(orderId, loaded, build(lineIds, { now: now(), entryId: newId() }));
+      const res = await save(orderId, loaded, build(lineIds, { now: now(), entryId: newId() }, orderId));
       if (res.ok) {
         result.saved.push(orderId);
         await sync(orderId);
+        await after?.(orderId);
       } else {
         result.failed.push({ orderId, message: res.reason === 'stale' ? STALE : res.message });
       }
@@ -65,13 +69,25 @@ async function eachOrder(
   return result;
 }
 
-export async function bulkChangeStatus(input: { groups: Map<string, string[]>; status: CfsStatus; actor: Actor; deps?: BulkDeps }): Promise<BulkResult> {
+export async function bulkChangeStatus(input: { groups: Map<string, string[]>; status: CfsStatus; actor: Actor; allLineIds?: Map<string, string[] | undefined>; deps?: BulkDeps }): Promise<BulkResult> {
   const { groups, status, actor, deps = {} } = input;
   // Legacy: status 1 (Payment Process) never changes a line, so it is refused instead of silently ignored.
   if (status.id === 1) {
     return { saved: [], failed: [...groups.keys()].map((orderId) => ({ orderId, message: 'Payment Process cannot be set on a line.' })) };
   }
-  return eachOrder(groups, deps, (lineIds, meta) => (state) => applyChange(state, { scope: 'lines', lineIds, status, actor, ...meta }));
+  // Orders whose own status followed their items: their tag on the Orders list is updated too.
+  const followed = new Set<string>();
+  const tag = deps.tag ?? syncStatusTag;
+  return eachOrder(
+    groups,
+    deps,
+    (lineIds, meta, orderId) => (state) => {
+      const next = applyChange(state, { scope: 'lines', lineIds, status, actor, allLineIds: input.allLineIds?.get(orderId), ...meta });
+      if (next.order !== state.order && next.order?.statusId === status.id) followed.add(orderId);
+      return next;
+    },
+    async (orderId) => followed.has(orderId) && tag(orderId, status.label),
+  );
 }
 
 export async function bulkExpectedDate(input: { groups: Map<string, string[]>; date: string | null; actor: Actor; deps?: BulkDeps }): Promise<BulkResult> {

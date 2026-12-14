@@ -85,9 +85,14 @@ export async function listLines(db, shop, params) {
   const byId = new Map(orders.map((o) => [o.orderId, o]));
   const paidRows = stored.length ? await db.lineSupplierInvoice.findMany({ where: { shop, paid: true, lineId: { in: stored.map((l) => l.lineId) } }, select: { lineId: true } }) : [];
   const paid = new Set(paidRows.map((r) => r.lineId));
+  // Every item of each order on the list (also the ones the filters hide), so the order's status can follow its items.
+  const siblings = stored.length ? await db.orderLine.findMany({ where: { shop, orderId: { in: [...new Set(stored.map((l) => l.orderId))] } }, select: { orderId: true, lineId: true, quantity: true } }) : [];
+  const orderLineIds = new Map();
+  for (const l of siblings) if (l.quantity > 0) orderLineIds.set(l.orderId, [...(orderLineIds.get(l.orderId) ?? []), l.lineId]);
   const rows = stored.map((l) => ({
     lineId: l.lineId,
     orderId: l.orderId,
+    orderLineIds: orderLineIds.get(l.orderId) ?? [],
     orderName: byId.get(l.orderId)?.name ?? "",
     partlyPaid: byId.get(l.orderId)?.financialStatus === "PARTIALLY_PAID",
     orderCreatedAt: l.orderCreatedAt,

@@ -32,7 +32,7 @@ describe("GET /api/line-export", () => {
   });
 
   it("refuses an unknown export kind", async () => {
-    for (const qs of ["", "?kind=1", "?kind=4", "?kind=abc"]) {
+    for (const qs of ["", "?kind=4", "?kind=abc"]) {
       expect((await route.loader({ request: get(qs) })).status).toBe(400);
     }
   });

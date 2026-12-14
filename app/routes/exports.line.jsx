@@ -19,7 +19,7 @@ export const loader = async ({ request }) => {
     const filename = link.kind === "lapsed" ? "date-lapsed.csv" : "supplier-chaseup.csv";
     return new Response(csv.csv, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${filename}"`, "cache-control": "no-store" } });
   }
-  if (link.kind !== 2 && link.kind !== 3) return refuse(400, "Unknown export.");
+  if (![1, 2, 3].includes(link.kind)) return refuse(400, "Unknown export.");
 
   const params = parseListParams(new URLSearchParams(link.query));
   const { admin } = await unauthenticated.admin(link.shop);

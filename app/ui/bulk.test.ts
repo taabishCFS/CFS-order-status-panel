@@ -54,6 +54,16 @@ describe('bulkChangeStatus', () => {
     expect(f.deps.sync).toHaveBeenCalledTimes(2);
   });
 
+  it('gives an order the status, and its tag, once every one of its items has it', async () => {
+    const f = fakes();
+    const tag = vi.fn(async () => ({ ok: true }));
+    const allLineIds = new Map([[O1, ['L1', 'L2']], [O2, ['L3', 'L4']]]);
+    await bulkChangeStatus({ groups, status, actor, allLineIds, deps: { ...f.deps, tag } });
+    expect(f.written[O1].order?.statusId).toBe(3);
+    expect(f.written[O2].order?.statusId).not.toBe(3);
+    expect(tag.mock.calls).toEqual([[O1, status.label]]);
+  });
+
   it('refuses status 1 for every order without saving (legacy rule)', async () => {
     const f = fakes();
     const res = await bulkChangeStatus({ groups, status: { id: 1, label: 'Payment Process' }, actor, deps: f.deps });
