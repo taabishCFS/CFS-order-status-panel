@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import LegacyButton from './LegacyButton.jsx';
 import { useStaff } from './useStaff';
-import { OWN_PARTNER, PARTNERS, SLOT_OPTIONS, bookLines, bookedText, bookingLine, checkDrop, dropNumbers, loadOrderDelivery, rescheduleLines, rescheduledText } from './delivery';
+import { OWN_PARTNER, PARTNERS, SLOT_OPTIONS, bookLines, bookedText, bookingLine, checkDrop, dropNumbers, loadOrderDelivery, rescheduleLines, rescheduledText, savePartner } from './delivery';
 
 const EMPTY = { partner: OWN_PARTNER, date: '', vanId: '', driverId: '', drop: '', amPm: '' };
 const dmy = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
@@ -39,6 +39,20 @@ export default function DeliveryBookingSection({ id, lines, picked, setNotice, o
   const bookedPicked = (data?.bookings ?? []).filter((b) => picked.includes(b.lineId));
   const fleet = data?.fleet ?? { drivers: [], vans: [] };
   const nameOf = (lineId) => lines.find((l) => l.id === lineId)?.title ?? 'Item';
+
+  // Show the carrier already saved for the ticked items, like the old list.
+  const savedPartners = [...new Set(bookedPicked.map((b) => b.partner))];
+  const savedPartner = savedPartners.length === 1 ? savedPartners[0] : '';
+  useEffect(() => { if (savedPartner) setForm((f) => ({ ...f, partner: savedPartner })); }, [savedPartner]);
+
+  async function save() {
+    setBusy('partner');
+    const res = await savePartner(id, picked, form.partner);
+    setBusy(false);
+    if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
+    setNotice({ tone: 'success', text: `${form.partner} saved. Book the date when the customer has agreed it.` });
+    await load();
+  }
 
   async function book(emailCustomer, allowDuplicate = false) {
     setBusy(allowDuplicate ? 'book-anyway' : emailCustomer ? 'book-email' : 'book-save');
@@ -86,9 +100,12 @@ export default function DeliveryBookingSection({ id, lines, picked, setNotice, o
           </s-stack>
         )}
 
-        <s-select label="Delivery partner" value={form.partner} onChange={(e) => set({ partner: e.currentTarget.value, ...(e.currentTarget.value === OWN_PARTNER ? {} : { vanId: '', driverId: '', drop: '', amPm: '' }) })}>
+        <s-stack direction="inline" gap="base" alignItems="end">
+          <s-select label="Delivery partner" value={form.partner} onChange={(e) => set({ partner: e.currentTarget.value, ...(e.currentTarget.value === OWN_PARTNER ? {} : { vanId: '', driverId: '', drop: '', amPm: '' }) })}>
           {PARTNERS.map((p) => <s-option key={p} value={p}>{p}</s-option>)}
         </s-select>
+          {!own && <LegacyButton tone="navy" disabled={none || !staff || busy || undefined} loading={busy === 'partner' || undefined} onClick={save}>SAVE</LegacyButton>}
+        </s-stack>
 
         <s-grid gridTemplateColumns={own ? 'minmax(180px, 1.4fr) repeat(4, minmax(0, 1fr))' : '1fr'} gap="base">
           <s-date-field label="Delivery date" value={form.date} onChange={(e) => set({ date: e.currentTarget.value })} />

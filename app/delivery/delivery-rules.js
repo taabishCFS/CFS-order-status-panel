@@ -45,11 +45,11 @@ export function readBulkFleet(body) {
   return { value: { kind, action, ids } };
 }
 
-/** Reads a booking request. action: check | book | reschedule. Returns { value } or { error }. */
+/** Reads a booking request. action: check | book | reschedule | mark (save the carrier only). Returns { value } or { error }. */
 export function readBookingRequest(body) {
   if (!isObject(body)) return { error: "bad_request" };
   const { action } = body;
-  if (!["check", "book", "reschedule"].includes(action)) return { error: "bad_request" };
+  if (!["check", "book", "reschedule", "mark"].includes(action)) return { error: "bad_request" };
   const lineIds = Array.isArray(body.lineIds) ? [...new Set(body.lineIds.filter((x) => typeof x === "string" && x))] : [];
   if (lineIds.length === 0 || lineIds.length > MAX_LINES) return { error: "bad_request" };
 
@@ -62,6 +62,11 @@ export function readBookingRequest(body) {
     if (raw !== "" && !/^\d{1,6}(\.\d{1,2})?$/.test(raw)) return { error: "bad_charge" };
     const chargeMinor = raw === "" ? 0 : Math.round(Number(raw) * 100);
     return { value: { action, lineIds, reason, emailCustomer: body.emailCustomer !== false, attempted: body.attempted, chargeMinor } };
+  }
+
+  if (action === "mark") {
+    if (!PARTNERS.includes(body.partner) || body.partner === "CFS") return { error: "bad_partner" };
+    return { value: { action, lineIds, partner: body.partner } };
   }
 
   if (!validDate(body.date)) return { error: "bad_date" };

@@ -5,7 +5,7 @@ import { readMailConfig } from "../email/config.server";
 import { queueOrderEmails } from "../email/queue-order-emails.server";
 import { runEmailTick } from "../email/worker.server";
 import { readBookingRequest } from "../delivery/delivery-rules";
-import { bookDelivery, orderDelivery, rescheduleDelivery } from "../delivery/delivery.server";
+import { bookDelivery, markPartner, orderDelivery, rescheduleDelivery } from "../delivery/delivery.server";
 import { addRescheduleCharge } from "../orders/services.server";
 import { authenticate } from "../shopify.server";
 import { refusal } from "../staff/permissions.server";
@@ -61,6 +61,11 @@ export const action = async ({ request, params }) => {
     }
     const result = await rescheduleDelivery(db, { shop, orderId, request: read.value, actor: staff, queueEmail });
     return result.ok ? json(result) : json({ error: result.code }, STATUS[result.code] ?? 400);
+  }
+
+  if (read.value.action === "mark") {
+    const marked = await markPartner(db, { shop, orderId, request: read.value, actor: staff });
+    return marked.ok ? json(marked) : json({ error: marked.code }, STATUS[marked.code] ?? 400);
   }
 
   const config = readMailConfig(process.env);

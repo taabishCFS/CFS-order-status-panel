@@ -122,6 +122,17 @@ async function ownedLines(db, shop, orderId, lineIds) {
 }
 
 /** Book (or re-book) delivery for the ticked lines. action "check" only looks for a taken drop. */
+export async function markPartner(db, { shop, orderId, request, actor }) {
+  if (!(await ownedLines(db, shop, orderId, request.lineIds))) return { ok: false, code: "no_lines" };
+  // Only the carrier is saved (the old Save beside the partner list): a date already booked stays; van, driver, drop and slot are CFS's own.
+  const data = { orderId, partner: request.partner, vanId: null, driverId: null, slotId: null, drop: null, amPm: null, bookedByName: actor.name };
+  for (const lineId of request.lineIds) {
+    await db.deliveryBooking.upsert({ where: { shop_lineId: { shop, lineId } }, create: { shop, lineId, ...data, date: null, prebook: false, emailed: false }, update: data });
+    await db.deliveryHistory.create({ data: { shop, orderId, lineId, action: "marked", partner: request.partner, date: null, vanName: null, driverName: null, drop: null, amPm: null, actorName: actor.name } });
+  }
+  return { ok: true, saved: request.lineIds.length };
+}
+
 export async function bookDelivery(db, { shop, orderId, request, actor, queueEmail }) {
   if (!(await ownedLines(db, shop, orderId, request.lineIds))) return { ok: false, code: "no_lines" };
   const { fleet, names } = await nameMaps(db, shop);

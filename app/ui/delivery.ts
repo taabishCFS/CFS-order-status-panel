@@ -95,6 +95,7 @@ async function bookCall(id: string, body: unknown, fetchFn: typeof fetch): Promi
   }
 }
 
+export const savePartner = (id: string, lineIds: string[], partner: string, fetchFn: typeof fetch = fetch) => bookCall(id, { action: 'mark', lineIds, partner }, fetchFn);
 export const checkDrop = (id: string, lineIds: string[], form: BookForm, fetchFn: typeof fetch = fetch) => bookCall(id, bookBody('check', lineIds, form), fetchFn);
 export const bookLines = (id: string, lineIds: string[], form: BookForm, allowDuplicate = false, emailCustomer = false, fetchFn: typeof fetch = fetch) => bookCall(id, bookBody('book', lineIds, form, allowDuplicate, emailCustomer), fetchFn);
 
