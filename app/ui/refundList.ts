@@ -117,7 +117,6 @@ const EXPLAIN: Record<string, string> = {
   bad_amount: 'Add the refund amount in pounds and pence, like 25.50.',
   bad_notes: 'Add refund notes (up to 1000 characters).',
   nothing_selected: 'Please select record(s) to remove.',
-  bad_type: 'That file type is not supported (PDF, images, Word, Excel, CSV or text).',
   too_big: 'The file is too big: 20 MB at most.',
   no_file: 'The file did not upload. Try again.',
   no_recipient: 'This customer has no email address.',
