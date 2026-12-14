@@ -67,7 +67,8 @@ export default function DeliveryBookingSection({ id, lines, picked, setNotice, o
     setBusy(false);
     if (!res.ok) { if (res.duplicate) setWarn({ names: res.duplicates ?? [], email: emailCustomer }); else setNotice({ tone: 'critical', text: res.message }); return; }
     setNotice({ tone: res.email && res.email !== 'queued' && res.email !== 'not_requested' ? 'warning' : 'success', text: bookedText(res) });
-    setForm(EMPTY);
+    // The list stays on the partner just booked with.
+    setForm({ ...EMPTY, partner: form.partner });
     setWarn(null);
     await load();
   }
@@ -120,7 +121,8 @@ export default function DeliveryBookingSection({ id, lines, picked, setNotice, o
           {!own && <LegacyButton tone="navy" disabled={!staff || busy || undefined} loading={busy === 'partner' || undefined} onClick={save}>SAVE</LegacyButton>}
         </div>
 
-        <s-grid gridTemplateColumns={own ? 'minmax(180px, 1.4fr) repeat(4, minmax(0, 1fr))' : '1fr'} gap="base">
+        {/* Three across: five in one row squeezed the date box into the Driver list. */}
+        <s-grid gridTemplateColumns={own ? 'repeat(3, minmax(0, 1fr))' : '1fr'} gap="base">
           <s-date-field label="Delivery date" value={form.date} onChange={(e) => set({ date: e.currentTarget.value })} />
           {own && (
             <>

@@ -701,3 +701,4 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Change delay refund condition (2026-12-14, guide v152):** saving 50% after 75% was refused (second request exceeded the order); now the waiting condition refund is cancelled and replaced, as the old okForDeliveryTypeMsg.php overwrote it. Normal Order etc. leaves a waiting refund in place, as before.
 - **Email? pill layout (2026-12-14):** the pill now sits on the same line as the booking badge on the order page.
 - **Expected date box like the old page (2026-12-14, guide v153):** own box, row 1 date + Update Conditions + GO, row 2 EMAIL, SAVE, Expected/Delivery History popup (old columns, delivery_booking_history status names). Clear date button removed (old page has none).
+- **Book Delivery box (2026-12-14, guide v154):** partner list no longer falls back to CFS after booking; CFS fields laid out three per row so the date box does not overlap Driver.
