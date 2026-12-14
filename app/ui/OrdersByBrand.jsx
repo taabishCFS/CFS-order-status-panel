@@ -262,7 +262,7 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
                   <s-stack direction="block" gap="small-500">
                     {r.lineStatusId != null ? <s-badge tone={statusTone(r.lineStatusId)}>{labelFor(r.lineStatusId)}</s-badge> : <s-text color="subdued">Not set</s-text>}
                     {stockBadge(r) && <s-badge tone={stockBadge(r).tone}>{stockBadge(r).text}</s-badge>}
-                    <s-text color="subdued">Delivery: {dmy(r.expectedDate) || 'Not set'}</s-text>
+                    <s-text color="subdued">Exp. Delivery: {dmy(r.expectedDate) || 'Not set'}</s-text>
                     <s-text tone={r.supplierInvoicePaid ? 'success' : 'critical'}>Supp. invoice: {r.supplierInvoicePaid ? 'Paid' : 'Not paid'}</s-text>
                   </s-stack>
                 </s-table-cell>
