@@ -233,7 +233,7 @@ export default function OrderDetailPage({ id }) {
         </Column>
         <div className="cfs-col cfs-col3">
           <s-section heading="Process Order & Chase Up">
-            <ProcessOrderButton orderIds={[`gid://shopify/Order/${id}`]} onDone={reload} label="Process Order (all lines)" />
+            <ProcessOrderButton orderIds={[`gid://shopify/Order/${id}`]} onDone={reload} label="Process Order (all lines)" orderPage />
           </s-section>
           <SupplierInvoiceSection id={id} lines={lines} currency={currency} verified={verified} />
           <CollapsibleBox heading="Customer Updates & Delivery">

@@ -115,6 +115,9 @@ export interface OrderForm {
 }
 
 export interface ProcessReply {
+  alreadyProcessed?: number; // lines left out because their supplier order was sent before
+  processed?: { all: boolean; at: string | null }; // all: every line of the request is processed, so only a chase-up is possible
+  chaseLineIds?: string[];
   forms?: OrderForm[]; // the ORDER FORM for each brand and order (preview of Process Order only)
   testTo?: string[]; // set while a supplier test address replaces the real suppliers
 
@@ -154,6 +157,7 @@ export function processText(action: 'order' | 'chaseup', r: ProcessReply, failed
   if (r.emails > 0) parts.push(action === 'order' ? `${plural(r.emails, 'order form')} emailed to suppliers` : `${plural(r.emails, 'chase-up email')} sent to suppliers`);
   if (action === 'order' && r.handOrdered > 0) parts.push(`${plural(r.handOrdered, 'line')} for brands ordered by hand (no email)`);
   if (r.noSupplier.length > 0) parts.push(`nothing sent for ${r.noSupplier.join(', ')}: add the supplier email on the Suppliers page`);
+  if (action === 'order' && r.alreadyProcessed) parts.push(`${plural(r.alreadyProcessed, 'line')} already processed, not sent again`);
   if (r.skipped > 0) parts.push(`${plural(r.skipped, 'line')} skipped because their status cannot be ordered`);
   if (failed > 0) parts.push(`${plural(failed, 'order')} could not be set to Order in Progress: open and set ${failed === 1 ? 'it' : 'them'} by hand`);
   return parts.length ? `${parts.join('. ')}.` : 'Nothing to send.';

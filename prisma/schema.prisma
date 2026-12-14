@@ -513,6 +513,19 @@ model SupplierCollection {
 }
 
 // When a line was last chased with its supplier (the legacy "Last Chaseup" date).
+// An order line whose supplier order has been sent (Process Order). Kept apart from OrderLine, which is rebuilt on every Shopify sync.
+model LineProcessed {
+  id              String   @id @default(cuid())
+  shop            String
+  lineId          String
+  orderId         String
+  processedAt     DateTime
+  processedByName String?
+
+  @@unique([shop, lineId])
+  @@index([shop, orderId])
+}
+
 model LineChase {
   id           String   @id @default(cuid())
   shop         String

@@ -123,7 +123,12 @@ export async function queueSupplierEmails(db, { shop, request, actor, config, no
   // Hand-ordered brands stay hand-ordered (no email).
   const testTo = (await getNotifyEmails(db, shop).catch(() => null))?.supplierTestTo ?? [];
   if (testTo.length) for (const brand of brands) contacts.set(brand, { email: testTo.join(", "), cc: null, handOrdered: contacts.get(brand)?.handOrdered ?? false });
-  const plan = planSupplierEmails({ action: request.action, lines, contacts });
+  // Like the old page, a line is ordered from its supplier once. After that it can only be chased.
+  const done = request.action === "order" ? await db.lineProcessed.findMany({ where: { shop, lineId: { in: lines.map((l) => l.lineId) } } }) : [];
+  const doneIds = new Set(done.map((d) => d.lineId));
+  const orderable = lines.filter((l) => !NOT_ORDERABLE_STATUSES.includes(l.lineStatusId));
+  const allProcessed = orderable.length > 0 && orderable.every((l) => doneIds.has(l.lineId));
+  const plan = planSupplierEmails({ action: request.action, lines: lines.filter((l) => !doneIds.has(l.lineId)), contacts });
   const emailedLineIds = [...plan.emails.values()].flatMap((e) => e.lines.map((l) => l.lineId));
   const summary = {
     ok: true,
@@ -133,8 +138,21 @@ export async function queueSupplierEmails(db, { shop, request, actor, config, no
     noSupplier: plan.noSupplier,
     skipped: plan.skipped.length,
     processedLines: (request.action === "order" ? [...emailedLineIds, ...plan.handOrdered] : emailedLineIds).map((lineId) => ({ lineId, orderId: lines.find((l) => l.lineId === lineId).orderId })),
+    alreadyProcessed: doneIds.size,
+    processed: { all: allProcessed, at: done.length ? new Date(Math.max(...done.map((d) => d.processedAt.getTime()))).toISOString() : null },
+    chaseLineIds: allProcessed ? orderable.map((l) => l.lineId) : [],
   };
-  if (request.dryRun && request.action === "order" && plan.emails.size > 0) {
+  // Stamp what was just ordered (hand-ordered lines too), so it cannot be sent to the supplier a second time.
+  const stamp = async () => {
+    if (request.action !== "order") return;
+    for (const { lineId, orderId } of summary.processedLines) {
+      const data = { orderId, processedAt: now, processedByName: actor.name };
+      await db.lineProcessed.upsert({ where: { shop_lineId: { shop, lineId } }, create: { shop, lineId, ...data }, update: data });
+    }
+  };
+  // Once everything is processed the form still opens (for the chase-up), so it is built from all the lines.
+  const formEmails = allProcessed ? planSupplierEmails({ action: "order", lines: orderable, contacts }).emails : plan.emails;
+  if (request.dryRun && request.action === "order" && formEmails.size > 0) {
     // The ORDER FORM shown before sending: one per brand and order, with the supplier, the company, where it is delivered and the items.
     const [orders, sites] = await Promise.all([
       db.order.findMany({ where: { shop, orderId: { in: [...new Set(lines.map((l) => l.orderId))] } } }),
@@ -143,10 +161,14 @@ export async function queueSupplierEmails(db, { shop, request, actor, config, no
     const orderById = new Map(orders.map((o) => [o.orderId, o]));
     const siteByCode = new Map(sites.map((s) => [s.code, s]));
     const siteFor = (order) => siteByCode.get(order?.site ?? DEFAULT_SITE_CODE) ?? siteByCode.get(DEFAULT_SITE_CODE) ?? { name: "Choice Furniture Superstore" };
-    const forms = buildOrderForms({ emails: plan.emails, contacts: realContacts, orderById, siteFor, company: COMPANY, now });
+    const forms = buildOrderForms({ emails: formEmails, contacts: realContacts, orderById, siteFor, company: COMPANY, now });
     return { ...summary, rows: [], forms, testTo };
   }
-  if (request.dryRun || plan.emails.size === 0) return { ...summary, rows: [] };
+  if (request.dryRun) return { ...summary, rows: [] };
+  if (plan.emails.size === 0) {
+    await stamp();
+    return { ...summary, rows: [] };
+  }
 
   await ensureSeeded(db, shop);
   const key = request.action === "order" ? "supplier.order_form" : "supplier.chaseup";
@@ -194,6 +216,7 @@ export async function queueSupplierEmails(db, { shop, request, actor, config, no
     unit += 1;
   }
   const { rows, duplicate } = await enqueueEmails(db, drafts);
+  if (!duplicate) await stamp();
 
   if (request.action === "chaseup" && !duplicate) {
     for (const lineId of emailedLineIds) {

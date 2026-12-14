@@ -17,6 +17,16 @@ export function sizeAndFinish(line) {
 
 const lineRow = (l) => ({ item: l.title ?? "", code: l.sku ?? "", ...sizeAndFinish(l), qty: l.quantity });
 
+// The supplier delivers to the customer, so Deliver To is the order's shipping address, phone numbers and email.
+function deliverTo(order) {
+  let a = order?.shippingAddress ?? {};
+  if (typeof a === "string") {
+    try { a = JSON.parse(a) ?? {}; } catch { a = {}; }
+  }
+  const lines = [a.address1, a.address2, a.city, a.province, a.country, a.zip, ...new Set([a.phone, order?.phone]), order?.email];
+  return { name: a.name || order?.customerName || "", address: lines.filter((x) => x && String(x).trim()).join("\n") };
+}
+
 /**
  * @param {{ emails: Map<string, {brand:string, orderId:string, lines:object[]}>, contacts: Map<string, object>, orderById: Map<string, object>,
  *   siteFor: (order: object|undefined) => object, company: {legalName:string, address:string}, now: Date }} input
@@ -33,7 +43,7 @@ export function buildOrderForms({ emails, contacts, orderById, siteFor, company,
       logoUrl: site.logoUrl ?? "",
       orderTo: { name: e.brand, address: contact.address ?? "", email: contact.email ?? "", cc: contact.cc ?? "" },
       orderFrom: { name: `${company.legalName}, T/A ${site.name}`, address: company.address, phone: site.phone ?? "", email: site.accountsEmail ?? "" },
-      deliverTo: { name: site.name, address: company.address },
+      deliverTo: deliverTo(order),
       serviceEmail: site.serviceEmail ?? "",
       lines: e.lines.map(lineRow),
     };

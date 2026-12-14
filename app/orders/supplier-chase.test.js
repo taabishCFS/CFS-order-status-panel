@@ -101,6 +101,11 @@ function chaseDb({ lines = [], orders = [], contacts = [], chases = [] } = {}) {
     findMany: async ({ where }) => (where.brand ? contacts.filter((c) => where.brand.in.includes(c.brand)) : contacts),
     upsert: async ({ where, create, update }) => { const f = contacts.find((c) => c.brand === where.shop_brand.brand); if (f) Object.assign(f, update); else contacts.push({ ...create }); },
   };
+  db.processed = [];
+  db.lineProcessed = {
+    findMany: async ({ where }) => db.processed.filter((r) => where.lineId.in.includes(r.lineId)),
+    upsert: async ({ create }) => { db.processed.push(create); return create; },
+  };
   db.lineChase = {
     findMany: async () => chases,
     upsert: async ({ where, create, update }) => { const f = chases.find((c) => c.lineId === where.shop_lineId.lineId); if (f) Object.assign(f, update); else chases.push({ ...create }); },
@@ -236,6 +241,18 @@ describe("queueSupplierEmails", () => {
     expect(r.forms[0]).toMatchObject({ brand: "Welcome", orderName: "#1001", orderTo: { name: "Welcome", email: "w@x.com", address: "Cibyn Industrial Estate" }, lines: [{ item: "Bed", qty: 1 }] });
     expect(r.testTo).toEqual(["test@x.com"]);
     expect(db.rows).toHaveLength(0);
+  });
+
+  it("a processed line cannot be ordered again; the form then offers a chase-up", async () => {
+    await run(db, { action: "order", lineIds: [L(1), L(3)] });
+    const sent = db.rows.length;
+    const again = await run(db, { action: "order", lineIds: [L(1), L(3)], idempotencyKey: "k2" });
+    expect(again).toMatchObject({ emails: 0, processedLines: [], alreadyProcessed: 2 });
+    expect(db.rows).toHaveLength(sent);
+    const preview = await run(db, { action: "order", lineIds: [L(1), L(3)], dryRun: true });
+    expect(preview.processed).toEqual({ all: true, at: NOW.toISOString() });
+    expect(preview.chaseLineIds).toEqual([L(1), L(3)]);
+    expect(preview.forms).toHaveLength(1);
   });
 
   it("sending the same request twice sends once and stamps once", async () => {

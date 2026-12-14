@@ -1,5 +1,5 @@
 import LegacyButton from './LegacyButton.jsx';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useStaff } from './useStaff';
 import { callProcess, processOrder } from './supplierChase';
 import OrderFormCard from './OrderFormCard.jsx';
@@ -7,11 +7,31 @@ import OrderFormCard from './OrderFormCard.jsx';
 // Process Order: emails the supplier order form and sets the lines to Order in Progress.
 // Shows the ORDER FORM for each supplier first (a preview that sends nothing), as the old page did, then sends when staff press Process Order.
 // Give it `lineIds` (ticked lines) or `orderIds` (whole orders). `onDone` runs after a send so the page can reload.
-export default function ProcessOrderButton({ lineIds, orderIds, disabled, onDone, label = 'Process Order' }) {
+// With `orderPage`, once every line is processed it shows "Chase Up Supplier" and when it was last processed, like the old order page.
+export default function ProcessOrderButton({ lineIds, orderIds, disabled, onDone, label = 'Process Order', orderPage = false }) {
   const staff = useStaff();
   const [busy, setBusy] = useState(null); // 'preview' | 'send'
   const [preview, setPreview] = useState(null);
   const [result, setResult] = useState(null); // { tone, text }
+
+  const [processed, setProcessed] = useState(null); // { at } once every line of the order is processed
+  const orderKey = orderPage ? orderIds?.join() : '';
+  const check = useCallback(async () => {
+    if (!orderKey) return;
+    const res = await callProcess({ action: 'order', orderIds: orderKey.split(','), key: 'preview', dryRun: true });
+    setProcessed(res.ok && res.data.processed?.all ? { at: res.data.processed.at } : null);
+  }, [orderKey]);
+  useEffect(() => { check(); }, [check]);
+
+  async function chase() {
+    setBusy('send');
+    const res = await callProcess({ action: 'chaseup', lineIds: preview.chaseLineIds, key: crypto.randomUUID(), dryRun: false });
+    setBusy(null);
+    setPreview(null);
+    setResult(res.ok
+      ? { tone: res.data.emails > 0 ? 'success' : 'warning', text: res.data.emails > 0 ? 'Chase-up sent to the supplier.' : 'No chase-up sent: no supplier email is saved for these lines.' }
+      : { tone: 'critical', text: res.message });
+  }
 
   async function ask() {
     setBusy('preview');
@@ -28,13 +48,23 @@ export default function ProcessOrderButton({ lineIds, orderIds, disabled, onDone
     setBusy(null);
     setPreview(null);
     setResult(res.ok ? { tone: res.tone, text: res.text } : { tone: 'critical', text: res.message });
+    await check();
     if (res.ok && onDone) await onDone();
   }
 
-  const nothing = preview && preview.processedLines.length === 0;
+  const done = Boolean(preview?.processed?.all);
+  const nothing = preview && !done && preview.processedLines.length === 0;
   return (
     <>
-      <LegacyButton tone="navy" disabled={disabled || !staff || busy !== null || undefined} loading={busy === 'preview' || undefined} onClick={ask}>{label}</LegacyButton>
+      {processed ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <span>Chase Up Supplier</span>
+          <LegacyButton tone="navy" disabled={!staff || busy !== null || undefined} loading={busy === 'preview' || undefined} onClick={ask}>GO</LegacyButton>
+          <span>Last processed: <span style={{ color: '#c0222f' }}>{new Date(processed.at).toLocaleString('en-GB', { timeZone: 'Europe/London', dateStyle: 'short', timeStyle: 'short' })}</span></span>
+        </div>
+      ) : (
+        <LegacyButton tone="navy" disabled={disabled || !staff || busy !== null || undefined} loading={busy === 'preview' || undefined} onClick={ask}>{label}</LegacyButton>
+      )}
       {preview && (nothing || !preview.forms?.length) && (
         <s-banner tone={nothing ? 'warning' : 'info'} heading={nothing ? 'Nothing to process' : 'Process these orders?'} dismissible onDismiss={() => setPreview(null)}>
           <s-paragraph>
@@ -42,6 +72,7 @@ export default function ProcessOrderButton({ lineIds, orderIds, disabled, onDone
             {preview.handOrdered > 0 ? `, ${preview.handOrdered} line${preview.handOrdered === 1 ? '' : 's'} are for brands ordered by hand (no email)` : ''}.
             The lines then move to Order in Progress.
           </s-paragraph>
+          {preview.alreadyProcessed > 0 && <s-paragraph>{preview.alreadyProcessed} line{preview.alreadyProcessed === 1 ? ' is' : 's are'} already processed and will not be sent again.</s-paragraph>}
           {preview.noSupplier.length > 0 && <s-paragraph>No email will be sent for {preview.noSupplier.join(', ')}: add the supplier email on the Suppliers page.</s-paragraph>}
           {preview.skipped > 0 && <s-paragraph>{preview.skipped} line{preview.skipped === 1 ? '' : 's'} skipped because their status cannot be ordered.</s-paragraph>}
           {!nothing && <s-button slot="primary-action" loading={busy === 'send' || undefined} onClick={send}>Process Order</s-button>}
@@ -57,7 +88,14 @@ export default function ProcessOrderButton({ lineIds, orderIds, disabled, onDone
             {preview.noSupplier.length > 0 && <s-banner tone="warning">No email will be sent for {preview.noSupplier.join(', ')}: add the supplier email on the Suppliers page.</s-banner>}
             {preview.skipped > 0 && <s-paragraph>{preview.skipped} line{preview.skipped === 1 ? '' : 's'} skipped because their status cannot be ordered.</s-paragraph>}
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center', padding: '8px 0 4px' }}>
-              <LegacyButton tone="navy" loading={busy === 'send' || undefined} disabled={busy === 'send' || undefined} onClick={send}>Process Order</LegacyButton>
+              {done ? (
+                <>
+                  <LegacyButton tone="grey" disabled>Order Processed...</LegacyButton>
+                  <LegacyButton tone="navy" loading={busy === 'send' || undefined} disabled={busy === 'send' || undefined} onClick={chase}>Chaseup Supplier</LegacyButton>
+                </>
+              ) : (
+                <LegacyButton tone="navy" loading={busy === 'send' || undefined} disabled={busy === 'send' || undefined} onClick={send}>Process Order</LegacyButton>
+              )}
               <LegacyButton tone="grey" disabled={busy === 'send' || undefined} onClick={() => setPreview(null)}>Cancel</LegacyButton>
             </div>
           </div>

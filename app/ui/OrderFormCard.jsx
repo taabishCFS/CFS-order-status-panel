@@ -55,7 +55,7 @@ export default function OrderFormCard({ form }) {
         <div className="cfs-of-box">
           <small>Deliver to</small>
           <b>{form.deliverTo.name}</b>
-          <div>{form.deliverTo.address}</div>
+          {String(form.deliverTo.address ?? '').split('\n').map((l, i) => <div key={i}>{l}</div>)}
         </div>
       </div>
       <h4>Order Details</h4>
