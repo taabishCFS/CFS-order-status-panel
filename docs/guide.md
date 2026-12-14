@@ -243,7 +243,7 @@ Click an order number to open the full order.
 
 **Select every item:** the tick box at the top of the items table ticks or unticks all items.
 
-**BOOK & EMAIL on an order:** a window shows the booking email first. **Send Email to Customer** books the delivery and sends it; **Cancel** does neither. An order with no email address cannot be emailed, so use **BOOK & SAVE**. Under each item, **Email? Yes** means the booking email has been sent for it and **No** means it has not.
+**BOOK & EMAIL on an order:** a window shows the booking email first. **Send Email to Customer** books the delivery and sends it; **Cancel** does neither. An order with no email address cannot be emailed, so use **BOOK & SAVE**. Under each item, **Email? Yes** means the booking email, or **Send FedEx Email** from the FedEx Orders page, has been sent for it and **No** means it has not.
 
 **Refund percentage in the delay email:** it follows the saved condition (50% or 75%). Press **Save condition** before **EMAIL**.
 

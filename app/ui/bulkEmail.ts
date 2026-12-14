@@ -53,7 +53,7 @@ function problem(status: number, body: BulkBody | null): string {
 
 /** dryRun asks who would be emailed and sends nothing. The key makes a repeat of the same send do nothing. */
 export async function callBulkEmail(
-  a: { lineIds: string[]; subject: string; message: string; key: string; dryRun: boolean },
+  a: { lineIds: string[]; subject: string; message: string; key: string; dryRun: boolean; markEmailed?: boolean },
   fetchFn: typeof fetch = fetch,
 ): Promise<BulkResult> {
   try {
@@ -62,7 +62,7 @@ export async function callBulkEmail(
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lineIds: a.lineIds, subject: a.subject, message: a.message, idempotencyKey: a.key, dryRun: a.dryRun }),
+        body: JSON.stringify({ lineIds: a.lineIds, subject: a.subject, message: a.message, idempotencyKey: a.key, dryRun: a.dryRun, markEmailed: a.markEmailed }),
       },
       fetchFn,
     );

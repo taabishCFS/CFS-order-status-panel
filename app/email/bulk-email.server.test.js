@@ -32,6 +32,15 @@ const run = (over = {}, cfg = config, extra = {}) => queueBulkEmails(db, { shop:
 const customerRows = () => db.rows.filter((r) => r.kind === "customer" && r.status === "queued");
 
 describe("queueBulkEmails", () => {
+  it("marks the FedEx items of emailed customers only when the FedEx page sends", async () => {
+    const marked = [];
+    db.deliveryBooking = { updateMany: async ({ where }) => marked.push(where) };
+    await run();
+    expect(marked).toEqual([]);
+    await run({ lineIds: [L(1), L(5)], idempotencyKey: "k2", markEmailed: true });
+    expect(marked).toEqual([{ shop: SHOP, lineId: { in: [L(1)] }, partner: "FedEx" }]);
+  });
+
   it("sends one email per customer address, however many orders or lines they have", async () => {
     const result = await run();
     expect(result).toMatchObject({ ok: true, customers: 2, orders: 3, withoutEmail: 0 });

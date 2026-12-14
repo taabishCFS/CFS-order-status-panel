@@ -14,13 +14,13 @@ const bad = { error: "bad_request" };
 /** Reads the JSON a browser sends. Returns { value } or { error }. */
 export function readBulkRequest(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) return bad;
-  const { lineIds, subject, message, idempotencyKey, dryRun } = body;
+  const { lineIds, subject, message, idempotencyKey, dryRun, markEmailed } = body;
   if (!Array.isArray(lineIds) || lineIds.length < 1 || lineIds.length > MAX_LINES || !lineIds.every((id) => typeof id === "string" && LINE_ID.test(id))) return bad;
   if (typeof message !== "string" || !message.trim() || message.length > 5000) return bad;
   if (subject !== undefined && (typeof subject !== "string" || subject.length > 200)) return bad;
   if (typeof idempotencyKey !== "string" || idempotencyKey.length < 1 || idempotencyKey.length > 80) return bad;
   if (dryRun !== undefined && typeof dryRun !== "boolean") return bad;
-  return { value: { lineIds, subject: subject?.trim() || DEFAULT_SUBJECT, message: message.trim(), idempotencyKey, dryRun: dryRun === true } };
+  return { value: { lineIds, subject: subject?.trim() || DEFAULT_SUBJECT, message: message.trim(), idempotencyKey, dryRun: dryRun === true, ...(markEmailed === true ? { markEmailed: true } : {}) } };
 }
 
 const fillTokens = (text, name, orderNumbers) =>
@@ -107,5 +107,11 @@ export async function queueBulkEmails(db, { shop, request, actor, config, dryRun
     }
   }
   const { rows, duplicate } = await enqueueEmails(db, drafts);
+  // Sent from the FedEx Orders page: the items of customers with an email address now show Email? Yes.
+  if (request.markEmailed) {
+    const told = new Set(customers.flatMap((c) => c.orders.map((o) => o.orderId)));
+    const lineIds = lines.filter((l) => told.has(l.orderId)).map((l) => l.lineId);
+    await db.deliveryBooking.updateMany({ where: { shop, lineId: { in: lineIds }, partner: "FedEx" }, data: { emailed: true } });
+  }
   return { ...summary, rows, duplicate };
 }

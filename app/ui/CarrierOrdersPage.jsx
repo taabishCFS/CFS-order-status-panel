@@ -110,12 +110,13 @@ export default function CarrierOrdersPage({ carrier }) {
 
   async function sendMail() {
     setBusy('mail');
-    const res = await callBulkEmail({ lineIds, subject, message, key: crypto.randomUUID(), dryRun: false });
+    const res = await callBulkEmail({ lineIds, subject, message, key: crypto.randomUUID(), dryRun: false, markEmailed: carrier === 'tnt' });
     setBusy(false);
     if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
     const skipped = res.withoutEmail > 0 ? ` ${res.withoutEmail} order${res.withoutEmail === 1 ? ' has' : 's have'} no email address and ${res.withoutEmail === 1 ? 'was' : 'were'} skipped.` : '';
     setNotice({ tone: 'success', text: `${res.customers} email${res.customers === 1 ? '' : 's'} queued for ${res.orders} order${res.orders === 1 ? '' : 's'}.${skipped} Each order's Emails section shows the result.` });
     setMailOpen(false);
+    await load();
   }
 
   return (
