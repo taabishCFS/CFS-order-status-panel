@@ -45,7 +45,9 @@ describe("payType", () => {
   it("maps Shopify financial statuses", () => {
     expect(t("PAID")).toBe("paid");
     expect(t("PARTIALLY_PAID")).toBe("partial");
-    expect(t("PARTIALLY_REFUNDED")).toBe("partial");
+    expect(t("PARTIALLY_REFUNDED", { outstandingMinor: 0 })).toBe("paid");
+    expect(t("REFUNDED", { outstandingMinor: 0 })).toBe("paid");
+    expect(t("PARTIALLY_REFUNDED", { outstandingMinor: 500 })).toBe("partial");
     expect(t("PENDING")).toBe("awaiting");
     expect(t("AUTHORIZED")).toBe("awaiting");
     expect(t(null)).toBe("awaiting");

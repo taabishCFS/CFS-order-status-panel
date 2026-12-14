@@ -34,10 +34,12 @@ export function parseListParams(searchParams) {
 export const searchTerms = (q) => (q ?? "").split(/\s+/).filter(Boolean).slice(0, MAX_TERMS);
 
 // One of: paid, partial, awaiting, failed.
-export function payType({ financialStatus, cancelledAt, orderStatusId }) {
+export function payType({ financialStatus, cancelledAt, orderStatusId, outstandingMinor = 0 }) {
   if (cancelledAt || financialStatus === "VOIDED" || FAILED_ORDER_STATUSES.includes(orderStatusId)) return "failed";
   if (financialStatus === "PAID") return "paid";
-  if (financialStatus === "PARTIALLY_PAID" || financialStatus === "PARTIALLY_REFUNDED" || financialStatus === "REFUNDED") return "partial";
+  if (financialStatus === "PARTIALLY_PAID") return "partial";
+  // A refund does not mean money is still owed: only an unpaid balance does.
+  if (financialStatus === "PARTIALLY_REFUNDED" || financialStatus === "REFUNDED") return outstandingMinor > 0 ? "partial" : "paid";
   return "awaiting";
 }
 
