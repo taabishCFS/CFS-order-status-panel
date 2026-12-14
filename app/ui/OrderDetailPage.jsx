@@ -280,10 +280,13 @@ export default function OrderDetailPage({ id }) {
                   )}
                 </s-table-cell>
                 <s-table-cell>{l.title}{l.variantTitle ? ` (${l.variantTitle})` : ''}<LineStockButtons id={id} orderName={detail.name} line={l} statusId={state.lines[l.id]?.statusId} stock={stock} verified={verified} />
-                  {(bookings.some((b) => b.lineId === l.id) || deliveryOf(state, l.id) === 'confirmed') && (
-                    <div><BookingStrip booking={bookings.find((b) => b.lineId === l.id)} stamp={state.delivery?.[l.id]} /></div>
-                  )}
-                  {!/\[cfg:\d+:v\d+\]/.test(l.title) && <div><EmailedPill emailed={bookings.some((b) => b.lineId === l.id && b.emailed)} /></div>}
+                  {/* The booking badge and the Email? pill share one line. */}
+                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                    {(bookings.some((b) => b.lineId === l.id) || deliveryOf(state, l.id) === 'confirmed') && (
+                      <BookingStrip booking={bookings.find((b) => b.lineId === l.id)} stamp={state.delivery?.[l.id]} />
+                    )}
+                    {!/\[cfg:\d+:v\d+\]/.test(l.title) && <EmailedPill emailed={bookings.some((b) => b.lineId === l.id && b.emailed)} />}
+                  </div>
                 </s-table-cell>
                 <s-table-cell>{l.sku || 'Unavailable'}</s-table-cell>
                 <s-table-cell>{l.quantity}</s-table-cell>
