@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import LegacyButton from './LegacyButton.jsx';
+import EmailPreviewWindow from './EmailPreviewWindow.jsx';
 import { useStaff } from './useStaff';
-import { OWN_PARTNER, PARTNERS, SLOT_OPTIONS, bookLines, bookedText, bookingLine, checkDrop, dropNumbers, loadOrderDelivery, rescheduleLines, rescheduledText, savePartner } from './delivery';
+import { OWN_PARTNER, PARTNERS, SLOT_OPTIONS, bookLines, bookedText, bookingLine, checkDrop, dropNumbers, loadOrderDelivery, previewBookingEmail, rescheduleLines, rescheduledText, savePartner } from './delivery';
 
 const EMPTY = { partner: OWN_PARTNER, date: '', vanId: '', driverId: '', drop: '', amPm: '' };
 const dmy = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
@@ -25,6 +26,7 @@ export default function DeliveryBookingSection({ id, lines, picked, setNotice, o
   const [attempted, setAttempted] = useState('');
   const [charge, setCharge] = useState('');
   const [showHistory, setShowHistory] = useState(false);
+  const [preview, setPreview] = useState(null); // the booking email waiting for Send
 
   const load = useCallback(async () => {
     const res = await loadOrderDelivery(id);
@@ -68,6 +70,13 @@ export default function DeliveryBookingSection({ id, lines, picked, setNotice, o
     setForm(EMPTY);
     setWarn(null);
     await load();
+  }
+
+  async function showEmail() {
+    setBusy('book-email');
+    const res = await previewBookingEmail(id, picked, form);
+    setBusy(false);
+    if (res.ok) setPreview(res.data); else setNotice({ tone: 'critical', text: res.message });
   }
 
   async function reschedule() {
@@ -147,11 +156,17 @@ export default function DeliveryBookingSection({ id, lines, picked, setNotice, o
         )}
 
         <s-stack direction="inline" gap="base" alignItems="center">
-          <LegacyButton tone="red" disabled={!ready || busy || undefined} loading={busy === 'book-email' || undefined} onClick={() => book(true)}>BOOK &amp; EMAIL</LegacyButton>
+          <LegacyButton tone="red" disabled={!ready || busy || undefined} loading={busy === 'book-email' || undefined} onClick={showEmail}>BOOK &amp; EMAIL</LegacyButton>
           <LegacyButton tone="navy" disabled={!ready || busy || undefined} loading={busy === 'book-save' || undefined} onClick={() => book(false)}>BOOK &amp; SAVE</LegacyButton>
           <LegacyButton tone="amber" disabled={bookedPicked.length === 0 || !staff || busy || undefined} onClick={() => setRescheduling(true)}>RESCHEDULE</LegacyButton>
           <s-link onClick={() => setShowHistory(!showHistory)}>Delivery Update History</s-link>
         </s-stack>
+
+        {preview && (
+          <EmailPreviewWindow label="Send delivery booking email" preview={preview} busy={Boolean(busy)} onSend={() => { setPreview(null); book(true); }} onClose={() => setPreview(null)}>
+            {!preview.to && <s-banner tone="warning">This order has no email address, so the email cannot be sent. Use BOOK & SAVE to book without an email.</s-banner>}
+          </EmailPreviewWindow>
+        )}
 
         {rescheduling && (
           <s-banner tone="warning" heading={`Reschedule ${bookedPicked.length} item${bookedPicked.length === 1 ? '' : 's'}?`}>

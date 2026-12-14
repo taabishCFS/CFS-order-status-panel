@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import LegacyButton from './LegacyButton.jsx';
+import EmailPreviewWindow from './EmailPreviewWindow.jsx';
 import { callBackendResult } from './backend';
 
 const EXPLAIN = {
@@ -49,18 +50,9 @@ export default function ExpectedEmailPreview({ id, condition, lines, disabled, o
       <LegacyButton tone="navy" disabled={disabled || busy !== null || undefined} loading={(busy === 'preview') || undefined} onClick={open}>EMAIL</LegacyButton>
       {error && !preview && <s-banner tone="critical" dismissible onDismiss={() => setError(null)}>{error}</s-banner>}
       {preview && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(17,24,39,.5)', overflowY: 'auto', padding: '24px 12px' }} role="dialog" aria-modal="true" aria-label="Send expected date email">
-          <div style={{ maxWidth: 720, margin: '0 auto', background: '#fff', borderRadius: 8, padding: 16 }}>
-            <div style={{ fontSize: 13, marginBottom: 8 }}><div>To: <b>{preview.to ?? 'no email address'}</b></div><div>Subject: <b>{preview.subject}</b></div></div>
-            {preview.sentToday && <s-banner tone="warning">An update email was already sent for this order today. You can still send again if required.</s-banner>}
-            {error && <s-banner tone="critical">{error}</s-banner>}
-            <iframe title="Email preview" sandbox="" srcDoc={preview.html} style={{ width: '100%', height: '60vh', border: '1px solid #dde3e8' }} />
-            <div style={{ display: 'flex', gap: 12, justifyContent: 'center', paddingTop: 12 }}>
-              <LegacyButton tone="navy" disabled={busy !== null || !preview.to || undefined} loading={(busy === 'send') || undefined} onClick={send}>Send Email to Customer</LegacyButton>
-              <LegacyButton tone="grey" disabled={busy !== null || undefined} onClick={() => setPreview(null)}>Cancel</LegacyButton>
-            </div>
-          </div>
-        </div>
+        <EmailPreviewWindow label="Send expected date email" preview={preview} busy={busy !== null} sending={busy === 'send'} error={error} onSend={send} onClose={() => setPreview(null)}>
+          {preview.sentToday && <s-banner tone="warning">An update email was already sent for this order today. You can still send again if required.</s-banner>}
+        </EmailPreviewWindow>
       )}
     </>
   );

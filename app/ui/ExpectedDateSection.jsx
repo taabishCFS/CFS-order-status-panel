@@ -58,10 +58,11 @@ export default function ExpectedDateSection({ id, orderId, detail, verified, pic
         <s-divider />
         <s-date-field label="Expected date" value={date} onChange={(e) => setDate(e.currentTarget.value)} />
         {picked.length === 0 && <s-text>Tick at least one item in the table first.</s-text>}
+        {conditionChanged && <s-text color="subdued">Save the condition before emailing: the email uses the saved one.</s-text>}
         <s-stack direction="inline" gap="small">
           <LegacyButton tone="navy" disabled={!ready || picked.length === 0 || !date || undefined} loading={(saving && action === 'date') || undefined} onClick={track('date', () => run(date))}>Save date</LegacyButton>
           <LegacyButton tone="grey" disabled={!ready || picked.length === 0 || undefined} onClick={() => run(null)}>Clear date</LegacyButton>
-          <ExpectedEmailPreview id={id} condition={detail.state.condition?.value ?? ''} lines={emailLines} disabled={!verified} onSent={setNotice} />
+          <ExpectedEmailPreview id={id} condition={detail.state.condition?.value ?? ''} lines={emailLines} disabled={!verified || conditionChanged} onSent={setNotice} />
         </s-stack>
       </s-stack>
     </s-section>

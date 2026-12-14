@@ -25,6 +25,9 @@ describe("updateBody", () => {
     expect(body("normal")).toContain("expected to be in our warehouse");
     expect(body("normal")).toContain("Sam &lt;b&gt;");
     expect(body("refund")).toContain("refund you <strong>75%</strong>");
+    const half = updateBody({ kind: "refund", firstName: "Sam", orderNumber: "#1001", items: items(true), siteName: "Choice Furniture Superstore", siteCode: "CFS", percent: 50 });
+    expect(half).toContain("refund you <strong>50%</strong>");
+    expect(half).toContain("remaining <strong>50%</strong>");
     expect(body("refund", "TFS")).not.toContain("75%");
     expect(body("part")).toContain("part delivery");
   });

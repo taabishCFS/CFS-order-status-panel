@@ -1,5 +1,5 @@
 import db from "../db.server";
-import { issueConfirmLink } from "../delivery/delivery-confirm.server";
+import { confirmLink, issueConfirmLink } from "../delivery/delivery-confirm.server";
 import { withMessage } from "../delivery/error-messages";
 import { readMailConfig } from "../email/config.server";
 import { queueOrderEmails } from "../email/queue-order-emails.server";
@@ -69,13 +69,24 @@ export const action = async ({ request, params }) => {
   }
 
   const config = readMailConfig(process.env);
-  const queueEmail = async ({ lineIds, date, amPm, drop }) => {
+  const bookingEmail = ({ lineIds, date, amPm, drop }, link, preview = false) => {
     const shown = date.split("-").reverse().join("/");
     const slot = amPm === "ALL" ? "All Day" : amPm ?? "";
     const lineExtras = Object.fromEntries(lineIds.map((lineId) => [lineId, { deliveryDate: shown, slot, drop: drop === null ? "" : String(drop) }]));
-    const confirmLink = await issueConfirmLink(db, { shop, lineIds });
-    const sent = await queueOrderEmails(db, { shop, orderId, request: { templateKey: "delivery.booking_confirmation", lineIds, extras: { deliveryDate: shown, confirmLink }, lineExtras }, actor: staff, config });
-    if (sent.ok) void runEmailTick({ db }).catch((e) => console.error("Email send pass failed", e?.message ?? e));
+    return queueOrderEmails(db, { shop, orderId, request: { templateKey: "delivery.booking_confirmation", lineIds, preview, extras: { deliveryDate: shown, confirmLink: link }, lineExtras }, actor: staff, config });
+  };
+  // BOOK & EMAIL first shows the email; nothing is booked or sent until staff press Send.
+  if (body.preview === true && read.value.action === "book") {
+    const shown = await bookingEmail(read.value, confirmLink(shop, "preview"), true);
+    return shown.ok ? json({ ok: true, to: shown.to, subject: shown.subject, html: shown.html }) : json({ error: shown.code }, 422);
+  }
+  const queueEmail = async (booking) => {
+    const sent = await bookingEmail(booking, await issueConfirmLink(db, { shop, lineIds: booking.lineIds }));
+    if (!sent.ok) return sent;
+    // A skipped row (no email address on the order) is not an email sent.
+    const customer = sent.rows.find((row) => row.kind === "customer");
+    if (customer?.status === "skipped") return { ok: false, code: customer.error };
+    void runEmailTick({ db }).catch((e) => console.error("Email send pass failed", e?.message ?? e));
     return sent;
   };
   const result = await bookDelivery(db, { shop, orderId, request: read.value, actor: staff, queueEmail });

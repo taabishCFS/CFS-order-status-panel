@@ -19,6 +19,7 @@ export default function BookingStrip({ booking, stamp }) {
           {s.driver && <span style={{ ...BADGE, background: '#6b6b6b' }}>{s.driver}</span>}
         </>
       )}
+      {s.emailed && <span style={{ ...BADGE, background: '#3aa657' }}>EMAILED: YES</span>}
       {s.requested && <span style={{ display: 'block', width: '100%', color: '#1a6fa8' }}>Customer Requested Date : {s.requested}</span>}
       {s.confirmed && (
         <>

@@ -278,7 +278,11 @@ export default function OrderDetailPage({ id }) {
                     <s-checkbox label={`Select ${l.title}`} labelAccessibilityVisibility="exclusive" checked={picked.includes(l.id)} onChange={(e) => toggle(l.id, e.currentTarget.checked)} />
                   )}
                 </s-table-cell>
-                <s-table-cell>{l.title}{l.variantTitle ? ` (${l.variantTitle})` : ''}<LineStockButtons id={id} orderName={detail.name} line={l} statusId={state.lines[l.id]?.statusId} stock={stock} verified={verified} /></s-table-cell>
+                <s-table-cell>{l.title}{l.variantTitle ? ` (${l.variantTitle})` : ''}<LineStockButtons id={id} orderName={detail.name} line={l} statusId={state.lines[l.id]?.statusId} stock={stock} verified={verified} />
+                  {(bookings.some((b) => b.lineId === l.id) || deliveryOf(state, l.id) === 'confirmed') && (
+                    <div><BookingStrip booking={bookings.find((b) => b.lineId === l.id)} stamp={state.delivery?.[l.id]} /></div>
+                  )}
+                </s-table-cell>
                 <s-table-cell>{l.sku || 'Unavailable'}</s-table-cell>
                 <s-table-cell>{l.quantity}</s-table-cell>
                 <s-table-cell>{money(l.unit)}</s-table-cell>
@@ -289,12 +293,6 @@ export default function OrderDetailPage({ id }) {
                 <s-table-cell>{money(l.discount)}</s-table-cell>
                 <s-table-cell>{money(l.final)}</s-table-cell>
               </s-table-row>,
-              bookings.some((b) => b.lineId === l.id) || deliveryOf(state, l.id) === 'confirmed' ? (
-                <s-table-row key={`${l.id}-booking`}>
-                  <s-table-cell />
-                  <s-table-cell><BookingStrip booking={bookings.find((b) => b.lineId === l.id)} stamp={state.delivery?.[l.id]} /></s-table-cell>
-                </s-table-row>
-              ) : null,
             ])]}
           </s-table-body>
         </s-table>

@@ -95,6 +95,17 @@ async function bookCall(id: string, body: unknown, fetchFn: typeof fetch): Promi
   }
 }
 
+/** The booking email as it would be sent. Books and sends nothing. */
+export async function previewBookingEmail(id: string, lineIds: string[], form: BookForm, fetchFn: typeof fetch = fetch): Promise<Result<{ to: string | null; subject: string; html: string }>> {
+  try {
+    const res = await callBackendResult(`/api/orders/${encodeURIComponent(id)}/delivery`, post({ ...bookBody('book', lineIds, form), preview: true }), fetchFn);
+    const b = res.body as ({ to?: string | null; subject?: string; html?: string } & Body) | null;
+    return res.ok && typeof b?.html === 'string' ? { ok: true, data: { to: b.to ?? null, subject: b.subject ?? '', html: b.html } } : { ok: false, message: explain(res.status, b) };
+  } catch (e) {
+    return failure(e);
+  }
+}
+
 export const savePartner = (id: string, lineIds: string[], partner: string, fetchFn: typeof fetch = fetch) => bookCall(id, { action: 'mark', lineIds, partner }, fetchFn);
 export const checkDrop = (id: string, lineIds: string[], form: BookForm, fetchFn: typeof fetch = fetch) => bookCall(id, bookBody('check', lineIds, form), fetchFn);
 export const bookLines = (id: string, lineIds: string[], form: BookForm, allowDuplicate = false, emailCustomer = false, fetchFn: typeof fetch = fetch) => bookCall(id, bookBody('book', lineIds, form, allowDuplicate, emailCustomer), fetchFn);
@@ -113,7 +124,7 @@ export const bookedText = (r: { saved?: number; pmChanged?: number; email?: stri
   const base = `Delivery booked for ${r.saved ?? 0} item${r.saved === 1 ? '' : 's'}.${r.pmChanged ? ` ${r.pmChanged} later order${r.pmChanged === 1 ? ' was' : 's were'} moved to PM.` : ''}`;
   if (r.email === 'queued') return `${base} The customer is being emailed.`;
   if (!r.email || r.email === 'not_requested') return base;
-  return `${base} The customer email was not sent (${r.email === 'email_off' ? 'email is switched off' : r.email}).`;
+  return `${base} The customer email was not sent (${r.email === 'email_off' ? 'email is switched off' : r.email === 'no_recipient' ? 'the order has no email address' : r.email}).`;
 };
 
 export const rescheduledText = (r: { cleared: number; chargedMinor?: number; email: string }): string => {

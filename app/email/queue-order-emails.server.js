@@ -89,6 +89,8 @@ export async function queueOrderEmails(db, { shop, orderId, request, actor, conf
       actorName: actor.name,
     };
     const recipient = order.email?.trim();
+    // A preview renders the first email and writes nothing.
+    if (request.preview) return { ok: true, rows: [], to: recipient || null, subject, html };
     drafts.push({
       ...base,
       kind: "customer",

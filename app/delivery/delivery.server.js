@@ -81,6 +81,7 @@ const bookingView = (b, names) => ({
   drop: b.drop,
   amPm: b.amPm,
   bookedByName: b.bookedByName,
+  emailed: b.emailed === true,
   // What the customer typed on the confirm page when answering (shown with the booking).
   confirmNote: b.confirmNote ?? null,
 });

@@ -50,13 +50,13 @@ ${items.map((i) => `<tr style="${i.delayed ? "background:#fff5f5;" : ""}"><td va
 </table>`;
 
 /** The three old bodies. `siteName` is the brand's full name; the refund offer paragraphs are for CFS only, as before. */
-export function updateBody({ kind, firstName, orderNumber, items, siteName, siteCode }) {
+export function updateBody({ kind, firstName, orderNumber, items, siteName, siteCode, percent = 75 }) {
   const hello = `<p>Dear <strong>${esc(firstName)}</strong>,</p>\n<p>Hope you are well. We have an update regarding your Order No. <strong>${esc(orderNumber)}</strong>.</p>`;
   if (kind === "refund") {
     const offer = siteCode === DEFAULT_SITE_CODE
       ? `<p>As soon as your order is available in stock, we will be in touch to book in a delivery.</p>
 <p>This situation is beyond our control as there is no stock in the UK. We sincerely apologise for the inconvenience caused.</p>
-<p>To win your confidence back, we can offer to refund you <strong>75%</strong> of the order value and keep the remaining <strong>25%</strong> as a deposit towards your order. Upon arrival of your goods you can pay the balance before delivery.</p>
+<p>To win your confidence back, we can offer to refund you <strong>${percent}%</strong> of the order value and keep the remaining <strong>${100 - percent}%</strong> as a deposit towards your order. Upon arrival of your goods you can pay the balance before delivery.</p>
 <p>Please let us know how you wish to proceed.</p>`
       : "";
     return `${hello}
@@ -126,7 +126,7 @@ export async function expectedUpdate(db, { shop, orderId, request, actor, config
   const kind = chooseCase({ condition: request.condition, items, fullyPaid: order.outstandingMinor <= 0, refundAlreadyOffered: sent.some((r) => r.templateKey === KEYS.refund) });
   const firstName = String(order.customerName ?? "").trim().split(/\s+/)[0] || "Customer";
   const subject = `Order No. ${order.name} : Order Update : ${site.name}`;
-  const content = updateBody({ kind, firstName, orderNumber: order.name, items, siteName: site.name, siteCode: code });
+  const content = updateBody({ kind, firstName, orderNumber: order.name, items, siteName: site.name, siteCode: code, percent: request.condition === "50percRefund" ? 50 : 75 });
   const html = wrapInLayout({ layout, site, data: { customerName: order.customerName, orderNumber: order.name, lines: [] }, content, now });
   const to = order.email?.trim() || null;
   const out = { ok: true, to, subject, html, kind, sentToday: sent.some((r) => r.createdAt && ukDay(r.createdAt) === today), rows: [] };
