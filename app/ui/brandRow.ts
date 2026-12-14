@@ -3,8 +3,8 @@ const BOX = { display: 'inline-block', padding: '3px 10px', borderRadius: 4, fon
 
 /** Choice shows as its white wordmark box, every other site as a dark red tag. */
 export function siteBadge(code: string | null) {
-  if (!code) return null;
-  return /^(cfs|choice)/i.test(code)
+  // An order with no site code is a Choice order, as the emails treat it.
+  return !code || /^(cfs|choice)/i.test(code)
     ? { text: 'CHOICE', style: { ...BOX, background: '#fff', border: '1px solid #dde3ea', fontFamily: 'Georgia, serif', fontSize: 14 } }
     : { text: code.toUpperCase(), style: { ...BOX, background: '#8b1e16', color: '#fff' } };
 }
