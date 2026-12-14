@@ -1,5 +1,5 @@
 // The old "Expected/Delivery History" table: one row per item each time its expected date was saved, it was booked or rescheduled,
-// or the delivery was confirmed or declined. Newest last, as on the old page.
+// or the delivery was confirmed or declined. Newest first.
 const dmy = (value) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? "");
   return m ? `${m[3]}/${m[2]}/${m[1]}` : "---";
@@ -27,5 +27,5 @@ export function expectedHistoryRows(history, bookings, lines) {
     }
   }
   for (const h of bookings) if (BOOKING[h.action]) add(h.id, h.createdAt, h.lineId, BOOKING[h.action](h), h.actorName, null, h.action === "rescheduled" ? null : h.date);
-  return rows.sort((a, b) => new Date(a.at) - new Date(b.at));
+  return rows.sort((a, b) => new Date(b.at) - new Date(a.at));
 }
