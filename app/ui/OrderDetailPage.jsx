@@ -14,6 +14,7 @@ import CustomerSection from './CustomerSection.jsx';
 import DamageSection from './DamageSection.jsx';
 import DeliveryBookingSection from './DeliveryBookingSection.jsx';
 import EmailedPill from './EmailedPill.jsx';
+import ExpectedHistoryLink from './ExpectedHistoryLink.jsx';
 import BookingStrip from './BookingStrip.jsx';
 import { deliveryDateText } from './bookingStrip';
 import DocumentsSection from './DocumentsSection.jsx';
@@ -86,6 +87,7 @@ export default function OrderDetailPage({ id }) {
   const [older, setOlder] = useState({ entries: [], cursor: null, hasNext: true, loading: false, error: null });
   const [picked, setPicked] = useState([]);
   const [bookings, setBookings] = useState([]);
+  const [deliveryLog, setDeliveryLog] = useState([]);
   const [showHistory, setShowHistory] = useState(true);
   const [events, setEvents] = useState([]);
   const [visible, setVisible] = useState(5);
@@ -239,9 +241,12 @@ export default function OrderDetailPage({ id }) {
             <ProcessOrderButton orderIds={[`gid://shopify/Order/${id}`]} onDone={reload} label="Process Order (all lines)" orderPage />
           </s-section>
           <SupplierInvoiceSection id={id} lines={lines} currency={currency} verified={verified} />
+          <CollapsibleBox heading="Expected date & customer update">
+            <ExpectedDateSection id={id} orderId={orderId} detail={detail} verified={verified} picked={picked} writer={writer} setNotice={setNotice} emails={emails}
+              history={<ExpectedHistoryLink history={[...state.history, ...older.entries]} bookings={deliveryLog} lines={lines} canShowOlder={canShowOlder} loadingOlder={older.loading} onShowOlder={showOlder} />} />
+          </CollapsibleBox>
           <CollapsibleBox heading="Customer Updates & Delivery">
-            <ExpectedDateSection id={id} orderId={orderId} detail={detail} verified={verified} picked={picked} writer={writer} setNotice={setNotice} emails={emails} />
-            <DeliveryBookingSection id={id} lines={lines} picked={picked} setNotice={setNotice} onLoaded={setBookings} />
+            <DeliveryBookingSection id={id} lines={lines} picked={picked} setNotice={setNotice} onLoaded={setBookings} onHistory={setDeliveryLog} />
             <RefundSection id={id} detail={detail} picked={picked} writer={writer} verified={verified} setNotice={setNotice} />
             <TrackingSection orderId={orderId} detail={detail} writer={writer} setNotice={setNotice} emails={emails} />
           </CollapsibleBox>

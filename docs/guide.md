@@ -249,17 +249,14 @@ Click an order number to open the full order.
 
 **Changing between 50% and 75%:** saving the new condition cancels the refund request still waiting from the old one and adds the new one. A refund already paid is not changed.
 
-**Set the expected date**
+**Set the expected date** (box **Expected date & customer update**)
+1. Tick the items in the Items table.
+2. Choose the date and press **SAVE**.
+3. To change how a delayed order is handled, choose a condition (Normal Order, WAIT FOR ENTIRE ORDER, OK FOR PART DELIVERY, 50% Refund or 75% Refund) and press **GO**. The two refunds are listed only when the order is fully paid.
+4. Press **EMAIL** to see the update email, then send it.
+5. **Expected/Delivery History** lists each saved date, booking, reschedule and customer answer, with who did it.
 
-1. Use the calendar to pick the date. Do not type it, because typing can lose the last digit.
-2. If needed, choose a condition: Normal Order, WAIT FOR ENTIRE ORDER, OK FOR PART DELIVERY, 50% Refund or 75% Refund.
-3. Save.
 
-**Order / delivery instructions:** type them in the middle column and press **Save instructions**. They show on the order and on the delivery note.
-
-**Bulk supplier proforma upload:** on **Orders by Brand** tick one or more order lines (on the **Orders** list, tick whole orders), press **Upload proforma**, choose ONE file (PDF, image, Word, Excel, CSV or text, up to 20 MB) and press **Upload and link**. The same file is linked to every ticked line (or order), even across several orders. On each order page, open **Supplier Invoice Update**: the file is listed at the top under "Supplier proforma invoices" with the lines it covers, who uploaded it and when. Press **Remove** there to take it off that order or line only (it stays on the others). You need the permission to work with supplier invoices (pay suppliers).
-
-**Order in a new tab:** on the list pages, the small **↗** beside an order number opens that order in its own browser tab (the app, inside the Shopify admin). Clicking the order number itself still opens it in the same tab.
 
 **Activity log (order page, bottom right):** one table, newest first, with Date, By, Type and Update. It shows every change on the order (status, expected date, delivery, tracking, notes, instructions and so on, as the old History did) together with the emails sent to the customer, internal notes added and the review request. "Show 10 more" and "Show older history" load further back; **Refresh log** reloads the emails, notes and review rows.
 
@@ -1158,6 +1155,7 @@ These will be added to this guide as soon as they are built:
 | 14 Dec 2026 | 150 | **BOOK & EMAIL** on an order shows the email before sending; booked items show **Emailed: Yes**; the refund email follows the chosen 50% or 75%; items table layout fixed |
 | 14 Dec 2026 | 151 | Each item on the order page shows **Email? Yes / No** under it, as on the old pages |
 | 14 Dec 2026 | 152 | Changing the order from one refund condition to the other now saves: the new refund replaces the waiting one |
+| 14 Dec 2026 | 153 | **Expected date & customer update** box laid out like the old page, with **Expected/Delivery History** |
 | 5 Dec 2026 | 100 | Order page: the two boxes "Allocate from stock" and "Allocate from containers" are removed (the old page only has the per-item buttons, which do the same). New automatic stock jobs, copied from the two old cron jobs: free stock (all brands except HUMZ) and container stock (HUMZ). They give stock and set the line status (43, 5, 40 or 57) under the name FreeStock Auto or Container Auto. They stay OFF until the Render settings in docs/auto-allocation.md are added |
 | 5 Dec 2026 | 99 | Stock rules from the admin head: only HUMZ items get the red container button; every other brand gets the green free stock button. The extra status "Allocated From Container Stock" (63) is not used (assigning by hand leaves the status alone). When an order or an item is cancelled, the quantity goes back to its container and the allocation is removed (checked each time Shopify tells us the order changed). All pages use the wide layout |
 | 4 Dec 2026 | 98 | Free Stock and Container Items now look like the old pages: a bar with the count, paging, Add New and Export, a filter bar (brand or vendor, stock pills with counts, search) and one table row per item with the old columns. Container Items has an **XLSX Sheet** link to the new **Container by Vendor** page: pick This Week, This Month, Last Month, Last 2 Months, Last 6 Months, This Year, Last Year or a Custom Range and press Download XLSX for the old spreadsheet (one sheet per vendor: stock in warehouse, on the water and in production, orders in the period by HUMZ, normal, UD and shop, ratio and CBM) |

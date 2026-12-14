@@ -13,7 +13,7 @@ const dmy = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
 //   [BOOK & EMAIL] [BOOK & SAVE] [RESCHEDULE]   Delivery Update History
 // CFS has van, driver, drop and slot; the carriers (FedEx, Pallet...) only get a date.
 // `id` is the numeric order id; `picked` is the ticked line ids.
-export default function DeliveryBookingSection({ id, lines, picked, setNotice, onLoaded }) {
+export default function DeliveryBookingSection({ id, lines, picked, setNotice, onLoaded, onHistory }) {
   const staff = useStaff();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -30,8 +30,8 @@ export default function DeliveryBookingSection({ id, lines, picked, setNotice, o
 
   const load = useCallback(async () => {
     const res = await loadOrderDelivery(id);
-    if (res.ok) { setData(res.data); setError(null); onLoaded?.(res.data.bookings); } else setError(res.message);
-  }, [id, onLoaded]);
+    if (res.ok) { setData(res.data); setError(null); onLoaded?.(res.data.bookings); onHistory?.(res.data.history ?? []); } else setError(res.message);
+  }, [id, onLoaded, onHistory]);
   useEffect(() => { load(); }, [load]);
 
   const own = form.partner === OWN_PARTNER;
