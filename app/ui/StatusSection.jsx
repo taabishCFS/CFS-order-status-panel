@@ -5,9 +5,12 @@ import { headerProposal } from '../../extensions/cfs-order-status/src/detailStat
 import { applyChange, CANCEL_REASONS, STOCK_ACTIONS } from '../../extensions/cfs-order-status/src/state';
 import { STATUSES, labelFor, statusById } from '../../extensions/cfs-order-status/src/statuses';
 import { syncStatusTag } from '../../extensions/cfs-order-status/src/tags';
+import { recordStockReturn } from './stockReturn';
 import { sendAfterSave } from './EmailTick.jsx';
 import { OFF_REASON } from './EmailTick.jsx';
 import { emailRequest, statusEmailInput } from './emails';
+
+const STOCK_STATUSES = [7, 45, 48]; // the statuses that show the FS / SBTS / DISP / SCRAP list
 
 const CSS = `
 .cfs-status-box { background: #eef6ff; border: 1px solid #d6e6f7; border-radius: 6px; padding: 14px 18px; font-size: 13px; color: #2b3a4a; }
@@ -33,6 +36,9 @@ export default function StatusSection({ orderId, detail, picked, loading, loadFa
   const [declined, setDeclined] = useState(null);
   const [emailIt, setEmailIt] = useState(false);
   const [extras, setExtras] = useState({ cancelReason: '', stockAction: '', creditNoteAmount: '', serviceRemarks: '' });
+  // What the old page also asked once FS / SBTS / DISP / SCRAP was chosen: remarks, a warehouse code, and an RMA and Credit/FOC for SBTS.
+  const [stock, setStock] = useState({ remarks: '', warehouseCode: '', rma: '', creditFoc: '' });
+  const setStockField = (key) => (e) => { const value = e.currentTarget.value; setStock((x) => ({ ...x, [key]: value })); };
   const setExtra = (key) => (e) => { const value = e.currentTarget.value; setExtras((x) => ({ ...x, [key]: value })); };
 
   const lineIds = detail.lines.map((l) => l.id);
@@ -63,10 +69,16 @@ export default function StatusSection({ orderId, detail, picked, loading, loadFa
   async function onSave() {
     const status = statusById(Number(statusId));
     setDeclined(null);
+    // Like the old page: the stock row comes first, and if it cannot be recorded the status is not changed.
+    if (extras.stockAction && STOCK_STATUSES.includes(status.id)) {
+      const made = await recordStockReturn(orderId, { action: extras.stockAction, lineIds: picked, statusId: status.id, ...stock });
+      if (!made.ok) { setNotice({ tone: 'critical', text: made.message }); return; }
+    }
     await save(scope, status, picked, emailIt);
     setStatusId('');
     setEmailIt(false);
     setExtras({ cancelReason: '', stockAction: '', creditNoteAmount: '', serviceRemarks: '' });
+    setStock({ remarks: '', warehouseCode: '', rma: '', creditFoc: '' });
   }
 
   // Email the customer: the old "Email" / "Save" choice. Email is greyed with the reason when the backend will not send.
@@ -112,6 +124,18 @@ export default function StatusSection({ orderId, detail, picked, loading, loadFa
             <option value="">Select FS / SBTS / DISP / SCRAP</option>
             {STOCK_ACTIONS.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
           </select>
+          {extras.stockAction === 'SBTS' && (
+            <>
+              <s-text-field label="RMA" value={stock.rma} onInput={setStockField('rma')} />
+              <select className="cfs-status-select" aria-label="Credit or FOC" value={stock.creditFoc} onChange={(e) => setStock((x) => ({ ...x, creditFoc: e.target.value }))}>
+                <option value="">Credit / FOC</option>
+                <option value="Credit">Credit</option>
+                <option value="FOC">FOC</option>
+              </select>
+            </>
+          )}
+          {(extras.stockAction === 'DISP' || extras.stockAction === 'SCRAP') && <s-text-field label="Warehouse code (blank = order number)" value={stock.warehouseCode} onInput={setStockField('warehouseCode')} />}
+          {extras.stockAction && <s-text-area label="Remarks" rows={2} value={stock.remarks} onInput={setStockField('remarks')} />}
         </div>
       )}
       {statusId === '21' && <div className="cfs-status-extra"><s-text-field label="Credit note amount (£)" placeholder="0.00" value={extras.creditNoteAmount} onInput={setExtra('creditNoteAmount')} /></div>}

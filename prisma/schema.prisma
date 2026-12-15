@@ -365,6 +365,7 @@ model FreeStock {
   status        String?
   collection    String?
   isCollected   Boolean  @default(false)
+  sourceLineId  String? // the order line this stock came from (set when a status such as Cancelled or Collection/Free Stock sends goods back to stock)
   addedById     String?
   addedByName   String?
   createdAt     DateTime @default(now())
@@ -373,6 +374,7 @@ model FreeStock {
 
   @@index([shop, itemType, qty])
   @@index([shop, brand, productCode])
+  @@index([shop, sourceLineId])
 }
 
 // Free stock given to an order line. Creating one lowers FreeStock.qty; removing one puts it back. The database refuses to delete stock that has one.
