@@ -146,6 +146,8 @@ export async function callProcess(a: ProcessCall, fetchFn: typeof fetch = fetch)
 async function allocateNow(orderIds: string[]): Promise<void> {
   try {
     await callBackendResult('/api/allocate-order', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ orderIds }) });
+    // The Assigned By box and the item buttons reload on this.
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('cfs-stock-changed'));
   } catch { /* the timer will do it */ }
 }
 

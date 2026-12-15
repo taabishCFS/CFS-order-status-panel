@@ -20,7 +20,7 @@ import ExpectedHistoryLink from './ExpectedHistoryLink.jsx';
 import BookingStrip from './BookingStrip.jsx';
 import { deliveryDateText } from './bookingStrip';
 import DocumentsSection from './DocumentsSection.jsx';
-import LineStockButtons from './LineStockButtons.jsx';
+import LineStockButtons, { stockButtonsWanted } from './LineStockButtons.jsx';
 import { useOrderStock } from './useOrderStock';
 import AssignedStockBox from './AssignedStockBox.jsx';
 import StatusHistoryLink from './StatusHistoryLink.jsx';
@@ -317,6 +317,13 @@ export default function OrderDetailPage({ id }) {
                 <s-table-cell>{money(l.discount)}</s-table-cell>
                 <s-table-cell>{money(l.final)}</s-table-cell>
               </s-table-row>,
+              // The stock buttons get a row of their own at the right of the table, as in the old page.
+              ...(stockButtonsWanted({ line: l, statusId: state.lines[l.id]?.statusId, stock }).free || stockButtonsWanted({ line: l, statusId: state.lines[l.id]?.statusId, stock }).container ? [
+                <s-table-row key={`${l.id}-stock`}>
+                  {Array.from({ length: 10 }, (_, i) => <s-table-cell key={i} />)}
+                  <s-table-cell><div style={{ display: 'flex', justifyContent: 'flex-end', overflow: 'visible' }}><LineStockButtons part="buttons" id={id} orderName={detail.name} line={l} statusId={state.lines[l.id]?.statusId} stock={stock} verified={verified} /></div></s-table-cell>
+                </s-table-row>,
+              ] : []),
             ])]}
           </s-table-body>
         </s-table>

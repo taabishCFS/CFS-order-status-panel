@@ -17,8 +17,19 @@ const CSS = `
 .cfs-stk-err { color: #b00020; margin-top: 10px; font-weight: 600; }
 `;
 
+// Which buttons a line gets now: { free, container } booleans.
+export function stockButtonsWanted({ line, statusId, stock }) {
+  const free = stock.free.options[line.id] ?? [];
+  const container = stock.container.options[line.id] ?? [];
+  const which = stockButtonFor(statusId, free.length, container.length, countGiven(stock.free.allocations, line.id), countGiven(stock.container.allocations, line.id), String(line.vendor ?? '').trim().toLowerCase() === 'humz');
+  const covered = countGiven(stock.free.allocations, line.id) + countGiven(stock.container.allocations, line.id) >= line.quantity;
+  return { free: which === 'free' && !covered, container: which === 'container' && !covered };
+}
+
 // The two legacy item buttons. Each opens a pop-up listing matching stock; staff tick rows, pick quantities and assign them to the order.
-export default function LineStockButtons({ id, orderName, line, statusId, stock, verified }) {
+// `part="info"` is the "From container stock: 1 of 1" line under the product; `part="buttons"` is the red / green buttons and their pop-up,
+// which the order page puts in a row of their own at the right of the table, like the old page.
+export default function LineStockButtons({ id, orderName, line, statusId, stock, verified, part = 'info' }) {
   const [kind, setKind] = useState(null); // 'free' | 'container'
   const [ticked, setTicked] = useState({}); // optionId -> qty
   const [busy, setBusy] = useState(false);
@@ -26,10 +37,7 @@ export default function LineStockButtons({ id, orderName, line, statusId, stock,
 
   const free = stock.free.options[line.id] ?? [];
   const container = stock.container.options[line.id] ?? [];
-  const which = stockButtonFor(statusId, free.length, container.length, countGiven(stock.free.allocations, line.id), countGiven(stock.container.allocations, line.id), String(line.vendor ?? '').trim().toLowerCase() === 'humz');
-  const covered = countGiven(stock.free.allocations, line.id) + countGiven(stock.container.allocations, line.id) >= line.quantity; // nothing more to give
-  const wantFree = which === 'free' && !covered;
-  const wantContainer = which === 'container' && !covered;
+  const { free: wantFree, container: wantContainer } = stockButtonsWanted({ line, statusId, stock });
   const anyGiven = countGiven(stock.free.allocations, line.id) + countGiven(stock.container.allocations, line.id) > 0;
   if (!wantFree && !wantContainer && !anyGiven) return null;
 
@@ -53,14 +61,14 @@ export default function LineStockButtons({ id, orderName, line, statusId, stock,
   return (
     <>
       <style>{CSS}</style>
-      {(countGiven(stock.free.allocations, line.id) > 0 || countGiven(stock.container.allocations, line.id) > 0) && (
+      {part === 'info' && (countGiven(stock.free.allocations, line.id) > 0 || countGiven(stock.container.allocations, line.id) > 0) && (
         <div className="cfs-stk-given">{countGiven(stock.container.allocations, line.id) > 0 ? `From container stock: ${countGiven(stock.container.allocations, line.id)} of ${line.quantity}` : `From free stock: ${countGiven(stock.free.allocations, line.id)} of ${line.quantity}`}</div>
       )}
-      <div className="cfs-stk-row">
+      {part === 'buttons' && <div className="cfs-stk-row" style={{ justifyContent: 'flex-end', flexWrap: 'nowrap', whiteSpace: 'nowrap', marginTop: 0 }}>
         {wantFree && <button type="button" className="cfs-stk-btn cfs-stk-green" onClick={() => setKind('free')}>Free stock listed item</button>}
         {wantContainer && <button type="button" className="cfs-stk-btn cfs-stk-red" onClick={() => setKind('container')}>Allocate from container</button>}
-      </div>
-      {kind && (
+      </div>}
+      {part === 'buttons' && kind && (
         <div className="cfs-stk-back" onClick={close}>
           <div className="cfs-stk-box" role="dialog" aria-label={kind === 'container' ? 'Allocate from container' : 'Free stock'} onClick={(e) => e.stopPropagation()}>
             <button type="button" className="cfs-stk-close" aria-label="Close" onClick={close}>✖</button>
