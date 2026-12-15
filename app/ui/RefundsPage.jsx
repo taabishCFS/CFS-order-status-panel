@@ -81,31 +81,34 @@ export default function RefundsPage() {
 
   // Runs one change, then reloads. A refund with a transaction ID also goes in the order's history.
   async function run(id, body, done, history) {
+    const row = String(id).replace(/^mail-/, ''); // the message shows in the row that was pressed
     setBusy(id);
     setNotice(null);
     const res = await refundAction(body);
-    if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); setBusy(null); return false; }
+    if (!res.ok) { setNotice({ tone: 'critical', text: res.message, row }); setBusy(null); return false; }
     let text = done(res.body);
     let tone = 'success';
     if (history) {
       const rec = await recordRefunded(history(res.body), staff);
       if (!rec.ok) { tone = 'warning'; text += ` The history entry on the order was not recorded: ${rec.message}`; }
     }
-    setNotice({ tone, text });
+    setNotice({ tone, text, row });
     await load();
     setBusy(null);
     return true;
   }
 
   const saveTransaction = (r) =>
-    run(r.id, { action: 'markRefunded', id: r.id, transactionId: txn[r.id] ?? '' }, () => `${r.orderName} marked as refunded.`, (b) => b.request);
+    !(txn[r.id] ?? '').trim()
+      ? setNotice({ tone: 'warning', text: 'Enter the transaction ID from the payment provider first.', row: r.id })
+      : run(r.id, { action: 'markRefunded', id: r.id, transactionId: txn[r.id] ?? '' }, () => `${r.orderName} marked as refunded.`, (b) => b.request);
 
   async function attach(r, file) {
     if (!file) return;
     setBusy(`file-${r.id}`);
     setNotice(null);
     const res = await uploadRefundAttachment(r.id, file);
-    setNotice(res.ok ? { tone: 'success', text: `${file.name} attached to ${r.orderName}.` } : { tone: 'critical', text: res.message });
+    setNotice(res.ok ? { tone: 'success', text: `${file.name} attached to ${r.orderName}.`, row: r.id } : { tone: 'critical', text: res.message, row: r.id });
     if (res.ok) await load();
     setBusy(null);
   }
@@ -155,7 +158,7 @@ export default function RefundsPage() {
       {error && <s-banner tone="critical" heading="Could not load the refund list">{error}</s-banner>}
       {staff === null && <s-banner tone="warning">Changing the refund list needs a verified Shopify staff sign-in.</s-banner>}
       {data?.capped && <s-banner tone="warning">Showing the newest 2,000 of {data.total} records. Narrow the filters to see the rest.</s-banner>}
-      {notice && (
+      {notice && !notice.row && (
         <s-banner tone={notice.tone} dismissible onDismiss={() => setNotice(null)}>
           {notice.text}
           {notice.link && <s-link href={notice.link.url} target="_blank">Download {notice.link.filename}</s-link>}
@@ -265,6 +268,7 @@ export default function RefundsPage() {
                       </div>
                     )}
                     {r.refundedAt && <div className="cfs-rf-small">{formatDate(r.refundedAt)}</div>}
+                    {notice?.row === r.id && <s-banner tone={notice.tone} dismissible onDismiss={() => setNotice(null)}>{notice.text}</s-banner>}
                   </div></td>
                   <td>
                     {r.status === 'done' && r.claimableApplies && (
