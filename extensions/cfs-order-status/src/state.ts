@@ -42,8 +42,8 @@ function cleanExtras(statusId: number, raw: StatusExtras | undefined): { extras?
     if (t.length > EXTRA_MAX) throw new Error(`${what} is limited to ${EXTRA_MAX} characters`);
     return t;
   };
-  // Cancelled and Collection/Free Stock both ask for a cancel reason and what happens to the goods.
-  if (statusId === 7 || statusId === 45) {
+  // Cancelled, Collection/Free Stock and Exchange/Free Stock all ask for a cancel reason and what happens to the goods.
+  if (statusId === 7 || statusId === 45 || statusId === 48) {
     const t = text(raw?.cancelReason, 'The cancel reason');
     if (t) { out.cancelReason = t; notes.push(`Cancel reason: ${t}`); }
     const a = (raw?.stockAction ?? '').trim();

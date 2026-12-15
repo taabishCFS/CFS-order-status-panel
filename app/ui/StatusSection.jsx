@@ -96,7 +96,7 @@ export default function StatusSection({ orderId, detail, picked, loading, loadFa
         <LegacyButton tone="navy" disabled={!canSaveNow || undefined} loading={(saving && mine) || undefined} onClick={track(onSave)}>Go</LegacyButton>
       </div>
       {statusId !== '' && picked.length === 0 && <div className="cfs-status-note">Tick at least one item in the Items table first.</div>}
-      {(statusId === '7' || statusId === '45') && (
+      {(statusId === '7' || statusId === '45' || statusId === '48') && (
         <div className="cfs-status-extra">
           {statusId === '7' && (
             <s-banner tone="warning">
