@@ -1,5 +1,6 @@
 // Free stock records: list, add one, import many. Allocating stock to an order comes in a later step.
 import { allocationsByStock } from "./free-stock-allocation.server.js";
+import { listBrands } from "./list-query.server.js";
 import { freeStockRow, normaliseFreeStock } from "./free-stock-rules.js";
 
 export const FREE_STOCK_PAGE_SIZE = 50;
@@ -54,11 +55,13 @@ export async function listFreeStock(db, shop, { search = "", view = "available",
     db.freeStock.findMany({ where: scope, distinct: ["brand"], select: { brand: true } }),
     db.freeStock.count({ where }),
   ]);
+  // Like the old page, the brand list holds every brand (the vendors of our orders), not only brands that already have stock.
+  const allBrands = await listBrands(db, shop).catch(() => []);
   const pageCount = Math.max(1, Math.ceil(total / FREE_STOCK_PAGE_SIZE));
   const at = Math.min(Math.max(1, Number.parseInt(page, 10) || 1), pageCount);
   const rows = await db.freeStock.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "asc" }], skip: (at - 1) * FREE_STOCK_PAGE_SIZE, take: FREE_STOCK_PAGE_SIZE });
   const given = await allocationsByStock(db, shop, rows.map((r) => r.id));
-  return { items: rows.map((r) => shape(r, given[r.id])), total, page: at, pageCount, itemTypes: types.map((t) => t.itemType).sort(), counts: { available: inStock, used: usedUp, all: inStock + usedUp }, brands: (brands ?? []).map((b) => b.brand).sort((a, b) => a.localeCompare(b)) };
+  return { items: rows.map((r) => shape(r, given[r.id])), total, page: at, pageCount, itemTypes: types.map((t) => t.itemType).sort(), counts: { available: inStock, used: usedUp, all: inStock + usedUp }, brands: [...new Set([...(brands ?? []).map((b) => b.brand), ...allBrands])].sort((a, b) => a.localeCompare(b)) };
 }
 
 /** Every stock record for the spreadsheet download, newest first. */
