@@ -20,16 +20,18 @@ const CSS = `
 .cfs-rf { width: 100%; border-collapse: collapse; font-size: 13px; color: #1f2a37; }
 .cfs-rf th { background: #eef2f7; border: 1px solid #dbe1ea; padding: 10px 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; text-align: left; white-space: nowrap; }
 .cfs-rf th button { font: inherit; text-transform: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-.cfs-rf td { border-top: 1px solid #dbe1ea; padding: 10px 8px; vertical-align: top; }
+.cfs-rf td { border-top: 1px solid #dbe1ea; padding: 12px 8px; vertical-align: middle; }
+.cfs-rf-stack { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.cfs-rf-stack .cfs-rf-small { margin: 0; text-align: center; }
 .cfs-rf tbody tr:nth-child(odd) { background: #f1f4f9; }
 .cfs-rf-mid { text-align: center; }
 .cfs-rf-box { border: 1px solid #d3dcea; background: #e6edf7; border-radius: 4px; padding: 7px 10px; }
 .cfs-rf-amount { display: inline-block; border: 1px solid #f3c9c5; background: #fdeeec; color: #b02a2a; border-radius: 4px; padding: 6px 12px; font-weight: 700; font-size: 14px; }
 .cfs-rf-small { color: #6b7685; font-size: 11px; margin-top: 4px; }
 .cfs-rf-missing { color: #b02a2a; }
-.cfs-rf-txn { display: flex; gap: 4px; justify-content: center; margin-top: 6px; }
-.cfs-rf-txn input { font: inherit; font-size: 12px; min-width: 0; width: 140px; padding: 7px 8px; border: 1px solid #c9d2de; border-radius: 4px; }
-.cfs-rf input[type=file].cfs-file { width: 170px; }
+.cfs-rf-txn { display: flex; gap: 6px; align-items: stretch; justify-content: center; }
+.cfs-rf-txn input { font: inherit; font-size: 12px; min-width: 0; width: 150px; padding: 7px 8px; border: 1px solid #c9d2de; border-radius: 4px; }
+.cfs-rf input[type=file].cfs-file { width: 215px; }
 .cfs-rf select { font: inherit; font-size: 12px; padding: 5px; }
 .cfs-rf a { color: #1f5fa8; }
 `;
@@ -249,10 +251,12 @@ export default function RefundsPage() {
                     </div>
                   </td>
                   <td>
-                    <span className="cfs-rf-amount">{money(r.amountMinor)}</span>
-                    <div className={`cfs-rf-small${refunded.missingId ? ' cfs-rf-missing' : ''}`}>Refunded : {refunded.refunded}<br />Trans. ID : {refunded.transaction}</div>
+                    <div className="cfs-rf-stack">
+                      <span className="cfs-rf-amount">{money(r.amountMinor)}</span>
+                      <div className={`cfs-rf-small${refunded.missingId ? ' cfs-rf-missing' : ''}`}>Refunded : {refunded.refunded}<br />Trans. ID : {refunded.transaction}</div>
+                    </div>
                   </td>
-                  <td className="cfs-rf-mid">
+                  <td className="cfs-rf-mid"><div className="cfs-rf-stack">
                     {r.status === 'done' ? <s-badge tone="success">Refunded</s-badge> : <LegacyButton tone="red" href={`shopify:admin/orders/${numericId(r.orderId)}`} target="_blank">Refund</LegacyButton>}
                     {verified && !r.transactionId && (
                       <div className="cfs-rf-txn">
@@ -261,7 +265,7 @@ export default function RefundsPage() {
                       </div>
                     )}
                     {r.refundedAt && <div className="cfs-rf-small">{formatDate(r.refundedAt)}</div>}
-                  </td>
+                  </div></td>
                   <td>
                     {r.status === 'done' && r.claimableApplies && (
                       <select aria-label="Claimable" value={r.claimable ?? ''} disabled={!verified || busy === r.id} onChange={(e) => changeClaimable(r, e.target.value)}>
@@ -269,17 +273,17 @@ export default function RefundsPage() {
                       </select>
                     )}
                   </td>
-                  <td className="cfs-rf-mid">
+                  <td className="cfs-rf-mid"><div className="cfs-rf-stack">
                     {r.attachment && (
                       <div>{r.attachment.url ? <a href={r.attachment.url} target="_blank" rel="noreferrer">View Attachment<br />({r.attachment.name})</a> : <span>{r.attachment.name} (processing)</span>}</div>
                     )}
                     {verified && <input type="file" className="cfs-file" aria-label={`Attachment for ${r.orderName}`} disabled={busy === `file-${r.id}`} onChange={(e) => { attach(r, e.target.files?.[0]); e.target.value = ''; }} />}
                     {busy === `file-${r.id}` && <div className="cfs-rf-small">Uploading...</div>}
-                  </td>
-                  <td className="cfs-rf-mid">
+                  </div></td>
+                  <td className="cfs-rf-mid"><div className="cfs-rf-stack">
                     <div>{r.emailed ? 'Yes' : 'No'}</div>
                     <LegacyButton tone="navy" disabled={!verified || undefined} loading={busy === `mail-${r.id}` || undefined} onClick={() => contact(r)}>Contact →</LegacyButton>
-                  </td>
+                  </div></td>
                 </tr>
               );
             })}
