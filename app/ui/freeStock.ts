@@ -1,7 +1,7 @@
 // The Stock screen's free stock list: items we already own that can be given to an order. Every call returns { ok: false, message } instead of throwing.
 import { callBackendResult } from './backend';
 
-export type StockView = 'available' | 'used' | 'all' | 'active' | 'inactive' | 'instock' | 'zero';
+export type StockView = 'available' | 'used' | 'all' | 'active' | 'inactive';
 
 export interface FreeStockItem {
   id: string;
@@ -65,7 +65,7 @@ const explain = (status: number, body: { error?: string; message?: string } | nu
 const failure = (e: unknown) => ({ ok: false as const, message: e instanceof Error ? e.message : String(e) });
 
 export async function loadFreeStock(
-  params: { search?: string; view?: StockView; type?: string; group?: 'free' | 'other'; brand?: string; collection?: string; status?: string; creditFoc?: string; page?: number },
+  params: { search?: string; view?: StockView; type?: string; group?: 'free' | 'other'; brand?: string; collection?: string; status?: string; creditFoc?: string; qty?: 'instock' | 'zero' | ''; page?: number },
   fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: true; data: FreeStockPage } | { ok: false; message: string }> {
   const q = new URLSearchParams();
@@ -77,6 +77,7 @@ export async function loadFreeStock(
   if (params.collection) q.set('collection', params.collection);
   if (params.status) q.set('status', params.status);
   if (params.creditFoc) q.set('creditFoc', params.creditFoc);
+  if (params.qty) q.set('qty', params.qty);
   if (params.page && params.page > 1) q.set('page', String(params.page));
   try {
     const res = await callBackendResult(`/api/free-stock${q.toString() ? `?${q}` : ''}`, undefined, fetchFn);

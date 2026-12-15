@@ -22,7 +22,9 @@ export const BAR_CSS = `
 .cfs-x { border: 0; background: none; color: #d00; cursor: pointer; font-size: 13px; padding: 0 0 0 4px; }
 .cfs-x:disabled { opacity: .5; cursor: default; }
 .cfs-pill-b.on { background: #0f4c5c; border-color: #0f4c5c; color: #fff; }
-.cfs-pill-b.on.warm { background: #c25e00; border-color: #c25e00; }
+.cfs-pill-b.warm { background: #c25e00; border-color: #c25e00; color: #fff; }
+.cfs-pill-b.on:not(.warm) { box-shadow: none; }
+.cfs-pill-b.on.warm { box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px #c25e00; }
 .cfs-tblwrap { overflow-x: auto; border: 1px solid #dde3ea; border-radius: 8px; background: #fff; margin-bottom: 12px; }
 table.cfs-tbl { width: 100%; border-collapse: collapse; font-size: 12px; color: #1f2933; }
 table.cfs-tbl th { background: #eef2f7; text-align: left; font-weight: 700; padding: 11px 10px; border-bottom: 1px solid #dde3ea; border-right: 1px solid #dde3ea; white-space: nowrap; }

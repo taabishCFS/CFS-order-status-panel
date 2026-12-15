@@ -24,6 +24,7 @@ export default function StockPage() {
   const [view, setView] = useState('active');
   const [mayStock, setMayStock] = useState(false); // may remove items and take allocations back (the "stock" permission)
   const [picked, setPicked] = useState([]); // ids of the ticked rows
+  const [qty, setQty] = useState(''); // '', 'instock' or 'zero': splits the open tab
   const [type, setType] = useState('');
   const [brand, setBrand] = useState('');
   const [collection, setCollection] = useState('');
@@ -36,10 +37,10 @@ export default function StockPage() {
   const timer = useRef(null);
 
   const load = useCallback(async (next = {}) => {
-    const q = { search, view, type, brand, collection, group: 'free', page, ...next };
+    const q = { search, view, qty, type, brand, collection, group: 'free', page, ...next };
     const res = await loadFreeStock(q);
     if (res.ok) { setData(res.data); setError(null); setPicked([]); setConfirmRemove(false); } else setError(res.message);
-  }, [search, view, type, brand, collection, page]);
+  }, [search, view, qty, type, brand, collection, page]);
 
   // Reload when the view, type or page changes straight away; typing in the search waits a moment.
   useEffect(() => {
@@ -208,11 +209,12 @@ export default function StockPage() {
             <option value="collected">Collected</option>
           </select>
           <span className="cfs-pills">
-            {[['active', 'Active', false], ['inactive', 'Inactive', false], ['instock', 'In stock', true], ['zero', 'Zero qty', false]].map(([v, label, warm]) => (
-              <button type="button" key={v} className={`cfs-pill-b${view === v ? ' on' : ''}${warm ? ' warm' : ''}`} aria-pressed={view === v} onClick={() => { setView(v); setPage(1); }}>
-                {label}{data?.counts ? ` (${data.counts[v]})` : ''}
-              </button>
-            ))}
+            {[['view', 'active', 'Active', false], ['view', 'inactive', 'Inactive', false], ['qty', 'instock', 'In stock', true], ['qty', 'zero', 'Zero qty', false]].map(([kind, v, label, warm]) => {
+              const on = kind === 'view' ? view === v : qty === v;
+              const count = data?.counts ? ` (${data.counts[v]})` : '';
+              const press = () => { if (kind === 'view') setView(v); else setQty(qty === v ? '' : v); setPage(1); };
+              return <button type="button" key={v} className={`cfs-pill-b${on ? ' on' : ''}${warm ? ' warm' : ''}`} aria-pressed={on} onClick={press}>{label}{count}</button>;
+            })}
           </span>
           <span className="cfs-grow" />
           <input type="search" placeholder="Search" aria-label="Search stock" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />

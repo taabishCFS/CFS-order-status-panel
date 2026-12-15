@@ -108,10 +108,10 @@ describe("Active / Inactive tabs on the free stock list", () => {
     const db = fakeDb({ rows: [stored({ itemType: "freeStock" })] });
     await listFreeStock(db, "s", { group: "free", view: "inactive" });
     expect(db.calls.count.where).toMatchObject({ itemType: "freeStock", isActive: false });
-    await listFreeStock(db, "s", { group: "free", view: "instock" });
+    await listFreeStock(db, "s", { group: "free", view: "active", qty: "instock" });
     expect(db.calls.count.where).toMatchObject({ isActive: true, qty: { gt: 0 } });
-    await listFreeStock(db, "s", { group: "free", view: "zero" });
-    expect(db.calls.count.where).toMatchObject({ isActive: true, qty: { lte: 0 } });
+    await listFreeStock(db, "s", { group: "free", view: "inactive", qty: "zero" });
+    expect(db.calls.count.where).toMatchObject({ isActive: false, qty: { lte: 0 } }); // zero qty splits the open tab
     const r = await listFreeStock(db, "s", { group: "free", view: "active" });
     expect(r.counts).toHaveProperty("active");
     expect(r.counts).toHaveProperty("inactive");

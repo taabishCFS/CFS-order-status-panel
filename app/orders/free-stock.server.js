@@ -5,8 +5,8 @@ import { freeStockRow, normaliseFreeStock } from "./free-stock-rules.js";
 
 export const FREE_STOCK_PAGE_SIZE = 50;
 export const MAX_IMPORT_ROWS = 5000;
-// "active" / "inactive" are the old Active and Inactive tabs (Inactive = staff pressed Remove). "instock" and "zero" split the Active tab by quantity.
-export const VIEWS = ["available", "used", "all", "active", "inactive", "instock", "zero"];
+// "active" / "inactive" are the old Active and Inactive tabs (Inactive = staff pressed Remove). The qty filter ("instock" / "zero") splits the open tab.
+export const VIEWS = ["available", "used", "all", "active", "inactive"];
 export const GROUPS = ["free", "other"]; // "free" is itemType freeStock; "other" is every other type (SBTS and Display)
 export const MAX_BULK = 500;
 const CHUNK = 400;
@@ -23,7 +23,7 @@ const shape = (r, given = []) => {
  * group "free" lists only free stock; "other" lists the send-back-to-supplier and display types. No group lists everything.
  * Returns { items, total, page, pageCount, itemTypes, brands }. Newest first.
  */
-export async function listFreeStock(db, shop, { search = "", view = "available", itemType = "", group = "", brand = "", collection = "", status = "", creditFoc = "", page = 1 } = {}) {
+export async function listFreeStock(db, shop, { search = "", view = "available", itemType = "", group = "", brand = "", collection = "", status = "", creditFoc = "", qty = "", page = 1 } = {}) {
   const where = { shop };
   const scope = { shop };
   if (group === "free") {
@@ -44,8 +44,9 @@ export async function listFreeStock(db, shop, { search = "", view = "available",
   if (group === "other" && view !== "inactive") where.isActive = true; // a removed SBTS / Display row is gone from the list
   if (view === "active") where.isActive = true;
   else if (view === "inactive") where.isActive = false;
-  else if (view === "instock") Object.assign(where, { isActive: true, qty: { gt: 0 } });
-  else if (view === "zero") Object.assign(where, { isActive: true, qty: { lte: 0 } });
+  // In stock / Zero qty split whichever tab is open (Active or Inactive).
+  if (qty === "instock") where.qty = { gt: 0 };
+  else if (qty === "zero") where.qty = { lte: 0 };
   // A type filter narrows the list, but never lets the free stock group show other types (or the other group show free stock).
   if (itemType && group !== "free" && !(group === "other" && itemType === "freeStock")) where.itemType = itemType;
   const q = String(search).trim().slice(0, 100);
@@ -61,8 +62,8 @@ export async function listFreeStock(db, shop, { search = "", view = "available",
     db.freeStock.findMany({ where: scope, distinct: ["brand"], select: { brand: true } }),
     db.freeStock.count({ where: { ...base, isActive: true } }),
     db.freeStock.count({ where: { ...base, isActive: false } }),
-    db.freeStock.count({ where: { ...base, isActive: true, qty: { gt: 0 } } }),
-    db.freeStock.count({ where: { ...base, isActive: true, qty: { lte: 0 } } }),
+    db.freeStock.count({ where: { ...base, isActive: view !== "inactive", qty: { gt: 0 } } }),
+    db.freeStock.count({ where: { ...base, isActive: view !== "inactive", qty: { lte: 0 } } }),
     db.freeStock.count({ where }),
   ]);
   // Like the old page, the brand list holds every brand (the vendors of our orders), not only brands that already have stock.
