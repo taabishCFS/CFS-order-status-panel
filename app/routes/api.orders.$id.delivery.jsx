@@ -12,6 +12,8 @@ import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 
 const STATUS = { no_lines: 404, not_booked: 409, unknown_van: 422, unknown_driver: 422, unknown_slot: 422, duplicate: 409 };
+// The old page asks staff no reason, but the email still has a Reason line.
+const DEFAULT_REASON = "We need to rearrange your delivery";
 const gid = (id) => `gid://shopify/Order/${id}`;
 
 // GET: this order's delivery bookings, history, and the active driver, van and slot lists.
@@ -43,7 +45,7 @@ export const action = async ({ request, params }) => {
   if (read.value.action === "reschedule") {
     const config = readMailConfig(process.env);
     const queueEmail = async ({ lineIds, reason }) => {
-      const sent = await queueOrderEmails(db, { shop, orderId, request: { templateKey: "delivery.rescheduled", lineIds, extras: { reason } }, actor: staff, config });
+      const sent = await queueOrderEmails(db, { shop, orderId, request: { templateKey: "delivery.rescheduled", lineIds, extras: { reason: reason || DEFAULT_REASON } }, actor: staff, config });
       if (sent.ok) void runEmailTick({ db }).catch((e) => console.error("Email send pass failed", e?.message ?? e));
       return sent;
     };

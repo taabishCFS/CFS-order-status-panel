@@ -21,10 +21,6 @@ export default function DeliveryBookingSection({ id, lines, picked, setNotice, o
   const [warn, setWarn] = useState(null); // { names, email } when a drop is already taken
   const [busy, setBusy] = useState(false);
   const [rescheduling, setRescheduling] = useState(false);
-  const [reason, setReason] = useState('');
-  const [emailIt, setEmailIt] = useState(true);
-  const [attempted, setAttempted] = useState('');
-  const [charge, setCharge] = useState('');
   const [showHistory, setShowHistory] = useState(false);
   const [preview, setPreview] = useState(null); // the booking email waiting for Send
 
@@ -80,16 +76,14 @@ export default function DeliveryBookingSection({ id, lines, picked, setNotice, o
     if (res.ok) setPreview(res.data); else setNotice({ tone: 'critical', text: res.message });
   }
 
-  async function reschedule() {
+  // RESCHEDULE asks "Delivery Attempted Before?" like the old page; Yes or No both reschedule and email the customer.
+  async function reschedule(attempted) {
     setBusy('reschedule');
-    const res = await rescheduleLines(id, bookedPicked.map((b) => b.lineId), reason, emailIt, attempted === 'yes', charge);
+    const res = await rescheduleLines(id, bookedPicked.map((b) => b.lineId), '', true, attempted, '');
     setBusy(false);
+    setRescheduling(false);
     if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
     setNotice({ tone: res.data.email === 'queued' || res.data.email === 'not_requested' ? 'success' : 'warning', text: rescheduledText(res.data) });
-    setRescheduling(false);
-    setReason('');
-    setAttempted('');
-    setCharge('');
     await load();
   }
 
@@ -162,23 +156,16 @@ export default function DeliveryBookingSection({ id, lines, picked, setNotice, o
         )}
 
         {rescheduling && (
-          <s-banner tone="warning" heading={`Reschedule ${bookedPicked.length} item${bookedPicked.length === 1 ? '' : 's'}?`}>
-            <s-stack gap="small">
-              <s-text>This clears their booking so they can be booked again.</s-text>
-              <s-text-field label="Reason (the customer is told this)" value={reason} onInput={(e) => setReason(e.currentTarget.value)} />
-              <s-select label="Delivery attempted before?" value={attempted} onChange={(e) => setAttempted(e.currentTarget.value)} details="Yes lists the ticked items on Accounts > Reschedule Delivery Orders.">
-                <s-option value="">-- Choose --</s-option>
-                <s-option value="yes">Yes</s-option>
-                <s-option value="no">No</s-option>
-              </s-select>
-              {attempted === 'yes' && (
-                <s-money-field label="Reschedule charge agreed with the customer (£, VAT included)" value={charge} onInput={(e) => setCharge(e.currentTarget.value)} details="Only if the customer agreed to pay. Leave empty for no charge. The amount is added to the Shopify order; the customer is not emailed about it." />
-              )}
-              <s-checkbox label="Email the customer" checked={emailIt} onChange={(e) => setEmailIt(e.currentTarget.checked)} />
-            </s-stack>
-            <s-button slot="primary-action" disabled={!reason.trim() || !attempted || busy || undefined} loading={busy === 'reschedule' || undefined} onClick={reschedule}>Reschedule</s-button>
-            <s-button slot="secondary-actions" onClick={() => setRescheduling(false)}>Cancel</s-button>
-          </s-banner>
+          <div role="dialog" aria-modal="true" aria-label="Delivery Attempted Before?" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+            <div style={{ position: 'relative', background: '#fff', borderRadius: 8, padding: '24px 28px', width: 320, textAlign: 'center', boxShadow: '0 8px 30px rgba(0,0,0,.3)' }}>
+              <button type="button" aria-label="Close" onClick={() => setRescheduling(false)} style={{ position: 'absolute', top: 6, right: 8, border: 0, background: 'none', fontSize: 18, cursor: 'pointer' }}>×</button>
+              <div style={{ fontSize: 22, fontWeight: 700, marginBottom: 16 }}>Delivery Attempted Before ?</div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <LegacyButton tone="navy" disabled={busy || undefined} loading={busy === 'reschedule' || undefined} onClick={() => reschedule(true)}>Yes</LegacyButton>
+                <LegacyButton tone="navy" disabled={busy || undefined} onClick={() => reschedule(false)}>No</LegacyButton>
+              </div>
+            </div>
+          </div>
         )}
 
         {slot}
@@ -190,7 +177,7 @@ export default function DeliveryBookingSection({ id, lines, picked, setNotice, o
             {(data?.history ?? []).slice(0, 20).map((h) => (
               <s-text key={h.id} color="subdued">
                 {new Date(h.createdAt).toLocaleString('en-GB')} · {h.actorName} · {{ booked: 'Booked', prebooked: 'Pre-booked', marked: 'Marked', rescheduled: 'Rescheduled' }[h.action] ?? h.action}
-                {h.partner && h.partner !== OWN_PARTNER ? ` · ${h.partner}` : ''}{h.date ? ` ${dmy(h.date)}` : ''}{h.vanName ? ` · Van: ${h.vanName}` : ''}{h.drop !== null ? ` · Drop ${h.drop}` : ''}{h.reason ? ` · ${h.reason}` : ''}
+                {h.partner && h.partner !== OWN_PARTNER ? ` · ${h.partner}` : ''}{h.date ? ` ${dmy(h.date)}` : ''}{h.vanName ? ` · Van: ${h.vanName}` : ''}{h.drop !== null ? ` · Drop ${h.drop}` : ''}{h.reason && h.action !== 'rescheduled' ? ` · ${h.reason}` : ''}
               </s-text>
             ))}
           </s-stack>

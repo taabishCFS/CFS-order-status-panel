@@ -12,7 +12,10 @@ const dmyFromStamp = (at) => {
 export function bookingStrip(booking, deliveryStamp) {
   const confirmed = deliveryStamp?.outcome === "confirmed" ? { date: dmyFromStamp(deliveryStamp.at) } : null;
   if (!booking && !confirmed) return null;
-  const requested = booking?.requestedDate ? { requested: dmyOf(booking.requestedDate) } : {};
+  // As soon as a delivery is booked the old page shows "Customer Requested Date": the date the customer chose, else the booked date
+  // (a customer who agreed by phone never picked one).
+  const asked = booking?.requestedDate || booking?.date;
+  const requested = asked ? { requested: dmyOf(asked) } : {};
   if (booking && booking.partner && booking.partner !== "CFS") return { kind: "carrier", name: booking.partner.toUpperCase(), ...requested, confirmed };
   return {
     kind: "own",

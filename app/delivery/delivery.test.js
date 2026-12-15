@@ -69,8 +69,8 @@ describe("reading requests", () => {
     expect(readBookingRequest({ action: "book", lineIds: ["a"], date: "2026-12-02", drop: 2 }).error).toBe("drop_needs_van");
     expect(readBookingRequest({ action: "book", lineIds: ["a"], date: "2026-12-02", amPm: "noon" }).error).toBe("bad_am_pm");
     expect(readBookingRequest({ action: "book", lineIds: [], date: "2026-12-02" }).error).toBe("bad_request");
-    expect(readBookingRequest({ action: "reschedule", lineIds: ["a"] }).error).toBe("reason_required");
-    expect(readBookingRequest({ action: "reschedule", lineIds: ["a"], reason: "Van broke down" }).error).toBe("attempted_required");
+    expect(readBookingRequest({ action: "reschedule", lineIds: ["a"] }).error).toBe("attempted_required");
+    expect(readBookingRequest({ action: "reschedule", lineIds: ["a"], attempted: true }).value).toMatchObject({ reason: "", attempted: true, emailCustomer: true });
     expect(readBookingRequest({ action: "reschedule", lineIds: ["a"], reason: "Van broke down", attempted: false, charge: "20" }).value).toEqual({ action: "reschedule", lineIds: ["a"], reason: "Van broke down", emailCustomer: true, attempted: false, chargeMinor: 0 });
     expect(readBookingRequest({ action: "reschedule", lineIds: ["a"], reason: "x", attempted: true, charge: "£25.50" }).value.chargeMinor).toBe(2550);
     expect(readBookingRequest({ action: "reschedule", lineIds: ["a"], reason: "x", attempted: true, charge: "" }).value.chargeMinor).toBe(0);

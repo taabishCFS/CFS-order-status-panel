@@ -54,8 +54,8 @@ export function readBookingRequest(body) {
   if (lineIds.length === 0 || lineIds.length > MAX_LINES) return { error: "bad_request" };
 
   if (action === "reschedule") {
-    const reason = text(body.reason, 500);
-    if (!reason) return { error: "reason_required" };
+    // The old page asks no reason; only "Delivery attempted before?". A typed reason is still kept if one is sent.
+    const reason = text(body.reason, 500) ?? "";
     if (typeof body.attempted !== "boolean") return { error: "attempted_required" };
     // The reschedule charge is only what the customer agreed to: one amount for the whole reschedule, VAT included; blank = no charge.
     const raw = body.attempted && (typeof body.charge === "string" || typeof body.charge === "number") ? String(body.charge).replace(/[£,\s]/g, "") : "";
