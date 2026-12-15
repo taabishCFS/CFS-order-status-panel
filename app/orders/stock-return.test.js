@@ -36,14 +36,14 @@ describe("recordReturnedStock", () => {
     const r = await recordReturnedStock(db, { shop: "s", orderId: "o", request: req({ remarks: "boxed" }), actor, now: at });
     expect(r).toMatchObject({ ok: true, created: 1 });
     expect(db.s.stock[0]).toMatchObject({ itemType: "freeStock", brand: "Actona", productCode: "BED-1", qty: 2, sourceOrder: "#1001-2", collection: "not_collected", sourceLineId: "L1" });
-    expect(db.s.stock[0].remarks).toBe("#1001-2 2026-12-15 10:00:00 UTC by Sam — boxed");
+    expect(db.s.stock[0].remarks).toBe("[stock-source-detail:L1] #1001-2 2026-12-15 10:00:00 UTC by Sam — boxed");
   });
   it("free stock: adds to the existing row of the same brand and code, and receives a line only once", async () => {
     const db = fake([L()], [{ id: "f1", itemType: "freeStock", brand: "Actona", productCode: "bed-1", qty: 3, sourceOrder: "#900-3", remarks: "first", sourceLineId: null }]);
     const r = await recordReturnedStock(db, { shop: "s", orderId: "o", request: req({ statusId: 7 }), actor, now: at });
     expect(r).toMatchObject({ merged: 1, created: 0 });
     expect(db.s.stock[0]).toMatchObject({ qty: 5, sourceOrder: "#900-3|#1001-2", sourceLineId: "L1" });
-    expect(db.s.stock[0].remarks.startsWith("first\n#1001-2")).toBe(true);
+    expect(db.s.stock[0].remarks.startsWith("first\n[stock-source-detail:L1] #1001-2")).toBe(true);
     expect(await recordReturnedStock(db, { shop: "s", orderId: "o", request: req(), actor, now: at })).toMatchObject({ skipped: 1, merged: 0, created: 0 });
     expect(db.s.stock[0].qty).toBe(5);
   });

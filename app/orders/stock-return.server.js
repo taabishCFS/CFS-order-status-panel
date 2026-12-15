@@ -27,7 +27,7 @@ export async function recordReturnedStock(db, { shop, orderId, request, actor, n
       // A source line is received once, even after its stock has been given to an order.
       const prior = await db.freeStock.findFirst({ where: { shop, itemType: "freeStock", sourceLineId: line.lineId }, select: { id: true } });
       if (prior) { out.skipped++; continue; }
-      const note = receiveNote({ orderName: order.name, qty: line.quantity, at: now, operator, remarks: request.remarks });
+      const note = receiveNote({ lineId: line.lineId, orderName: order.name, qty: line.quantity, at: now, operator, remarks: request.remarks });
       const same = (await db.freeStock.findMany({ where: { shop, itemType: "freeStock", brand }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] })).find((r) => sameCode(r.productCode, code));
       if (same) {
         const history = `${same.sourceOrder ? `${same.sourceOrder}|` : ""}${order.name}-${line.quantity}`;

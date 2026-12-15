@@ -4,7 +4,8 @@ import EmptyState from './EmptyState.jsx';
 import { useStaff } from './useStaff';
 import Pager from './Pager.jsx';
 import { rangeText } from './orderList';
-import { SBTS_TYPES, VIEW_OPTIONS, addFreeStock, emptyInput, inputProblem, loadFreeStock, markCollected, removeMany, removedText, typeLabel } from './freeStock';
+import { LegacyBarCss } from './LegacyBar.jsx';
+import { SBTS_TYPES, VIEW_OPTIONS, addFreeStock, addedOn, emptyInput, inputProblem, loadFreeStock, markCollected, removeMany, removedText, typeLabel } from './freeStock';
 import { loadReportLink } from './reports';
 
 const PAGE_SIZE = 50;
@@ -100,7 +101,7 @@ export default function SbtsPage() {
         </s-banner>
       )}
 
-      <s-section heading="Add an item">
+      <s-section heading="Add an item" id="add-sbts">
         <s-stack gap="base">
           <s-text>Send Back To Supplier items are cancelled or returned goods we can send back to the supplier. Display items are showroom pieces.</s-text>
           <s-grid gridTemplateColumns="repeat(auto-fit, minmax(200px, 1fr))" gap="base">
@@ -121,68 +122,84 @@ export default function SbtsPage() {
         </s-stack>
       </s-section>
 
-      <s-section heading="SBTS / Display items">
-        <s-stack gap="base">
-          <s-search-field label="Search" placeholder="Brand, product, code, order no., RMA or warehouse code" value={search} onInput={(e) => { setSearch(e.currentTarget.value); setPage(1); }} />
-          <s-grid gridTemplateColumns="repeat(auto-fit, minmax(200px, 1fr))" gap="base">
-            <s-select label="Brand" value={brand} onChange={(e) => { setBrand(e.currentTarget.value); setPage(1); }}>
-              <s-option value="">All brands</s-option>
-              {(data?.brands ?? []).map((b) => <s-option key={b} value={b}>{b}</s-option>)}
-            </s-select>
-            <s-select label="Type" value={type} onChange={(e) => { setType(e.currentTarget.value); setPage(1); }}>
-              <s-option value="">All types</s-option>
-              {SBTS_TYPES.map((t) => <s-option key={t.value} value={t.value}>{t.label}</s-option>)}
-            </s-select>
-            <s-select label="Show" value={view} onChange={(e) => { setView(e.currentTarget.value); setPage(1); }}>
-              {VIEW_OPTIONS.map((o) => <s-option key={o.value} value={o.value}>{o.label}</s-option>)}
-            </s-select>
-          </s-grid>
-          <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
-            <s-text>{data === null ? 'Loading...' : rangeText(data.page, PAGE_SIZE, data.total, false)}</s-text>
-            <LegacyButton tone="navy" onClick={download} loading={busy === 'download' || undefined}>Download list (CSV)</LegacyButton>
-          </s-stack>
+      <LegacyBarCss />
+      <div className="cfs-barwrap">
+        <div className="cfs-bar cfs-band">
+          <span className="cfs-count">{data === null ? 'Loading...' : rangeText(data.page, PAGE_SIZE, data.total, false)}</span>
           {data && data.pageCount > 1 && <Pager page={data.page} pageCount={data.pageCount} all={false} onPage={setPage} />}
+          <span className="cfs-grow" />
+          <LegacyButton tone="navy" onClick={() => document.getElementById('add-sbts')?.scrollIntoView({ behavior: 'smooth' })}>Add New</LegacyButton>
+          <LegacyButton tone="grey" onClick={download} loading={busy === 'download' || undefined}>Export</LegacyButton>
+        </div>
+        <div className="cfs-bar cfs-band">
+          <select aria-label="Brand" value={brand} onChange={(e) => { setBrand(e.target.value); setPage(1); }}>
+            <option value="">-- All Brands --</option>
+            {(data?.brands ?? []).map((b) => <option key={b} value={b}>{b}</option>)}
+          </select>
+          <select aria-label="Type" value={type} onChange={(e) => { setType(e.target.value); setPage(1); }}>
+            <option value="">-- All Types --</option>
+            {[...new Set([...SBTS_TYPES.map((t) => t.value), ...(data?.itemTypes ?? [])])].map((t) => <option key={t} value={t}>{String(t).toUpperCase()}</option>)}
+          </select>
+          <span className="cfs-pills">
+            {[['available', 'In stock', true], ['used', 'Zero qty', false], ['all', 'All', false]].map(([v, label, warm]) => (
+              <button type="button" key={v} className={`cfs-pill-b${view === v ? ' on' : ''}${warm ? ' warm' : ''}`} aria-pressed={view === v} onClick={() => { setView(v); setPage(1); }}>
+                {label}{data?.counts ? ` (${data.counts[v]})` : ''}
+              </button>
+            ))}
+          </span>
+          <span className="cfs-grow" />
+          <input type="search" placeholder="Search" aria-label="Search" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+        </div>
+        {items.length > 0 && (
+          <div className="cfs-bar cfs-band">
+            <span>{picked.length} ticked</span>
+            <LegacyButton tone="navy" disabled={!canWrite || picked.length === 0 || busy !== null || undefined} loading={busy === 'collect' || undefined} onClick={() => collect(true)}>Mark Collected</LegacyButton>
+            <LegacyButton tone="navy" disabled={!canWrite || picked.length === 0 || busy !== null || undefined} loading={busy === 'uncollect' || undefined} onClick={() => collect(false)}>Remove From Collected</LegacyButton>
+            {confirmRemove ? (
+              <>
+                <span>Remove {picked.length} item{picked.length === 1 ? '' : 's'} for good?</span>
+                <LegacyButton tone="red" loading={busy === 'remove' || undefined} onClick={remove}>Yes, remove</LegacyButton>
+                <LegacyButton tone="grey" onClick={() => setConfirmRemove(false)}>Cancel</LegacyButton>
+              </>
+            ) : (
+              <LegacyButton tone="red" disabled={!canWrite || picked.length === 0 || busy !== null || undefined} onClick={() => setConfirmRemove(true)}>Remove</LegacyButton>
+            )}
+          </div>
+        )}
+      </div>
 
-          {items.length > 0 && (
-            <s-stack direction="inline" gap="base" alignItems="center">
-              <s-checkbox label="Select all on this page" checked={allPicked} onChange={() => setPicked(allPicked ? [] : items.map((i) => i.id))} />
-              <s-text color="subdued">{picked.length} ticked</s-text>
-              <LegacyButton tone="navy" disabled={!canWrite || picked.length === 0 || busy !== null || undefined} loading={busy === 'collect' || undefined} onClick={() => collect(true)}>Mark collected</LegacyButton>
-              <LegacyButton tone="navy" disabled={!canWrite || picked.length === 0 || busy !== null || undefined} loading={busy === 'uncollect' || undefined} onClick={() => collect(false)}>Remove from collected</LegacyButton>
-              {confirmRemove ? (
-                <>
-                  <s-text>Remove {picked.length} item{picked.length === 1 ? '' : 's'} for good?</s-text>
-                  <LegacyButton tone="red" loading={busy === 'remove' || undefined} onClick={remove}>Yes, remove</LegacyButton>
-                  <LegacyButton tone="navy" onClick={() => setConfirmRemove(false)}>Cancel</LegacyButton>
-                </>
-              ) : (
-                <LegacyButton tone="red" disabled={!canWrite || picked.length === 0 || busy !== null || undefined} onClick={() => setConfirmRemove(true)}>Remove</LegacyButton>
-              )}
-            </s-stack>
-          )}
-
-          {data && items.length === 0 && <EmptyState title="Nothing to show" hint={search.trim() || brand || type ? 'Nothing matches those filters.' : view === 'available' ? 'No SBTS or display items yet. Add some above.' : 'Nothing to show.'} />}
-          {items.map((it) => (
-            <s-box key={it.id} padding="base" borderWidth="base" borderRadius="base">
-              <s-stack gap="small-200">
-                <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
-                  <s-checkbox label={it.productName} checked={picked.includes(it.id)} onChange={() => toggle(it.id)} />
-                  <s-stack direction="inline" gap="small-200">
-                    <s-badge tone="info">{typeLabel(it.itemType)}</s-badge>
-                    {it.collected && <s-badge tone="success">Collected</s-badge>}
-                    <s-badge tone={it.qty > 0 ? 'success' : 'neutral'}>{it.qty > 0 ? `${it.qty} in stock` : 'Used up'}</s-badge>
-                  </s-stack>
-                </s-stack>
-                <s-text color="subdued">{it.brand} · {it.productCode} · {it.warehouseCode}{it.cost ? ` · £${it.cost} each` : ''}</s-text>
-                {(it.sourceOrder || it.rma || it.remarks) && (
-                  <s-text color="subdued">{[it.sourceOrder && `From order ${it.sourceOrder}`, it.rma && `RMA ${it.rma}`, it.remarks].filter(Boolean).join(' · ')}</s-text>
-                )}
-                {it.allocatedTo?.length > 0 && <s-text color="subdued">Given to: {it.allocatedTo.join(', ')}</s-text>}
-              </s-stack>
-            </s-box>
-          ))}
-        </s-stack>
-      </s-section>
+      {data && items.length === 0 && <EmptyState title="Nothing to show" hint={search.trim() || brand || type ? 'Nothing matches those filters.' : view === 'available' ? 'No SBTS or display items yet. Add some below.' : 'Nothing to show.'} />}
+      {items.length > 0 && (
+        <div className="cfs-tblwrap">
+          <table className="cfs-tbl">
+            <thead>
+              <tr>
+                <th><input type="checkbox" aria-label="Select all on this page" checked={allPicked} onChange={() => setPicked(allPicked ? [] : items.map((i) => i.id))} /></th>
+                <th>Items</th><th>Code</th><th>Brand</th><th>Qty</th><th>Cost</th><th>Remarks</th><th>WHS Code</th><th>RMA No</th><th>Allocate</th><th>Credit/FOC</th><th>Type</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((it) => (
+                <tr key={it.id}>
+                  <td className="ctr"><input type="checkbox" aria-label={`Select ${it.productName}`} checked={picked.includes(it.id)} onChange={() => toggle(it.id)} /></td>
+                  <td>{it.productName}<br /><span className="red">{it.warehouseCode}</span>{it.collected && <><br /><span className="green">Collected</span></>}</td>
+                  <td>{it.productCode}</td>
+                  <td>{it.brand}</td>
+                  <td className="num">{it.qty}</td>
+                  <td className="num">{it.cost}</td>
+                  <td className="small">{it.remarks}</td>
+                  <td>{it.warehouseCode}</td>
+                  <td>{it.rma}</td>
+                  <td className="small">{it.allocatedTo?.join(', ')}</td>
+                  <td>{it.creditFoc}</td>
+                  <td className="ctr"><span className="green">{String(it.itemType).toUpperCase()}</span>{it.addedByName && <><br />{String(it.addedByName).toUpperCase()}</>}{addedOn(it.createdAt) && <> <span style={{ color: '#e8590c' }}>{addedOn(it.createdAt)}</span></>}</td>
+                  <td>{it.status}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </s-page>
   );
 }

@@ -4,7 +4,7 @@ import EmptyState from './EmptyState.jsx';
 import { useStaff } from './useStaff';
 import Pager from './Pager.jsx';
 import { rangeText } from './orderList';
-import { VIEW_OPTIONS, addFreeStock, deleteFreeStock, editFrom, emptyInput, inputProblem, loadFreeStock, updateFreeStock } from './freeStock';
+import { VIEW_OPTIONS, addFreeStock, addedOn, deleteFreeStock, editFrom, sourceLines, emptyInput, inputProblem, loadFreeStock, updateFreeStock } from './freeStock';
 import { MAX_IMPORT_BYTES, importFreeStock, importSummary, parseFreeStockCsv } from './freeStockImport';
 import { loadReportLink } from './reports';
 import { LegacyBarCss } from './LegacyBar.jsx';
@@ -23,6 +23,7 @@ export default function StockPage() {
   const [view, setView] = useState('available');
   const [type, setType] = useState('');
   const [brand, setBrand] = useState('');
+  const [collection, setCollection] = useState('');
   const [page, setPage] = useState(1);
   const [form, setForm] = useState(emptyInput());
   const [editing, setEditing] = useState(null); // { id, form } for the card being corrected
@@ -32,10 +33,10 @@ export default function StockPage() {
   const timer = useRef(null);
 
   const load = useCallback(async (next = {}) => {
-    const q = { search, view, type, brand, group: 'free', page, ...next };
+    const q = { search, view, type, brand, collection, group: 'free', page, ...next };
     const res = await loadFreeStock(q);
     if (res.ok) { setData(res.data); setError(null); } else setError(res.message);
-  }, [search, view, type, brand, page]);
+  }, [search, view, type, brand, collection, page]);
 
   // Reload when the view, type or page changes straight away; typing in the search waits a moment.
   useEffect(() => {
@@ -71,6 +72,13 @@ export default function StockPage() {
     if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
     setNotice({ tone: 'success', text: `Saved ${editing.form.productCode} (${editing.form.brand}).` });
     setEditing(null);
+    load();
+  }
+
+  // The old "Collection ?" list on each row.
+  async function setCollectionOf(it, value) {
+    const res = await updateFreeStock(it.id, { ...editFrom(it), collection: value });
+    if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
     load();
   }
 
@@ -163,6 +171,11 @@ export default function StockPage() {
               {data.itemTypes.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
           )}
+          <select aria-label="Collection status" value={collection} onChange={(e) => { setCollection(e.target.value); setPage(1); }}>
+            <option value="">-- Collection Status --</option>
+            <option value="not_collected">Not Collected</option>
+            <option value="collected">Collected</option>
+          </select>
           <span className="cfs-pills">
             {[['available', 'In stock', true], ['used', 'Zero qty', false], ['all', 'All', false]].map(([v, label, warm]) => (
               <button type="button" key={v} className={`cfs-pill-b${view === v ? ' on' : ''}${warm ? ' warm' : ''}`} aria-pressed={view === v} onClick={() => { setView(v); setPage(1); }}>
@@ -205,22 +218,29 @@ export default function StockPage() {
         <div className="cfs-tblwrap">
           <table className="cfs-tbl">
             <thead>
-              <tr><th>Order</th><th>Items</th><th>Code</th><th>Brand</th><th>Qty</th><th>Cost</th><th>WHS Code</th><th>Remarks</th><th>Type</th><th>Allocated</th><th>Collection ?</th><th></th></tr>
+              <tr><th>fld</th><th>Order</th><th>Items</th><th>Code</th><th>Brand</th><th>Qty</th><th>Cost</th><th>WHS Code</th><th>Remarks</th><th>Type</th><th>Allocate</th><th>Collection ?</th><th></th></tr>
             </thead>
             <tbody>
               {items.map((it) => (
                 <tr key={it.id}>
-                  <td>{it.sourceOrder}</td>
+                  <td className="ctr"><span className="red">{it.seq}</span></td>
+                  <td>{sourceLines(it.sourceOrder).map((l, i) => <div key={i}>{l}</div>)}</td>
                   <td>{it.productName}</td>
                   <td>{it.productCode}</td>
                   <td>{it.brand}</td>
                   <td className="num">{it.qty}</td>
                   <td className="num">{it.cost}</td>
                   <td>{it.warehouseCode}</td>
-                  <td className="small">{[it.rma && `RMA ${it.rma}`, it.remarks].filter(Boolean).join(' · ')}</td>
-                  <td className="ctr"><span className="green">{String(it.itemType || 'freeStock').toUpperCase()}</span>{it.addedByName && <><br />{it.addedByName}</>}</td>
+                  <td className="small" style={{ whiteSpace: 'pre-line' }}>{[it.rma && `RMA ${it.rma}`, it.remarks].filter(Boolean).join('\n')}</td>
+                  <td className="ctr"><span className="green">{String(it.itemType || 'freeStock').toUpperCase()}</span>{it.addedByName && <><br />{String(it.addedByName).toUpperCase()}</>}{addedOn(it.createdAt) && <><br /><span style={{ color: '#e8590c' }}>{addedOn(it.createdAt)}</span></>}</td>
                   <td className="small">{it.allocatedTo?.join(', ')}</td>
-                  <td>{it.collection}</td>
+                  <td>
+                    <select aria-label="Collection" value={it.collection ?? ''} disabled={!canWrite || undefined} onChange={(e) => setCollectionOf(it, e.target.value)}>
+                      <option value="">--</option>
+                      <option value="not_collected">Not Collected</option>
+                      <option value="collected">Collected</option>
+                    </select>
+                  </td>
                   <td>
                     {deleting === it.id ? (
                       <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>

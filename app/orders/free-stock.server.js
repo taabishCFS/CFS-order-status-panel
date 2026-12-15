@@ -13,7 +13,7 @@ export const MAX_EXPORT_ROWS = 50000;
 
 const shape = (r, allocatedTo = []) => {
   const [itemType, sourceOrder, brand, productName, qty, productCode, warehouseCode, rma, remarks, cost, creditFoc, status, collection] = freeStockRow(r);
-  return { id: r.id, itemType, sourceOrder, brand, productName, qty, productCode, warehouseCode, rma, remarks, cost, creditFoc, status, collection, addedByName: r.addedByName ?? null, createdAt: r.createdAt, collected: Boolean(r.isCollected), allocatedTo };
+  return { id: r.id, seq: r.seq, itemType, sourceOrder, brand, productName, qty, productCode, warehouseCode, rma, remarks, cost, creditFoc, status, collection, addedByName: r.addedByName ?? null, createdAt: r.createdAt, collected: Boolean(r.isCollected), allocatedTo };
 };
 
 /**
@@ -21,7 +21,7 @@ const shape = (r, allocatedTo = []) => {
  * group "free" lists only free stock; "other" lists the send-back-to-supplier and display types. No group lists everything.
  * Returns { items, total, page, pageCount, itemTypes, brands }. Newest first.
  */
-export async function listFreeStock(db, shop, { search = "", view = "available", itemType = "", group = "", brand = "", page = 1 } = {}) {
+export async function listFreeStock(db, shop, { search = "", view = "available", itemType = "", group = "", brand = "", collection = "", page = 1 } = {}) {
   const where = { shop };
   const scope = { shop };
   if (group === "free") {
@@ -32,6 +32,8 @@ export async function listFreeStock(db, shop, { search = "", view = "available",
     scope.itemType = { not: "freeStock" };
   }
   if (brand) where.brand = String(brand).slice(0, 200);
+  // The old "Collection Status" list: goods still with the customer, or already collected.
+  if (collection === "not_collected" || collection === "collected") where.collection = collection;
   if (view === "available") where.qty = { gt: 0 };
   else if (view === "used") where.qty = { lte: 0 };
   // A type filter narrows the list, but never lets the free stock group show other types (or the other group show free stock).

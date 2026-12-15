@@ -34,5 +34,5 @@ export function readStockReturn(body) {
 }
 
 /** The history text the old Free Stock receive wrote: "ORDER-QTY <time> UTC by <who> — remarks". */
-export const receiveNote = ({ orderName, qty, at, operator, remarks }) =>
-  `${orderName}-${qty} ${at.toISOString().slice(0, 19).replace("T", " ")} UTC by ${operator}${remarks ? ` — ${remarks}` : ""}`;
+export const receiveNote = ({ lineId, orderName, qty, at, operator, remarks }) =>
+  `[stock-source-detail:${String(lineId ?? "").split("/").pop()}] ${orderName}-${qty} ${at.toISOString().slice(0, 19).replace("T", " ")} UTC by ${operator}${remarks ? ` — ${remarks}` : ""}`;

@@ -5,6 +5,8 @@ export type StockView = 'available' | 'used' | 'all';
 
 export interface FreeStockItem {
   id: string;
+  seq?: number; // the running number shown in red (FSS + this is the default warehouse code)
+  createdAt?: string;
   itemType: string;
   sourceOrder: string;
   brand: string;
@@ -61,7 +63,7 @@ const explain = (status: number, body: { error?: string; message?: string } | nu
 const failure = (e: unknown) => ({ ok: false as const, message: e instanceof Error ? e.message : String(e) });
 
 export async function loadFreeStock(
-  params: { search?: string; view?: StockView; type?: string; group?: 'free' | 'other'; brand?: string; page?: number },
+  params: { search?: string; view?: StockView; type?: string; group?: 'free' | 'other'; brand?: string; collection?: string; page?: number },
   fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: true; data: FreeStockPage } | { ok: false; message: string }> {
   const q = new URLSearchParams();
@@ -70,6 +72,7 @@ export async function loadFreeStock(
   if (params.type) q.set('type', params.type);
   if (params.group) q.set('group', params.group);
   if (params.brand) q.set('brand', params.brand);
+  if (params.collection) q.set('collection', params.collection);
   if (params.page && params.page > 1) q.set('page', String(params.page));
   try {
     const res = await callBackendResult(`/api/free-stock${q.toString() ? `?${q}` : ''}`, undefined, fetchFn);
@@ -173,3 +176,13 @@ export async function removeMany(ids: string[], fetchFn: typeof fetch = fetch): 
 
 /** A sentence for what a bulk remove did. */
 export const removedText = (removed: number, kept: number): string => `Removed ${removed} item${removed === 1 ? '' : 's'}.${kept ? ` ${kept} given to an order ${kept === 1 ? 'was' : 'were'} kept: take ${kept === 1 ? 'it' : 'them'} back from the order first.` : ''}`;
+
+/** "CFS331081-1|CFS335797-2" as the old list shows it: one line per order, "CFS331081 (1)". */
+export const sourceLines = (sourceOrder: string): string[] =>
+  String(sourceOrder ?? '').split('|').map((e) => e.trim()).filter(Boolean).map((e) => { const m = /^(.+)-(\d+)$/.exec(e); return m ? `${m[1]} (${m[2]})` : e; });
+
+/** The day a stock row was added, dd/mm/yyyy (UK), for the orange date under the type. */
+export const addedOn = (iso?: string): string => {
+  const d = iso ? new Date(iso) : null;
+  return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString('en-GB', { timeZone: 'Europe/London' }) : '';
+};
