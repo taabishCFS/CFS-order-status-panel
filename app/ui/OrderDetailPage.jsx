@@ -300,7 +300,7 @@ export default function OrderDetailPage({ id }) {
                 </s-table-cell>
                 <s-table-cell>{l.title}{l.variantTitle ? ` (${l.variantTitle})` : ''}<LineStockButtons id={id} orderName={detail.name} line={l} statusId={state.lines[l.id]?.statusId} stock={stock} verified={verified} />
                   {/* The booking badge and the Email? pill share one line. */}
-                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginTop: 4 }}>
                     {(bookings.some((b) => b.lineId === l.id) || deliveryOf(state, l.id) === 'confirmed') && (
                       <BookingStrip booking={bookings.find((b) => b.lineId === l.id)} stamp={state.delivery?.[l.id]} />
                     )}

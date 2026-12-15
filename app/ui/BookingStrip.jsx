@@ -7,7 +7,7 @@ export default function BookingStrip({ booking, stamp }) {
   const s = bookingStrip(booking, stamp);
   if (!s) return null;
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', flexWrap: 'wrap' }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', flexWrap: 'nowrap', whiteSpace: 'nowrap', gap: 8 }}>
       {s.kind === 'carrier' ? (
         <span style={{ ...BADGE, background: '#3b3029', marginLeft: 0 }}>{s.name}</span>
       ) : (
@@ -19,11 +19,11 @@ export default function BookingStrip({ booking, stamp }) {
           {s.driver && <span style={{ ...BADGE, background: '#6b6b6b' }}>{s.driver}</span>}
         </>
       )}
-      {s.requested && <span style={{ display: 'block', width: '100%', color: '#1a6fa8' }}>Customer Requested Date : {s.requested}</span>}
+      {s.requested && <span style={{ color: '#1a6fa8' }}>Customer Requested Date : {s.requested}</span>}
       {s.confirmed && (
         <>
-          <span title="Customer confirmed the delivery" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 20, height: 20, borderRadius: '50%', background: '#3aa657', color: '#fff', fontSize: 12, fontWeight: 700, margin: '0 4px 0 8px' }}>C</span>
-          <span>{s.confirmed.date}</span>
+          <span title="Customer confirmed the delivery" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 20, height: 20, borderRadius: '50%', background: '#3aa657', color: '#fff', fontSize: 12, fontWeight: 700, margin: 0 }}>C</span>
+          <span style={{ marginLeft: -4 }}>{s.confirmed.date}</span>
         </>
       )}
     </span>
