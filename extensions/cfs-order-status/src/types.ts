@@ -6,6 +6,8 @@ export type Scope = StatusScope | 'expected-date' | 'delivery' | 'note' | 'instr
 // Extra details staff give with some statuses: a cancel reason (7), a credit note amount in pounds (21), service remarks (15).
 export interface StatusExtras {
   cancelReason?: string;
+  // What happens to the goods with Cancelled (7) or Collection/Free Stock (45): FS / SBTS / DISP / SCRAP.
+  stockAction?: string;
   creditNoteAmount?: string;
   serviceRemarks?: string;
 }

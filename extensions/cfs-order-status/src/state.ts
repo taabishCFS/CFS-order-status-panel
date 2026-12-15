@@ -20,6 +20,16 @@ export interface ChangeInput {
 
 const EXTRA_MAX = 500;
 
+// The old app's "Select FS / SBTS / DISP / SCRAP" choices.
+export const STOCK_ACTIONS = [
+  { value: 'FS', label: 'Free Stock' },
+  { value: 'SBTS', label: 'Send Back To Supplier' },
+  { value: 'DISP', label: 'Display' },
+  { value: 'SCRAP', label: 'Scrap' },
+];
+// The old app's Cancel Reason choices.
+export const CANCEL_REASONS = ['Baught in Error', 'Change of Mind', 'Change Of Mind Before Delivery', 'Change Of Mind After Delivery', 'Delayed', 'Damaged', 'Discontinued', 'Wrong Order', 'Wrong Item Delivered', 'Manufacturing Defect'];
+
 // The calendar date in UK time (so late on a summer evening already counts as the next day), as YYYY-MM-DD.
 const ukDate = (iso: string): string => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
 
@@ -32,9 +42,16 @@ function cleanExtras(statusId: number, raw: StatusExtras | undefined): { extras?
     if (t.length > EXTRA_MAX) throw new Error(`${what} is limited to ${EXTRA_MAX} characters`);
     return t;
   };
-  if (statusId === 7) {
+  // Cancelled and Collection/Free Stock both ask for a cancel reason and what happens to the goods.
+  if (statusId === 7 || statusId === 45) {
     const t = text(raw?.cancelReason, 'The cancel reason');
     if (t) { out.cancelReason = t; notes.push(`Cancel reason: ${t}`); }
+    const a = (raw?.stockAction ?? '').trim();
+    if (a) {
+      if (!STOCK_ACTIONS.some((x) => x.value === a)) throw new Error('Choose Free Stock, Send Back To Supplier, Display or Scrap');
+      out.stockAction = a;
+      notes.push(`Goods: ${STOCK_ACTIONS.find((x) => x.value === a)!.label}`);
+    }
   }
   if (statusId === 15) {
     const t = text(raw?.serviceRemarks, 'Service remarks');

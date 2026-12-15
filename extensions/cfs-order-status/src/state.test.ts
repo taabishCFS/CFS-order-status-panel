@@ -101,6 +101,13 @@ describe('applyChange extras (cancel reason, credit note, service remarks, refun
   const go = (state: ReturnType<typeof emptyState>, scope: 'order' | 'lines', status: CfsStatus, lineIds: string[], extras?: Record<string, string>, allLineIds?: string[]) =>
     applyChange(state, { scope, lineIds, status, actor, now: `2026-11-21T10:00:0${n}Z`, entryId: `x-${n++}`, extras, allLineIds });
 
+  it("keeps a cancel reason and what happens to the goods with Collection/Free Stock too, and refuses an unknown choice", () => {
+    const next = go(emptyState(), 'lines', { id: 45, label: 'Collection/Free Stock' }, [BED_A], { cancelReason: 'Damaged', stockAction: 'SBTS' }, [BED_A, BED_B]);
+    expect(next.lines[BED_A].extras).toEqual({ cancelReason: 'Damaged', stockAction: 'SBTS' });
+    expect(next.refund).toBeUndefined();
+    expect(() => go(emptyState(), 'lines', CANCELLED, [BED_A], { stockAction: 'BIN' })).toThrow();
+  });
+
   it('keeps the cancel reason on a cancelled line and in the history entry', () => {
     const next = go(emptyState(), 'lines', CANCELLED, [BED_A], { cancelReason: '  Customer changed mind ' }, [BED_A, BED_B]);
     expect(next.lines[BED_A].extras).toEqual({ cancelReason: 'Customer changed mind' });

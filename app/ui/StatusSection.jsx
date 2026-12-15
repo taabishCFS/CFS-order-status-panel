@@ -2,7 +2,7 @@ import { useState } from 'react';
 import LegacyButton from './LegacyButton.jsx';
 import { canSave } from '../../extensions/cfs-order-status/src/canSave';
 import { headerProposal } from '../../extensions/cfs-order-status/src/detailState';
-import { applyChange } from '../../extensions/cfs-order-status/src/state';
+import { applyChange, CANCEL_REASONS, STOCK_ACTIONS } from '../../extensions/cfs-order-status/src/state';
 import { STATUSES, labelFor, statusById } from '../../extensions/cfs-order-status/src/statuses';
 import { syncStatusTag } from '../../extensions/cfs-order-status/src/tags';
 import { sendAfterSave } from './EmailTick.jsx';
@@ -32,7 +32,7 @@ export default function StatusSection({ orderId, detail, picked, loading, loadFa
   const [statusId, setStatusId] = useState('');
   const [declined, setDeclined] = useState(null);
   const [emailIt, setEmailIt] = useState(false);
-  const [extras, setExtras] = useState({ cancelReason: '', creditNoteAmount: '', serviceRemarks: '' });
+  const [extras, setExtras] = useState({ cancelReason: '', stockAction: '', creditNoteAmount: '', serviceRemarks: '' });
   const setExtra = (key) => (e) => { const value = e.currentTarget.value; setExtras((x) => ({ ...x, [key]: value })); };
 
   const lineIds = detail.lines.map((l) => l.id);
@@ -66,7 +66,7 @@ export default function StatusSection({ orderId, detail, picked, loading, loadFa
     await save(scope, status, picked, emailIt);
     setStatusId('');
     setEmailIt(false);
-    setExtras({ cancelReason: '', creditNoteAmount: '', serviceRemarks: '' });
+    setExtras({ cancelReason: '', stockAction: '', creditNoteAmount: '', serviceRemarks: '' });
   }
 
   // Email the customer: the old "Email" / "Save" choice. Email is greyed with the reason when the backend will not send.
@@ -96,17 +96,26 @@ export default function StatusSection({ orderId, detail, picked, loading, loadFa
         <LegacyButton tone="navy" disabled={!canSaveNow || undefined} loading={(saving && mine) || undefined} onClick={track(onSave)}>Go</LegacyButton>
       </div>
       {statusId !== '' && picked.length === 0 && <div className="cfs-status-note">Tick at least one item in the Items table first.</div>}
-      {statusId === '7' && (
+      {(statusId === '7' || statusId === '45') && (
         <div className="cfs-status-extra">
-          <s-banner tone="warning">
-            Cancelling here does not refund the customer. Refund in Shopify:{' '}
-            <s-link href={`shopify://admin/orders/${orderId.split('/').pop()}`}>open this order</s-link>.
-          </s-banner>
-          <s-text-field label="Cancel reason" value={extras.cancelReason} onInput={setExtra('cancelReason')} />
+          {statusId === '7' && (
+            <s-banner tone="warning">
+              Cancelling here does not refund the customer. Refund in Shopify:{' '}
+              <s-link href={`shopify://admin/orders/${orderId.split('/').pop()}`}>open this order</s-link>.
+            </s-banner>
+          )}
+          <select className="cfs-status-select" aria-label="Cancel reason" value={extras.cancelReason} onChange={(e) => setExtras((x) => ({ ...x, cancelReason: e.target.value }))}>
+            <option value="">Cancel Reason</option>
+            {CANCEL_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
+          </select>
+          <select className="cfs-status-select" aria-label="Free stock, send back to supplier, display or scrap" value={extras.stockAction} onChange={(e) => setExtras((x) => ({ ...x, stockAction: e.target.value }))}>
+            <option value="">Select FS / SBTS / DISP / SCRAP</option>
+            {STOCK_ACTIONS.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
+          </select>
         </div>
       )}
-      {statusId === '21' && <div className="cfs-status-extra"><s-text-field label="Credit note amount (£)" value={extras.creditNoteAmount} onInput={setExtra('creditNoteAmount')} /></div>}
-      {statusId === '15' && <div className="cfs-status-extra"><s-text-area label="Service remarks" rows={2} value={extras.serviceRemarks} onInput={setExtra('serviceRemarks')} /></div>}
+      {statusId === '21' && <div className="cfs-status-extra"><s-text-field label="Credit note amount (£)" placeholder="0.00" value={extras.creditNoteAmount} onInput={setExtra('creditNoteAmount')} /></div>}
+      {statusId === '15' && <div className="cfs-status-extra"><s-text-area label="Service Issue Reason/Remarks" rows={3} value={extras.serviceRemarks} onInput={setExtra('serviceRemarks')} /></div>}
       <div className="cfs-status-row cfs-status-row2">
         <span className="cfs-status-label">{historyLink}</span>
         <label className={`cfs-status-radio${emailOff ? ' cfs-off' : ''}`}>
