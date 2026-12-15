@@ -52,6 +52,7 @@ export default function StatusSection({ orderId, detail, picked, loading, loadFa
       return next;
     });
     if (!ok) return;
+    if (!email) setNotice({ tone: 'success', text: `Status saved: ${status.label}${forScope === 'order' ? ' (whole order)' : ` on ${ids.length} item${ids.length === 1 ? '' : 's'}`}.` });
     if (email) await sendAfterSave({ body: emailRequest({ orderId, statusId: status.id, ...input, changeId }), setNotice, emails });
     if (orderChanged) {
       const tag = await syncStatusTag(orderId, status.label);

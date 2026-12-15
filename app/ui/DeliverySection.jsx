@@ -20,6 +20,7 @@ export default function DeliverySection({ orderId, picked, writer, setNotice, em
       changeId = meta.entryId;
       return applyDelivery(state, { lineIds: picked, outcome, ...meta });
     });
+    if (ok && !(outcome === 'declined' && emailIt)) setNotice?.({ tone: 'success', text: `${outcome === 'declined' ? 'Delivery not confirmed' : 'Delivery confirmed'} saved for ${picked.length} item${picked.length === 1 ? '' : 's'}.` });
     if (ok && outcome === 'declined' && emailIt) {
       await sendAfterSave({ body: emailRequest({ orderId, templateKey: 'delivery.update', lineIds: picked, changeId }), setNotice, emails });
     }

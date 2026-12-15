@@ -4,7 +4,7 @@ import { INSTRUCTIONS_MAX, NOTE_MAX, applyInstructions, applyNote } from '../../
 
 // Internal notes (kept in the history) and the order/delivery instructions text. No attachments.
 // `part` shows only 'notes' or 'instructions' so the order page can put each where the legacy page has it; with no part both show.
-export default function NotesSection({ detail, writer, part, slot }) {
+export default function NotesSection({ detail, writer, part, slot, setNotice }) {
   const { ready, saving, write } = writer;
   // The save state is shared by every section of the order page, so only the button pressed here shows loading.
   const [mine, setMine] = useState(false);
@@ -13,9 +13,14 @@ export default function NotesSection({ detail, writer, part, slot }) {
   const [instructions, setInstructions] = useState(detail.state.instructions?.text ?? '');
 
   const addNote = async () => {
-    if (await write((state, meta) => applyNote(state, { text: note, ...meta }))) setNote('');
+    if (await write((state, meta) => applyNote(state, { text: note, ...meta }))) {
+      setNotice?.({ tone: 'success', text: 'Note added.' });
+      setNote('');
+    }
   };
-  const saveInstructions = () => write((state, meta) => applyInstructions(state, { text: instructions, ...meta }));
+  const saveInstructions = async () => {
+    if (await write((state, meta) => applyInstructions(state, { text: instructions, ...meta }))) setNotice?.({ tone: 'success', text: 'Instructions saved.' });
+  };
 
   return (
     <s-section heading={part === 'notes' ? 'Internal notes' : part === 'instructions' ? 'Order / delivery instructions' : 'Notes and instructions'}>

@@ -22,6 +22,7 @@ export default function TrackingSection({ orderId, detail, writer, setNotice, em
       return applyTracking(state, { number: trimmed, ...meta });
     });
     if (!ok) return;
+    if (!emailIt) setNotice?.({ tone: 'success', text: 'Tracking number saved.' });
     if (emailIt) {
       await sendAfterSave({ body: emailRequest({ orderId, templateKey: 'tracking', lineIds: detail.lines.map((l) => l.id), extras: { trackingNumber: trimmed }, changeId }), setNotice, emails });
     }

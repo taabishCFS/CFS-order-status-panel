@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import LegacyButton from './LegacyButton.jsx';
-import { conditionOptions } from '../../extensions/cfs-order-status/src/conditions';
+import { conditionLabel, conditionOptions } from '../../extensions/cfs-order-status/src/conditions';
 import { applyCondition, applyExpectedDate } from '../../extensions/cfs-order-status/src/detailState';
 import ExpectedEmailPreview from './ExpectedEmailPreview.jsx';
 
@@ -20,14 +20,19 @@ export default function ExpectedDateSection({ id, orderId, detail, verified, pic
 
   // GO saves the condition only, as the old page did. A refund is asked for later, with Add Refund in the Payment & Refund box,
   // once the customer has confirmed.
-  const saveCondition = () => writer.write((state, meta) => applyCondition(state, { value: condition, ...meta }));
+  const saveCondition = async () => {
+    if (await writer.write((state, meta) => applyCondition(state, { value: condition, ...meta }))) setNotice?.({ tone: 'success', text: `Update condition saved: ${conditionLabel(condition)}.` });
+  };
 
   // The old page's two messages when SAVE is pressed too early.
   const saveDate = async () => {
     setSaveError(null);
     if (picked.length === 0) { setSaveError('Please Select a Record(s) to Action.'); return; }
     if (!date) { setSaveError('Select Expected Date.'); return; }
-    if (await write((state, meta) => applyExpectedDate(state, { lineIds: picked, date, ...meta }))) setDate('');
+    if (await write((state, meta) => applyExpectedDate(state, { lineIds: picked, date, ...meta }))) {
+      setNotice?.({ tone: 'success', text: `Expected date saved for ${picked.length} item${picked.length === 1 ? '' : 's'}.` });
+      setDate('');
+    }
   };
 
   // The email uses the dates and statuses saved on every item of the order.
