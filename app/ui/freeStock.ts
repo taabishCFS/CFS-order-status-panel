@@ -63,7 +63,7 @@ const explain = (status: number, body: { error?: string; message?: string } | nu
 const failure = (e: unknown) => ({ ok: false as const, message: e instanceof Error ? e.message : String(e) });
 
 export async function loadFreeStock(
-  params: { search?: string; view?: StockView; type?: string; group?: 'free' | 'other'; brand?: string; collection?: string; page?: number },
+  params: { search?: string; view?: StockView; type?: string; group?: 'free' | 'other'; brand?: string; collection?: string; status?: string; creditFoc?: string; page?: number },
   fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: true; data: FreeStockPage } | { ok: false; message: string }> {
   const q = new URLSearchParams();
@@ -73,6 +73,8 @@ export async function loadFreeStock(
   if (params.group) q.set('group', params.group);
   if (params.brand) q.set('brand', params.brand);
   if (params.collection) q.set('collection', params.collection);
+  if (params.status) q.set('status', params.status);
+  if (params.creditFoc) q.set('creditFoc', params.creditFoc);
   if (params.page && params.page > 1) q.set('page', String(params.page));
   try {
     const res = await callBackendResult(`/api/free-stock${q.toString() ? `?${q}` : ''}`, undefined, fetchFn);
@@ -186,3 +188,7 @@ export const addedOn = (iso?: string): string => {
   const d = iso ? new Date(iso) : null;
   return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString('en-GB', { timeZone: 'Europe/London' }) : '';
 };
+
+/** The old SBTS / Display lists. */
+export const SBTS_STATUSES = ['Closed', 'Open', 'Open Need to back'];
+export const CREDIT_FOC = ['Credit', 'Foc', 'NA'];

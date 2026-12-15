@@ -128,9 +128,10 @@ export default function StatusSection({ orderId, detail, picked, loading, loadFa
             <>
               <s-text-field label="RMA" value={stock.rma} onInput={setStockField('rma')} />
               <select className="cfs-status-select" aria-label="Credit or FOC" value={stock.creditFoc} onChange={(e) => setStock((x) => ({ ...x, creditFoc: e.target.value }))}>
-                <option value="">Credit / FOC</option>
+                <option value="">-- Credit/FOC --</option>
                 <option value="Credit">Credit</option>
-                <option value="FOC">FOC</option>
+                <option value="Foc">Foc</option>
+                <option value="NA">NA</option>
               </select>
             </>
           )}

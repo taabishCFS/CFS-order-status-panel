@@ -5,7 +5,7 @@ import { useStaff } from './useStaff';
 import Pager from './Pager.jsx';
 import { rangeText } from './orderList';
 import { LegacyBarCss } from './LegacyBar.jsx';
-import { SBTS_TYPES, VIEW_OPTIONS, addFreeStock, addedOn, emptyInput, inputProblem, loadFreeStock, markCollected, removeMany, removedText, typeLabel } from './freeStock';
+import { CREDIT_FOC, SBTS_STATUSES, SBTS_TYPES, VIEW_OPTIONS, addFreeStock, addedOn, editFrom, emptyInput, updateFreeStock, inputProblem, loadFreeStock, markCollected, removeMany, removedText, typeLabel } from './freeStock';
 import { loadReportLink } from './reports';
 
 const PAGE_SIZE = 50;
@@ -18,7 +18,9 @@ export default function SbtsPage() {
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(null);
   const [search, setSearch] = useState('');
-  const [view, setView] = useState('available');
+  const [view, setView] = useState('all'); // the old list shows used-up rows too
+  const [status, setStatus] = useState('');
+  const [creditFoc, setCreditFoc] = useState('');
   const [type, setType] = useState('');
   const [brand, setBrand] = useState('');
   const [page, setPage] = useState(1);
@@ -29,9 +31,9 @@ export default function SbtsPage() {
   const timer = useRef(null);
 
   const load = useCallback(async (next = {}) => {
-    const res = await loadFreeStock({ search, view, type, brand, group: 'other', page, ...next });
+    const res = await loadFreeStock({ search, view, type, brand, status, creditFoc, group: 'other', page, ...next });
     if (res.ok) { setData(res.data); setError(null); setPicked([]); setConfirmRemove(false); } else setError(res.message);
-  }, [search, view, type, brand, page]);
+  }, [search, view, type, brand, status, creditFoc, page]);
 
   useEffect(() => {
     clearTimeout(timer.current);
@@ -57,6 +59,13 @@ export default function SbtsPage() {
     setView('available');
     setPage(1);
     load({ view: 'available', page: 1 });
+  }
+
+  // The old "-- Update Status --" list on each row.
+  async function setStatusOf(it, value) {
+    const res = await updateFreeStock(it.id, { ...editFrom(it), status: value });
+    if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
+    load();
   }
 
   async function collect(flag) {
@@ -87,7 +96,7 @@ export default function SbtsPage() {
   }
 
   return (
-    <s-page inlineSize="large" heading="SBTS / Display">
+    <s-page inlineSize="large" heading="SBTS/ Display Items">
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" href="/stock">Stock</s-button>
       <s-button slot="secondary-actions" href="/">Orders</s-button>
@@ -136,17 +145,18 @@ export default function SbtsPage() {
             <option value="">-- All Brands --</option>
             {(data?.brands ?? []).map((b) => <option key={b} value={b}>{b}</option>)}
           </select>
-          <select aria-label="Type" value={type} onChange={(e) => { setType(e.target.value); setPage(1); }}>
-            <option value="">-- All Types --</option>
-            {[...new Set([...SBTS_TYPES.map((t) => t.value), ...(data?.itemTypes ?? [])])].map((t) => <option key={t} value={t}>{String(t).toUpperCase()}</option>)}
+          <select aria-label="Item type" value={type} onChange={(e) => { setType(e.target.value); setPage(1); }}>
+            <option value="">-- Item Type --</option>
+            {SBTS_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
           </select>
-          <span className="cfs-pills">
-            {[['available', 'In stock', true], ['used', 'Zero qty', false], ['all', 'All', false]].map(([v, label, warm]) => (
-              <button type="button" key={v} className={`cfs-pill-b${view === v ? ' on' : ''}${warm ? ' warm' : ''}`} aria-pressed={view === v} onClick={() => { setView(v); setPage(1); }}>
-                {label}{data?.counts ? ` (${data.counts[v]})` : ''}
-              </button>
-            ))}
-          </span>
+          <select aria-label="Status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+            <option value="">-- Status --</option>
+            {SBTS_STATUSES.map((o) => <option key={o} value={o}>{o}</option>)}
+          </select>
+          <select aria-label="Credit or FOC" value={creditFoc} onChange={(e) => { setCreditFoc(e.target.value); setPage(1); }}>
+            <option value="">-- Credit/FOC --</option>
+            {CREDIT_FOC.map((o) => <option key={o} value={o}>{o}</option>)}
+          </select>
           <span className="cfs-grow" />
           <input type="search" placeholder="Search" aria-label="Search" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
         </div>
@@ -193,7 +203,12 @@ export default function SbtsPage() {
                   <td className="small">{it.allocatedTo?.join(', ')}</td>
                   <td>{it.creditFoc}</td>
                   <td className="ctr"><span className="green">{String(it.itemType).toUpperCase()}</span>{it.addedByName && <><br />{String(it.addedByName).toUpperCase()}</>}{addedOn(it.createdAt) && <> <span style={{ color: '#e8590c' }}>{addedOn(it.createdAt)}</span></>}</td>
-                  <td>{it.status}</td>
+                  <td>
+                    <select aria-label="Update status" value={it.status ?? ''} disabled={!canWrite || undefined} onChange={(e) => setStatusOf(it, e.target.value)}>
+                      <option value="">-- Update Status --</option>
+                      {[...new Set([...SBTS_STATUSES, it.status].filter(Boolean))].map((o) => <option key={o} value={o}>{o}</option>)}
+                    </select>
+                  </td>
                 </tr>
               ))}
             </tbody>

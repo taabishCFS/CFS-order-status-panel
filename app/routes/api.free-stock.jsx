@@ -11,7 +11,7 @@ export const loader = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
   const q = new URL(request.url).searchParams;
   const view = VIEWS.includes(q.get("view")) ? q.get("view") : "available";
-  return json(cors, await listFreeStock(db, session.shop, { search: q.get("search") ?? "", view, itemType: q.get("type") ?? "", group: GROUPS.includes(q.get("group")) ? q.get("group") : "", brand: q.get("brand") ?? "", collection: q.get("collection") ?? "", page: q.get("page") ?? 1 }));
+  return json(cors, await listFreeStock(db, session.shop, { search: q.get("search") ?? "", view, itemType: q.get("type") ?? "", group: GROUPS.includes(q.get("group")) ? q.get("group") : "", brand: q.get("brand") ?? "", collection: q.get("collection") ?? "", status: q.get("status") ?? "", creditFoc: q.get("creditFoc") ?? "", page: q.get("page") ?? 1 }));
 };
 
 // POST { item: { brand, productCode, qty, ... } } adds one record. POST { id, item } corrects a record. POST { id, remove: true } deletes it.

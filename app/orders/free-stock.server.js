@@ -21,7 +21,7 @@ const shape = (r, allocatedTo = []) => {
  * group "free" lists only free stock; "other" lists the send-back-to-supplier and display types. No group lists everything.
  * Returns { items, total, page, pageCount, itemTypes, brands }. Newest first.
  */
-export async function listFreeStock(db, shop, { search = "", view = "available", itemType = "", group = "", brand = "", collection = "", page = 1 } = {}) {
+export async function listFreeStock(db, shop, { search = "", view = "available", itemType = "", group = "", brand = "", collection = "", status = "", creditFoc = "", page = 1 } = {}) {
   const where = { shop };
   const scope = { shop };
   if (group === "free") {
@@ -34,6 +34,9 @@ export async function listFreeStock(db, shop, { search = "", view = "available",
   if (brand) where.brand = String(brand).slice(0, 200);
   // The old "Collection Status" list: goods still with the customer, or already collected.
   if (collection === "not_collected" || collection === "collected") where.collection = collection;
+  // The SBTS / Display page's Status and Credit/FOC filters.
+  if (status) where.status = String(status).slice(0, 60);
+  if (creditFoc) where.creditFoc = String(creditFoc).slice(0, 40);
   if (view === "available") where.qty = { gt: 0 };
   else if (view === "used") where.qty = { lte: 0 };
   // A type filter narrows the list, but never lets the free stock group show other types (or the other group show free stock).
