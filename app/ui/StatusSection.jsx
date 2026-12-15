@@ -23,7 +23,7 @@ const CSS = `
 `;
 
 // Order Status Updates. Like the old Go button it changes the ticked items, and the order takes the status once every item has it.
-export default function StatusSection({ orderId, detail, picked, loading, loadFailed, writer, setNotice, emails, historyLink }) {
+export default function StatusSection({ orderId, detail, picked, loading, loadFailed, writer, setNotice, emails, historyLink, slot }) {
   const { saving, ready, write } = writer;
   // The save state is shared by every section of the order page, so only the button pressed here shows loading.
   const [mine, setMine] = useState(false);
@@ -33,7 +33,7 @@ export default function StatusSection({ orderId, detail, picked, loading, loadFa
   const [declined, setDeclined] = useState(null);
   const [emailIt, setEmailIt] = useState(false);
   const [extras, setExtras] = useState({ cancelReason: '', creditNoteAmount: '', serviceRemarks: '' });
-  const setExtra = (key) => (e) => setExtras((x) => ({ ...x, [key]: e.currentTarget.value }));
+  const setExtra = (key) => (e) => { const value = e.currentTarget.value; setExtras((x) => ({ ...x, [key]: value })); };
 
   const lineIds = detail.lines.map((l) => l.id);
   const proposal = headerProposal(detail.state, lineIds);
@@ -116,6 +116,7 @@ export default function StatusSection({ orderId, detail, picked, loading, loadFa
         </label>
       </div>
       {emailNote && <div className="cfs-status-note">{emailNote}</div>}
+      {slot}
     </div>
   );
 }

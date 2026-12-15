@@ -2,7 +2,6 @@
 // Shopify order (VAT included in the price), found again by the marker in its title. The panel asks for the whole picture
 // (an amount, or blank for "not on the order") and these rules work out what has to change.
 export const SERVICES = [
-  { key: "peace_of_mind", label: "Peace Of Mind" },
   { key: "two_man", label: "Two Man Delivery" },
   { key: "white_glove", label: "White Glove Premium Delivery" },
   { key: "scotland", label: "Scotland Delivery" },

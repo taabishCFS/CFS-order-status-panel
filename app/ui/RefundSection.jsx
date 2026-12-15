@@ -8,7 +8,7 @@ const blank = () => ({ clientKey: newKey(), reason: '', type: '', amount: '', no
 const when = (iso) => new Date(iso).toLocaleString('en-GB');
 
 // Payment & Refund: tick REFUND to ask for a refund. The request goes on a list for accounts; no money moves here.
-export default function RefundSection({ id, detail, picked, writer, verified, setNotice }) {
+export default function RefundSection({ id, detail, picked, writer, verified, setNotice, slot }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(blank);
   const [list, setList] = useState(null); // { requests, refundableMinor }
@@ -21,7 +21,8 @@ export default function RefundSection({ id, detail, picked, writer, verified, se
   });
   useEffect(() => { reload(); }, [id]);
 
-  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.currentTarget.value }));
+  // Read the value now: a later state update would find the event's target already gone.
+  const set = (key) => (e) => { const value = e.currentTarget.value; setForm((f) => ({ ...f, [key]: value })); };
   // The products are the ones ticked in the Items table above.
   const lineIds = picked;
   const titleOf = (lineId) => detail.lines.find((l) => l.id === lineId)?.title ?? 'Removed line';
@@ -45,10 +46,11 @@ export default function RefundSection({ id, detail, picked, writer, verified, se
   // Part Refund: staff type the amount.
   const full = form.type === 'full' && list ? fullRefundMinor(detail.lines, lineIds, list.refundableMinor) : null;
   const shownAmount = full !== null ? moneyText(full) : form.amount;
-  const ready = form.reason && form.type && shownAmount !== '' && !busy && verified;
+  // As in the old page, a refund must say which product it is for.
+  const ready = form.reason && form.type && lineIds.length > 0 && shownAmount !== '' && !busy && verified;
 
   return (
-    <s-section heading="Payment & Refund">
+    <s-section>
       <s-stack direction="block" gap="base">
         {list && <s-text>Still refundable on this order: £{moneyText(list.refundableMinor)}</s-text>}
         <s-checkbox label="REFUND" checked={open} onChange={(e) => { setOpen(e.currentTarget.checked); setError(null); }} />
@@ -63,7 +65,7 @@ export default function RefundSection({ id, detail, picked, writer, verified, se
             <s-stack direction="block" gap="small-300">
               <s-text type="strong">Product(s) to refund</s-text>
               {lineIds.length === 0
-                ? <s-text color="subdued">No products ticked: the whole order is refunded. To refund only some, tick them in the Items table above.</s-text>
+                ? <s-text color="subdued">Select Refund on Which Product: tick the products in the Items table above.</s-text>
                 : lineIds.map((lid) => <s-text key={lid}>• {titleOf(lid)}</s-text>)}
             </s-stack>
             <s-select label="Refund type" value={form.type} onChange={set('type')}>
@@ -77,7 +79,7 @@ export default function RefundSection({ id, detail, picked, writer, verified, se
               readOnly={full !== null || undefined}
               onInput={set('amount')}
               details={
-                full !== null ? (lineIds.length ? 'Worked out from the ticked products, after discount.' : 'Everything still refundable. Tick products to refund only those.')
+                full !== null ? (lineIds.length ? 'Worked out from the ticked products, after discount.' : 'Tick the products to refund first.')
                 : form.type === 'full' ? 'The price of a ticked product could not be worked out. Enter the amount.'
                 : form.type === 'part' ? 'Enter the amount to refund.' : undefined
               }
@@ -101,6 +103,7 @@ export default function RefundSection({ id, detail, picked, writer, verified, se
             ))}
           </s-stack>
         )}
+        {slot}
       </s-stack>
     </s-section>
   );

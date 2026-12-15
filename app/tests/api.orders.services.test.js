@@ -24,7 +24,7 @@ describe("GET /api/orders/:id/services", () => {
     const res = await route.loader({ request: new Request("https://app.test/x"), params: { id: "5" } });
     const body = await res.json();
     expect(body.currency).toBe("GBP");
-    expect(body.services).toHaveLength(6);
+    expect(body.services).toHaveLength(5);
     expect(body.services.find((s) => s.key === "scotland")).toEqual({ key: "scotland", label: "Scotland Delivery", amountMinor: 2500 });
     expect(body.services.find((s) => s.key === "two_man").amountMinor).toBeNull();
     expect(svc.read).toHaveBeenCalledWith("gql", "gid://shopify/Order/5");

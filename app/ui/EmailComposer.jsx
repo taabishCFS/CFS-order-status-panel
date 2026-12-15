@@ -17,7 +17,7 @@ const CSS = `
 
 const TOOLS = [['bold', '𝐁'], ['italic', '𝐼'], ['underline', 'U̲'], ['insertUnorderedList', '• List'], ['insertOrderedList', '1. List'], ['removeFormat', 'Clear']];
 
-export default function EmailComposer({ id, verified, canSend, emails, setNotice }) {
+export default function EmailComposer({ id, verified, canSend, emails, setNotice, slot }) {
   const [templates, setTemplates] = useState([]);
   const [choice, setChoice] = useState('');
   const [to, setTo] = useState(null);
@@ -91,6 +91,7 @@ export default function EmailComposer({ id, verified, canSend, emails, setNotice
             </div>
           </>
         )}
+        {slot}
       </div>
     </s-section>
   );

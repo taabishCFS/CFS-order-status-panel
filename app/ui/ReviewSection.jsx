@@ -3,7 +3,7 @@ import { loadReview, saveReview } from './orderReview';
 
 // The legacy "Review Eligible" box: choose Yes once the order is delivered and the Trustpilot invitation for it is sent (Trustpilot then emails the customer).
 // "Review Email Send?" shows whether it went. Choosing No clears the flag but never sends anything.
-export default function ReviewSection({ id, verified, emails, setNotice }) {
+export default function ReviewSection({ id, verified, emails, setNotice, slot }) {
   const [review, setReview] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -43,6 +43,7 @@ export default function ReviewSection({ id, verified, emails, setNotice }) {
         </s-stack>
         <s-text>Review Email Send?{' '}<strong>{review?.requestSent ? 'Yes' : 'No'}</strong>{review?.requestSent && review.sentAt ? ` (${new Date(review.sentAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })})` : ''}</s-text>
         <s-text color="subdued">Choosing Yes sends the Trustpilot invitation, once only.</s-text>
+        {slot}
       </s-stack>
     </s-section>
   );

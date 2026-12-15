@@ -4,7 +4,7 @@ import { INSTRUCTIONS_MAX, NOTE_MAX, applyInstructions, applyNote } from '../../
 
 // Internal notes (kept in the history) and the order/delivery instructions text. No attachments.
 // `part` shows only 'notes' or 'instructions' so the order page can put each where the legacy page has it; with no part both show.
-export default function NotesSection({ detail, writer, part }) {
+export default function NotesSection({ detail, writer, part, slot }) {
   const { ready, saving, write } = writer;
   // The save state is shared by every section of the order page, so only the button pressed here shows loading.
   const [mine, setMine] = useState(false);
@@ -31,6 +31,7 @@ export default function NotesSection({ detail, writer, part }) {
         <s-text>{instructions.length} / {INSTRUCTIONS_MAX}</s-text>
         <LegacyButton tone="navy" disabled={!ready || instructions.length > INSTRUCTIONS_MAX || undefined} onClick={saveInstructions}>Save instructions</LegacyButton>
         </>}
+        {slot}
       </s-stack>
     </s-section>
   );

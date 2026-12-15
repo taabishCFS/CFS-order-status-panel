@@ -11,7 +11,6 @@ export const MAX_LINES = 500;
 export const MAX_DROP = 16;
 /** Delivery type shown on a row, first match wins (the order the legacy list checks them). */
 export const TYPE_ORDER = [
-  ["peace_of_mind", "Peace Of Mind"],
   ["white_glove", "White Glove Delivery"],
   ["two_man", "Two Man Delivery"],
   ["scotland", "Scotland Delivery"],

@@ -1162,6 +1162,7 @@ These will be added to this guide as soon as they are built:
 | 14 Dec 2026 | 155 | **Expected/Delivery History** shows the latest update first |
 | 14 Dec 2026 | 156 | **Refund Orders List** laid out like the old one, with an **Attachment** column and the **Contact** refund email |
 | 14 Dec 2026 | 157 | A refunded order with nothing left to pay shows **Fully paid** in the order list, not Partially paid |
+| 15 Dec 2026 | 158 | Book Delivery, Payment & Refund and Tracking are separate boxes; messages show inside the box you used; a 50% or 75% condition no longer creates a refund request; Add Refund needs a product; Mark Balance Paid under Totals; Peace Of Mind removed; the Booked list removed |
 | 5 Dec 2026 | 100 | Order page: the two boxes "Allocate from stock" and "Allocate from containers" are removed (the old page only has the per-item buttons, which do the same). New automatic stock jobs, copied from the two old cron jobs: free stock (all brands except HUMZ) and container stock (HUMZ). They give stock and set the line status (43, 5, 40 or 57) under the name FreeStock Auto or Container Auto. They stay OFF until the Render settings in docs/auto-allocation.md are added |
 | 5 Dec 2026 | 99 | Stock rules from the admin head: only HUMZ items get the red container button; every other brand gets the green free stock button. The extra status "Allocated From Container Stock" (63) is not used (assigning by hand leaves the status alone). When an order or an item is cancelled, the quantity goes back to its container and the allocation is removed (checked each time Shopify tells us the order changed). All pages use the wide layout |
 | 4 Dec 2026 | 98 | Free Stock and Container Items now look like the old pages: a bar with the count, paging, Add New and Export, a filter bar (brand or vendor, stock pills with counts, search) and one table row per item with the old columns. Container Items has an **XLSX Sheet** link to the new **Container by Vendor** page: pick This Week, This Month, Last Month, Last 2 Months, Last 6 Months, This Year, Last Year or a Custom Range and press Download XLSX for the old spreadsheet (one sheet per vendor: stock in warehouse, on the water and in production, orders in the period by HUMZ, normal, UD and shop, ratio and CBM) |
@@ -1263,3 +1264,16 @@ These will be added to this guide as soon as they are built:
 | 23 Nov 2026 | 3 | Added pictures for Delivery confirmation and Configuration, and the Remove selected step |
 | 23 Nov 2026 | 2 | Plain-language rewrite, button names checked on screen, pictures added |
 | 23 Nov 2026 | 1 | First version |
+
+
+---
+
+## Changes of 15 December 2026
+
+- **Separate boxes:** Book Delivery, Payment & Refund and Tracking each have their own box on the order page.
+- **Messages:** after you press a button, the message (saved, emailed, error) shows inside that box, under its buttons, not at the top of the page.
+- **Update Conditions (GO):** choosing 50% or 75% Refund and pressing **GO** only saves the condition. It does not add a refund request. When the customer has confirmed and you have processed the refund, open **Payment & Refund**, tick the products, fill in the details and press **Add refund**. Only then does it appear on the Refund Orders List.
+- **Add refund:** you must tick at least one product in the Items table first, as on the old page.
+- **Mark Balance Paid (under Totals):** shown only to staff given the **Mark balance paid** tick on the Permissions page (a super admin has it). Take the money in Shopify admin first, then press it and confirm: the order is marked paid in Shopify and the figures here follow. Shopify Payments orders update by themselves, so they need no button.
+- **Peace Of Mind** is no longer offered under Update Delivery & Services or in the delivery lists. Old orders keep the charge.
+- **Book Delivery** no longer lists what is booked; the FEDEX, PALLET or FUR DECO badge under each item shows it.

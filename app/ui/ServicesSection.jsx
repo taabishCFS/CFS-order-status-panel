@@ -5,7 +5,7 @@ import { draftOf, historyChanges, loadServices, requestOf, saveServices } from '
 
 // Update Delivery & Services: tick a service and give its price (VAT included) to add it to the Shopify order;
 // untick it to take it off. Changes the order total and balance. Recorded in the history.
-export default function ServicesSection({ id, writer, verified, reload, setNotice }) {
+export default function ServicesSection({ id, writer, verified, reload, setNotice, slot }) {
   const [rows, setRows] = useState(null); // [{ key, label, amountMinor }]
   const [drafts, setDrafts] = useState({});
   const [message, setMessage] = useState(null); // { tone, text }
@@ -62,6 +62,7 @@ export default function ServicesSection({ id, writer, verified, reload, setNotic
         })}
         {rows && <LegacyButton tone="navy" disabled={!verified || !dirty || busy || undefined} loading={busy || undefined} onClick={save}>Delivery & services</LegacyButton>}
         <s-text color="subdued">Amounts include VAT. Each ticked service is added to the Shopify order as its own line; unticking removes it. The customer is not emailed.</s-text>
+        {slot}
       </s-stack>
     </s-section>
   );

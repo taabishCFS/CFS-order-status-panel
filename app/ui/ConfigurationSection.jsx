@@ -11,7 +11,7 @@ const lastId = (gid) => String(gid).split('/').at(-1);
 
 // Change the options of a configured item. The configurator prices the choice and the backend posts
 // the price difference to the Shopify order; this page only shows and asks.
-export default function ConfigurationSection({ id, currency, writer, verified, reload }) {
+export default function ConfigurationSection({ id, currency, writer, verified, reload, slot }) {
   const [data, setData] = useState(null); // { lines, reason } | { error }
   const [editing, setEditing] = useState(null); // line being changed
   const [catalog, setCatalog] = useState(null); // { groups, choices } | { error }
@@ -200,6 +200,7 @@ export default function ConfigurationSection({ id, currency, writer, verified, r
             </s-stack>
           </s-box>
         ))}
+        {slot}
       </s-stack>
     </s-section>
   );

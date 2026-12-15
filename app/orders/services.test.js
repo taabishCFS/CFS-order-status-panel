@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { SERVICES, planServiceChanges, serviceChanges, readServicesInput, serviceMarker } from "./services";
 
 describe("SERVICES", () => {
-  it("lists the six legacy services with stable keys", () => {
-    expect(SERVICES.map((s) => s.key)).toEqual(["peace_of_mind", "two_man", "white_glove", "scotland", "ireland", "postcode_pa_iv_kw"]);
-    expect(SERVICES[2].label).toBe("White Glove Premium Delivery");
+  it("lists the five services with stable keys", () => {
+    expect(SERVICES.map((s) => s.key)).toEqual(["two_man", "white_glove", "scotland", "ireland", "postcode_pa_iv_kw"]);
+    expect(SERVICES[1].label).toBe("White Glove Premium Delivery");
     expect(serviceMarker("two_man")).toBe("[svc:two_man]");
   });
 });
@@ -29,8 +29,8 @@ describe("planServiceChanges", () => {
   const current = { two_man: { lineItemId: "L1", amountMinor: 5000 }, scotland: { lineItemId: "L2", amountMinor: 2500 } };
 
   it("adds a new service, removes one set to blank, and replaces one whose amount changed", () => {
-    const plan = planServiceChanges(current, { peace_of_mind: 1999, scotland: null, two_man: 6000 });
-    expect(plan.add).toEqual([{ key: "peace_of_mind", amountMinor: 1999 }, { key: "two_man", amountMinor: 6000 }]);
+    const plan = planServiceChanges(current, { white_glove: 1999, scotland: null, two_man: 6000 });
+    expect(plan.add).toEqual([{ key: "white_glove", amountMinor: 1999 }, { key: "two_man", amountMinor: 6000 }]);
     expect(plan.remove).toEqual([{ key: "scotland", lineItemId: "L2" }, { key: "two_man", lineItemId: "L1" }]);
   });
 
@@ -42,8 +42,8 @@ describe("planServiceChanges", () => {
 describe("serviceChanges", () => {
   const current = { two_man: { lineItemId: "L1", amountMinor: 5000 }, scotland: { lineItemId: "L2", amountMinor: 2500 } };
   it("lists each service whose amount differs, with its label and old and new amount in pence", () => {
-    expect(serviceChanges(current, { peace_of_mind: 1999, scotland: null, two_man: 5000, ireland: null })).toEqual([
-      { key: "peace_of_mind", label: "Peace Of Mind", from: null, to: 1999 },
+    expect(serviceChanges(current, { white_glove: 1999, scotland: null, two_man: 5000, ireland: null })).toEqual([
+      { key: "white_glove", label: "White Glove Premium Delivery", from: null, to: 1999 },
       { key: "scotland", label: "Scotland Delivery", from: 2500, to: null },
     ]);
   });

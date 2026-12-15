@@ -51,7 +51,7 @@ describe("rules", () => {
     expect(splitKeywords(" UD3163, CF43 4LT ,, ")).toEqual(["UD3163", "CF43 4LT"]);
     expect(parseBulkParams(new URLSearchParams("q=ab&brand=Acme&page=3"))).toEqual({ q: "ab", brand: "Acme", area: null, page: 3 });
     expect(keywordIndex(["zz", "ne2"], { name: "UD1", postcode: "NE2 1CD" })).toBe(1);
-    expect(deliveryTypeOf(["Sofa", "Two Man Delivery [svc:two_man]", "Peace Of Mind [svc:peace_of_mind]"])).toBe("Peace Of Mind");
+    expect(deliveryTypeOf(["Sofa", "Two Man Delivery [svc:two_man]", "Peace Of Mind [svc:peace_of_mind]"])).toBe("Two Man Delivery");
     expect(deliveryTypeOf(["Sofa"])).toBe("Free Door Delivery");
   });
   it("reads each action and refuses bad ones", () => {

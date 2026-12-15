@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import LegacyButton from './LegacyButton.jsx';
 import EmailPreviewWindow from './EmailPreviewWindow.jsx';
 import { useStaff } from './useStaff';
-import { OWN_PARTNER, PARTNERS, SLOT_OPTIONS, bookLines, bookedText, bookingLine, checkDrop, dropNumbers, loadOrderDelivery, previewBookingEmail, rescheduleLines, rescheduledText, savePartner } from './delivery';
+import { OWN_PARTNER, PARTNERS, SLOT_OPTIONS, bookLines, bookedText, checkDrop, dropNumbers, loadOrderDelivery, previewBookingEmail, rescheduleLines, rescheduledText, savePartner } from './delivery';
 
 const EMPTY = { partner: OWN_PARTNER, date: '', vanId: '', driverId: '', drop: '', amPm: '' };
 const dmy = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
@@ -13,7 +13,7 @@ const dmy = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
 //   [BOOK & EMAIL] [BOOK & SAVE] [RESCHEDULE]   Delivery Update History
 // CFS has van, driver, drop and slot; the carriers (FedEx, Pallet...) only get a date.
 // `id` is the numeric order id; `picked` is the ticked line ids.
-export default function DeliveryBookingSection({ id, lines, picked, setNotice, onLoaded, onHistory }) {
+export default function DeliveryBookingSection({ id, lines, picked, setNotice, onLoaded, onHistory, slot }) {
   const staff = useStaff();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -94,22 +94,13 @@ export default function DeliveryBookingSection({ id, lines, picked, setNotice, o
   }
 
   return (
-    <s-section heading="Book Delivery">
+    <s-section>
       <s-stack gap="base">
         {error && <s-banner tone="critical" dismissible onDismiss={() => setError(null)}>{error}</s-banner>}
         {staff === null && <s-banner tone="warning">Booking a delivery needs a verified Shopify staff sign-in.</s-banner>}
 
-        {data && data.bookings.length > 0 && (
-          <s-stack gap="small-200">
-            <s-text type="strong">Booked</s-text>
-            {data.bookings.map((b) => (
-              <s-stack key={b.lineId} gap="none">
-                <s-text>{nameOf(b.lineId)}: {bookingLine(b)}</s-text>
-                {b.confirmNote && <s-text color="subdued">Customer note: {b.confirmNote}</s-text>}
-              </s-stack>
-            ))}
-          </s-stack>
-        )}
+        {/* The old Book Delivery box has no list of what is booked (the FEDEX / CFS badge in the Items table shows it); only the customer's own note is kept. */}
+        {(data?.bookings ?? []).filter((b) => b.confirmNote).map((b) => <s-text key={b.lineId} color="subdued">Customer note ({nameOf(b.lineId)}): {b.confirmNote}</s-text>)}
 
         {/* SAVE sits beside the list, as on the old page. An inline s-stack wraps it underneath because the list is full width. */}
         <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end' }}>
@@ -189,6 +180,8 @@ export default function DeliveryBookingSection({ id, lines, picked, setNotice, o
             <s-button slot="secondary-actions" onClick={() => setRescheduling(false)}>Cancel</s-button>
           </s-banner>
         )}
+
+        {slot}
 
         {showHistory && (
           <s-stack gap="small-200">

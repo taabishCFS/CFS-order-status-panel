@@ -9,6 +9,8 @@ import CollapsibleBox from './CollapsibleBox.jsx';
 import { BTN_CSS } from './LegacyButton.jsx';
 import InternalNotesSection from './InternalNotesSection.jsx';
 import ItemActionsBar from './ItemActionsBar.jsx';
+import InlineNotice from './InlineNotice.jsx';
+import MarkBalancePaid from './MarkBalancePaid.jsx';
 import ConfigurationSection from './ConfigurationSection.jsx';
 import CustomerSection from './CustomerSection.jsx';
 import DamageSection from './DamageSection.jsx';
@@ -193,6 +195,14 @@ export default function OrderDetailPage({ id }) {
     );
   };
 
+  // Each box shows its own messages under its buttons: `at('name')` gives that box a setNotice, a writer and the slot to show them in.
+  const at = (name) => ({
+    setNotice: (n) => setNotice(n ? { ...n, scope: name } : null),
+    writer: { ...writer, write: (build, actor) => writer.write(build, actor, name) },
+    slot: <InlineNotice notice={notice} scope={name} onDismiss={() => setNotice(null)} onRefresh={reload} />,
+  });
+  const customerAt = (part) => at(`customer-${part}`);
+
   return (
     <s-page inlineSize="large">
       <style>{LAYOUT_CSS}</style>
@@ -201,7 +211,7 @@ export default function OrderDetailPage({ id }) {
       <s-button slot="secondary-actions" href={`shopify://admin/orders/${id}`}>Open in Shopify</s-button>
       <s-button slot="primary-action" onClick={async () => { setRefreshClicked(true); try { await reload(); } finally { setRefreshClicked(false); } }} loading={(loading && refreshClicked) || undefined}>Refresh</s-button>
 
-      {notice && (
+      {notice && !notice.scope && (
         <s-banner tone={notice.tone}>
           {notice.text}
           {notice.refresh && <s-button slot="secondary-actions" onClick={reload}>Refresh</s-button>}
@@ -228,12 +238,12 @@ export default function OrderDetailPage({ id }) {
           <CustomerSection {...customerProps} part="billing" />
           <CustomerSection {...customerProps} part="info" />
           <CustomerSection {...customerProps} part="instructions" />
-          <NotesSection key={detail.state.instructions?.at ?? 'none'} detail={detail} writer={writer} part="instructions" />
+          <NotesSection key={detail.state.instructions?.at ?? 'none'} detail={detail} {...at("instructions")} part="instructions" />
         </Column>
         <Column>
-          <CustomerSection {...customerProps} part="shipping" />
-          <ReviewSection id={id} verified={verified} emails={emails} setNotice={setNotice} />
-          <BalanceReminderSection id={id} balance={detail.breakdown.balance} verified={verified} emails={emails} setNotice={setNotice} />
+          <CustomerSection {...customerProps} {...customerAt("shipping")} part="shipping" />
+          <ReviewSection id={id} verified={verified} emails={emails} {...at("review")} />
+          <BalanceReminderSection id={id} balance={detail.breakdown.balance} verified={verified} emails={emails} {...at("balance")} />
           <AssignedStockBox id={id} verified={verified} />
         </Column>
         <div className="cfs-col cfs-col3">
@@ -242,17 +252,21 @@ export default function OrderDetailPage({ id }) {
           </s-section>
           <SupplierInvoiceSection id={id} lines={lines} currency={currency} verified={verified} />
           <CollapsibleBox heading="Expected date & customer update">
-            <ExpectedDateSection id={id} orderId={orderId} detail={detail} verified={verified} picked={picked} writer={writer} setNotice={setNotice} emails={emails}
+            <ExpectedDateSection id={id} orderId={orderId} detail={detail} verified={verified} picked={picked} {...at("expected")} emails={emails}
               history={<ExpectedHistoryLink history={[...state.history, ...older.entries]} bookings={deliveryLog} lines={lines} canShowOlder={canShowOlder} loadingOlder={older.loading} onShowOlder={showOlder} />} />
           </CollapsibleBox>
-          <CollapsibleBox heading="Customer Updates & Delivery">
-            <DeliveryBookingSection id={id} lines={lines} picked={picked} setNotice={setNotice} onLoaded={setBookings} onHistory={setDeliveryLog} />
-            <RefundSection id={id} detail={detail} picked={picked} writer={writer} verified={verified} setNotice={setNotice} />
-            <TrackingSection orderId={orderId} detail={detail} writer={writer} setNotice={setNotice} emails={emails} />
+          <CollapsibleBox heading="Book Delivery">
+            <DeliveryBookingSection id={id} lines={lines} picked={picked} {...at("delivery")} onLoaded={setBookings} onHistory={setDeliveryLog} />
+          </CollapsibleBox>
+          <CollapsibleBox heading="Payment & Refund">
+            <RefundSection id={id} detail={detail} picked={picked} verified={verified} {...at("refund")} />
+          </CollapsibleBox>
+          <CollapsibleBox heading="Tracking">
+            <TrackingSection orderId={orderId} detail={detail} emails={emails} {...at("tracking")} />
           </CollapsibleBox>
         </div>
         <div className="cfs-status-wrap">
-          <StatusSection orderId={orderId} detail={detail} picked={picked} loading={loading} loadFailed={loadFailed} writer={writer} setNotice={setNotice} emails={emails}
+          <StatusSection orderId={orderId} detail={detail} picked={picked} loading={loading} loadFailed={loadFailed} {...at("status")} emails={emails}
             historyLink={<StatusHistoryLink history={[...state.history, ...older.entries]} lines={lines} canShowOlder={canShowOlder} loadingOlder={older.loading} onShowOlder={showOlder} />} />
         </div>
       </div>
@@ -308,13 +322,13 @@ export default function OrderDetailPage({ id }) {
         </s-table>
       </s-section>
 
-      <ItemActionsBar orderId={orderId} id={id} lines={lines} picked={picked} writer={writer} verified={verified} reload={reload} setNotice={setNotice} emails={emails} />
-      <ConfigurationSection id={id} currency={currency} writer={writer} verified={verified} reload={reload} />
+      <ItemActionsBar orderId={orderId} id={id} lines={lines} picked={picked} verified={verified} reload={reload} emails={emails} {...at("items")} />
+      <ConfigurationSection id={id} currency={currency} verified={verified} reload={reload} {...at("configuration")} />
 
       <div className="cfs-cols cfs-cols2">
         <Column>
           <InternalNotesSection id={id} verified={verified} />
-          <EmailComposer id={id} verified={verified} canSend emails={emails} setNotice={setNotice} />
+          <EmailComposer id={id} verified={verified} canSend emails={emails} {...at("composer")} />
           <EmailsSection emails={emails} canRetry={Boolean(verified)} />
           <DamageSection id={id} lines={lines} verified={verified} />
         </Column>
@@ -335,9 +349,10 @@ export default function OrderDetailPage({ id }) {
           <TotalRow label="Paid" value={money(detail.breakdown.paid)} />
           <TotalRow label="Balance" value={money(detail.breakdown.balance)} />
           {detail.breakdown.refunded && Number(detail.breakdown.refunded.amount) > 0 && <TotalRow label="Refunded" value={money(detail.breakdown.refunded)} />}
+          <MarkBalancePaid id={id} balance={detail.breakdown.balance} reload={reload} {...at("totals")} />
         </s-stack>
       </s-section>
-          <ServicesSection id={id} writer={writer} verified={verified} reload={reload} setNotice={setNotice} />
+          <ServicesSection id={id} verified={verified} reload={reload} {...at("services")} />
       <s-section heading={`Activity log (${log.length}${canShowOlder ? '+' : ''})`}>
         <style>{LOG_CSS}</style>
         {lastOpen !== undefined && <s-text color="subdued">{lastOpen ? `Last opened by ${lastOpen.name} on ${when(lastOpen.at)}` : 'Not opened by anyone before you.'}</s-text>}

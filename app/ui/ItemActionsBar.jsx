@@ -6,7 +6,7 @@ import ProductSection from './ProductSection.jsx';
 // The legacy button bars under the items table: Delivery Confirm, Delivery Not Confirm and Add To Accounts on the first bar;
 // Replacement and Add New Product on the grey bar. The first three act on the ticked items. Replacement (one ticked item) and
 // Add New Product open the Brand, Range, Product, Qty and Update list on the same bar.
-export default function ItemActionsBar({ orderId, id, lines, picked, writer, verified, reload, setNotice, emails }) {
+export default function ItemActionsBar({ orderId, id, lines, picked, writer, verified, reload, setNotice, emails, slot }) {
   const [panel, setPanel] = useState(null); // null, 'replace' or 'add'
   const toggle = (which) => setPanel((p) => (p === which ? null : which));
   return (
@@ -23,6 +23,7 @@ export default function ItemActionsBar({ orderId, id, lines, picked, writer, ver
           <ProductSection key={panel} mode={panel} id={id} lines={lines} picked={picked} writer={writer} verified={verified} reload={reload} setNotice={setNotice} onClose={() => setPanel(null)} />
         )}
       </div>
+      {slot}
     </div>
   );
 }

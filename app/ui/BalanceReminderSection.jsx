@@ -4,7 +4,7 @@ import { sendBalanceReminder } from './balanceReminder';
 
 // "Send balance reminder" (old order page): emails the customer the Gentle Reminder: Balance Payment with Shopify's pay link.
 // Shown only while the order owes money. The same email also goes out by itself for Instock orders (daily job).
-export default function BalanceReminderSection({ id, balance, verified, emails, setNotice }) {
+export default function BalanceReminderSection({ id, balance, verified, emails, setNotice, slot }) {
   const [busy, setBusy] = useState(false);
   if (!balance || !(Number(balance.amount) > 0)) return null;
 
@@ -25,6 +25,7 @@ export default function BalanceReminderSection({ id, balance, verified, emails, 
         <s-text>Balance to pay: <strong>£{Number(balance.amount).toFixed(2)}</strong></s-text>
         <LegacyButton tone="navy" disabled={!verified || undefined} loading={busy || undefined} onClick={send}>Send balance reminder</LegacyButton>
         <s-text color="subdued">Emails the customer a gentle reminder with Shopify's payment link. Copies go to customer service and the admin.</s-text>
+        {slot}
       </s-stack>
     </s-section>
   );

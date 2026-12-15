@@ -31,7 +31,7 @@ function AddressRows({ fields, email, phone }) {
 // Shipping, email and phone can be edited (saved in Shopify, then recorded in the history).
 // Shopify does not let an app change a billing address, so that one is read-only.
 // `part` shows only one block ('billing', 'shipping', 'info' or 'instructions') so the order page can place each in its own column; with no part all four show.
-export default function CustomerSection({ id, orderId, detail, customer, writer, verified, reload, setNotice, statusLabel, part }) {
+export default function CustomerSection({ id, orderId, detail, customer, writer, verified, reload, setNotice, statusLabel, part, slot }) {
   const [form, setForm] = useState(null); // null = not editing
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -39,7 +39,8 @@ export default function CustomerSection({ id, orderId, detail, customer, writer,
   if (!customer) return <s-section heading="Customer"><s-text>Loading…</s-text></s-section>;
   if (customer.restricted) return <s-section heading="Customer"><s-text>Customer details restricted.</s-text></s-section>;
 
-  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.currentTarget.value }));
+  // Read the value now: a later state update would find the event's target already gone.
+  const set = (key) => (e) => { const value = e.currentTarget.value; setForm((f) => ({ ...f, [key]: value })); };
   const changes = form ? contactChanges(customer, form) : [];
   const info = customer.info;
 
@@ -96,6 +97,7 @@ export default function CustomerSection({ id, orderId, detail, customer, writer,
             </s-stack>
           </s-stack>
         )}
+        {slot}
       </s-section>}
 
       {(!part || part === 'info') && <s-section heading="Order information">

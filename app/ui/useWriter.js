@@ -17,7 +17,8 @@ export function useWriter({ orderId, detail, refresh, setNotice, afterSave, veri
 
   useEffect(() => { fetchStaffActor().then(setStaff); }, []);
 
-  async function write(build, actorOverride = null) {
+  async function write(build, actorOverride = null, scope = undefined) {
+    const say = (n) => setNotice(n && scope ? { ...n, scope } : n);
     setNotice(null);
     lastError.current = null;
     let actor;
@@ -26,7 +27,7 @@ export function useWriter({ orderId, detail, refresh, setNotice, afterSave, veri
       actor = actorOverride ?? resolveActor(staff ?? verifiedActor(verified), name);
     } catch (e) {
       lastError.current = e.message;
-      setNotice({ tone: 'warning', text: e.message });
+      say({ tone: 'warning', text: e.message });
       return false;
     }
     setSaving(true);
@@ -39,10 +40,10 @@ export function useWriter({ orderId, detail, refresh, setNotice, afterSave, veri
       await refresh();
     } else if (result.reason === 'stale') {
       lastError.current = 'Someone else changed this order. Refresh to see the latest before saving again.';
-      setNotice({ tone: 'warning', text: 'Someone else changed this order. Refresh to see the latest before saving again.', refresh: true });
+      say({ tone: 'warning', text: 'Someone else changed this order. Refresh to see the latest before saving again.', refresh: true });
     } else {
       lastError.current = result.message;
-      setNotice({ tone: 'critical', text: `Not saved: ${result.message}` });
+      say({ tone: 'critical', text: `Not saved: ${result.message}` });
     }
     setSaving(false);
     return ok;
