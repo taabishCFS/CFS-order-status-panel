@@ -8,7 +8,7 @@ function fake({ lines = [], stock = [], containers = [], orders } = {}) {
   const db = {
     s,
     orderLine: {
-      findMany: async ({ where }) => s.lines.filter((l) => (!where.lineStatusId || where.lineStatusId.in.includes(l.lineStatusId)) && l.quantity > 0),
+      findMany: async ({ where }) => s.lines.filter((l) => (!where.lineStatusId || where.lineStatusId.in.includes(l.lineStatusId)) && l.quantity > 0 && (!where.orderId || (where.orderId.in ? where.orderId.in.includes(l.orderId) : where.orderId === l.orderId))),
       findFirst: async ({ where }) => s.lines.find((l) => l.lineId === where.lineId && l.orderId === where.orderId) ?? null,
     },
     order: {
@@ -94,6 +94,13 @@ describe("free stock job", () => {
 });
 
 describe("container job", () => {
+  it("with orderIds, only looks at those orders (Process Order)", async () => {
+    const db = fake({ lines: [L({ vendor: "HUMZ" }), L({ vendor: "HUMZ", orderId: "O2", lineId: "L2" })], containers: [CS({ qty: 5 })] });
+    const { deps } = statusDeps();
+    const r = await runContainerJob(db, { shop: "s", graphql: null, now: new Date("2026-12-05T10:00:00Z"), orderIds: ["O2"], deps });
+    expect(r.looked).toBe(1);
+    expect(db.s.cAlloc.map((a) => a.lineId)).toEqual(["L2"]);
+  });
   const humz = (o = {}) => L({ vendor: "HUMZ", ...o });
   it("arrived container: gives stock and sets 43", async () => {
     const db = fake({ lines: [humz()], containers: [CS()] });

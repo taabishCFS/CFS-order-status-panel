@@ -54,3 +54,7 @@ The old `cronInstockBalance` job. An order is chased when it still owes money, i
 
 ## New order first status (8 Dec 2026)
 Every new order's lines get Payment Process (status 1) from the orders/create webhook, for every shop. It no longer depends on `AUTO_ALLOCATE_SHOPS`. Only the repeat-TNT mark still waits for that setting.
+
+
+## At once after Process Order (15 Dec 2026)
+As in the old system, pressing **Process Order** now also runs both jobs for the processed orders straight away (`POST /api/allocate-order`), so a container or free stock line becomes Allocated From Stock (or Container Stock, Due In Stock, Part Order In Stock) without waiting for the 30-minute timer. It only runs for shops in `AUTO_ALLOCATE_SHOPS`. If the timer happens to be running at that moment, it does nothing and the timer picks the order up. A failure here is not shown to staff; the timer is the backup.

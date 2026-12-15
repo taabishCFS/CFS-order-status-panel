@@ -142,6 +142,13 @@ export async function callProcess(a: ProcessCall, fetchFn: typeof fetch = fetch)
   }
 }
 
+/** Ask the server to give these orders their stock now. Never throws: the timer covers any miss. */
+async function allocateNow(orderIds: string[]): Promise<void> {
+  try {
+    await callBackendResult('/api/allocate-order', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ orderIds }) });
+  } catch { /* the timer will do it */ }
+}
+
 /** orderId -> line ids, the shape the bulk status save wants. */
 export function groupProcessed(lines: { lineId: string; orderId: string }[]): Map<string, string[]> {
   const groups = new Map<string, string[]>();
@@ -169,7 +176,7 @@ export function processText(action: 'order' | 'chaseup', r: ProcessReply, failed
  */
 export async function processOrder(
   a: { lineIds?: string[]; orderIds?: string[]; actor: Actor; key: string },
-  deps: { call?: typeof callProcess; bulk?: typeof bulkChangeStatus; bulkDeps?: BulkDeps } = {},
+  deps: { call?: typeof callProcess; bulk?: typeof bulkChangeStatus; bulkDeps?: BulkDeps; allocate?: (orderIds: string[]) => Promise<void> } = {},
 ): Promise<{ ok: true; tone: 'success' | 'warning'; text: string } | { ok: false; message: string }> {
   const call = deps.call ?? callProcess;
   const bulk = deps.bulk ?? bulkChangeStatus;
@@ -179,6 +186,9 @@ export async function processOrder(
   if (sent.data.processedLines.length > 0) {
     const result = await bulk({ groups: groupProcessed(sent.data.processedLines), status: statusById(ORDER_IN_PROGRESS) as CfsStatus, actor: a.actor, deps: deps.bulkDeps });
     failed = result.failed.length;
+    // Like the old system, free and container stock is given at once (the 30-minute timer is the backup, so a failure here is not shown).
+    const saved = result.saved ?? [];
+    if (saved.length > 0) await (deps.allocate ?? allocateNow)(saved);
   }
   const text = processText('order', sent.data, failed);
   return { ok: true, tone: failed > 0 || sent.data.noSupplier.length > 0 ? 'warning' : 'success', text };

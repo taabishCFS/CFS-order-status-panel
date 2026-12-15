@@ -62,6 +62,16 @@ describe('processOrder', () => {
     expect([...arg.groups]).toEqual([['o1', ['l1', 'l2']], ['o2', ['l3']]]);
     expect(arg.status.id).toBe(3);
   });
+  it('asks for stock to be given at once to the orders it saved, and still succeeds if that fails', async () => {
+    const call = vi.fn(async () => ({ ok: true as const, data: base }));
+    const bulk = vi.fn(async () => ({ saved: ['o1'], failed: [{ orderId: 'o2', message: 'stale' }] }));
+    const allocate = vi.fn(async () => {});
+    await processOrder({ lineIds: ['l1'], actor, key: 'k' }, { call, bulk, allocate });
+    expect(allocate).toHaveBeenCalledWith(['o1']);
+    const r = await processOrder({ lineIds: ['l1'], actor, key: 'k' }, { call, bulk: async () => ({ saved: [], failed: [] }), allocate });
+    expect(r.ok).toBe(true);
+    expect(allocate).toHaveBeenCalledTimes(1);
+  });
   it('changes no status when the email step fails', async () => {
     const bulk = vi.fn();
     const r = await processOrder({ lineIds: ['l1'], actor, key: 'k' }, { call: async () => ({ ok: false as const, message: 'no' }), bulk });

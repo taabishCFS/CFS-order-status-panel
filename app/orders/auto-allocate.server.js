@@ -70,9 +70,9 @@ async function nameMap(db, shop, orderIds) {
 }
 
 /** Free stock job. Returns a summary { looked, allocated, partial, done, nostock, errors: [...] }. */
-export async function runFreeStockJob(db, { shop, graphql, dryRun = false, deps = {} }) {
+export async function runFreeStockJob(db, { shop, graphql, dryRun = false, orderIds = null, deps = {} }) {
   const out = { job: "free stock", looked: 0, allocated: 0, partial: 0, done: 0, nostock: 0, errors: [], lines: [] };
-  const lines = await db.orderLine.findMany({ where: { shop, quantity: { gt: 0 }, lineStatusId: { in: FREE_ELIGIBLE }, sku: { not: null } }, take: LINE_LIMIT });
+  const lines = await db.orderLine.findMany({ where: { shop, quantity: { gt: 0 }, lineStatusId: { in: FREE_ELIGIBLE }, sku: { not: null }, ...(orderIds ? { orderId: { in: orderIds } } : {}) }, take: LINE_LIMIT });
   const orders = await nameMap(db, shop, [...new Set(lines.map((l) => l.orderId))]);
   const todo = lines.filter((l) => orders.has(l.orderId) && freeLineEligible(l, orders.get(l.orderId).name))
     .sort((a, b) => new Date(orders.get(b.orderId).createdAt) - new Date(orders.get(a.orderId).createdAt));
@@ -108,10 +108,10 @@ export async function runFreeStockJob(db, { shop, graphql, dryRun = false, deps 
 }
 
 /** Container job (HUMZ only). Same summary shape. */
-export async function runContainerJob(db, { shop, graphql, now = new Date(), dryRun = false, deps = {} }) {
+export async function runContainerJob(db, { shop, graphql, now = new Date(), dryRun = false, orderIds = null, deps = {} }) {
   const out = { job: "container", looked: 0, allocated: 0, partial: 0, done: 0, nostock: 0, errors: [], lines: [] };
   const today = todayUk(now);
-  const lines = await db.orderLine.findMany({ where: { shop, quantity: { gt: 0 }, lineStatusId: { in: CONTAINER_ELIGIBLE }, sku: { not: null } }, take: LINE_LIMIT });
+  const lines = await db.orderLine.findMany({ where: { shop, quantity: { gt: 0 }, lineStatusId: { in: CONTAINER_ELIGIBLE }, sku: { not: null }, ...(orderIds ? { orderId: { in: orderIds } } : {}) }, take: LINE_LIMIT });
   const orders = await nameMap(db, shop, [...new Set(lines.map((l) => l.orderId))]);
   const todo = lines.filter((l) => orders.has(l.orderId) && containerLineEligible(l, orders.get(l.orderId).name))
     .sort((a, b) => new Date(orders.get(b.orderId).createdAt) - new Date(orders.get(a.orderId).createdAt));
@@ -158,13 +158,13 @@ async function writeStatuses(db, { shop, graphql, perOrder, orders, actor, out, 
 }
 
 let running = false;
-/** Both jobs for one shop. Only one run at a time (a second call while one is running is told so). */
-export async function runAutoAllocation(db, { shop, graphql, dryRun = false, now = new Date(), deps = {} }) {
+/** Both jobs for one shop (or only for `orderIds`, which is what Process Order does for the order just processed). Only one run at a time (a second call while one is running is told so). */
+export async function runAutoAllocation(db, { shop, graphql, dryRun = false, now = new Date(), orderIds = null, deps = {} }) {
   if (running) return { skipped: "already running" };
   running = true;
   try {
-    const free = await runFreeStockJob(db, { shop, graphql, dryRun, deps });
-    const container = await runContainerJob(db, { shop, graphql, dryRun, now, deps });
+    const free = await runFreeStockJob(db, { shop, graphql, dryRun, orderIds, deps });
+    const container = await runContainerJob(db, { shop, graphql, dryRun, now, orderIds, deps });
     return { shop, dryRun, at: now.toISOString(), jobs: [free, container] };
   } finally {
     running = false;
