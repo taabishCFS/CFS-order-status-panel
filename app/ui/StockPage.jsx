@@ -4,7 +4,8 @@ import EmptyState from './EmptyState.jsx';
 import { useStaff } from './useStaff';
 import Pager from './Pager.jsx';
 import { rangeText } from './orderList';
-import { VIEW_OPTIONS, addFreeStock, addedOn, deleteFreeStock, editFrom, sourceLines, emptyInput, inputProblem, loadFreeStock, updateFreeStock } from './freeStock';
+import { addFreeStock, addedOn, editFrom, sourceLines, emptyInput, inputProblem, loadFreeStock, makeActive, removeMany, removedText, takeBack, updateFreeStock } from './freeStock';
+import { loadPermissions } from './permissions';
 import { MAX_IMPORT_BYTES, importFreeStock, importSummary, parseFreeStockCsv } from './freeStockImport';
 import { loadReportLink } from './reports';
 import { LegacyBarCss } from './LegacyBar.jsx';
@@ -20,14 +21,16 @@ export default function StockPage() {
   const [problems, setProblems] = useState([]);
   const [busy, setBusy] = useState(null);
   const [search, setSearch] = useState('');
-  const [view, setView] = useState('available');
+  const [view, setView] = useState('active');
+  const [mayStock, setMayStock] = useState(false); // may remove items and take allocations back (the "stock" permission)
+  const [picked, setPicked] = useState([]); // ids of the ticked rows
   const [type, setType] = useState('');
   const [brand, setBrand] = useState('');
   const [collection, setCollection] = useState('');
   const [page, setPage] = useState(1);
   const [form, setForm] = useState(emptyInput());
   const [editing, setEditing] = useState(null); // { id, form } for the card being corrected
-  const [deleting, setDeleting] = useState(null); // id of the card waiting for "Yes, delete"
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const staff = useStaff(); // undefined while checking, null when nobody can be verified
   const dropZone = useRef(null);
   const timer = useRef(null);
@@ -35,7 +38,7 @@ export default function StockPage() {
   const load = useCallback(async (next = {}) => {
     const q = { search, view, type, brand, collection, group: 'free', page, ...next };
     const res = await loadFreeStock(q);
-    if (res.ok) { setData(res.data); setError(null); } else setError(res.message);
+    if (res.ok) { setData(res.data); setError(null); setPicked([]); setConfirmRemove(false); } else setError(res.message);
   }, [search, view, type, brand, collection, page]);
 
   // Reload when the view, type or page changes straight away; typing in the search waits a moment.
@@ -44,6 +47,12 @@ export default function StockPage() {
     timer.current = setTimeout(load, search ? 300 : 0);
     return () => clearTimeout(timer.current);
   }, [load, search]);
+
+  useEffect(() => {
+    let live = true;
+    loadPermissions().then((r) => { if (live && r.ok) setMayStock(r.data.me.keys.includes('stock') || r.data.me.keys.includes('super_admin')); });
+    return () => { live = false; };
+  }, []);
 
   const set = (name) => (e) => setForm((f) => ({ ...f, [name]: e.currentTarget.value }));
 
@@ -56,9 +65,9 @@ export default function StockPage() {
     if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
     setNotice({ tone: 'success', text: `Added ${form.qty} x ${form.productCode} (${form.brand}).` });
     setForm(emptyInput());
-    setView('available');
+    setView('active');
     setPage(1);
-    load({ view: 'available', page: 1 });
+    load({ view: 'active', page: 1 });
   }
 
   const setEdit = (name) => (e) => setEditing((c) => ({ ...c, form: { ...c.form, [name]: e.currentTarget.value } }));
@@ -82,13 +91,24 @@ export default function StockPage() {
     load();
   }
 
-  async function remove(it) {
-    setBusy(`${it.id}:delete`);
-    const res = await deleteFreeStock(it.id);
+  // The Remove button: the warehouse says these are not there, so they move to Inactive. Make Active puts them back.
+  async function moveTicked(toActive) {
+    setBusy(toActive ? 'activate' : 'remove');
+    const res = toActive ? await makeActive(picked) : await removeMany(picked);
     setBusy(null);
-    setDeleting(null);
+    setConfirmRemove(false);
     if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
-    setNotice({ tone: 'success', text: `Deleted ${it.productCode} (${it.brand}).` });
+    setNotice({ tone: 'success', text: toActive ? `Put ${res.changed} item${res.changed === 1 ? '' : 's'} back on the Active list.` : removedText(res.removed, res.kept) });
+    load();
+  }
+
+  // The red cross under Allocate: take that allocation back so the quantity returns to the stock row.
+  async function takeBackOne(a) {
+    setBusy(`${a.id}:back`);
+    const res = await takeBack(a.orderId, a.id);
+    setBusy(null);
+    if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
+    setNotice({ tone: 'success', text: `Took ${a.orderName} x${a.qty} back.` });
     load();
   }
 
@@ -115,9 +135,9 @@ export default function StockPage() {
       if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
       setNotice({ tone: res.result.rejectedCount ? 'warning' : 'success', text: importSummary(res.result) });
       setProblems(res.result.rejected);
-      setView('available');
+      setView('active');
       setPage(1);
-      await load({ view: 'available', page: 1 });
+      await load({ view: 'active', page: 1 });
     } catch {
       setNotice({ tone: 'critical', text: 'That file could not be read. Save it as CSV (comma separated) and try again.' });
     } finally {
@@ -158,6 +178,17 @@ export default function StockPage() {
           {data && data.pageCount > 1 && <Pager page={data.page} pageCount={data.pageCount} all={false} onPage={setPage} />}
           <span className="cfs-grow" />
           <LegacyButton tone="navy" onClick={() => document.getElementById('add-free-stock')?.scrollIntoView({ behavior: 'smooth' })}>Add New</LegacyButton>
+          {mayStock && (confirmRemove ? (
+            <span className="cfs-inline">
+              <span>Move {picked.length} item{picked.length === 1 ? '' : 's'} to Inactive?</span>
+              <LegacyButton tone="red" onClick={() => moveTicked(false)} loading={busy === 'remove' || undefined}>Yes</LegacyButton>
+              <LegacyButton tone="grey" onClick={() => setConfirmRemove(false)}>Cancel</LegacyButton>
+            </span>
+          ) : view === 'inactive' ? (
+            <LegacyButton tone="navy" disabled={picked.length === 0 || busy !== null || undefined} loading={busy === 'activate' || undefined} onClick={() => moveTicked(true)}>Make Active</LegacyButton>
+          ) : (
+            <LegacyButton tone="red" disabled={picked.length === 0 || busy !== null || undefined} onClick={() => setConfirmRemove(true)}>Remove</LegacyButton>
+          ))}
           <LegacyButton tone="grey" onClick={() => download('freestock', 'The stock list is ready (the link works for 5 minutes).')} loading={busy === 'freestock' || undefined}>Export</LegacyButton>
         </div>
         <div className="cfs-bar cfs-band">
@@ -177,7 +208,7 @@ export default function StockPage() {
             <option value="collected">Collected</option>
           </select>
           <span className="cfs-pills">
-            {[['available', 'In stock', true], ['used', 'Zero qty', false], ['all', 'All', false]].map(([v, label, warm]) => (
+            {[['active', 'Active', false], ['inactive', 'Inactive', false], ['instock', 'In stock', true], ['zero', 'Zero qty', false]].map(([v, label, warm]) => (
               <button type="button" key={v} className={`cfs-pill-b${view === v ? ' on' : ''}${warm ? ' warm' : ''}`} aria-pressed={view === v} onClick={() => { setView(v); setPage(1); }}>
                 {label}{data?.counts ? ` (${data.counts[v]})` : ''}
               </button>
@@ -213,17 +244,17 @@ export default function StockPage() {
               </s-stack>
             </s-box>
       )}
-      {data && items.length === 0 && <EmptyState title="Nothing to show" hint={search.trim() ? 'Nothing matches that search.' : view === 'available' ? 'No free stock yet. Add some below.' : 'Nothing here.'} />}
+      {data && items.length === 0 && <EmptyState title="Nothing to show" hint={search.trim() ? 'Nothing matches that search.' : view === 'active' ? 'No active free stock yet. Add some below.' : 'Nothing here.'} />}
       {items.length > 0 && (
         <div className="cfs-tblwrap">
           <table className="cfs-tbl">
             <thead>
-              <tr><th>fld</th><th>Order</th><th>Items</th><th>Code</th><th>Brand</th><th>Qty</th><th>Cost</th><th>WHS Code</th><th>Remarks</th><th>Type</th><th>Allocate</th><th>Collection ?</th><th></th></tr>
+              <tr><th><input type="checkbox" aria-label="Select all on this page" checked={items.length > 0 && picked.length === items.length} onChange={() => setPicked(picked.length === items.length ? [] : items.map((i) => i.id))} />fld</th><th>Order</th><th>Items</th><th>Code</th><th>Brand</th><th>Qty</th><th>Cost</th><th>WHS Code</th><th>Remarks</th><th>Type</th><th>Allocate</th><th>Collection ?</th><th></th></tr>
             </thead>
             <tbody>
               {items.map((it) => (
                 <tr key={it.id}>
-                  <td className="ctr"><span className="red">{it.seq}</span></td>
+                  <td className="ctr"><input type="checkbox" aria-label={`Select ${it.productName}`} checked={picked.includes(it.id)} onChange={() => setPicked((p) => (p.includes(it.id) ? p.filter((x) => x !== it.id) : [...p, it.id]))} /><br /><span className="red">{it.seq}</span></td>
                   <td>{sourceLines(it.sourceOrder).map((l, i) => <div key={i}>{l}</div>)}</td>
                   <td>{it.productName}</td>
                   <td>{it.productCode}</td>
@@ -233,7 +264,14 @@ export default function StockPage() {
                   <td>{it.warehouseCode}</td>
                   <td className="small" style={{ whiteSpace: 'pre-line' }}>{[it.rma && `RMA ${it.rma}`, it.remarks].filter(Boolean).join('\n')}</td>
                   <td className="ctr"><span className="green">{String(it.itemType || 'freeStock').toUpperCase()}</span>{it.addedByName && <><br />{String(it.addedByName).toUpperCase()}</>}{addedOn(it.createdAt) && <><br /><span style={{ color: '#e8590c' }}>{addedOn(it.createdAt)}</span></>}</td>
-                  <td className="small">{it.allocatedTo?.join(', ')}</td>
+                  <td className="small">
+                    {(it.allocations ?? []).map((a) => (
+                      <div key={a.id} className="red">
+                        {a.orderName} x{a.qty}
+                        {mayStock && <button type="button" className="cfs-x" aria-label={`Take ${a.orderName} back`} title="Take this allocation back" disabled={busy !== null || undefined} onClick={() => takeBackOne(a)}>{busy === `${a.id}:back` ? '...' : '✖'}</button>}
+                      </div>
+                    ))}
+                  </td>
                   <td>
                     <select aria-label="Collection" value={it.collection ?? ''} disabled={!canWrite || undefined} onChange={(e) => setCollectionOf(it, e.target.value)}>
                       <option value="">--</option>
@@ -242,18 +280,7 @@ export default function StockPage() {
                     </select>
                   </td>
                   <td>
-                    {deleting === it.id ? (
-                      <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                        <span>Delete?</span>
-                        <LegacyButton tone="red" onClick={() => remove(it)} loading={busy === `${it.id}:delete` || undefined}>Yes</LegacyButton>
-                        <LegacyButton tone="grey" onClick={() => setDeleting(null)}>No</LegacyButton>
-                      </span>
-                    ) : (
-                      <span style={{ display: 'inline-flex', gap: 6 }}>
-                        <LegacyButton tone="navy" disabled={!canWrite || undefined} onClick={() => { setDeleting(null); setEditing({ id: it.id, form: editFrom(it) }); }}>Edit</LegacyButton>
-                        <LegacyButton tone="red" disabled={!canWrite || undefined} onClick={() => { setEditing(null); setDeleting(it.id); }}>Delete</LegacyButton>
-                      </span>
-                    )}
+                    <LegacyButton tone="navy" disabled={!canWrite || undefined} onClick={() => setEditing({ id: it.id, form: editFrom(it) })}>Edit</LegacyButton>
                   </td>
                 </tr>
               ))}

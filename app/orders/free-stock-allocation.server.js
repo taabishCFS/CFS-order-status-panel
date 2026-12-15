@@ -32,7 +32,7 @@ export async function getOrderStock(db, shop, orderId) {
   ]);
   const skus = [...new Set(lines.map((l) => (l.sku ?? "").trim()).filter(Boolean))];
   const stock = skus.length
-    ? await db.freeStock.findMany({ where: { shop, qty: { gt: 0 }, OR: skus.map((sku) => ({ productCode: { equals: sku, mode: "insensitive" } })) }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] })
+    ? await db.freeStock.findMany({ where: { shop, qty: { gt: 0 }, isActive: true, OR: skus.map((sku) => ({ productCode: { equals: sku, mode: "insensitive" } })) }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] })
     : [];
   const options = {};
   for (const line of lines) {
@@ -85,11 +85,11 @@ export async function removeAllocation(db, { shop, orderId, allocationId }) {
   });
 }
 
-/** Orders each stock item was given to, for the Stock page: { [freeStockId]: ["#1038 x1", ...] }. */
+/** Orders each stock item was given to, for the Stock page: { [freeStockId]: [{ id, orderId, orderName, qty }, ...] }. */
 export async function allocationsByStock(db, shop, freeStockIds) {
   if (freeStockIds.length === 0) return {};
   const rows = await db.freeStockAllocation.findMany({ where: { shop, freeStockId: { in: freeStockIds } }, orderBy: { createdAt: "asc" } });
   const byStock = {};
-  for (const r of rows) (byStock[r.freeStockId] ??= []).push(`${r.orderName} x${r.qty}`);
+  for (const r of rows) (byStock[r.freeStockId] ??= []).push({ id: r.id, orderId: r.orderId, orderName: r.orderName, qty: r.qty });
   return byStock;
 }

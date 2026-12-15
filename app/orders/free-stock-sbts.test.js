@@ -68,10 +68,18 @@ describe("markCollected", () => {
 });
 
 describe("removeFreeStockMany", () => {
-  it("removes what it can and keeps what was given to an order", async () => {
-    const db = fakeDb({ rows: [stored()], allocatedIds: ["b"] });
-    expect(await removeFreeStockMany(db, "s", ["a", "b", "c"])).toEqual({ ok: true, removed: 2, kept: 1 });
-    expect(db.calls.removed).toEqual(["a", "c"]);
+  it("moves the ticked items to Inactive and deletes nothing", async () => {
+    const db = fakeDb({ rows: [stored()] });
+    expect(await removeFreeStockMany(db, "s", ["a", "b", "c"])).toEqual({ ok: true, removed: 3, kept: 0 });
+    expect(db.calls.update.data).toEqual({ isActive: false });
+    expect(db.calls.update.where).toMatchObject({ shop: "s", isActive: true });
+    expect(db.calls.removed).toBeUndefined();
+  });
+  it("Make Active puts inactive items back", async () => {
+    const db = fakeDb({ rows: [stored()] });
+    await removeFreeStockMany(db, "s", ["a"], true);
+    expect(db.calls.update.data).toEqual({ isActive: true });
+    expect(db.calls.update.where.isActive).toBe(false);
   });
   it("refuses an empty list and caps a huge one", async () => {
     const db = fakeDb({ rows: [stored()] });
@@ -92,5 +100,26 @@ describe("the SBTS and display download", () => {
     const report = await buildReport({ db, shop: "s", kind: "sbtsstock" });
     expect(report.count).toBe(1);
     expect(report.csv).toContain("SBTS");
+  });
+});
+
+describe("Active / Inactive tabs on the free stock list", () => {
+  it("each view filters on isActive and quantity, and the counts cover every tab", async () => {
+    const db = fakeDb({ rows: [stored({ itemType: "freeStock" })] });
+    await listFreeStock(db, "s", { group: "free", view: "inactive" });
+    expect(db.calls.count.where).toMatchObject({ itemType: "freeStock", isActive: false });
+    await listFreeStock(db, "s", { group: "free", view: "instock" });
+    expect(db.calls.count.where).toMatchObject({ isActive: true, qty: { gt: 0 } });
+    await listFreeStock(db, "s", { group: "free", view: "zero" });
+    expect(db.calls.count.where).toMatchObject({ isActive: true, qty: { lte: 0 } });
+    const r = await listFreeStock(db, "s", { group: "free", view: "active" });
+    expect(r.counts).toHaveProperty("active");
+    expect(r.counts).toHaveProperty("inactive");
+    expect(r.items[0].isActive).toBe(true);
+  });
+  it("a removed SBTS / Display row leaves that list", async () => {
+    const db = fakeDb({ rows: [stored()] });
+    await listFreeStock(db, "s", { group: "other", view: "all" });
+    expect(db.calls.count.where.isActive).toBe(true);
   });
 });

@@ -15,7 +15,7 @@ export const loader = async ({ request }) => {
 };
 
 // POST { item: { brand, productCode, qty, ... } } adds one record. POST { id, item } corrects a record. POST { id, remove: true } deletes it.
-// POST { rows: [{ line, ... }] } imports a spreadsheet. POST { ids, collected: true|false } marks items collected. POST { ids, removeMany: true } removes several.
+// POST { rows: [{ line, ... }] } imports a spreadsheet. POST { ids, collected: true|false } marks items collected. POST { ids, removeMany: true } moves several to Inactive. POST { ids, active: true } puts them back.
 // Verified staff only.
 export const action = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
@@ -30,7 +30,7 @@ export const action = async ({ request }) => {
     return json(cors, { error: "bad_request" }, 400);
   }
   if (Array.isArray(body?.ids)) {
-    const done = body.removeMany === true ? await removeFreeStockMany(db, session.shop, body.ids) : await markCollected(db, session.shop, body.ids, body.collected);
+    const done = body.removeMany === true ? await removeFreeStockMany(db, session.shop, body.ids) : body.active === true ? await removeFreeStockMany(db, session.shop, body.ids, true) : await markCollected(db, session.shop, body.ids, body.collected);
     return done.ok ? json(cors, done) : json(cors, { error: done.error }, 400);
   }
   if (Array.isArray(body?.rows)) {

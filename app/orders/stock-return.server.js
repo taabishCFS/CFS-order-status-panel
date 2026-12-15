@@ -28,7 +28,7 @@ export async function recordReturnedStock(db, { shop, orderId, request, actor, n
       const prior = await db.freeStock.findFirst({ where: { shop, itemType: "freeStock", sourceLineId: line.lineId }, select: { id: true } });
       if (prior) { out.skipped++; continue; }
       const note = receiveNote({ lineId: line.lineId, orderName: order.name, qty: line.quantity, at: now, operator, remarks: request.remarks });
-      const same = (await db.freeStock.findMany({ where: { shop, itemType: "freeStock", brand }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] })).find((r) => sameCode(r.productCode, code));
+      const same = (await db.freeStock.findMany({ where: { shop, itemType: "freeStock", brand, isActive: true }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] })).find((r) => sameCode(r.productCode, code));
       if (same) {
         const history = `${same.sourceOrder ? `${same.sourceOrder}|` : ""}${order.name}-${line.quantity}`;
         await db.freeStock.update({ where: { id: same.id }, data: { qty: { increment: line.quantity }, sourceOrder: history, remarks: `${same.remarks ? `${same.remarks.replace(/\s+$/, "")}\n` : ""}${note}`, sourceLineId: same.sourceLineId ?? line.lineId } });

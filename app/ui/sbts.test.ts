@@ -11,10 +11,9 @@ describe('SBTS and display helpers', () => {
     expect(SBTS_TYPES.map((t) => t.value)).toEqual(['SBTS', 'Display']);
   });
   it('says what a bulk remove did', () => {
-    expect(removedText(1, 0)).toBe('Removed 1 item.');
-    expect(removedText(3, 0)).toBe('Removed 3 items.');
-    expect(removedText(2, 1)).toContain('1 given to an order was kept');
-    expect(removedText(0, 2)).toContain('2 given to an order were kept');
+    expect(removedText(1, 0)).toBe('Moved 1 item to Inactive.');
+    expect(removedText(3, 0)).toBe('Moved 3 items to Inactive.');
+    expect(removedText(2, 1)).toContain('1 could not be moved');
   });
 });
 

@@ -142,7 +142,7 @@ describe("deleting stock that was given out, and the Stock page's list of orders
   it("lists the orders each stock item went to", async () => {
     const db = memoryDb({ stock: [stockRow()], lines: [line()] });
     await give(db, { qty: 2 });
-    expect(await allocationsByStock(db, "s", ["f1", "f9"])).toEqual({ f1: ["#1038 x2"] });
+    expect(await allocationsByStock(db, "s", ["f1", "f9"])).toMatchObject({ f1: [{ orderName: "#1038", qty: 2 }] });
     expect(await allocationsByStock(db, "s", [])).toEqual({});
   });
 });

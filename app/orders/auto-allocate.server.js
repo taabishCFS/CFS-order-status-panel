@@ -81,7 +81,7 @@ export async function runFreeStockJob(db, { shop, graphql, dryRun = false, order
   const given = await db.freeStockAllocation.findMany({ where: { shop, lineId: { in: todo.map((l) => l.lineId) } }, select: { lineId: true, qty: true } });
   const givenBy = new Map();
   for (const g of given) givenBy.set(g.lineId, (givenBy.get(g.lineId) ?? 0) + g.qty);
-  const stockRows = await db.freeStock.findMany({ where: { shop, qty: { gt: 0 }, itemType: "freeStock" }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
+  const stockRows = await db.freeStock.findMany({ where: { shop, qty: { gt: 0 }, itemType: "freeStock", isActive: true }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
   const stockOf = (sku) => stockRows.filter((s) => s.qty > 0 && code(s.productCode) === code(sku)).map((s) => ({ id: s.id, qty: s.qty, brand: s.brand, whs: warehouseCodeOf(s) }));
   const perOrder = new Map();
   for (const line of todo) {

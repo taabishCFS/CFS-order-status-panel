@@ -1,7 +1,7 @@
 // The Stock screen's free stock list: items we already own that can be given to an order. Every call returns { ok: false, message } instead of throwing.
 import { callBackendResult } from './backend';
 
-export type StockView = 'available' | 'used' | 'all';
+export type StockView = 'available' | 'used' | 'all' | 'active' | 'inactive' | 'instock' | 'zero';
 
 export interface FreeStockItem {
   id: string;
@@ -22,6 +22,8 @@ export interface FreeStockItem {
   collection: string;
   addedByName: string | null;
   allocatedTo: string[]; // orders it was given to, e.g. "#1038 x2"
+  allocations?: { id: string; orderId: string; orderName: string; qty: number }[]; // the same, with what the red cross needs to take one back
+  isActive?: boolean;
   collected?: boolean; // send-back-to-supplier items: the supplier has collected it
 }
 
@@ -32,7 +34,7 @@ export interface FreeStockPage {
   pageCount: number;
   itemTypes: string[];
   brands?: string[];
-  counts?: { available: number; used: number; all: number };
+  counts?: { available: number; used: number; all: number; active: number; inactive: number; instock: number; zero: number };
 }
 
 export interface FreeStockInput {
@@ -176,8 +178,31 @@ export async function removeMany(ids: string[], fetchFn: typeof fetch = fetch): 
   }
 }
 
+/** Put removed (Inactive) items back on the Active list. */
+export async function makeActive(ids: string[], fetchFn: typeof fetch = fetch): Promise<{ ok: true; changed: number } | { ok: false; message: string }> {
+  try {
+    const res = await callBackendResult('/api/free-stock', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids, active: true }) }, fetchFn);
+    const body = res.body as { removed?: number; error?: string; message?: string } | null;
+    return res.ok && typeof body?.removed === 'number' ? { ok: true, changed: body.removed } : { ok: false, message: explain(res.status, body) };
+  } catch (e) {
+    return failure(e);
+  }
+}
+
+/** Take one allocation back from the stock list (the red cross): the quantity returns to the stock row. */
+export async function takeBack(orderGid: string, allocationId: string, fetchFn: typeof fetch = fetch): Promise<{ ok: true } | { ok: false; message: string }> {
+  const orderNo = String(orderGid).split('/').pop();
+  try {
+    const res = await callBackendResult(`/api/orders/${orderNo}/stock`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'remove', allocationId }) }, fetchFn);
+    const body = res.body as { error?: string; message?: string } | null;
+    return res.ok ? { ok: true } : { ok: false, message: explain(res.status, body) };
+  } catch (e) {
+    return failure(e);
+  }
+}
+
 /** A sentence for what a bulk remove did. */
-export const removedText = (removed: number, kept: number): string => `Removed ${removed} item${removed === 1 ? '' : 's'}.${kept ? ` ${kept} given to an order ${kept === 1 ? 'was' : 'were'} kept: take ${kept === 1 ? 'it' : 'them'} back from the order first.` : ''}`;
+export const removedText = (removed: number, kept: number): string => `Moved ${removed} item${removed === 1 ? '' : 's'} to Inactive.${kept ? ` ${kept} could not be moved.` : ''}`;
 
 /** "CFS331081-1|CFS335797-2" as the old list shows it: one line per order, "CFS331081 (1)". */
 export const sourceLines = (sourceOrder: string): string[] =>

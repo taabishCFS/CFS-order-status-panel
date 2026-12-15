@@ -167,7 +167,7 @@ export default function SbtsPage() {
             <LegacyButton tone="navy" disabled={!canWrite || picked.length === 0 || busy !== null || undefined} loading={busy === 'uncollect' || undefined} onClick={() => collect(false)}>Remove From Collected</LegacyButton>
             {confirmRemove ? (
               <>
-                <span>Remove {picked.length} item{picked.length === 1 ? '' : 's'} for good?</span>
+                <span>Move {picked.length} item{picked.length === 1 ? '' : 's'} to Inactive?</span>
                 <LegacyButton tone="red" loading={busy === 'remove' || undefined} onClick={remove}>Yes, remove</LegacyButton>
                 <LegacyButton tone="grey" onClick={() => setConfirmRemove(false)}>Cancel</LegacyButton>
               </>

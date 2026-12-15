@@ -5,16 +5,17 @@ import { freeStockRow, normaliseFreeStock } from "./free-stock-rules.js";
 
 export const FREE_STOCK_PAGE_SIZE = 50;
 export const MAX_IMPORT_ROWS = 5000;
-export const VIEWS = ["available", "used", "all"];
+// "active" / "inactive" are the old Active and Inactive tabs (Inactive = staff pressed Remove). "instock" and "zero" split the Active tab by quantity.
+export const VIEWS = ["available", "used", "all", "active", "inactive", "instock", "zero"];
 export const GROUPS = ["free", "other"]; // "free" is itemType freeStock; "other" is every other type (SBTS and Display)
 export const MAX_BULK = 500;
 const CHUNK = 400;
 const MAX_REPORTED = 50;
 export const MAX_EXPORT_ROWS = 50000;
 
-const shape = (r, allocatedTo = []) => {
+const shape = (r, given = []) => {
   const [itemType, sourceOrder, brand, productName, qty, productCode, warehouseCode, rma, remarks, cost, creditFoc, status, collection] = freeStockRow(r);
-  return { id: r.id, seq: r.seq, itemType, sourceOrder, brand, productName, qty, productCode, warehouseCode, rma, remarks, cost, creditFoc, status, collection, addedByName: r.addedByName ?? null, createdAt: r.createdAt, collected: Boolean(r.isCollected), allocatedTo };
+  return { id: r.id, seq: r.seq, itemType, sourceOrder, brand, productName, qty, productCode, warehouseCode, rma, remarks, cost, creditFoc, status, collection, addedByName: r.addedByName ?? null, createdAt: r.createdAt, collected: Boolean(r.isCollected), isActive: r.isActive !== false, allocatedTo: given.map((a) => `${a.orderName} x${a.qty}`), allocations: given.map((a) => ({ id: a.id, orderId: a.orderId, orderName: a.orderName, qty: a.qty })) };
 };
 
 /**
@@ -40,6 +41,11 @@ export async function listFreeStock(db, shop, { search = "", view = "available",
   if (creditFoc) where.creditFoc = String(creditFoc).slice(0, 40);
   if (view === "available") where.qty = { gt: 0 };
   else if (view === "used") where.qty = { lte: 0 };
+  if (group === "other" && view !== "inactive") where.isActive = true; // a removed SBTS / Display row is gone from the list
+  if (view === "active") where.isActive = true;
+  else if (view === "inactive") where.isActive = false;
+  else if (view === "instock") Object.assign(where, { isActive: true, qty: { gt: 0 } });
+  else if (view === "zero") Object.assign(where, { isActive: true, qty: { lte: 0 } });
   // A type filter narrows the list, but never lets the free stock group show other types (or the other group show free stock).
   if (itemType && group !== "free" && !(group === "other" && itemType === "freeStock")) where.itemType = itemType;
   const q = String(search).trim().slice(0, 100);
@@ -48,11 +54,15 @@ export async function listFreeStock(db, shop, { search = "", view = "available",
     where.OR = ["brand", "productName", "productCode", "sourceOrder", "warehouseCode", "rma", "remarks"].map(has);
   }
   const base = brand ? { ...scope, brand: String(brand).slice(0, 200) } : scope;
-  const [inStock, usedUp, types, brands, total] = await Promise.all([
+  const [inStock, usedUp, types, brands, active, inactive, activeInStock, activeZero, total] = await Promise.all([
     db.freeStock.count({ where: { ...base, qty: { gt: 0 } } }),
     db.freeStock.count({ where: { ...base, qty: { lte: 0 } } }),
     db.freeStock.findMany({ where: scope, distinct: ["itemType"], select: { itemType: true } }),
     db.freeStock.findMany({ where: scope, distinct: ["brand"], select: { brand: true } }),
+    db.freeStock.count({ where: { ...base, isActive: true } }),
+    db.freeStock.count({ where: { ...base, isActive: false } }),
+    db.freeStock.count({ where: { ...base, isActive: true, qty: { gt: 0 } } }),
+    db.freeStock.count({ where: { ...base, isActive: true, qty: { lte: 0 } } }),
     db.freeStock.count({ where }),
   ]);
   // Like the old page, the brand list holds every brand (the vendors of our orders), not only brands that already have stock.
@@ -61,7 +71,7 @@ export async function listFreeStock(db, shop, { search = "", view = "available",
   const at = Math.min(Math.max(1, Number.parseInt(page, 10) || 1), pageCount);
   const rows = await db.freeStock.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "asc" }], skip: (at - 1) * FREE_STOCK_PAGE_SIZE, take: FREE_STOCK_PAGE_SIZE });
   const given = await allocationsByStock(db, shop, rows.map((r) => r.id));
-  return { items: rows.map((r) => shape(r, given[r.id])), total, page: at, pageCount, itemTypes: types.map((t) => t.itemType).sort(), counts: { available: inStock, used: usedUp, all: inStock + usedUp }, brands: [...new Set([...(brands ?? []).map((b) => b.brand), ...allBrands])].sort((a, b) => a.localeCompare(b)) };
+  return { items: rows.map((r) => shape(r, given[r.id])), total, page: at, pageCount, itemTypes: types.map((t) => t.itemType).sort(), counts: { available: inStock, used: usedUp, all: inStock + usedUp, active, inactive, instock: activeInStock, zero: activeZero }, brands: [...new Set([...(brands ?? []).map((b) => b.brand), ...allBrands])].sort((a, b) => a.localeCompare(b)) };
 }
 
 /** Every stock record for the spreadsheet download, newest first. */
@@ -135,20 +145,15 @@ export async function markCollected(db, shop, ids, collected) {
 }
 
 /**
- * Remove several items at once. Items given to an order are kept (take the allocation back first).
- * Returns { ok: true, removed, kept } or { ok: false, error: "bad_request" }.
+ * The Remove button: the warehouse says these are not there, so they leave the Active list and go to Inactive (nothing is deleted,
+ * and anything already given to an order keeps its allocation). Pass active = true to put them back (Make Active).
+ * Returns { ok: true, removed } or { ok: false, error: "bad_request" }.
  */
-export async function removeFreeStockMany(db, shop, ids) {
+export async function removeFreeStockMany(db, shop, ids, active = false) {
   const list = cleanIds(ids);
   if (list.length === 0) return { ok: false, error: "bad_request" };
-  let removed = 0;
-  let kept = 0;
-  for (const id of list) {
-    const done = await deleteFreeStock(db, shop, id);
-    if (done.ok) removed += 1;
-    else if (done.error === "allocated") kept += 1;
-  }
-  return { ok: true, removed, kept };
+  const done = await db.freeStock.updateMany({ where: { shop, id: { in: list }, isActive: active ? false : true }, data: { isActive: active } });
+  return { ok: true, removed: done.count, kept: 0 };
 }
 
 /** The send-back-to-supplier and display records (every type except free stock) for the spreadsheet download. */
