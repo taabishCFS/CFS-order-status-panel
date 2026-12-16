@@ -10,7 +10,9 @@ const CSS = `
 .cfs-pick.cfs-pick-wide { min-width: 230px; max-width: 360px; }
 .cfs-pick.cfs-pick-qty { min-width: 80px; }
 .cfs-pick-line { flex-basis: 100%; font-size: 12.5px; color: #3b4652; }
-.cfs-pick-acc { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.cfs-pick-chips { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+.cfs-chip { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #c9ced6; border-radius: 999px; padding: 3px 10px; font-size: 12.5px; }
+.cfs-chip button { border: 0; background: none; color: #d00; cursor: pointer; font-size: 13px; padding: 0; }
 `;
 
 // A new order line starts at Payment Process (1), as in the old system.
@@ -34,6 +36,7 @@ export default function ProductSection({ id, picked, lines, writer, verified, re
   const [qty, setQty] = useState('');
   const [catalog, setCatalog] = useState(null); // { catalog } | { error } | null while loading, for a configurator product
   const [picks, setPicks] = useState({ options: {}, accessories: {} });
+  const [draft, setDraft] = useState({}); // each accessory group's list: { [group]: { id, qty } } before Add
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null); // { tone, text }
 
@@ -50,7 +53,7 @@ export default function ProductSection({ id, picked, lines, writer, verified, re
 
   async function chooseBrand(value) {
     setBrand(value);
-    setRange(''); setRanges(null); setProducts(null); setEntry(''); setChoice(''); setQty(''); setCatalog(null); setPicks({ options: {}, accessories: {} });
+    setRange(''); setRanges(null); setProducts(null); setEntry(''); setChoice(''); setQty(''); setCatalog(null); setPicks({ options: {}, accessories: {} }); setDraft({});
     setMessage(null);
     if (!value) return;
     const r = await loadRanges(id, value);
@@ -60,7 +63,7 @@ export default function ProductSection({ id, picked, lines, writer, verified, re
 
   async function chooseRange(value) {
     setRange(value);
-    setProducts(null); setEntry(''); setChoice(''); setQty(''); setCatalog(null); setPicks({ options: {}, accessories: {} });
+    setProducts(null); setEntry(''); setChoice(''); setQty(''); setCatalog(null); setPicks({ options: {}, accessories: {} }); setDraft({});
     setMessage(null);
     if (!value) return;
     const r = await loadRangeProducts(id, brand, value);
@@ -87,7 +90,7 @@ export default function ProductSection({ id, picked, lines, writer, verified, re
 
   async function chooseEntry(key) {
     setEntry(key);
-    setChoice(''); setQty(''); setCatalog(null); setPicks({ options: {}, accessories: {} });
+    setChoice(''); setQty(''); setCatalog(null); setPicks({ options: {}, accessories: {} }); setDraft({});
     setMessage(null);
     const e = entries.find((x) => x.key === key);
     if (!e) return;
@@ -97,9 +100,19 @@ export default function ProductSection({ id, picked, lines, writer, verified, re
     if (!r.ok) setMessage({ tone: 'critical', text: r.message });
   }
 
+  // Accessories share one list like Colour, with a Qty list beside it. Add puts the chosen accessory in the basket of choices below; the cross takes it out.
+  function addAccessory(g) {
+    const d = draft[g.name] ?? {};
+    if (!d.id) return;
+    const max = catalog?.catalog?.accessoryMax ?? 1;
+    setPicks((p) => ({ ...p, accessories: { ...p.accessories, [d.id]: Math.min(max, (p.accessories[d.id] ?? 0) + Number(d.qty || 1)) } }));
+    setDraft((x) => ({ ...x, [g.name]: { id: '', qty: '1' } }));
+  }
+  const dropAccessory = (id) => setPicks((p) => { const next = { ...p.accessories }; delete next[id]; return { ...p, accessories: next }; });
+
   function chooseSize(id) {
     setChoice(id);
-    setPicks({ options: {}, accessories: {} }); // what is offered depends on the size
+    setPicks({ options: {}, accessories: {} }); setDraft({}); // what is offered depends on the size
   }
 
   const ready = Boolean(replacing) && Boolean(choice) && Boolean(qty) && verified && !busy && lacking.length === 0;
@@ -169,16 +182,25 @@ export default function ProductSection({ id, picked, lines, writer, verified, re
             {g.choices.map((c) => <option key={c.id} value={c.id}>{choiceText(c)}</option>)}
           </select>
         ) : (
-          g.choices.map((c) => (
-            <label key={c.id} className="cfs-pick-acc">
-              <span>{choiceText(c)}</span>
-              <select className="cfs-pick cfs-pick-qty" aria-label={`${g.label}: ${c.label}`} value={String(picks.accessories[c.id] ?? 0)} onChange={(e) => setPicks((p) => ({ ...p, accessories: { ...p.accessories, [c.id]: Number(e.target.value) } }))}>
-                {Array.from({ length: (catalog.catalog.accessoryMax ?? 1) + 1 }, (_, n) => <option key={n} value={String(n)}>{n}</option>)}
-              </select>
-            </label>
-          ))
+          <span key={g.name} className="cfs-pick-acc" style={{ display: 'contents' }}>
+            <select className="cfs-pick cfs-pick-wide" aria-label={g.label} value={draft[g.name]?.id ?? ''} onChange={(e) => setDraft((x) => ({ ...x, [g.name]: { id: e.target.value, qty: x[g.name]?.qty ?? '1' } }))}>
+              <option value="">{g.label}</option>
+              {g.choices.map((c) => <option key={c.id} value={c.id}>{choiceText(c)}</option>)}
+            </select>
+            <select className="cfs-pick cfs-pick-qty" aria-label={`${g.label} quantity`} value={draft[g.name]?.qty ?? '1'} onChange={(e) => setDraft((x) => ({ ...x, [g.name]: { id: x[g.name]?.id ?? '', qty: e.target.value } }))}>
+              {Array.from({ length: catalog.catalog.accessoryMax ?? 1 }, (_, n) => <option key={n + 1} value={String(n + 1)}>{n + 1}</option>)}
+            </select>
+            <LegacyButton tone={draft[g.name]?.id ? 'navy' : 'grey'} disabled={!draft[g.name]?.id || undefined} onClick={() => addAccessory(g)}>Add</LegacyButton>
+          </span>
         )
       ))}
+      {picked1?.configurable && catalog?.catalog && groups.some((g) => g.kind === 'accessory' && Object.keys(picks.accessories).some((id) => g.choices.some((c) => c.id === id))) && (
+        <div className="cfs-pick-chips">
+          {groups.filter((g) => g.kind === 'accessory').flatMap((g) => g.choices.filter((c) => (picks.accessories[c.id] ?? 0) > 0).map((c) => (
+            <span key={c.id} className="cfs-chip">{c.code ? `${c.code} : ` : ''}{c.label} x{picks.accessories[c.id]}<button type="button" aria-label={`Remove ${c.label}`} onClick={() => dropAccessory(c.id)}>✖</button></span>
+          )))}
+        </div>
+      )}
       {choice && <LegacyButton tone={ready ? 'navy' : 'grey'} disabled={!ready || undefined} loading={busy || undefined} onClick={update}>Update</LegacyButton>}
       {variant && picked1?.configurable && catalog?.catalog && <div className="cfs-pick-line">{priceLine(variant.priceMinor, extras)}{lacking.length > 0 && ` · Still to choose: ${lacking.join(', ')}`}</div>}
       <div className="cfs-pick-line">
