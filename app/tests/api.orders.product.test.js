@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 let admin;
 let svc;
 vi.mock("../shopify.server", () => ({ authenticate: { admin: (...a) => admin(...a) } }));
-vi.mock("../orders/product-change.server", () => ({ searchVariants: (...a) => svc.search(...a), changeProduct: (...a) => svc.change(...a) }));
+vi.mock("../orders/product-change.server", () => ({ searchVariants: (...a) => svc.search(...a), changeProduct: (...a) => svc.change(...a), variantProduct: (...a) => svc.variantProduct(...a) }));
+vi.mock("../orders/add-configured.server", () => ({ quoteNewLine: (...a) => svc.quote(...a), recordOptions: (...a) => svc.record(...a), optionsText: (opts) => opts.map((o) => `${o.group}: ${o.label}`).join(", ") }));
+vi.mock("../configurator/client.server", () => ({ callConfigurator: async () => ({}), ConfiguratorError: class extends Error {} }));
 
 vi.mock("../staff/permissions.server", () => ({ refusal: async () => null }));
 
@@ -60,5 +62,43 @@ describe("POST /api/orders/:id/product", () => {
     expect(res.status).toBe(422);
     expect(await res.json()).toEqual({ error: "shopify_rejected", message: "Variant not found" });
     expect((await route.action({ request: new Request("https://app.test/x", { method: "PUT" }), params: { id: "5" } })).status).toBe(405);
+  });
+});
+
+describe("POST /api/orders/:id/product for a configurator product", () => {
+  const configured = { choiceIds: ["C1"], quantities: {} };
+  it("prices the choices with the configurator first, adds the product, then posts the options' price", async () => {
+    svc.variantProduct = vi.fn(async () => ({ productId: "11539", sku: "UD-11539-1", priceMinor: 27719 }));
+    svc.change = vi.fn(async () => ({ from: null, to: "Celle x 2 = £554.38", lineId: "gid://shopify/LineItem/77" }));
+    const calls = { quote: [], record: [] };
+    svc.quote = vi.fn(async (a) => { calls.quote.push(a); return { ok: true, quote: { baseCents: 27719, totalCents: 30219, lines: [{ choiceId: "C1", group: "Colour", label: "Alpine White", quantity: 1, cents: 2500 }] } }; });
+    svc.record = vi.fn(async (a) => { calls.record.push(a); return { ok: true, deltaMinor: 5000 }; });
+    const res = await route.action({ request: post({ variantId: V, quantity: 2, configured }), params: { id: "5" } });
+    expect(await res.json()).toEqual({ ok: true, from: null, to: "Celle x 2 = £554.38; options: Colour: Alpine White", lineId: "gid://shopify/LineItem/77", optionsMinor: 5000 });
+    expect(calls.quote[0]).toMatchObject({ productId: "11539", variantId: "9", choiceIds: ["C1"] });
+    expect(calls.record[0]).toMatchObject({ lineItemId: "gid://shopify/LineItem/77", quantity: 2 });
+    expect(svc.change.mock.calls[0][1]).not.toHaveProperty("configured");
+  });
+  it("adds nothing when the configurator refuses the choices", async () => {
+    svc.variantProduct = vi.fn(async () => ({ productId: "11539" }));
+    svc.quote = vi.fn(async () => ({ ok: false, errors: [{ code: "missing_required", group: "Colour" }] }));
+    const res = await route.action({ request: post({ variantId: V, quantity: 1, configured: { choiceIds: [] } }), params: { id: "5" } });
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({ error: "choices_refused", errors: [{ code: "missing_required", group: "Colour" }] });
+    expect(svc.change).not.toHaveBeenCalled();
+  });
+  it("still answers ok, with a warning, when the product went on but the options' price did not", async () => {
+    svc.variantProduct = vi.fn(async () => ({ productId: "11539" }));
+    svc.change = vi.fn(async () => ({ from: null, to: "Celle x 1 = £277.19", lineId: "gid://shopify/LineItem/77" }));
+    svc.quote = vi.fn(async () => ({ ok: true, quote: { baseCents: 1, totalCents: 2, lines: [] } }));
+    svc.record = vi.fn(async () => ({ ok: false, message: "no scope" }));
+    const body = await (await route.action({ request: post({ variantId: V, quantity: 1, configured }), params: { id: "5" } })).json();
+    expect(body.ok).toBe(true);
+    expect(body.warning).toContain("no scope");
+  });
+  it("adds an ordinary product exactly as before, without asking the configurator", async () => {
+    svc.quote = vi.fn();
+    await route.action({ request: post({ variantId: V, quantity: 1 }), params: { id: "5" } });
+    expect(svc.quote).not.toHaveBeenCalled();
   });
 });

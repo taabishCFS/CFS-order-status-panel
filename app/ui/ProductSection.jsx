@@ -3,13 +3,14 @@ import LegacyButton from './LegacyButton.jsx';
 import { applyProductChange } from '../../extensions/cfs-order-status/src/detailState';
 import { applyChange } from '../../extensions/cfs-order-status/src/state';
 import { statusById } from '../../extensions/cfs-order-status/src/statuses';
-import { addProduct, loadBrands, loadRangeProducts, loadRanges, MAX_QTY, productOptionLabel } from './productChange';
+import { addProduct, choiceText, extrasMinor, groupVisible, loadBrands, loadCatalog, loadRangeProducts, loadRanges, MAX_QTY, missingGroups, offeredGroups, picksToRequest, priceLine, productOptionLabel, sizeIdOf } from './productChange';
 
 const CSS = `
 .cfs-pick { height: 36px; min-width: 150px; max-width: 280px; border: 1px solid #c9ced6; border-radius: 4px; background: #fff; padding: 0 8px; font: inherit; font-size: 13px; }
 .cfs-pick.cfs-pick-wide { min-width: 230px; max-width: 360px; }
 .cfs-pick.cfs-pick-qty { min-width: 80px; }
 .cfs-pick-line { flex-basis: 100%; font-size: 12.5px; color: #3b4652; }
+.cfs-pick-acc { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 `;
 
 // A new order line starts at Payment Process (1), as in the old system.
@@ -28,8 +29,11 @@ export default function ProductSection({ id, picked, lines, writer, verified, re
   const [ranges, setRanges] = useState(null); // null before a brand is chosen or while loading
   const [range, setRange] = useState('');
   const [products, setProducts] = useState(null);
-  const [choice, setChoice] = useState('');
+  const [entry, setEntry] = useState(''); // the Product list's pick: a configurator product once (its sizes are in the Size list), any other product one variant at a time
+  const [choice, setChoice] = useState(''); // the variant to add
   const [qty, setQty] = useState('');
+  const [catalog, setCatalog] = useState(null); // { catalog } | { error } | null while loading, for a configurator product
+  const [picks, setPicks] = useState({ options: {}, accessories: {} });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null); // { tone, text }
 
@@ -46,7 +50,7 @@ export default function ProductSection({ id, picked, lines, writer, verified, re
 
   async function chooseBrand(value) {
     setBrand(value);
-    setRange(''); setRanges(null); setProducts(null); setChoice(''); setQty('');
+    setRange(''); setRanges(null); setProducts(null); setEntry(''); setChoice(''); setQty(''); setCatalog(null); setPicks({ options: {}, accessories: {} });
     setMessage(null);
     if (!value) return;
     const r = await loadRanges(id, value);
@@ -56,7 +60,7 @@ export default function ProductSection({ id, picked, lines, writer, verified, re
 
   async function chooseRange(value) {
     setRange(value);
-    setProducts(null); setChoice(''); setQty('');
+    setProducts(null); setEntry(''); setChoice(''); setQty(''); setCatalog(null); setPicks({ options: {}, accessories: {} });
     setMessage(null);
     if (!value) return;
     const r = await loadRangeProducts(id, brand, value);
@@ -65,7 +69,40 @@ export default function ProductSection({ id, picked, lines, writer, verified, re
     if (r.items.length === 0) setMessage({ tone: 'info', text: 'No products are available in this range.' });
   }
 
-  const ready = Boolean(replacing) && Boolean(choice) && Boolean(qty) && verified && !busy;
+  // One entry for each configurator product (its sizes go in the Size list) and one for each other variant.
+  const entries = [];
+  for (const p of products ?? []) {
+    if (p.configurable) {
+      const key = `p:${p.productId}`;
+      const found = entries.find((e) => e.key === key);
+      if (found) found.variants.push(p);
+      else entries.push({ key, configurable: true, productId: p.productId, label: `${(/^\D*-(\d+)-\d+$/.exec(p.sku) ?? [])[1] ?? p.productId} - ${p.productTitle}`, variants: [p] });
+    } else entries.push({ key: `v:${p.id}`, configurable: false, label: productOptionLabel(p), variants: [p] });
+  }
+  const picked1 = entries.find((e) => e.key === entry) ?? null;
+  const variant = picked1?.variants.find((v) => v.id === choice) ?? null;
+  const groups = catalog?.catalog && variant ? offeredGroups(catalog.catalog, sizeIdOf(variant.sku)) : [];
+  const lacking = picked1?.configurable ? (catalog?.catalog ? missingGroups(groups, picks) : ['options']) : [];
+  const extras = picked1?.configurable && catalog?.catalog ? extrasMinor(groups, picks) : 0;
+
+  async function chooseEntry(key) {
+    setEntry(key);
+    setChoice(''); setQty(''); setCatalog(null); setPicks({ options: {}, accessories: {} });
+    setMessage(null);
+    const e = entries.find((x) => x.key === key);
+    if (!e) return;
+    if (!e.configurable) { setChoice(e.variants[0].id); return; }
+    const r = await loadCatalog(e.productId);
+    setCatalog(r.ok ? { catalog: r.catalog } : { error: r.message });
+    if (!r.ok) setMessage({ tone: 'critical', text: r.message });
+  }
+
+  function chooseSize(id) {
+    setChoice(id);
+    setPicks({ options: {}, accessories: {} }); // what is offered depends on the size
+  }
+
+  const ready = Boolean(replacing) && Boolean(choice) && Boolean(qty) && verified && !busy && lacking.length === 0;
 
   async function update() {
     const quantity = Number(qty);
@@ -73,7 +110,8 @@ export default function ProductSection({ id, picked, lines, writer, verified, re
     if (!replacing) { setMessage({ tone: 'critical', text: NEED_ONE }); return; }
     setBusy(true);
     setMessage(null);
-    const res = await addProduct(id, { variantId: choice, quantity, replaceLineItemId: replacing.id });
+    const configured = picked1?.configurable ? picksToRequest(groups, picks) : undefined;
+    const res = await addProduct(id, { variantId: choice, quantity, replaceLineItemId: replacing.id, ...(configured ? { configured } : {}) });
     if (!res.ok) { setBusy(false); setMessage({ tone: 'critical', text: res.message }); return; }
     // Shopify has the change. Record it; if that fails the product is still on the order.
     const recorded = await writer.write((state, meta) => {
@@ -84,7 +122,9 @@ export default function ProductSection({ id, picked, lines, writer, verified, re
     if (recorded) await reload();
     setBusy(false);
     if (recorded) {
-      setNotice({ tone: 'success', text: `${res.from ? 'Product replaced' : 'Product added'}: ${res.to}. The order total and balance now include it.` });
+      setNotice(res.warning
+        ? { tone: 'critical', text: `${res.from ? 'Product replaced' : 'Product added'}: ${res.to}. ${res.warning}` }
+        : { tone: 'success', text: `${res.from ? 'Product replaced' : 'Product added'}: ${res.to}. The order total and balance now include it.` });
       if (onClose) onClose();
     } else {
       setMessage({ tone: 'warning', text: `The product was changed on the order, but the history entry was not recorded${writer.lastError.current ? `: ${writer.lastError.current}` : ''}.` });
@@ -104,10 +144,16 @@ export default function ProductSection({ id, picked, lines, writer, verified, re
           {ranges.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}
         </select>
       )}
-      {range && products !== null && products.length > 0 && (
-        <select className="cfs-pick cfs-pick-wide" aria-label="Product" value={choice} onChange={(e) => setChoice(e.target.value)}>
+      {range && products !== null && entries.length > 0 && (
+        <select className="cfs-pick cfs-pick-wide" aria-label="Product" value={entry} onChange={(e) => chooseEntry(e.target.value)}>
           <option value="">Product</option>
-          {products.map((c) => <option key={c.id} value={c.id}>{productOptionLabel(c)}</option>)}
+          {entries.map((e) => <option key={e.key} value={e.key}>{e.label}</option>)}
+        </select>
+      )}
+      {picked1?.configurable && catalog?.catalog && (
+        <select className="cfs-pick cfs-pick-wide" aria-label="Size" value={choice} onChange={(e) => chooseSize(e.target.value)}>
+          <option value="">Size</option>
+          {picked1.variants.map((v) => <option key={v.id} value={v.id}>{v.sizeLabel || v.variantTitle}</option>)}
         </select>
       )}
       {choice && (
@@ -116,7 +162,25 @@ export default function ProductSection({ id, picked, lines, writer, verified, re
           {Array.from({ length: MAX_QTY }, (_, i) => <option key={i + 1} value={String(i + 1)}>{i + 1}</option>)}
         </select>
       )}
+      {picked1?.configurable && choice && catalog?.catalog && groups.filter((g) => groupVisible(groups, g, picks)).map((g) => (
+        g.kind === 'option' ? (
+          <select key={g.name} className="cfs-pick cfs-pick-wide" aria-label={g.label} value={picks.options[g.name] ?? ''} onChange={(e) => setPicks((p) => ({ ...p, options: { ...p.options, [g.name]: e.target.value } }))}>
+            <option value="">{g.label}</option>
+            {g.choices.map((c) => <option key={c.id} value={c.id}>{choiceText(c)}</option>)}
+          </select>
+        ) : (
+          g.choices.map((c) => (
+            <label key={c.id} className="cfs-pick-acc">
+              <span>{choiceText(c)}</span>
+              <select className="cfs-pick cfs-pick-qty" aria-label={`${g.label}: ${c.label}`} value={String(picks.accessories[c.id] ?? 0)} onChange={(e) => setPicks((p) => ({ ...p, accessories: { ...p.accessories, [c.id]: Number(e.target.value) } }))}>
+                {Array.from({ length: (catalog.catalog.accessoryMax ?? 1) + 1 }, (_, n) => <option key={n} value={String(n)}>{n}</option>)}
+              </select>
+            </label>
+          ))
+        )
+      ))}
       {choice && <LegacyButton tone={ready ? 'navy' : 'grey'} disabled={!ready || undefined} loading={busy || undefined} onClick={update}>Update</LegacyButton>}
+      {variant && picked1?.configurable && catalog?.catalog && <div className="cfs-pick-line">{priceLine(variant.priceMinor, extras)}{lacking.length > 0 && ` · Still to choose: ${lacking.join(', ')}`}</div>}
       <div className="cfs-pick-line">
         {!verified && <s-banner tone="warning">Changing products needs a verified Shopify staff sign-in.</s-banner>}
         {message && <s-banner tone={message.tone} dismissible onDismiss={() => setMessage(null)}>{message.text}</s-banner>}

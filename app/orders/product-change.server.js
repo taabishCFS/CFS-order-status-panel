@@ -23,7 +23,7 @@ const BRAND_RANGES = `#graphql
 const RANGE_PRODUCTS = `#graphql
   query CfsRangeProducts($query: String!, $after: String) {
     products(first: 50, after: $after, query: $query) {
-      nodes { title variants(first: 50) { nodes { id title sku price } } }
+      nodes { id title configurable: metafield(namespace: "cfs_import", key: "workflow") { id } variants(first: 100) { nodes { id title sku price selectedOptions { name value } } } }
       pageInfo { hasNextPage endCursor }
     }
   }`;
@@ -113,14 +113,23 @@ export async function listRanges(graphql, brand) {
   return [...seen.values()].sort((a, b) => byText(a.title, b.title));
 }
 
-/** The products (one per variant) of a brand inside one range, for the picker. */
+const numericOf = (gid) => String(gid ?? "").split("/").at(-1);
+
+/** The size's own name: the value of the variant's "Size" option when it has one, else its whole title. */
+const sizeLabelOf = (v) => v.selectedOptions?.find((o) => /^size$/i.test(o.name))?.value || v.title || "";
+
+/**
+ * The products (one per variant) of a brand inside one range, for the picker. Each carries its Shopify product id, whether the product is
+ * a configurator product (it has option data: colours and the like) and the size's name. The picker shows a configurable product once,
+ * with its sizes in a Size list, and an ordinary product one variant at a time as before.
+ */
 export async function listRangeProducts(graphql, brand, collectionId) {
   const name = String(brand ?? "").trim().slice(0, 120);
   const numeric = /^gid:\/\/shopify\/Collection\/(\d{1,20})$/.exec(String(collectionId ?? ""))?.[1];
   if (!name || !numeric) return [];
   const products = await pages(graphql, RANGE_PRODUCTS, { query: `vendor:${quoted(name)} AND collection_id:${numeric}` }, (d) => d.products);
   return products
-    .flatMap((p) => (p.variants?.nodes ?? []).map((v) => ({ id: v.id, productTitle: p.title ?? "", variantTitle: v.title ?? "", sku: v.sku ?? "", priceMinor: toMinor(v.price) })))
+    .flatMap((p) => (p.variants?.nodes ?? []).map((v) => ({ id: v.id, productId: numericOf(p.id), configurable: Boolean(p.configurable?.id), sizeLabel: sizeLabelOf(v), productTitle: p.title ?? "", variantTitle: v.title ?? "", sku: v.sku ?? "", priceMinor: toMinor(v.price) })))
     .sort((a, b) => byText(a.sku || a.productTitle, b.sku || b.productTitle));
 }
 
@@ -160,4 +169,15 @@ export async function changeProduct(graphql, { orderId, variantId, quantity, rep
     lineId = null; // the product is on the order; only its first status is skipped
   }
   return { from, to, lineId };
+}
+
+const PRODUCT_OF = `#graphql
+  query CfsVariantProduct($id: ID!) { productVariant(id: $id) { id sku price product { id } } }`;
+
+/** The numeric Shopify product id and the live price of a variant, so a configured add never trusts the browser. null when not found. */
+export async function variantProduct(graphql, variantId) {
+  const json = await (await graphql(PRODUCT_OF, { variables: { id: variantId } })).json();
+  if (json.errors?.length) throw new OrderEditError(json.errors[0].message ?? "Shopify error", "read");
+  const v = json.data?.productVariant;
+  return v ? { productId: numericOf(v.product?.id), sku: v.sku ?? "", priceMinor: toMinor(v.price) } : null;
 }

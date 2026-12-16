@@ -1,5 +1,7 @@
 import { readProductInput } from "../orders/product-change";
-import { changeProduct, listBrands, listRangeProducts, listRanges, searchVariants } from "../orders/product-change.server";
+import { callConfigurator, ConfiguratorError } from "../configurator/client.server";
+import { optionsText, quoteNewLine, recordOptions } from "../orders/add-configured.server";
+import { changeProduct, listBrands, listRangeProducts, listRanges, searchVariants, variantProduct } from "../orders/product-change.server";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { refusal } from "../staff/permissions.server";
@@ -46,14 +48,39 @@ export const action = async ({ request, params }) => {
   const read = readProductInput(body);
   if (read.error) return json({ error: read.error }, 400);
 
+  const orderId = `gid://shopify/Order/${params.id}`;
+  const { configured, ...change } = read.value;
   try {
+    // A configurator product is priced first, by the configurator, so a refused combination never touches the order.
+    let quote = null;
+    if (configured) {
+      const product = await variantProduct(admin.graphql, change.variantId);
+      if (!product) return json({ error: "bad_product" }, 400);
+      const priced = await quoteNewLine({
+        call: (req) => callConfigurator(req), shop: session.shop, productId: product.productId, variantId: change.variantId.split("/").at(-1),
+        choiceIds: configured.choiceIds, quantities: configured.quantities,
+      });
+      if (!priced.ok) return json({ error: "choices_refused", errors: priced.errors }, 422);
+      quote = priced.quote;
+    }
     const { from, to, lineId } = await changeProduct(admin.graphql, {
-      orderId: `gid://shopify/Order/${params.id}`,
-      ...read.value,
-      note: `${read.value.replaceLineItemId ? "Product replaced" : "Product added"} by ${staff.name}`,
+      orderId,
+      ...change,
+      note: `${change.replaceLineItemId ? "Product replaced" : "Product added"} by ${staff.name}`,
     });
-    return json({ ok: true, from, to, lineId });
+    if (!quote) return json({ ok: true, from, to, lineId });
+    const text = optionsText(quote.lines.map((l) => ({ group: l.group, label: l.label, quantity: l.quantity })));
+    if (!lineId) return json({ ok: true, from, to: `${to} (${text || "no options"})`, lineId, warning: "The product was added, but its line could not be found to attach the options' price. Check the order total." });
+    const posted = await recordOptions({ db, graphql: admin.graphql, staff, shop: session.shop, orderId, lineItemId: lineId, quantity: change.quantity, quote });
+    return json({
+      ok: true, from, to: `${to}${text ? `; options: ${text}` : ""}`, lineId,
+      ...(posted.ok ? { optionsMinor: posted.deltaMinor } : { warning: `The product was added at its size price, but the options' price was not added to the order (${posted.message}). Add it by hand or change the options.` }),
+    });
   } catch (error) {
+    if (error instanceof ConfiguratorError) {
+      console.error("Product add: configurator call failed", error.status, error.code);
+      return json({ error: "configurator_unavailable", code: error.code }, 502);
+    }
     console.error(`Product change ${params.id} failed at ${error?.stage ?? "?"}`, error?.message ?? error);
     return json({ error: "shopify_rejected", message: error?.message ?? "Shopify refused the change" }, 422);
   }

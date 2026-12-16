@@ -86,11 +86,18 @@ describe("brand, range and product lists", () => {
     expect(await listRanges(empty.graphql, "HUMZ")).toEqual([]);
     expect(await listRanges(empty.graphql, "  ")).toEqual([]);
   });
+  it("marks a configurator product (it has option data) and uses the Size option as the size's name", async () => {
+    const node = { id: "gid://shopify/Product/11539", title: "Celle Wardrobe", configurable: { id: "gid://shopify/Metafield/1" }, variants: { nodes: [{ id: "V9", title: "Default / 3100 : 2 Door", sku: "UD-11539-4752793", price: "277.19", selectedOptions: [{ name: "Color", value: "Default" }, { name: "Size", value: "3100 : 2 Door" }] }] } };
+    const { graphql } = shopify({ CfsRangeProducts: () => ({ data: { products: { nodes: [node], pageInfo: { hasNextPage: false } } } }) });
+    expect(await listRangeProducts(graphql, "Rauch", "gid://shopify/Collection/7")).toEqual([
+      { id: "V9", productId: "11539", configurable: true, sizeLabel: "3100 : 2 Door", productTitle: "Celle Wardrobe", variantTitle: "Default / 3100 : 2 Door", sku: "UD-11539-4752793", priceMinor: 27719 },
+    ]);
+  });
   it("lists the brand's products in a range, one per variant, and refuses a bad range id", async () => {
     const { graphql, calls } = shopify({ CfsRangeProducts: () => ({ data: { products: { nodes: [{ title: "Oak Bed", variants: { nodes: [{ id: "V2", title: "Double", sku: "B-2", price: "300.0" }, { id: "V1", title: "King", sku: "A-1", price: "350.5" }] } }], pageInfo: { hasNextPage: false } } } }) });
     expect(await listRangeProducts(graphql, "Actona", "gid://shopify/Collection/7")).toEqual([
-      { id: "V1", productTitle: "Oak Bed", variantTitle: "King", sku: "A-1", priceMinor: 35050 },
-      { id: "V2", productTitle: "Oak Bed", variantTitle: "Double", sku: "B-2", priceMinor: 30000 },
+      { id: "V1", productId: "", configurable: false, sizeLabel: "King", productTitle: "Oak Bed", variantTitle: "King", sku: "A-1", priceMinor: 35050 },
+      { id: "V2", productId: "", configurable: false, sizeLabel: "Double", productTitle: "Oak Bed", variantTitle: "Double", sku: "B-2", priceMinor: 30000 },
     ]);
     expect(calls[0].variables.query).toBe('vendor:"Actona" AND collection_id:7');
     expect(await listRangeProducts(graphql, "Actona", "nonsense")).toEqual([]);

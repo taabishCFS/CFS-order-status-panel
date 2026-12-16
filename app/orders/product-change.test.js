@@ -26,3 +26,18 @@ describe("lineText", () => {
     expect(lineText({ title: "Bergen Table", variantTitle: "Default Title", quantity: 1, totalMinor: 5000 })).toBe("Bergen Table x 1 = £50.00");
   });
 });
+
+describe("a configurator product's choices", () => {
+  const V = "gid://shopify/ProductVariant/9";
+  it("reads the choices and quantities, none for an ordinary product", () => {
+    expect(readProductInput({ variantId: V, quantity: 1 }).value.configured).toBeUndefined();
+    const r = readProductInput({ variantId: V, quantity: 2, configured: { choiceIds: ["A1", "B2"], quantities: { B2: 3 } } });
+    expect(r.value.configured).toEqual({ choiceIds: ["A1", "B2"], quantities: { B2: 3 } });
+  });
+  it("refuses a repeated choice, a quantity for a choice not picked, and rubbish", () => {
+    expect(readProductInput({ variantId: V, quantity: 1, configured: { choiceIds: ["A1", "A1"] } })).toEqual({ error: "bad_choices" });
+    expect(readProductInput({ variantId: V, quantity: 1, configured: { choiceIds: ["A1"], quantities: { Z: 2 } } })).toEqual({ error: "bad_choices" });
+    expect(readProductInput({ variantId: V, quantity: 1, configured: "yes" })).toEqual({ error: "bad_choices" });
+    expect(readProductInput({ variantId: V, quantity: 1, configured: { choiceIds: ["a b"] } })).toEqual({ error: "bad_choices" });
+  });
+});
