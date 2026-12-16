@@ -100,12 +100,12 @@ export async function addProduct(
 // ---- Configurator products: the Size list, then the colour (and other) lists under it, each choice with its price ----
 
 export interface Assignment { id: string; parent: string; parent2: string; raw_price: string }
-export interface CatalogChoice { id: string; label: string; group: string; kind: 'option' | 'accessory'; assignments: Assignment[] }
+export interface CatalogChoice { id: string; label: string; optionCode?: string; group: string; kind: 'option' | 'accessory'; assignments: Assignment[] }
 export interface CatalogGroup { name: string; optional: boolean; requires: string }
 export interface Catalog { groups: CatalogGroup[]; choices: CatalogChoice[]; accessoryMax: number | null }
 
 /** One picker group for the chosen size: only the choices offered on that size, each with its extra price in pence. */
-export interface OfferedGroup { name: string; label: string; optional: boolean; requires: string; kind: 'option' | 'accessory'; choices: { id: string; label: string; cents: number }[] }
+export interface OfferedGroup { name: string; label: string; optional: boolean; requires: string; kind: 'option' | 'accessory'; choices: { id: string; label: string; code: string; cents: number }[] }
 
 /** The size's own number: a size SKU ends with it ("UD-11539-4752793" is size 4752793). */
 export const sizeIdOf = (sku: string): string => /-(\d+)$/.exec(String(sku ?? ''))?.[1] ?? '';
@@ -133,9 +133,9 @@ export function offeredGroups(catalog: Catalog, sizeId: string): OfferedGroup[] 
   for (const g of catalog.groups) {
     const choices = catalog.choices
       .filter((c) => c.group === g.name)
-      .map((c) => ({ id: c.id, label: c.label, cents: choicePrice(c, sizeId), kind: c.kind }))
-      .filter((c): c is { id: string; label: string; cents: number; kind: 'option' | 'accessory' } => c.cents !== null);
-    if (choices.length) out.push({ name: g.name, label: groupLabel(g.name), optional: g.optional, requires: g.requires ?? '', kind: choices[0].kind, choices: choices.map(({ id, label, cents }) => ({ id, label, cents })) });
+      .map((c) => ({ id: c.id, label: c.label, code: (c.optionCode ?? '').trim(), cents: choicePrice(c, sizeId), kind: c.kind }))
+      .filter((c): c is { id: string; label: string; code: string; cents: number; kind: 'option' | 'accessory' } => c.cents !== null);
+    if (choices.length) out.push({ name: g.name, label: groupLabel(g.name), optional: g.optional, requires: g.requires ?? '', kind: choices[0].kind, choices: choices.map(({ id, label, code, cents }) => ({ id, label, code, cents })) });
   }
   return out;
 }
@@ -190,8 +190,8 @@ export function extrasMinor(groups: OfferedGroup[], picks: Picks): number {
 }
 
 const money = (minor: number) => `£${(minor / 100).toFixed(2)}`;
-/** "Alpine White Carcase and Front (+£25.00)" for a choice in a list. */
-export const choiceText = (c: { label: string; cents: number }): string => `${c.label} (+${money(c.cents)})`;
+/** "A149B : Alpine White Carcase and Front (+£25.00)" for a choice in a list (just the name when it has no option code). */
+export const choiceText = (c: { label: string; code?: string; cents: number }): string => `${c.code ? `${c.code} : ` : ''}${c.label} (+${money(c.cents)})`;
 export const priceLine = (baseMinor: number, extras: number): string => (extras > 0 ? `${money(baseMinor)} + options ${money(extras)} = ${money(baseMinor + extras)} each` : `${money(baseMinor)} each`);
 
 const REFUSAL: Record<string, string> = {
