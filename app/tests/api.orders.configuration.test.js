@@ -14,7 +14,7 @@ const req = new Request("https://app.test/api/orders/8420856463699/configuration
 
 describe("GET /api/orders/:id/configuration", () => {
   beforeEach(() => {
-    admin = async () => ({ session: { shop: "s.myshopify.com" }, cors: (r) => r });
+    admin = async () => ({ session: { shop: "s.myshopify.com" }, admin: { graphql: "gql" }, cors: (r) => r });
     configurator = vi.fn();
     versions = vi.fn(async () => ({ lines: [{ lineItemId: "l1", version: 1 }] }));
   });
@@ -25,7 +25,7 @@ describe("GET /api/orders/:id/configuration", () => {
     expect(await res.json()).toEqual({ lines: [{ lineItemId: "l1", version: 1 }] });
     const [db, , args] = versions.mock.calls[0];
     expect(db).toEqual({ tag: "db" });
-    expect(args).toEqual({ shop: "s.myshopify.com", orderId: "gid://shopify/Order/8420856463699" });
+    expect(args).toEqual({ shop: "s.myshopify.com", orderId: "gid://shopify/Order/8420856463699", graphql: "gql" });
   });
 
   it("gives the configurator calls the shop, so they are signed for it", async () => {

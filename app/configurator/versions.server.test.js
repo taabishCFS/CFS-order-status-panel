@@ -87,4 +87,35 @@ describe("currentConfiguration", () => {
     const call = async () => { throw new ConfiguratorError({ status: 0, code: "timeout" }); };
     await expect(currentConfiguration(fakeVersionsDb(), call, { shop: SHOP, orderId: ORDER })).rejects.toMatchObject({ code: "timeout" });
   });
+
+  describe("lines staff added with options (the configurator never saw them)", () => {
+    const L = "gid://shopify/LineItem/77";
+    const meta = { productId: "11539", variantId: "4752793", title: "Celle Wardrobe", variantTitle: "3100 : 2 Door", quantity: 2 };
+    const added = (db) => db.lineConfiguration.create({ data: { shop: SHOP, orderId: ORDER, lineItemId: L, version: 1, source: "staff_add", status: "applied", unitMinor: 30219, deltaMinor: 5000, configuration: { baseCents: 27719, unitCents: 30219, options: [], line: meta } } });
+    const shopState = (node) => async () => ({ json: async () => ({ data: { order: { currencyCode: "GBP", cancelledAt: null, lineItems: { nodes: node ? [node] : [] } } } }) });
+    const noSnap = async () => { throw new ConfiguratorError({ status: 404, code: "no_snapshot" }); };
+
+    it("lists them with their saved product, size and version, editable while unfulfilled", async () => {
+      const db = fakeVersionsDb();
+      await added(db);
+      const out = await currentConfiguration(db, noSnap, { shop: SHOP, orderId: ORDER, graphql: shopState({ id: L, quantity: 2, currentQuantity: 2, unfulfilledQuantity: 2 }) });
+      expect(out.lines).toHaveLength(1);
+      expect(out.lines[0]).toMatchObject({ lineItemId: L, productId: "11539", variantId: "4752793", title: "Celle Wardrobe", variantTitle: "3100 : 2 Door", quantity: 2, version: 1, unitMinor: 30219, editable: true });
+    });
+    it("leaves out a line that was replaced or removed, and lists none without Shopify to ask", async () => {
+      const db = fakeVersionsDb();
+      await added(db);
+      expect((await currentConfiguration(db, noSnap, { shop: SHOP, orderId: ORDER, graphql: shopState({ id: L, quantity: 2, currentQuantity: 0, unfulfilledQuantity: 0 }) })).lines).toEqual([]);
+      expect((await currentConfiguration(db, noSnap, { shop: SHOP, orderId: ORDER })).lines).toEqual([]);
+    });
+    it("says not editable once the line is fulfilled or a change is pending", async () => {
+      const db = fakeVersionsDb();
+      await added(db);
+      const out = await currentConfiguration(db, noSnap, { shop: SHOP, orderId: ORDER, graphql: shopState({ id: L, quantity: 2, currentQuantity: 2, unfulfilledQuantity: 1 }) });
+      expect(out.lines[0]).toMatchObject({ editable: false, reason: "line_fulfilled" });
+      await db.lineConfiguration.create({ data: { shop: SHOP, orderId: ORDER, lineItemId: L, version: 2, source: "staff", status: "pending", unitMinor: 1, deltaMinor: 1, configuration: {} } });
+      const pend = await currentConfiguration(db, noSnap, { shop: SHOP, orderId: ORDER, graphql: shopState({ id: L, quantity: 2, currentQuantity: 2, unfulfilledQuantity: 2 }) });
+      expect(pend.lines[0]).toMatchObject({ editable: false, reason: "change_pending" });
+    });
+  });
 });

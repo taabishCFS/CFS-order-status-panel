@@ -69,14 +69,14 @@ describe("POST /api/orders/:id/product for a configurator product", () => {
   const configured = { choiceIds: ["C1"], quantities: {} };
   it("prices the choices with the configurator first, adds the product, then posts the options' price", async () => {
     svc.variantProduct = vi.fn(async () => ({ productId: "11539", sku: "UD-11539-1", priceMinor: 27719 }));
-    svc.change = vi.fn(async () => ({ from: null, to: "Celle x 2 = £554.38", lineId: "gid://shopify/LineItem/77" }));
+    svc.change = vi.fn(async () => ({ from: null, to: "Celle x 2 = £554.38", lineId: "gid://shopify/LineItem/77", percent: 30, title: "Celle Wardrobe", variantTitle: "3100" }));
     const calls = { quote: [], record: [] };
     svc.quote = vi.fn(async (a) => { calls.quote.push(a); return { ok: true, quote: { baseCents: 27719, totalCents: 30219, lines: [{ choiceId: "C1", group: "Colour", label: "Alpine White", quantity: 1, cents: 2500 }] } }; });
     svc.record = vi.fn(async (a) => { calls.record.push(a); return { ok: true, deltaMinor: 5000 }; });
     const res = await route.action({ request: post({ variantId: V, quantity: 2, configured }), params: { id: "5" } });
     expect(await res.json()).toEqual({ ok: true, from: null, to: "Celle x 2 = £554.38; options: Colour: Alpine White", lineId: "gid://shopify/LineItem/77", optionsMinor: 5000 });
     expect(calls.quote[0]).toMatchObject({ productId: "11539", variantId: "9", choiceIds: ["C1"] });
-    expect(calls.record[0]).toMatchObject({ lineItemId: "gid://shopify/LineItem/77", quantity: 2 });
+    expect(calls.record[0]).toMatchObject({ lineItemId: "gid://shopify/LineItem/77", quantity: 2, percent: 30, line: { productId: "11539", variantId: "9", title: "Celle Wardrobe", variantTitle: "3100" } });
     expect(svc.change.mock.calls[0][1]).not.toHaveProperty("configured");
   });
   it("adds nothing when the configurator refuses the choices", async () => {

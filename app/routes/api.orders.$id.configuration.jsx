@@ -5,12 +5,13 @@ import { authenticate } from "../shopify.server";
 
 // The configured lines of one order: current options, whether each can be edited, and version history.
 export const loader = async ({ request, params }) => {
-  const { session, cors } = await authenticate.admin(request);
+  const { session, admin, cors } = await authenticate.admin(request);
   if (!/^\d{1,20}$/.test(params.id ?? "")) return cors(Response.json({ error: "bad_request" }, { status: 400 }));
 
   try {
     const result = await currentConfiguration(db, (req) => callConfigurator({ ...req, shop: session.shop }), {
       shop: session.shop,
+      graphql: admin.graphql,
       orderId: `gid://shopify/Order/${params.id}`,
     });
     return cors(Response.json(result));

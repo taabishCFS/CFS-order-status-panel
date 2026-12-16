@@ -44,7 +44,7 @@ describe("changeProduct", () => {
   it("adds the product in one order edit, without emailing the customer", async () => {
     const { graphql, calls } = shopify(happy());
     const out = await changeProduct(graphql, { orderId: ORDER, variantId: VARIANT, quantity: 2, replaceLineItemId: null, note: "Product added by Sam" });
-    expect(out).toEqual({ from: null, to: "Bergen Table x 2 = £240.00", lineId: null });
+    expect(out).toEqual({ from: null, to: "Bergen Table x 2 = £240.00", lineId: null, percent: 0, title: "Bergen Table", variantTitle: "Default Title" });
     expect(calls.map((c) => c.name)).toEqual(["CfsReplacedLine", "orderEditBegin", "CfsAddVariant", "orderEditCommit", "CfsReplacedLine"]);
     expect(calls[2].variables).toEqual({ id: "CO1", variantId: VARIANT, quantity: 2 });
     expect(calls[3].variables).toEqual({ id: "CO1", notifyCustomer: false, staffNote: "Product added by Sam" });
@@ -52,9 +52,21 @@ describe("changeProduct", () => {
   it("swaps a line: adds the new product, takes the old one off, and reports both", async () => {
     const { graphql, calls } = shopify(happy());
     const out = await changeProduct(graphql, { orderId: ORDER, variantId: VARIANT, quantity: 2, replaceLineItemId: "gid://shopify/LineItem/3", note: "n" });
-    expect(out).toEqual({ from: "Oslo Sideboard (Oak) x 1 = £119.99", to: "Bergen Table x 2 = £240.00", lineId: null });
+    expect(out).toEqual({ from: "Oslo Sideboard (Oak) x 1 = £119.99", to: "Bergen Table x 2 = £240.00", lineId: null, percent: 0, title: "Bergen Table", variantTitle: "Default Title" });
     expect(calls.map((c) => c.name)).toEqual(["CfsReplacedLine", "orderEditBegin", "CfsAddVariant", "CfsRemoveLine", "orderEditCommit", "CfsReplacedLine"]);
     expect(calls[3].variables).toEqual({ id: "CO1", lineItemId: "gid://shopify/CalculatedLineItem/3", quantity: 0 });
+  });
+  it("takes the replaced line's Configuration price lines off in the same edit, and no one else's", async () => {
+    const lines = [
+      { id: "gid://shopify/LineItem/3", title: "Celle Wardrobe", variantTitle: null, currentQuantity: 1, originalUnitPriceSet: money("277.19") },
+      { id: "gid://shopify/LineItem/30", title: "Configuration v1: Colour: White [cfg:3:v1]", variantTitle: null, currentQuantity: 1, originalUnitPriceSet: money("25.00") },
+      { id: "gid://shopify/LineItem/31", title: "Configuration v2: Colour: Grey [cfg:3:v2]", variantTitle: null, currentQuantity: 1, originalUnitPriceSet: money("10.00") },
+      { id: "gid://shopify/LineItem/40", title: "Other [cfg:4:v1]", variantTitle: null, currentQuantity: 1, originalUnitPriceSet: money("5.00") },
+    ];
+    const { graphql, calls } = shopify(happy({ CfsReplacedLine: () => ({ data: { order: { cancelledAt: null, lineItems: { nodes: lines } } } }) }));
+    await changeProduct(graphql, { orderId: ORDER, variantId: VARIANT, quantity: 1, replaceLineItemId: "gid://shopify/LineItem/3", note: "n" });
+    const removed = calls.filter((c) => c.name === "CfsRemoveLine").map((c) => c.variables.lineItemId);
+    expect(removed).toEqual(["gid://shopify/CalculatedLineItem/3", "gid://shopify/CalculatedLineItem/30", "gid://shopify/CalculatedLineItem/31"]);
   });
   it("refuses to swap a line that is gone or on a cancelled order, before any edit begins", async () => {
     const gone = shopify(happy({ CfsReplacedLine: () => ({ data: { order: { cancelledAt: null, lineItems: { nodes: [] } } } }) }));

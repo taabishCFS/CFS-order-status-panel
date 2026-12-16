@@ -96,6 +96,27 @@ describe("editOrder", () => {
   });
 });
 
+describe("editOrder with the order's discount percent", () => {
+  it("gives an increase's extra item the same percent off, before committing", async () => {
+    const { graphql, calls } = shop();
+    const out = await editOrder(graphql, args({ discountPercent: 30 }));
+    expect(calls.map((c) => c.name)).toEqual(["orderEditBegin", "orderEditAddCustomItem", "orderEditAddLineItemDiscount", "orderEditCommit"]);
+    expect(calls[2].variables).toEqual({ id: "gid://shopify/CalculatedOrder/9", lineItemId: "c1", discount: { description: "Order discount 30%", percentValue: 30 } });
+    expect(out.adjustment).toEqual({ kind: "custom_item", amountMinor: 14000, currency: "GBP", discountPercent: 30 });
+  });
+  it("makes a decrease smaller by the percent (the line already carries the discount)", async () => {
+    const { graphql, calls } = shop();
+    const out = await editOrder(graphql, args({ deltaMinor: -10000, discountPercent: 30 }));
+    expect(calls[1].variables.discount.fixedValue).toEqual({ amount: "35.00", currencyCode: "GBP" }); // 100.00 over 2 units = 50.00 each, less 30%
+    expect(out.adjustment).toMatchObject({ kind: "discount", amountMinor: 7000, discountPercent: 30 });
+  });
+  it("adds no discount line without a percent", async () => {
+    const { calls, graphql } = shop();
+    await editOrder(graphql, args());
+    expect(calls.map((c) => c.name)).not.toContain("orderEditAddLineItemDiscount");
+  });
+});
+
 describe("findEdit", () => {
   const order = (nodes) => ({ lineItems: { nodes } });
   const item = (over = {}) => ({ id: "x", title: "Bed", discountAllocations: [], ...over });
@@ -126,7 +147,7 @@ describe("findEdit", () => {
 describe("loadOrderState", () => {
   it("returns the currency, cancellation and each line's quantity and unfulfilled quantity", async () => {
     const { graphql } = shop({ order: { currencyCode: "GBP", cancelledAt: null, lineItems: { nodes: [{ id: LINE, quantity: 2, unfulfilledQuantity: 1 }] } } });
-    expect(await loadOrderState(graphql, ORDER)).toEqual({ currency: "GBP", cancelledAt: null, lines: { [LINE]: { quantity: 2, unfulfilledQuantity: 1 } } });
+    expect(await loadOrderState(graphql, ORDER)).toEqual({ currency: "GBP", cancelledAt: null, lines: { [LINE]: { quantity: 2, currentQuantity: 2, unfulfilledQuantity: 1 } } });
   });
 
   it("throws when the order is not found", async () => {

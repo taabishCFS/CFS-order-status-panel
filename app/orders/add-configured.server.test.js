@@ -16,6 +16,8 @@ function fakeDb() {
   };
 }
 
+const fakeVersionsDbRows = fakeDb;
+
 describe("quoteNewLine", () => {
   it("returns the configurator's quote", async () => {
     const call = vi.fn(async () => quote);
@@ -41,6 +43,13 @@ describe("recordOptions", () => {
     expect(e.editOrder.mock.calls[0][1]).toMatchObject({ lineItemId: "gid://shopify/LineItem/77", lineQuantity: 2, deltaMinor: 5000, currency: "GBP", marker: "[cfg:77:v1]", title: "Configuration v1: Colour: Alpine White" });
     expect(db.rows[0]).toMatchObject({ version: 1, source: "staff_add", status: "applied", unitMinor: 30219, deltaMinor: 5000, actorName: "Sam" });
     expect(db.rows[0].configuration.options[0]).toMatchObject({ cfsId: "C1", cents: 2500 });
+  });
+  it("passes the order's discount percent on, and saves what the line is so the Configuration panel can list it", async () => {
+    const db = fakeVersionsDbRows();
+    const e = edit();
+    await recordOptions({ db, graphql: "gql", staff, shop: "s", orderId: "o", lineItemId: "gid://shopify/LineItem/77", quantity: 2, quote, percent: 30, line: { productId: "11539", variantId: "9", title: "Celle", variantTitle: "3100" }, edit: e });
+    expect(e.editOrder.mock.calls[0][1].discountPercent).toBe(30);
+    expect(db.rows[0].configuration.line).toEqual({ productId: "11539", variantId: "9", title: "Celle", variantTitle: "3100", quantity: 2 });
   });
   it("only records when every choice is free", async () => {
     const db = fakeDb();

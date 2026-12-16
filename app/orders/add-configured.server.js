@@ -26,14 +26,16 @@ const defaultEdit = { editOrder, loadOrderState };
 /**
  * After the product is on the order: save the configuration as version 1 of the new line and post the options' price as an extra item
  * (nothing to post when every choice is free). Returns { ok: true, deltaMinor } or { ok: false, message }: the product is then on the
- * order at its size price only, and the row is marked failed so it can be seen.
+ * order at its size price only, and the row is marked failed so it can be seen. percent is the order's discount percent (from the product add),
+ * so the options get the same discount as the size. line = { productId, variantId, title, variantTitle } is saved with the options.
  */
-export async function recordOptions({ db, graphql, staff, shop, orderId, lineItemId, quantity, quote, edit = defaultEdit }) {
+export async function recordOptions({ db, graphql, staff, shop, orderId, lineItemId, quantity, quote, percent = 0, line = null, edit = defaultEdit }) {
   const options = quote.lines.map((l) => ({ group: l.group, label: l.label, cfsId: l.choiceId, assignmentId: l.assignmentId ?? null, quantity: l.quantity, cents: l.cents }));
   const deltaMinor = (quote.totalCents - quote.baseCents) * quantity;
   const base = {
     shop, orderId, lineItemId, version: 1, source: "staff_add",
-    configuration: { baseCents: quote.baseCents, unitCents: quote.totalCents, options },
+    // `line` remembers what the line is, so the Configuration panel can list it later (the configurator never saw this line).
+    configuration: { baseCents: quote.baseCents, unitCents: quote.totalCents, options, ...(line ? { line: { ...line, quantity } } : {}) },
     unitMinor: quote.totalCents, deltaMinor, reason: "Added with the product", actorId: staff.id, actorName: staff.name,
   };
   if (deltaMinor === 0) {
@@ -44,7 +46,7 @@ export async function recordOptions({ db, graphql, staff, shop, orderId, lineIte
   try {
     const state = await edit.loadOrderState(graphql, orderId);
     const posted = await edit.editOrder(graphql, {
-      orderId, lineItemId, lineQuantity: quantity, deltaMinor, currency: state.currency, marker: markerFor(lineItemId, 1),
+      orderId, lineItemId, lineQuantity: quantity, deltaMinor, currency: state.currency, marker: markerFor(lineItemId, 1), discountPercent: percent,
       title: `Configuration v1: ${optionsText(options)}`,
       note: `Options added with the product by ${staff.name}.`,
     });

@@ -53,8 +53,9 @@ export const action = async ({ request, params }) => {
   try {
     // A configurator product is priced first, by the configurator, so a refused combination never touches the order.
     let quote = null;
+    let product = null;
     if (configured) {
-      const product = await variantProduct(admin.graphql, change.variantId);
+      product = await variantProduct(admin.graphql, change.variantId);
       if (!product) return json({ error: "bad_product" }, 400);
       const priced = await quoteNewLine({
         call: (req) => callConfigurator(req), shop: session.shop, productId: product.productId, variantId: change.variantId.split("/").at(-1),
@@ -63,7 +64,7 @@ export const action = async ({ request, params }) => {
       if (!priced.ok) return json({ error: "choices_refused", errors: priced.errors }, 422);
       quote = priced.quote;
     }
-    const { from, to, lineId } = await changeProduct(admin.graphql, {
+    const { from, to, lineId, percent, title, variantTitle } = await changeProduct(admin.graphql, {
       orderId,
       ...change,
       note: `${change.replaceLineItemId ? "Product replaced" : "Product added"} by ${staff.name}`,
@@ -71,7 +72,7 @@ export const action = async ({ request, params }) => {
     if (!quote) return json({ ok: true, from, to, lineId });
     const text = optionsText(quote.lines.map((l) => ({ group: l.group, label: l.label, quantity: l.quantity })));
     if (!lineId) return json({ ok: true, from, to: `${to} (${text || "no options"})`, lineId, warning: "The product was added, but its line could not be found to attach the options' price. Check the order total." });
-    const posted = await recordOptions({ db, graphql: admin.graphql, staff, shop: session.shop, orderId, lineItemId: lineId, quantity: change.quantity, quote });
+    const posted = await recordOptions({ db, graphql: admin.graphql, staff, shop: session.shop, orderId, lineItemId: lineId, quantity: change.quantity, quote, percent, line: { productId: product.productId, variantId: change.variantId.split("/").at(-1), title, variantTitle } });
     return json({
       ok: true, from, to: `${to}${text ? `; options: ${text}` : ""}`, lineId,
       ...(posted.ok ? { optionsMinor: posted.deltaMinor } : { warning: `The product was added at its size price, but the options' price was not added to the order (${posted.message}). Add it by hand or change the options.` }),

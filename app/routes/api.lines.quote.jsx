@@ -13,7 +13,7 @@ export const loader = async ({ request }) => {
 
 // Prices a new selection for one saved line and gives the whole-line difference. Changes nothing.
 export const action = async ({ request }) => {
-  const { session, cors } = await authenticate.admin(request);
+  const { session, admin, cors } = await authenticate.admin(request);
   if (request.method !== "POST") return cors(Response.json({ error: "method_not_allowed" }, { status: 405 }));
 
   let body;
@@ -29,6 +29,7 @@ export const action = async ({ request }) => {
   try {
     const p = await previewChange({
       db,
+      graphql: admin.graphql,
       call: (req) => callConfigurator({ ...req, shop: session.shop }),
       shop: session.shop,
       orderId,

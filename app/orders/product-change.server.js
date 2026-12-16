@@ -2,6 +2,9 @@
 // Shopify then works out the new total and the balance, the same as an edit in the Shopify admin; the customer is not emailed.
 import { ADD_DISCOUNT, BEGIN, COMMIT, OrderEditError, run } from "./order-edit.server.js";
 import { lineText } from "./product-change.js";
+import { orderDiscountPercent } from "./order-discount.js";
+
+export { orderDiscountPercent };
 
 const SEARCH = `#graphql
   query CfsProductSearch($query: String!) {
@@ -44,25 +47,6 @@ const REMOVE = `#graphql
   mutation CfsRemoveLine($id: ID!, $lineItemId: ID!, $quantity: Int!) {
     orderEditSetQuantity(id: $id, lineItemId: $lineItemId, quantity: $quantity) { calculatedLineItem { id } userErrors { field message } }
   }`;
-
-/**
- * The discount percent already on the order: what the discounted items were discounted by, over what they cost before any discount, to two
- * decimals. Items with no discount (a product added later, or one that was never discounted) do not water it down. Delivery and
- * configuration lines and any item whose quantity was edited (its discount no longer matches) are left out. 0 when there is none.
- */
-export function orderDiscountPercent(lines) {
-  let gross = 0;
-  let discount = 0;
-  for (const l of lines) {
-    if (l.currentQuantity < 1 || l.currentQuantity !== l.quantity || /\[(svc:[a-z_]+|cfg:\d+:v\d+)\]/.test(l.title)) continue;
-    const off = (l.discountAllocations ?? []).reduce((sum, a) => sum + toMinor(a.allocatedAmountSet.shopMoney.amount), 0);
-    if (off <= 0) continue;
-    gross += toMinor(l.originalUnitPriceSet.shopMoney.amount) * l.currentQuantity;
-    discount += off;
-  }
-  if (gross <= 0) return 0;
-  return Math.min(100, Math.round((discount / gross) * 10000) / 100);
-}
 
 const toMinor = (amount) => Math.round(Number(amount) * 100);
 const numericId = (gid) => String(gid).split("/").at(-1);
@@ -156,7 +140,15 @@ export async function changeProduct(graphql, { orderId, variantId, quantity, rep
   const item = added.calculatedLineItem;
   // The new product gets the same discount percent as the rest of the order.
   if (percent > 0) await run(graphql, "discount", ADD_DISCOUNT, { id, lineItemId: item.id, discount: { description: `Order discount ${percent}%`, percentValue: percent } }, "orderEditAddLineItemDiscount");
-  if (replaceCalc) await run(graphql, "remove", REMOVE, { id, lineItemId: replaceCalc, quantity: 0 }, "orderEditSetQuantity");
+  if (replaceCalc) {
+    await run(graphql, "remove", REMOVE, { id, lineItemId: replaceCalc, quantity: 0 }, "orderEditSetQuantity");
+    // The replaced item's "Configuration" price lines go with it, so the customer is not still charged for its options.
+    // (A price-decrease discount sits on the line itself and goes with it.)
+    const own = new RegExp(`\\[cfg:${numericId(replaceLineItemId)}:v\\d+\\]`);
+    for (const n of order.lineItems.nodes) {
+      if (n.currentQuantity > 0 && own.test(n.title ?? "")) await run(graphql, "remove-config", REMOVE, { id, lineItemId: `gid://shopify/CalculatedLineItem/${numericId(n.id)}`, quantity: 0 }, "orderEditSetQuantity");
+    }
+  }
   await run(graphql, "commit", COMMIT, { id, notifyCustomer: false, staffNote: note }, "orderEditCommit");
   const to = lineText({ title: item.title, variantTitle: item.variantTitle, quantity: item.quantity, totalMinor: toMinor(item.originalUnitPriceSet.shopMoney.amount) * item.quantity });
   // Shopify gives the added line its real id only now: it is the live line that was not on the order before the edit.
@@ -168,7 +160,14 @@ export async function changeProduct(graphql, { orderId, variantId, quantity, rep
   } catch {
     lineId = null; // the product is on the order; only its first status is skipped
   }
-  return { from, to, lineId };
+  return { from, to, lineId, percent, title: item.title ?? "", variantTitle: item.variantTitle ?? null };
+}
+
+/** The discount percent the order already carries (0 when none), so a price difference posted later gets the same discount. */
+export async function liveDiscountPercent(graphql, orderId) {
+  const json = await (await graphql(LINE, { variables: { id: orderId } })).json();
+  if (json.errors?.length) throw new OrderEditError(json.errors[0].message ?? "Shopify error", "read");
+  return orderDiscountPercent(json.data?.order?.lineItems?.nodes ?? []);
 }
 
 const PRODUCT_OF = `#graphql

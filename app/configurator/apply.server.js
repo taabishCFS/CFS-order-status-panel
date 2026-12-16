@@ -6,8 +6,9 @@
 import { ConfiguratorError } from "./client.server";
 import { currentConfiguration } from "./versions.server";
 import { editOrder, findEdit, loadOrderState, markerFor, OrderEditError } from "../orders/order-edit.server";
+import { liveDiscountPercent } from "../orders/product-change.server";
 
-const defaultEdit = { loadOrderState, editOrder, findEdit };
+const defaultEdit = { loadOrderState, editOrder, findEdit, orderPercent: liveDiscountPercent };
 const PENDING_GRACE_MS = 60_000;
 
 const keyOf = (id, quantity) => `${id}:${quantity}`;
@@ -22,8 +23,8 @@ const sameOptions = (current, quoteLines) => {
  * from the caller. Returns { ok: true, ... } or { ok: false, outcome, message }.
  * ConfiguratorError other than the engine's own refusal (422) is thrown.
  */
-export async function previewChange({ db, call, shop, orderId, lineItemId, choiceIds, quantities }) {
-  const { lines } = await currentConfiguration(db, call, { shop, orderId });
+export async function previewChange({ db, call, graphql = null, shop, orderId, lineItemId, choiceIds, quantities }) {
+  const { lines } = await currentConfiguration(db, call, { shop, orderId, graphql });
   const line = lines.find((l) => l.lineItemId === lineItemId);
   if (!line) return { ok: false, outcome: "not_editable", message: "line_not_found" };
   if (!line.editable) return { ok: false, outcome: "not_editable", message: line.reason };
@@ -97,7 +98,7 @@ export async function applyConfiguration({
   try {
     await settlePending({ db, graphql, shop, orderId, edit, now });
 
-    const preview = await previewChange({ db, call, shop, orderId, lineItemId, choiceIds, quantities });
+    const preview = await previewChange({ db, call, graphql, shop, orderId, lineItemId, choiceIds, quantities });
     if (!preview.ok) return { outcome: preview.outcome, message: preview.message };
     if (preview.version !== expectedVersion) return { outcome: "stale" };
     if (preview.same) return { outcome: "unchanged" };
@@ -137,11 +138,13 @@ export async function applyConfiguration({
     }
 
     const marker = markerFor(lineItemId, version);
+    // The change gets the order's own discount percent, like the line it changes.
+    const percent = edit.orderPercent ? await edit.orderPercent(graphql, orderId).catch(() => 0) : 0;
     const summary = preview.configuration.options.map((o) => `${o.group}: ${o.label}`).join(", ");
     let posted;
     try {
       posted = await edit.editOrder(graphql, {
-        orderId, lineItemId, lineQuantity: preview.line.quantity, deltaMinor, currency: state.currency, marker,
+        orderId, lineItemId, lineQuantity: preview.line.quantity, deltaMinor, currency: state.currency, marker, discountPercent: percent,
         title: `Configuration change v${version}: ${summary}`,
         note: `Configuration change by ${staff.name} (v${version}): ${why}.`,
       });
