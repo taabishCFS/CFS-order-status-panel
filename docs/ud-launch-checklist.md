@@ -60,7 +60,7 @@ Written 17 December 2026. The Urban Deco trial runs side by side with the old CF
 |---|---|---|
 | F1 | Another store's order opens from any linked store (read-only page, read through the server). A new store sets itself up on install | Done (guide v180), to try after the redeploy |
 | F2 | A sister store's order state kept in our database, working boxes work on other stores' orders | Built (guide v181), to try after migration + redeploy |
-| F3 | Every page of the app lists every linked store's orders (Orders and Orders by Brand are done) | Open |
+| F3 | Every page of the app lists every linked store's orders | Mostly done (guide v183). Left: Pay Supplier, Pay Age, Pay List, Marketing Sales, Damage, Credit Notes, CSV downloads, and row actions on another store's rows |
 | F4 | Site logo images in the lists | Open: needs the logo files from you |
 | F5 | Write-enabled trial on `urban-deco-dev`; remove blocks that apply only to read-only | Open |
 | F6 | Edit boxes for each site's phone, sender names and logo (D2) | Open |

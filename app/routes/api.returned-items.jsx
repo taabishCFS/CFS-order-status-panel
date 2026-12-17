@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { scopedDb } from "../orders/scoped-db.server";
 import { listReturnedItems, markReturnAction, parseReturnedParams, readMarkInput } from "../orders/returned-items.server";
 import { authenticate } from "../shopify.server";
 import { staffFromSession } from "../staff/staff.server";
@@ -8,7 +9,7 @@ const json = (cors, body, status = 200) => cors(Response.json(body, { status }))
 // GET ?page=&q=: one page of cancelled (returned) lines. Also answers the browser's OPTIONS preflight.
 export const loader = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
-  return json(cors, await listReturnedItems(db, session.shop, parseReturnedParams(new URL(request.url).searchParams)));
+  return json(cors, await listReturnedItems(await scopedDb(db, session.shop), session.shop, parseReturnedParams(new URL(request.url).searchParams)));
 };
 
 // POST { lineIds, action }: record what was done with the ticked lines' returned goods. Verified staff only.

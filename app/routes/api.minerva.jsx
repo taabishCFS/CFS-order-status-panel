@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { scopedDb } from "../orders/scoped-db.server";
 import { listMinervaBrands, minervaReport, parseMinervaParams, readMinervaInput, saveMinervaBrand } from "../orders/minerva.server";
 import { authenticate } from "../shopify.server";
 import { refusal } from "../staff/permissions.server";
@@ -10,7 +11,7 @@ import { staffFromSession } from "../staff/staff.server";
 export const loader = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
   const params = parseMinervaParams(new URL(request.url).searchParams);
-  const [report, brands] = await Promise.all([minervaReport(db, session.shop, params), listMinervaBrands(db, session.shop)]);
+  const [report, brands] = await Promise.all([minervaReport(await scopedDb(db, session.shop), session.shop, params), listMinervaBrands(db, session.shop)]);
   return cors(Response.json({ ...report, ...brands }));
 };
 

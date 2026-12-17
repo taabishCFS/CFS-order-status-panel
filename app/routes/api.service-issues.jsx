@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { scopedDb } from "../orders/scoped-db.server";
 import { attachPhoto, createIssue, fillPhotoLinks, listIssues, parseIssueParams, readNewIssue, readStage, readValue, removePhoto, saveIssueField, stagePhoto } from "../orders/service-issues.server";
 import { authenticate } from "../shopify.server";
 import { staffFromSession } from "../staff/staff.server";
@@ -10,7 +11,7 @@ const shopifyReason = (error) => error?.body?.errors?.graphQLErrors?.map((e) => 
 // GET ?from=&to=&brand=&takenBy=&vendor=&status=&q=&page=&all=1: the service issue log. Also answers the browser's OPTIONS preflight.
 export const loader = async ({ request }) => {
   const { admin, session, cors } = await authenticate.admin(request);
-  const list = await listIssues(db, session.shop, parseIssueParams(new URL(request.url).searchParams));
+  const list = await listIssues(await scopedDb(db, session.shop), session.shop, parseIssueParams(new URL(request.url).searchParams));
   await fillPhotoLinks(db, admin.graphql, list.rows);
   return json(cors, list);
 };

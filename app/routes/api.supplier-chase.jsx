@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { scopedDb } from "../orders/scoped-db.server";
 import { signExportLink } from "../orders/export-link.server";
 import { listBrands } from "../orders/list-query.server";
 import { listChase } from "../orders/supplier-chase.server";
@@ -25,6 +26,6 @@ export const loader = async ({ request }) => {
     return json({ url: `${base}/exports/line?t=${encodeURIComponent(token)}`, filename });
   }
 
-  const [list, brands] = await Promise.all([listChase(db, session.shop, params), listBrands(db, session.shop)]);
+  const [list, brands] = await Promise.all([listChase(await scopedDb(db, session.shop), session.shop, params), listBrands(db, session.shop)]);
   return json({ ...list, brands });
 };

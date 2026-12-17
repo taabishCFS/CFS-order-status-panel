@@ -1,6 +1,7 @@
 import db from "../db.server";
 import { readNoteStage, stageNoteFile } from "../orders/order-notes.server";
 import { addProforma, readProformaAdd } from "../orders/proforma.server";
+import { storeScope } from "../orders/store-scope.server";
 import { authenticate } from "../shopify.server";
 import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
@@ -31,7 +32,7 @@ export const action = async ({ request }) => {
   const read = body?.stage ? readNoteStage(body.stage) : body?.add ? readProformaAdd(body.add) : { error: "bad_request" };
   if (read.error) return json({ error: read.error }, STATUS[read.error] ?? 400);
   try {
-    const done = body.stage ? await stageNoteFile(admin.graphql, read.value) : await addProforma(db, admin.graphql, session.shop, read.value, staff);
+    const done = body.stage ? await stageNoteFile(admin.graphql, read.value) : await addProforma(db, admin.graphql, session.shop, read.value, staff, (await storeScope(db, session.shop)).shops);
     return done.ok ? json(done) : json({ error: done.error, message: done.message }, STATUS[done.error] ?? 400);
   } catch (e) {
     return json({ error: "shopify", message: e instanceof Error ? e.message : String(e) }, 502);

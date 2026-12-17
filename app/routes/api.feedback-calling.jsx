@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { scopedDb } from "../orders/scoped-db.server";
 import { changeCallers, listCallers, listFeedbackCalls, parseFeedbackParams, readCallSave, saveCallField, shareOut } from "../orders/feedback-calling.server";
 import { authenticate } from "../shopify.server";
 import { staffFromSession } from "../staff/staff.server";
@@ -8,7 +9,7 @@ const json = (cors, body, status = 200) => cors(Response.json(body, { status }))
 // GET ?from=&to=&q=&staff=&page=&all=1: completed orders to call for a review. Also answers the browser's OPTIONS preflight.
 export const loader = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
-  return json(cors, await listFeedbackCalls(db, session.shop, parseFeedbackParams(new URL(request.url).searchParams)));
+  return json(cors, await listFeedbackCalls(await scopedDb(db, session.shop), session.shop, parseFeedbackParams(new URL(request.url).searchParams)));
 };
 
 // POST { orderId, field, value }: save one call detail.

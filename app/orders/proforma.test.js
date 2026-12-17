@@ -60,6 +60,17 @@ describe("addProforma", () => {
   });
 });
 
+describe("linked stores", () => {
+  it("links a file to lines of another linked store, each link keeping its own store", async () => {
+    const db = fakeDb();
+    db.orderLine.findMany = async ({ where }) => { expect(where.shop).toEqual({ in: ["s", "t"] }); return [{ lineId: LINE(1), orderId: ORDER(1), shop: "s" }, { lineId: LINE(3), orderId: ORDER(2), shop: "t" }]; };
+    const r = await addProforma(db, created, "s", { file, lineIds: [LINE(1), LINE(3)], orderIds: [] }, staff, ["s", "t"]);
+    expect(r.linkedLines).toBe(2);
+    expect(db.state.links.map((l) => l.shop)).toEqual(["s", "t"]);
+    expect(await removeProformaLink(db, ["s", "t"], 2)).toBe(false); // the fake compares one shop; the real filter takes the list
+  });
+});
+
 describe("listing and removing", () => {
   it("shows a file on every order it is linked to, with that order's links, and fills the link", async () => {
     const db = fakeDb();

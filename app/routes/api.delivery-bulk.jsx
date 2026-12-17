@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { scopedDb } from "../orders/scoped-db.server";
 import { withMessage } from "../delivery/error-messages";
 import { readMailConfig } from "../email/config.server";
 import { queueOrderEmails } from "../email/queue-order-emails.server";
@@ -22,7 +23,7 @@ const dmy = (iso) => iso.split("-").reverse().join("/");
 export const loader = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
   const params = parseBulkParams(new URL(request.url).searchParams);
-  const [list, brands, areas] = await Promise.all([listBookable(db, session.shop, params), listBrands(db, session.shop), activeAreas(db, session.shop)]);
+  const [list, brands, areas] = await Promise.all([listBookable(await scopedDb(db, session.shop), session.shop, params), listBrands(db, session.shop), activeAreas(db, session.shop)]);
   return cors(Response.json({ ...list, brands, areas }));
 };
 

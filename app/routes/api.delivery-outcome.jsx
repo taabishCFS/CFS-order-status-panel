@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { scopedDb } from "../orders/scoped-db.server";
 import { listOutcome } from "../delivery/outcome.server";
 import { parseOutcomeParams } from "../delivery/outcome-rules";
 import { listBrands } from "../orders/list-query.server";
@@ -9,6 +10,6 @@ import { authenticate } from "../shopify.server";
 export const loader = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
   const params = parseOutcomeParams(new URL(request.url).searchParams);
-  const [list, brands] = await Promise.all([listOutcome(db, session.shop, params), listBrands(db, session.shop)]);
+  const [list, brands] = await Promise.all([listOutcome(await scopedDb(db, session.shop), session.shop, params), listBrands(db, session.shop)]);
   return cors(Response.json({ ...list, brands }));
 };

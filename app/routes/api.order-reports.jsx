@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { scopedDb } from "../orders/scoped-db.server";
 import { orderReport, parseOrderReportParams } from "../orders/order-reports.server";
 import { authenticate } from "../shopify.server";
 
@@ -7,5 +8,5 @@ import { authenticate } from "../shopify.server";
 export const loader = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
   const p = parseOrderReportParams(new URL(request.url).searchParams);
-  return cors(Response.json(await orderReport(db, session.shop, p)));
+  return cors(Response.json(await orderReport(await scopedDb(db, session.shop), session.shop, p)));
 };
