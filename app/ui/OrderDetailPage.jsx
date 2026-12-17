@@ -1,5 +1,8 @@
 import LegacyButton from './LegacyButton.jsx';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import ForeignOrderView from './ForeignOrderView.jsx';
+import { getShop } from './orderLink';
+import { storeFetch } from './storeFetch';
 import { loadOlderViaServer } from './historyApi';
 import { describeEntry, scopeLabel } from '../../extensions/cfs-order-status/src/historyText';
 import { deliveryOf, expectedOf } from '../../extensions/cfs-order-status/src/lineInfo';
@@ -81,9 +84,12 @@ ${BTN_CSS}
 @media (max-width: 900px) { .cfs-cols3, .cfs-cols2 { grid-template-columns: 1fr; } .cfs-cols3 > .cfs-col3, .cfs-cols3 > .cfs-status-wrap { grid-column: auto; grid-row: auto; } }
 `;
 
-export default function OrderDetailPage({ id }) {
+export default function OrderDetailPage({ id, store = null }) {
   const orderId = `gid://shopify/Order/${id}`;
-  const { detail, customer, loading, loadFailed, notice, setNotice, refresh } = useOrderDetail(orderId);
+  // An order of another linked store is read through the server with that store's own key, and only looked at.
+  const foreign = Boolean(store) && store.toLowerCase() !== getShop().toLowerCase();
+  const readFetch = useMemo(() => (foreign ? storeFetch(store) : fetch), [foreign, store]);
+  const { detail, customer, loading, loadFailed, notice, setNotice, refresh } = useOrderDetail(orderId, readFetch);
   const emails = useEmails(id);
   const [refreshClicked, setRefreshClicked] = useState(false); // so only Refresh spins when it is pressed, not on other reloads
   const [older, setOlder] = useState({ entries: [], cursor: null, hasNext: true, loading: false, error: null });
@@ -101,7 +107,7 @@ export default function OrderDetailPage({ id }) {
   // Who had this order open before this staff member; recorded when a verified staff member opens it.
   const [lastOpen, setLastOpen] = useState(undefined); // undefined: not known, null: nobody before, else { name, at }
   useEffect(() => {
-    if (!verified) return;
+    if (!verified || foreign) return;
     callBackend(`api/orders/${id}/opened`, { method: 'POST' }).then((r) => setLastOpen(r?.ok ? r.last : undefined)).catch(() => setLastOpen(undefined));
   }, [verified?.name, id]);
   const resetOlder = () => setOlder({ entries: [], cursor: null, hasNext: true, loading: false, error: null });
@@ -133,6 +139,8 @@ export default function OrderDetailPage({ id }) {
       </s-page>
     );
   }
+
+  if (foreign) return <ForeignOrderView detail={detail} customer={customer} store={store} notice={notice} loading={loading} reload={refresh} />;
 
   const { state, lines } = detail;
   const total = state.totalEntries ?? state.history.length;

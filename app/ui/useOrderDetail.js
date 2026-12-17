@@ -3,7 +3,7 @@ import { loadCustomerBlock, loadOrderDetail } from './orderDetail';
 
 // Loads one order's live Shopify data and its saved CFS record. The customer block loads
 // separately so a protected-data refusal never stops the page.
-export function useOrderDetail(orderId) {
+export function useOrderDetail(orderId, fetchFn = fetch) {
   const [detail, setDetail] = useState(null);
   const [customer, setCustomer] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -13,7 +13,7 @@ export function useOrderDetail(orderId) {
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const [d, c] = await Promise.all([loadOrderDetail(orderId), loadCustomerBlock(orderId)]);
+      const [d, c] = await Promise.all([loadOrderDetail(orderId, fetchFn), loadCustomerBlock(orderId, fetchFn)]);
       setDetail(d);
       setCustomer(c);
       setLoadFailed(false);
@@ -23,7 +23,7 @@ export function useOrderDetail(orderId) {
       setNotice({ tone: 'critical', text: e.message });
     }
     setLoading(false);
-  }, [orderId]);
+  }, [orderId, fetchFn]);
 
   useEffect(() => { refresh(); }, [refresh]);
 

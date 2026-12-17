@@ -1,3 +1,4 @@
+import { backfillPage } from "../orders/backfill.server.js";
 import { readOnlyShops } from "./read-only.server.js";
 
 // Setting a store up: the site its orders belong to, the brands (vendors) its products carry, and copying brand settings and
@@ -200,4 +201,30 @@ export async function copyPermissions(db, { shop }) {
     copied += 1;
   }
   return { ok: true, copied, unmatched };
+}
+
+const ONBOARD_PAGES = 40; // 25 orders a page: the newest 1,000 orders are copied when a store installs the app
+
+/**
+ * What a store needs the first time the app is installed on it, so a new store works without setup: its Stores row, its brand list,
+ * and a copy of its existing orders (only when none are saved yet; the order webhooks keep it current afterwards).
+ * Returns { orders } with how many orders were copied. A failed step is logged and never stops the others.
+ */
+export async function onboardStore(db, { shop, graphql, pages = ONBOARD_PAGES }) {
+  await ensureStore(db, shop);
+  await refreshVendors(db, shop, graphql).catch((e) => console.error(`Onboarding ${shop}: brands not read`, e?.message ?? e));
+  let orders = 0;
+  try {
+    if ((await db.order.count({ where: { shop } })) > 0) return { orders };
+    let after = null;
+    for (let i = 0; i < pages; i += 1) {
+      const page = await backfillPage({ db, graphql, shop, after, newest: false });
+      orders += page.count;
+      if (!page.hasNext) break;
+      after = page.endCursor;
+    }
+  } catch (error) {
+    console.error(`Onboarding ${shop}: orders not copied after ${orders}`, error?.message ?? error);
+  }
+  return { orders };
 }

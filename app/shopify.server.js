@@ -4,6 +4,7 @@ import { PrismaSessionStorage } from "@shopify/shopify-app-session-storage-prism
 import { EncryptedSessionStorage } from "./encrypted-session-storage.server";
 import prisma from "./db.server";
 import { guardContext } from "./settings/read-only.server";
+import { onboardStore } from "./settings/store-setup.server";
 
 const shopify = shopifyApp({
   apiKey: process.env.SHOPIFY_API_KEY,
@@ -16,6 +17,13 @@ const shopify = shopifyApp({
     new PrismaSessionStorage(prisma),
     process.env.SESSION_ENCRYPTION_KEY,
   ),
+  // The first sign-in of a store sets it up (Stores row, brands, existing orders) in the background, so installing on a new store needs no manual steps.
+  hooks: {
+    afterAuth: async ({ session, admin }) => {
+      if (session.isOnline) return;
+      void onboardStore(prisma, { shop: session.shop, graphql: admin.graphql }).catch((e) => console.error(`Onboarding ${session.shop} failed`, e?.message ?? e));
+    },
+  },
   distribution: AppDistribution.AppStore,
   future: { expiringOfflineAccessTokens: true },
   // Online tokens name the signed-in staff member; offline tokens serve webhooks and background work.

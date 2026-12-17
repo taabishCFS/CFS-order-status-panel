@@ -6,6 +6,13 @@ export const APP_HANDLE = 'cfs-order-status-panel';
 // The signed-in store, set by the staff frame (the `shop` address parameter is lost after in-app navigation).
 let knownShop = '';
 export const setShop = (shop: string | null | undefined): void => { knownShop = shop ?? ''; };
+export const getShop = (): string => knownShop;
+
+/** The page address of an order. An order of another store carries that store's address, so the page knows to read it from there. */
+export const orderPath = (orderGid: string, shop?: string | null, ownShop: string = knownShop): string => {
+  const id = orderGid.split('/').pop() ?? '';
+  return shop && shop.toLowerCase() !== ownShop.toLowerCase() ? `/orders/${id}?store=${encodeURIComponent(shop)}` : `/orders/${id}`;
+};
 
 export function orderTabUrl(orderGid: string, search: string = typeof window === 'undefined' ? '' : window.location.search): string | null {
   const shop = new URLSearchParams(search).get('shop') || knownShop;

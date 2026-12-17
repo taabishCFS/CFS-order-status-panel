@@ -93,6 +93,7 @@ export async function listLines(db, shop, params, ownShop = Array.isArray(shop) 
   const rows = stored.map((l) => ({
     lineId: l.lineId,
     orderId: l.orderId,
+    shop: l.shop,
     viewOnly: l.shop !== ownShop,
     orderLineIds: orderLineIds.get(l.orderId) ?? [],
     orderName: byId.get(l.orderId)?.name ?? "",

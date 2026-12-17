@@ -50,6 +50,8 @@ export interface OrderListData {
 
 export interface LineRow {
   lineId: string;
+  shop?: string;
+  viewOnly?: boolean; // a line of another store: can be looked at, not ticked or changed here
   orderLineIds?: string[];
   orderId: string;
   orderName: string;
