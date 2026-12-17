@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SBTS_TYPES, loadFreeStock, markCollected, removeMany, removedText, typeLabel } from './freeStock';
+import { SBTS_TYPES, allocateToOrder, loadFreeStock, markCollected, removeMany, removedText, typeLabel } from './freeStock';
 
 const reply = (status: number, body: unknown) => async () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
@@ -36,5 +36,18 @@ describe('talking to the server', () => {
   it('turns failures into a message', async () => {
     expect(await markCollected(['a'], true, reply(403, { error: 'staff_not_verified' }) as typeof fetch)).toMatchObject({ ok: false, message: expect.stringContaining('verified staff') });
     expect(await removeMany(['a'], reply(400, { error: 'bad_request' }) as typeof fetch)).toMatchObject({ ok: false });
+  });
+});
+
+describe('allocateToOrder (the old ALLOCATE)', () => {
+  it('sends the order number and quantity and returns the order name', async () => {
+    const seen: { body?: string }[] = [];
+    const fetchFn = (async (_u: unknown, init: { body?: string }) => { seen.push(init); return new Response(JSON.stringify({ ok: true, orderName: '#CFS1' }), { status: 200 }); }) as unknown as typeof fetch;
+    expect(await allocateToOrder('f1', 'CFS1', 2, fetchFn)).toEqual({ ok: true, orderName: '#CFS1' });
+    expect(JSON.parse(seen[0].body as string)).toEqual({ id: 'f1', allocate: { orderNo: 'CFS1', qty: 2 } });
+  });
+  it('explains a refusal in the old words', async () => {
+    expect(await allocateToOrder('f1', 'x', 1, reply(400, { error: 'bad_order' }) as unknown as typeof fetch)).toEqual({ ok: false, message: 'Invalid Order No.' });
+    expect(await allocateToOrder('f1', 'x', 1, reply(400, { error: 'no_line_for_code' }) as unknown as typeof fetch)).toMatchObject({ ok: false, message: expect.stringContaining('no item with this product code') });
   });
 });

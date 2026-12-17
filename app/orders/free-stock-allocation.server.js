@@ -72,6 +72,31 @@ export async function allocateStock(db, { shop, orderId, lineId, freeStockId, qt
   });
 }
 
+/**
+ * The old Free Stock page's ALLOCATE: give `qty` of a stock item to an order typed by its number (e.g. CFS335607), without picking a line.
+ * The line is the order's line whose SKU is the stock's product code and that still has room for `qty` (the first one, if several).
+ * Returns { ok: true, orderName } or { ok: false, error }: the errors of allocateStock, plus "bad_order" (no such order), "inactive"
+ * (the stock is in Inactive) and "no_line_for_code" (the order has no line with that product code).
+ */
+export async function allocateToOrderNo(db, { shop, orderNo, freeStockId, qty, actor }) {
+  const name = String(orderNo ?? "").trim().replace(/^#/, "");
+  if (!name || name.length > 60) return { ok: false, error: "bad_order" };
+  if (!Number.isInteger(qty) || qty < 1 || qty > 100000) return { ok: false, error: "bad_request" };
+  const stock = await db.freeStock.findFirst({ where: { id: freeStockId, shop } });
+  if (!stock) return { ok: false, error: "no_stock" };
+  if (stock.isActive === false) return { ok: false, error: "inactive" };
+  const order = await db.order.findFirst({ where: { shop, name: { in: [name, `#${name}`], mode: "insensitive" } }, select: { orderId: true, name: true } });
+  if (!order) return { ok: false, error: "bad_order" };
+  const lines = (await db.orderLine.findMany({ where: { shop, orderId: order.orderId, quantity: { gt: 0 } }, select: { lineId: true, sku: true, quantity: true }, orderBy: { lineId: "asc" } })).filter((l) => sameCode(l.sku, stock.productCode));
+  if (lines.length === 0) return { ok: false, error: "no_line_for_code" };
+  const given = await db.freeStockAllocation.findMany({ where: { shop, orderId: order.orderId }, select: { lineId: true, qty: true } });
+  const room = (l) => l.quantity - given.filter((g) => g.lineId === l.lineId).reduce((s, g) => s + g.qty, 0);
+  const line = lines.find((l) => room(l) >= qty);
+  if (!line) return { ok: false, error: "too_many_for_line" };
+  const done = await allocateStock(db, { shop, orderId: order.orderId, lineId: line.lineId, freeStockId, qty, actor });
+  return done.ok ? { ok: true, orderName: order.name } : done;
+}
+
 /** Take an allocation back: the quantity returns to the stock item. Returns { ok: true } or { ok: false, error: "not_found" }. */
 export async function removeAllocation(db, { shop, orderId, allocationId }) {
   if (typeof allocationId !== "string" || !allocationId) return { ok: false, error: "not_found" };

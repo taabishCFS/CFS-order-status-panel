@@ -60,6 +60,14 @@ const EXPLAIN: Record<string, string> = {
   bad_request: 'That stock item could not be used.',
   not_found: 'That stock item no longer exists. Reload the page.',
   allocated: 'This item has been given to an order, so it cannot be deleted. Take it back from the order first.',
+  bad_order: 'Invalid Order No.',
+  no_stock: 'That stock item no longer exists. Reload the page.',
+  inactive: 'That item is in Inactive. Make it active first.',
+  no_line_for_code: 'That order has no item with this product code.',
+  no_match: 'That stock is a different product from that order item.',
+  not_enough: 'There is not enough of that stock left. Someone may have just used it. Reload the page.',
+  other_kind: 'That order item already has the other kind of stock (container). Take that back first.',
+  too_many_for_line: 'That is more than the order ordered, counting what it already has.',
 };
 const explain = (status: number, body: { error?: string; message?: string } | null) => body?.message || (body?.error && EXPLAIN[body.error]) || `The server answered with status ${status}.`;
 const failure = (e: unknown) => ({ ok: false as const, message: e instanceof Error ? e.message : String(e) });
@@ -185,6 +193,17 @@ export async function makeActive(ids: string[], fetchFn: typeof fetch = fetch): 
     const res = await callBackendResult('/api/free-stock', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids, active: true }) }, fetchFn);
     const body = res.body as { removed?: number; error?: string; message?: string } | null;
     return res.ok && typeof body?.removed === 'number' ? { ok: true, changed: body.removed } : { ok: false, message: explain(res.status, body) };
+  } catch (e) {
+    return failure(e);
+  }
+}
+
+/** The old ALLOCATE: give `qty` of a stock row to the order typed by its number. */
+export async function allocateToOrder(id: string, orderNo: string, qty: number, fetchFn: typeof fetch = fetch): Promise<{ ok: true; orderName: string } | { ok: false; message: string }> {
+  try {
+    const res = await callBackendResult('/api/free-stock', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, allocate: { orderNo, qty } }) }, fetchFn);
+    const body = res.body as { orderName?: string; error?: string; message?: string } | null;
+    return res.ok && typeof body?.orderName === 'string' ? { ok: true, orderName: body.orderName } : { ok: false, message: explain(res.status, body) };
   } catch (e) {
     return failure(e);
   }

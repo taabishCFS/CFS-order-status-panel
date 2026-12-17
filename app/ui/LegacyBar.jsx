@@ -18,6 +18,9 @@ export const BAR_CSS = `
 .cfs-bar .cfs-hint { color: #6b7785; }
 .cfs-pills { display: inline-flex; gap: 8px; flex-wrap: wrap; }
 .cfs-pill-b { border: 1px solid #c9ced6; background: #fff; color: #1f2933; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: .02em; cursor: pointer; text-transform: uppercase; }
+.cfs-cell { width: 100%; min-width: 64px; padding: 3px 5px; font-size: 12.5px; border: 1px solid #b9c2cc; border-radius: 3px; box-sizing: border-box; }
+.cfs-cell.wide { min-width: 160px; }
+.cfs-alloc { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; min-width: 170px; }
 .cfs-inline { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .cfs-x { border: 0; background: none; color: #d00; cursor: pointer; font-size: 13px; padding: 0 0 0 4px; }
 .cfs-x:disabled { opacity: .5; cursor: default; }

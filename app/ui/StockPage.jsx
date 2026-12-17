@@ -4,7 +4,7 @@ import EmptyState from './EmptyState.jsx';
 import { useStaff } from './useStaff';
 import Pager from './Pager.jsx';
 import { rangeText } from './orderList';
-import { addFreeStock, addedOn, editFrom, sourceLines, emptyInput, inputProblem, loadFreeStock, makeActive, removeMany, removedText, takeBack, updateFreeStock } from './freeStock';
+import { addFreeStock, addedOn, allocateToOrder, editFrom, sourceLines, emptyInput, inputProblem, loadFreeStock, makeActive, removeMany, removedText, takeBack, updateFreeStock } from './freeStock';
 import { loadPermissions } from './permissions';
 import { MAX_IMPORT_BYTES, importFreeStock, importSummary, parseFreeStockCsv } from './freeStockImport';
 import { loadReportLink } from './reports';
@@ -32,6 +32,7 @@ export default function StockPage() {
   const [form, setForm] = useState(emptyInput());
   const [editing, setEditing] = useState(null); // { id, form } for the card being corrected
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [allocating, setAllocating] = useState(null); // { id, orderNo, qty } for the row whose ALLOCATE is open
   const staff = useStaff(); // undefined while checking, null when nobody can be verified
   const dropZone = useRef(null);
   const timer = useRef(null);
@@ -100,6 +101,20 @@ export default function StockPage() {
     setConfirmRemove(false);
     if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
     setNotice({ tone: 'success', text: toActive ? `Put ${res.changed} item${res.changed === 1 ? '' : 's'} back on the Active list.` : removedText(res.removed, res.kept) });
+    load();
+  }
+
+  // The old ALLOCATE: pick how many and type the order number; the server finds the order's line with this product code.
+  async function allocateNow(it) {
+    const a = allocating;
+    if (!a?.qty) { setNotice({ tone: 'critical', text: 'Select Qty.' }); return; }
+    if (!a.orderNo.trim()) { setNotice({ tone: 'critical', text: 'Enter Valid Order No.' }); return; }
+    setBusy(`${it.id}:allocate`);
+    const res = await allocateToOrder(it.id, a.orderNo, Number(a.qty));
+    setBusy(null);
+    if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
+    setNotice({ tone: 'success', text: `Allocated ${a.qty} x ${it.productCode} to ${res.orderName}.` });
+    setAllocating(null);
     load();
   }
 
@@ -205,8 +220,8 @@ export default function StockPage() {
           )}
           <select aria-label="Collection status" value={collection} onChange={(e) => { setCollection(e.target.value); setPage(1); }}>
             <option value="">-- Collection Status --</option>
-            <option value="not_collected">Not Collected</option>
             <option value="collected">Collected</option>
+            <option value="not_collected">Not Collected</option>
           </select>
           <span className="cfs-pills">
             {[['view', 'active', 'Active', false], ['view', 'inactive', 'Inactive', false], ['qty', 'instock', 'In stock', true], ['qty', 'zero', 'Zero qty', false]].map(([kind, v, label, warm]) => {
@@ -220,32 +235,6 @@ export default function StockPage() {
           <input type="search" placeholder="Search" aria-label="Search stock" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
         </div>
       </div>
-      {editing && (
-        <s-box padding="base" borderWidth="base" borderRadius="base">
-              <s-stack gap="base">
-                <s-text type="strong">Correct this item</s-text>
-                <s-grid gridTemplateColumns="repeat(auto-fit, minmax(200px, 1fr))" gap="base">
-                  <s-text-field label="Brand" value={editing.form.brand} onInput={setEdit('brand')} />
-                  <s-text-field label="Product code" value={editing.form.productCode} onInput={setEdit('productCode')} />
-                  <s-text-field label="Product name" value={editing.form.productName} onInput={setEdit('productName')} />
-                  <s-text-field label="Quantity in stock (0 = used up)" value={editing.form.qty} onInput={setEdit('qty')} />
-                  <s-text-field label="Cost each" value={editing.form.cost} onInput={setEdit('cost')} />
-                  <s-text-field label="Source order no." value={editing.form.sourceOrder} onInput={setEdit('sourceOrder')} />
-                  <s-text-field label="Warehouse code" value={editing.form.warehouseCode} onInput={setEdit('warehouseCode')} />
-                  <s-text-field label="RMA" value={editing.form.rma} onInput={setEdit('rma')} />
-                  <s-text-field label="Item type" value={editing.form.itemType} onInput={setEdit('itemType')} />
-                  <s-text-field label="Credit / FOC" value={editing.form.creditFoc} onInput={setEdit('creditFoc')} />
-                  <s-text-field label="Status" value={editing.form.status} onInput={setEdit('status')} />
-                  <s-text-field label="Collection" value={editing.form.collection} onInput={setEdit('collection')} />
-                </s-grid>
-                <s-text-field label="Remarks" value={editing.form.remarks} onInput={setEdit('remarks')} />
-                <s-stack direction="inline" gap="base">
-                  <LegacyButton tone="navy" onClick={saveEdit} loading={busy === `${it.id}:save` || undefined}>Save changes</LegacyButton>
-                  <LegacyButton tone="navy" onClick={() => setEditing(null)}>Cancel</LegacyButton>
-                </s-stack>
-              </s-stack>
-            </s-box>
-      )}
       {data && items.length === 0 && <EmptyState title="Nothing to show" hint={search.trim() ? 'Nothing matches that search.' : view === 'active' ? 'No active free stock yet. Add some below.' : 'Nothing here.'} />}
       {items.length > 0 && (
         <div className="cfs-tblwrap">
@@ -254,17 +243,20 @@ export default function StockPage() {
               <tr><th><input type="checkbox" aria-label="Select all on this page" checked={items.length > 0 && picked.length === items.length} onChange={() => setPicked(picked.length === items.length ? [] : items.map((i) => i.id))} />fld</th><th>Order</th><th>Items</th><th>Code</th><th>Brand</th><th>Qty</th><th>Cost</th><th>WHS Code</th><th>Remarks</th><th>Type</th><th>Allocate</th><th>Collection ?</th><th></th></tr>
             </thead>
             <tbody>
-              {items.map((it) => (
+              {items.map((it) => {
+                const e = editing?.id === it.id ? editing.form : null; // this row is open for editing in place
+                const cell = (name, wide) => <input className={`cfs-cell${wide ? ' wide' : ''}`} aria-label={name} value={e[name] ?? ''} onChange={setEdit(name)} />;
+                return (
                 <tr key={it.id}>
                   <td className="ctr"><input type="checkbox" aria-label={`Select ${it.productName}`} checked={picked.includes(it.id)} onChange={() => setPicked((p) => (p.includes(it.id) ? p.filter((x) => x !== it.id) : [...p, it.id]))} /><br /><span className="red">{it.seq}</span></td>
-                  <td>{sourceLines(it.sourceOrder).map((l, i) => <div key={i}>{l}</div>)}</td>
-                  <td>{it.productName}</td>
-                  <td>{it.productCode}</td>
-                  <td>{it.brand}</td>
-                  <td className="num">{it.qty}</td>
-                  <td className="num">{it.cost}</td>
-                  <td>{it.warehouseCode}</td>
-                  <td className="small" style={{ whiteSpace: 'pre-line' }}>{[it.rma && `RMA ${it.rma}`, it.remarks].filter(Boolean).join('\n')}</td>
+                  <td>{e ? cell('sourceOrder') : sourceLines(it.sourceOrder).map((l, i) => <div key={i}>{l}</div>)}</td>
+                  <td>{e ? cell('productName', true) : it.productName}</td>
+                  <td>{e ? cell('productCode') : it.productCode}</td>
+                  <td>{e ? cell('brand') : it.brand}</td>
+                  <td className="num">{e ? cell('qty') : it.qty}</td>
+                  <td className="num">{e ? cell('cost') : it.cost}</td>
+                  <td>{e ? cell('warehouseCode') : it.warehouseCode}</td>
+                  <td className="small" style={{ whiteSpace: 'pre-line' }}>{e ? cell('remarks', true) : [it.rma && `RMA ${it.rma}`, it.remarks].filter(Boolean).join('\n')}</td>
                   <td className="ctr"><span className="green">{String(it.itemType || 'freeStock').toUpperCase()}</span>{it.addedByName && <><br />{String(it.addedByName).toUpperCase()}</>}{addedOn(it.createdAt) && <><br /><span style={{ color: '#e8590c' }}>{addedOn(it.createdAt)}</span></>}</td>
                   <td className="small">
                     {(it.allocations ?? []).map((a) => (
@@ -273,19 +265,40 @@ export default function StockPage() {
                         {mayStock && <button type="button" className="cfs-x" aria-label={`Take ${a.orderName} back`} title="Take this allocation back" disabled={busy !== null || undefined} onClick={() => takeBackOne(a)}>{busy === `${a.id}:back` ? '...' : '✖'}</button>}
                       </div>
                     ))}
+                    {mayStock && it.isActive && Number(it.qty) > 0 && (allocating?.id === it.id ? (
+                      <div className="cfs-alloc">
+                        <select aria-label="Quantity to allocate" value={allocating.qty} onChange={(ev) => setAllocating((a) => ({ ...a, qty: ev.target.value }))}>
+                          <option value="">- Select Qty -</option>
+                          {Array.from({ length: Math.min(Number(it.qty), 500) }, (_, n) => <option key={n + 1} value={String(n + 1)}>{n + 1}</option>)}
+                        </select>
+                        <input className="cfs-cell" placeholder="Order no. e.g. CFS123456" aria-label="Order number" value={allocating.orderNo} onChange={(ev) => setAllocating((a) => ({ ...a, orderNo: ev.target.value }))} />
+                        <LegacyButton tone="navy" onClick={() => allocateNow(it)} loading={busy === `${it.id}:allocate` || undefined} disabled={busy !== null || undefined}>Allocate »</LegacyButton>
+                        <LegacyButton tone="grey" onClick={() => setAllocating(null)}>Cancel</LegacyButton>
+                      </div>
+                    ) : (
+                      <LegacyButton tone="navy" disabled={busy !== null || undefined} onClick={() => setAllocating({ id: it.id, orderNo: '', qty: '' })}>Allocate</LegacyButton>
+                    ))}
                   </td>
                   <td>
-                    <select aria-label="Collection" value={it.collection ?? ''} disabled={!canWrite || undefined} onChange={(e) => setCollectionOf(it, e.target.value)}>
+                    <select aria-label="Collection" value={it.collection ?? ''} disabled={!canWrite || undefined} onChange={(ev) => setCollectionOf(it, ev.target.value)}>
                       <option value="">--</option>
-                      <option value="not_collected">Not Collected</option>
                       <option value="collected">Collected</option>
+                      <option value="not_collected">Not Collected</option>
                     </select>
                   </td>
                   <td>
-                    <LegacyButton tone="navy" disabled={!canWrite || undefined} onClick={() => setEditing({ id: it.id, form: editFrom(it) })}>Edit</LegacyButton>
+                    {e ? (
+                      <>
+                        <LegacyButton tone="navy" onClick={saveEdit} loading={busy === `${it.id}:save` || undefined}>Save</LegacyButton>{' '}
+                        <LegacyButton tone="grey" onClick={() => setEditing(null)}>Cancel</LegacyButton>
+                      </>
+                    ) : (
+                      <LegacyButton tone="navy" disabled={!canWrite || undefined} onClick={() => setEditing({ id: it.id, form: editFrom(it) })}>Edit</LegacyButton>
+                    )}
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

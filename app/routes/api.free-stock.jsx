@@ -1,6 +1,7 @@
 import db from "../db.server";
 import { GROUPS, VIEWS, addFreeStock, deleteFreeStock, importFreeStock, listFreeStock, markCollected, removeFreeStockMany, updateFreeStock } from "../orders/free-stock.server";
 import { authenticate } from "../shopify.server";
+import { allocateToOrderNo } from "../orders/free-stock-allocation.server";
 import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 
@@ -15,7 +16,7 @@ export const loader = async ({ request }) => {
 };
 
 // POST { item: { brand, productCode, qty, ... } } adds one record. POST { id, item } corrects a record. POST { id, remove: true } deletes it.
-// POST { rows: [{ line, ... }] } imports a spreadsheet. POST { ids, collected: true|false } marks items collected. POST { ids, removeMany: true } moves several to Inactive. POST { ids, active: true } puts them back.
+// POST { rows: [{ line, ... }] } imports a spreadsheet. POST { ids, collected: true|false } marks items collected. POST { ids, removeMany: true } moves several to Inactive. POST { ids, active: true } puts them back. POST { id, allocate: { orderNo, qty } } gives stock to an order (the old ALLOCATE).
 // Verified staff only.
 export const action = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
@@ -36,6 +37,10 @@ export const action = async ({ request }) => {
   if (Array.isArray(body?.rows)) {
     const imported = await importFreeStock(db, session.shop, body.rows, staff);
     return imported.ok ? json(cors, imported) : json(cors, { error: imported.error }, 400);
+  }
+  if (typeof body?.id === "string" && body.allocate && typeof body.allocate === "object") {
+    const done = await allocateToOrderNo(db, { shop: session.shop, orderNo: body.allocate.orderNo, freeStockId: body.id, qty: Number(body.allocate.qty), actor: staff });
+    return done.ok ? json(cors, done) : json(cors, { error: done.error }, 400);
   }
   if (typeof body?.id === "string") {
     const done = body.remove === true ? await deleteFreeStock(db, session.shop, body.id) : await updateFreeStock(db, session.shop, body.id, body.item);

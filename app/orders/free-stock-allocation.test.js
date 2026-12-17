@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allocateStock, allocationsByStock, getOrderStock, removeAllocation } from "./free-stock-allocation.server.js";
+import { allocateStock, allocateToOrderNo, allocationsByStock, getOrderStock, removeAllocation } from "./free-stock-allocation.server.js";
 import { deleteFreeStock } from "./free-stock.server.js";
 
 // A small in-memory stand-in for the database, enough to run the real allocation steps.
@@ -11,7 +11,7 @@ function memoryDb({ stock = [], lines = [], orders = [{ orderId: "O1", name: "#1
       findMany: async ({ where }) => lines.filter((l) => l.orderId === where.orderId && l.quantity > 0),
       findFirst: async ({ where }) => lines.find((l) => l.orderId === where.orderId && l.lineId === where.lineId) ?? null,
     },
-    order: { findFirst: async ({ where }) => orders.find((o) => o.orderId === where.orderId) ?? null },
+    order: { findFirst: async ({ where }) => orders.find((o) => (where.orderId ? o.orderId === where.orderId : where.name.in.some((n) => n.toLowerCase() === o.name.toLowerCase()))) ?? null },
     freeStock: {
       findFirst: async ({ where }) => state.stock.find((s) => s.id === where.id) ?? null,
       findMany: async ({ where }) => {
@@ -144,5 +144,34 @@ describe("deleting stock that was given out, and the Stock page's list of orders
     await give(db, { qty: 2 });
     expect(await allocationsByStock(db, "s", ["f1", "f9"])).toMatchObject({ f1: [{ orderName: "#1038", qty: 2 }] });
     expect(await allocationsByStock(db, "s", [])).toEqual({});
+  });
+});
+
+describe("allocateToOrderNo (the old ALLOCATE: order number and quantity)", () => {
+  const go = (db, over = {}) => allocateToOrderNo(db, { shop: "s", orderNo: "1038", freeStockId: "f1", qty: 1, actor, ...over });
+  it("finds the order by its number (with or without #, any case) and gives the line that has the product code", async () => {
+    const db = memoryDb({ orders: [{ orderId: "O1", name: "#CFS1038" }], stock: [stockRow()], lines: [line({ lineId: "L0", sku: "OTHER" }), line()] });
+    expect(await go(db, { orderNo: "cfs1038", qty: 2 })).toEqual({ ok: true, orderName: "#CFS1038" });
+    expect(db.state.allocations[0]).toMatchObject({ lineId: "L1", qty: 2 });
+    expect(db.state.stock[0].qty).toBe(1);
+  });
+  it("says Invalid Order No. for an unknown order and changes nothing", async () => {
+    const db = memoryDb({ stock: [stockRow()], lines: [line()] });
+    expect(await go(db, { orderNo: "9999" })).toEqual({ ok: false, error: "bad_order" });
+    expect(await go(db, { orderNo: "  " })).toEqual({ ok: false, error: "bad_order" });
+    expect(db.state.stock[0].qty).toBe(3);
+  });
+  it("refuses an order with no line for this product code, inactive stock and a bad quantity", async () => {
+    const db = memoryDb({ stock: [stockRow()], lines: [line({ sku: "OTHER" })] });
+    expect(await go(db)).toEqual({ ok: false, error: "no_line_for_code" });
+    expect(await go(memoryDb({ stock: [stockRow({ isActive: false })], lines: [line()] }))).toEqual({ ok: false, error: "inactive" });
+    expect(await go(db, { qty: 0 })).toEqual({ ok: false, error: "bad_request" });
+  });
+  it("uses the next line when the first is full, and refuses when none has room", async () => {
+    const db = memoryDb({ stock: [stockRow()], lines: [line({ lineId: "L1", quantity: 1 }), line({ lineId: "L2", quantity: 1 })] });
+    expect(await go(db)).toEqual({ ok: true, orderName: "#1038" });
+    expect(await go(db)).toEqual({ ok: true, orderName: "#1038" });
+    expect(db.state.allocations.map((a) => a.lineId)).toEqual(["L1", "L2"]);
+    expect(await go(db)).toEqual({ ok: false, error: "too_many_for_line" });
   });
 });
