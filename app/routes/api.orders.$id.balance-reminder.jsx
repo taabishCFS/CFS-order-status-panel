@@ -1,9 +1,10 @@
+import { authenticateOrder } from "../orders/order-scope.server";
 import db from "../db.server";
 import { readMailConfig } from "../email/config.server";
 import { runEmailTick } from "../email/worker.server";
 import { queueBalanceReminder } from "../orders/balance-reminder.server";
 import { getNotifyEmails } from "../settings/notify-emails.server";
-import { authenticate } from "../shopify.server";
+
 import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 
@@ -12,7 +13,7 @@ const STATUS = { no_order: 404, no_balance: 409, no_customer_email: 409, email_o
 
 // POST: send the "Gentle Reminder: Balance Payment" email for this order now (the old order page button). Staff who may email customers only.
 export const action = async ({ request, params }) => {
-  const { session, cors, admin } = await authenticate.admin(request);
+  const { session, cors, admin } = await authenticateOrder(request, params);
   const json = (body, status = 200) => cors(Response.json(body, { status }));
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   if (!ID.test(params.id ?? "")) return json({ error: "bad_request" }, 400);

@@ -1,6 +1,7 @@
+import { authenticateOrder } from "../orders/order-scope.server";
 import { SERVICES, planServiceChanges, readServicesInput, serviceChanges } from "../orders/services";
 import { applyServices, readServices } from "../orders/services.server";
-import { authenticate } from "../shopify.server";
+
 import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 import db from "../db.server";
@@ -9,7 +10,7 @@ const ID = /^\d{1,20}$/;
 
 // GET: the six services with the amount on the order (pence) or null. This loader also answers the browser's OPTIONS preflight.
 export const loader = async ({ request, params }) => {
-  const { admin, cors } = await authenticate.admin(request);
+  const { admin, cors } = await authenticateOrder(request, params);
   if (!ID.test(params.id ?? "")) return cors(Response.json({ error: "bad_request" }, { status: 400 }));
   try {
     const { currency, services } = await readServices(admin.graphql, `gid://shopify/Order/${params.id}`);
@@ -23,7 +24,7 @@ export const loader = async ({ request, params }) => {
 // POST { services: { key: "50.00" | "" } }: put the services on, take them off or change their amount, in one order edit.
 // Verified staff only. Returns what changed so the page can record it in the history.
 export const action = async ({ request, params }) => {
-  const { session, admin, cors } = await authenticate.admin(request);
+  const { session, admin, cors } = await authenticateOrder(request, params);
   const json = (body, status = 200) => cors(Response.json(body, { status }));
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 

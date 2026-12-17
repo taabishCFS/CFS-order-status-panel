@@ -1,3 +1,4 @@
+import { authenticateOrder } from "../orders/order-scope.server";
 import db from "../db.server";
 import { listOrderProformas, removeProformaLink } from "../orders/proforma.server";
 import { authenticate } from "../shopify.server";
@@ -8,7 +9,7 @@ const ID = /^\d{1,20}$/;
 
 // GET: the supplier proforma files linked to this order or its lines. Also answers the browser's OPTIONS preflight.
 export const loader = async ({ request, params }) => {
-  const { admin, session, cors } = await authenticate.admin(request);
+  const { admin, session, cors } = await authenticateOrder(request, params);
   if (!ID.test(params.id ?? "")) return cors(Response.json({ error: "bad_request" }, { status: 400 }));
   return cors(Response.json({ proformas: await listOrderProformas(db, admin.graphql, session.shop, `gid://shopify/Order/${params.id}`) }));
 };

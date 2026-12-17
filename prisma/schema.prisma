@@ -909,3 +909,15 @@ model ProformaLink {
   @@index([shop, orderId])
   @@index([proformaId])
 }
+
+// The status record of an order that belongs to another linked store (see app/orders/order-state.server.js).
+model OrderState {
+  id        String   @id @default(cuid())
+  shop      String
+  orderId   String
+  value     String
+  digest    String
+  updatedAt DateTime @updatedAt
+
+  @@unique([shop, orderId])
+}

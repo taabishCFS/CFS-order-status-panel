@@ -13,3 +13,18 @@ export function storeFetch(shop: string, fetchImpl: typeof fetch = fetch): typeo
     return new Response(JSON.stringify(answer), { status: 200, headers: { 'content-type': 'application/json' } });
   }) as typeof fetch;
 }
+
+const ENDPOINT = 'shopify:admin/api/graphql.json';
+
+// While an order of another store is open, the page's direct Shopify calls (the status record, tags ...) go through the server for that store.
+// Who is signed in (the staff query) stays with the store the app is open in. Returns a function that puts things back.
+export function installStoreFetch(shop: string, target: { fetch: typeof fetch } = globalThis): () => void {
+  const original = target.fetch;
+  const routed = storeFetch(shop, original);
+  const patched = ((input: RequestInfo | URL, init?: RequestInit) => {
+    const staffCall = /staffmember/i.test(String(init?.body ?? ''));
+    return String(input) === ENDPOINT && !staffCall ? routed(input, init) : original(input, init);
+  }) as typeof fetch;
+  target.fetch = patched;
+  return () => { if (target.fetch === patched) target.fetch = original; };
+}

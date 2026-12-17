@@ -1,6 +1,7 @@
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { backfillPage } from "../orders/backfill.server";
+import { stateInDb, withOrderState } from "../orders/order-state.server";
 
 // The browser sends an OPTIONS preflight before a POST from the extension. React Router gives that to a loader, and
 // authenticate.admin answers it. Without this the browser reports "Failed to fetch".
@@ -16,7 +17,8 @@ export const action = async ({ request }) => {
   const body = await request.json().catch(() => ({}));
   const after = typeof body?.after === "string" ? body.after : null;
   try {
-    const page = await backfillPage({ db, graphql: admin.graphql, shop: session.shop, after, newest: body?.newest === true });
+    const graphql = (await stateInDb(db, session.shop)) ? withOrderState(db, session.shop, admin.graphql) : admin.graphql;
+    const page = await backfillPage({ db, graphql, shop: session.shop, after, newest: body?.newest === true });
     return cors(Response.json(page));
   } catch (error) {
     // Without this the browser only sees "Failed to fetch" (an error response with no CORS headers).

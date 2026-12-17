@@ -1,10 +1,11 @@
+import { authenticateOrder } from "../orders/order-scope.server";
 import db from "../db.server";
 import { readMailConfig } from "../email/config.server";
-import { authenticate } from "../shopify.server";
+
 
 // The emails sent (or queued, or failed) for one order, newest first, and whether sending is on.
 export const loader = async ({ request, params }) => {
-  const { session, cors } = await authenticate.admin(request);
+  const { session, cors } = await authenticateOrder(request, params);
   if (!/^\d{1,20}$/.test(params.id ?? "")) return cors(Response.json({ error: "bad_request" }, { status: 400 }));
 
   const config = readMailConfig(process.env);

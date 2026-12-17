@@ -1,8 +1,9 @@
+import { authenticateOrder } from "../orders/order-scope.server";
 import db from "../db.server";
 import { KINDS, RETURN_TYPES, deliveryNoteAllowed } from "../orders/documents";
 import { deliveryNoteLog, loadDocument, logDeliveryNote } from "../orders/documents.server";
 import { signExportLink } from "../orders/export-link.server";
-import { authenticate } from "../shopify.server";
+
 import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 
@@ -13,7 +14,7 @@ const LINE = /^gid:\/\/shopify\/LineItem\/\d{1,20}$/;
 // printable page (/exports/document). The delivery note is refused when the rules say so, and each one opened is logged.
 // Verified staff only. This loader also answers the browser's OPTIONS preflight.
 export const loader = async ({ request, params }) => {
-  const { session, admin, cors } = await authenticate.admin(request);
+  const { session, admin, cors } = await authenticateOrder(request, params);
   const json = (body, status = 200) => cors(Response.json(body, { status }));
   const staff = staffFromSession(session);
   if (!staff) return json({ error: "staff_not_verified" }, 403);

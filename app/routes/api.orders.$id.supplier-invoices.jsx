@@ -1,7 +1,8 @@
+import { authenticateOrder } from "../orders/order-scope.server";
 import db from "../db.server";
 import { readInvoiceInput } from "../orders/supplier-invoice";
 import { getSupplierInvoices, saveSupplierInvoice } from "../orders/supplier-invoice.server";
-import { authenticate } from "../shopify.server";
+
 import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 
@@ -9,14 +10,14 @@ const ID = /^\d{1,20}$/;
 
 // GET: the supplier invoice details saved on this order's lines. This loader also answers the browser's OPTIONS preflight.
 export const loader = async ({ request, params }) => {
-  const { session, cors } = await authenticate.admin(request);
+  const { session, cors } = await authenticateOrder(request, params);
   if (!ID.test(params.id ?? "")) return cors(Response.json({ error: "bad_request" }, { status: 400 }));
   return cors(Response.json({ invoices: await getSupplierInvoices(db, session.shop, `gid://shopify/Order/${params.id}`) }));
 };
 
 // POST { lineId, invoiceDate, invoiceNumber, amount, paid }: save one line's supplier invoice. Verified staff only.
 export const action = async ({ request, params }) => {
-  const { session, cors } = await authenticate.admin(request);
+  const { session, cors } = await authenticateOrder(request, params);
   const json = (body, status = 200) => cors(Response.json(body, { status }));
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 

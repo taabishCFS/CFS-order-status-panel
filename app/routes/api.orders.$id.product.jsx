@@ -1,3 +1,4 @@
+import { authenticateOrder } from "../orders/order-scope.server";
 import { readProductInput } from "../orders/product-change";
 import { callConfigurator, ConfiguratorError } from "../configurator/client.server";
 import { optionsText, quoteNewLine, recordOptions } from "../orders/add-configured.server";
@@ -31,7 +32,7 @@ export const loader = async ({ request }) => {
 // POST { variantId, quantity, replaceLineItemId? }: add the product to the order (or swap it for a line) in one order edit.
 // Shopify works out the new total and balance. Verified staff only. Returns the text for the history.
 export const action = async ({ request, params }) => {
-  const { session, admin, cors } = await authenticate.admin(request);
+  const { session, admin, cors } = await authenticateOrder(request, params);
   const json = (body, status = 200) => cors(Response.json(body, { status }));
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 

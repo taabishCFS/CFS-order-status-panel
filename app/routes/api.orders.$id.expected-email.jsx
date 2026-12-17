@@ -1,3 +1,4 @@
+import { authenticateOrder } from "../orders/order-scope.server";
 import db from "../db.server";
 import { readMailConfig } from "../email/config.server";
 import { expectedUpdate, readExpectedUpdate } from "../email/expected-update.server";
@@ -17,7 +18,7 @@ export const loader = async ({ request }) => {
 
 // POST { action: "preview" | "send", condition, lines, idempotencyKey }: the expected-date update email. Staff who may email customers only.
 export const action = async ({ request, params }) => {
-  const { session, admin, cors } = await authenticate.admin(request);
+  const { session, admin, cors } = await authenticateOrder(request, params);
   const json = (body, status = 200) => cors(Response.json(body, { status }));
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   if (!/^\d{1,20}$/.test(params.id ?? "")) return json({ error: "bad_request" }, 400);

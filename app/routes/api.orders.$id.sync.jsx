@@ -1,3 +1,4 @@
+import { authenticateOrder } from "../orders/order-scope.server";
 import db from "../db.server";
 import { fetchOrder } from "../orders/fetch-order.server";
 import { mapOrder } from "../orders/map-order";
@@ -14,7 +15,7 @@ export const loader = async ({ request }) => {
 
 // POST: re-read one order from Shopify and refresh its copy, so the lists show a status the moment staff save it.
 export const action = async ({ request, params }) => {
-  const { session, admin, cors } = await authenticate.admin(request);
+  const { session, admin, cors } = await authenticateOrder(request, params);
   if (request.method !== "POST") return json(cors, { error: "method_not_allowed" }, 405);
   if (!/^\d{1,20}$/.test(params.id ?? "")) return json(cors, { error: "bad_request" }, 400);
 

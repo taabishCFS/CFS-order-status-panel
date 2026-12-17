@@ -1,9 +1,10 @@
+import { authenticateOrder } from "../orders/order-scope.server";
 import db from "../db.server";
 import { fetchOrder } from "../orders/fetch-order.server";
 import { mapOrder } from "../orders/map-order";
 import { markBalancePaid } from "../orders/mark-paid.server";
 import { upsertOrder } from "../orders/mirror.server";
-import { authenticate } from "../shopify.server";
+
 import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 
@@ -12,7 +13,7 @@ const STATUS = { no_order: 404, no_balance: 409, cannot: 409, shopify: 502 };
 
 // POST: mark this order's balance paid in Shopify (the old "Mark Balance Paid"), then refresh the app's copy. Staff with the "Mark balance paid" permission only.
 export const action = async ({ request, params }) => {
-  const { session, admin, cors } = await authenticate.admin(request);
+  const { session, admin, cors } = await authenticateOrder(request, params);
   const json = (body, status = 200) => cors(Response.json(body, { status }));
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   if (!ID.test(params.id ?? "")) return json({ error: "bad_request" }, 400);

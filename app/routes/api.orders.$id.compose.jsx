@@ -1,8 +1,9 @@
+import { authenticateOrder } from "../orders/order-scope.server";
 import db from "../db.server";
 import { readMailConfig } from "../email/config.server";
 import { composeDraft, readCompose, sendComposed } from "../email/compose.server";
 import { runEmailTick } from "../email/worker.server";
-import { authenticate } from "../shopify.server";
+
 import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 
@@ -11,7 +12,7 @@ const STATUS = { no_order: 404, unknown_template: 422, email_off: 409, bad_reque
 
 // GET ?template=<key>: the starting message for the Email box (blank template = a plain greeting). Also answers the browser's OPTIONS preflight.
 export const loader = async ({ request, params }) => {
-  const { session, cors } = await authenticate.admin(request);
+  const { session, cors } = await authenticateOrder(request, params);
   const json = (body, status = 200) => cors(Response.json(body, { status }));
   if (!ID.test(params.id ?? "")) return json({ error: "bad_request" }, 400);
   const staff = staffFromSession(session);
@@ -23,7 +24,7 @@ export const loader = async ({ request, params }) => {
 
 // POST { subject, html, idempotencyKey }: email the message to the customer. Staff who may email customers only.
 export const action = async ({ request, params }) => {
-  const { session, cors } = await authenticate.admin(request);
+  const { session, cors } = await authenticateOrder(request, params);
   const json = (body, status = 200) => cors(Response.json(body, { status }));
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   if (!ID.test(params.id ?? "")) return json({ error: "bad_request" }, 400);

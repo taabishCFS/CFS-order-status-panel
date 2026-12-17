@@ -1,6 +1,7 @@
+import { authenticateOrder } from "../orders/order-scope.server";
 import db from "../db.server";
 import { archiveForOrder, cleanEntries, olderForOrder } from "../orders/history-archive.server";
-import { authenticate, unauthenticated } from "../shopify.server";
+import { unauthenticated } from "../shopify.server";
 import { staffFromSession } from "../staff/staff.server";
 
 const json = (cors, body, status = 200) => cors(Response.json(body, { status }));
@@ -14,7 +15,7 @@ async function ownOrder(shop, id) {
 
 // GET ?after=cursor: a page of older history entries (archived as the app, since staff access cannot read them).
 export const loader = async ({ request, params }) => {
-  const { session, cors } = await authenticate.admin(request);
+  const { session, cors } = await authenticateOrder(request, params);
   const orderId = await ownOrder(session.shop, params.id);
   if (!orderId) return json(cors, { error: "not_found" }, 404);
   try {
@@ -29,7 +30,7 @@ export const loader = async ({ request, params }) => {
 
 // POST { entries }: archive history entries that no longer fit in the order's record. Verified staff only.
 export const action = async ({ request, params }) => {
-  const { session, cors } = await authenticate.admin(request);
+  const { session, cors } = await authenticateOrder(request, params);
   if (request.method !== "POST") return json(cors, { error: "method_not_allowed" }, 405);
   if (!staffFromSession(session)) return json(cors, { error: "staff_not_verified" }, 403);
   const orderId = await ownOrder(session.shop, params.id);

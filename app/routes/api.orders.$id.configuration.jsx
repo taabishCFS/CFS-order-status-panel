@@ -1,11 +1,12 @@
+import { authenticateOrder } from "../orders/order-scope.server";
 import db from "../db.server";
 import { callConfigurator, ConfiguratorError } from "../configurator/client.server";
 import { currentConfiguration } from "../configurator/versions.server";
-import { authenticate } from "../shopify.server";
+
 
 // The configured lines of one order: current options, whether each can be edited, and version history.
 export const loader = async ({ request, params }) => {
-  const { session, admin, cors } = await authenticate.admin(request);
+  const { session, admin, cors } = await authenticateOrder(request, params);
   if (!/^\d{1,20}$/.test(params.id ?? "")) return cors(Response.json({ error: "bad_request" }, { status: 400 }));
 
   try {

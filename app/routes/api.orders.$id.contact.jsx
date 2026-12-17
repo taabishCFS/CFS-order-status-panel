@@ -1,3 +1,4 @@
+import { authenticateOrder } from "../orders/order-scope.server";
 import { readContactInput } from "../orders/order-contact";
 import { updateOrderContact } from "../orders/order-contact.server";
 import { authenticate } from "../shopify.server";
@@ -14,7 +15,7 @@ export const loader = async ({ request }) => {
 // POST { email?, phone?, shippingAddress? }: change the order's contact details in Shopify. Verified staff only.
 // The history entry is written by the extension afterwards, as for a configuration change.
 export const action = async ({ request, params }) => {
-  const { session, admin, cors } = await authenticate.admin(request);
+  const { session, admin, cors } = await authenticateOrder(request, params);
   const json = (body, status = 200) => cors(Response.json(body, { status }));
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const staff = staffFromSession(session);

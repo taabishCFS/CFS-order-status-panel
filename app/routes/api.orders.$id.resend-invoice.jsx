@@ -1,3 +1,4 @@
+import { authenticateOrder } from "../orders/order-scope.server";
 import db from "../db.server";
 import { readMailConfig } from "../email/config.server";
 import { runEmailTick } from "../email/worker.server";
@@ -18,7 +19,7 @@ export const loader = async ({ request }) => {
 // POST { idempotencyKey }: emails the order's invoice to the customer (Resend Inv.). Verified staff only. Sent through the
 // email queue, so it appears in the order's email log.
 export const action = async ({ request, params }) => {
-  const { session, admin, cors } = await authenticate.admin(request);
+  const { session, admin, cors } = await authenticateOrder(request, params);
   const json = (body, status = 200) => cors(Response.json(body, { status }));
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const staff = staffFromSession(session);

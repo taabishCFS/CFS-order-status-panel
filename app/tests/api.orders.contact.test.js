@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 let admin;
 let update;
+vi.mock("../db.server", () => ({ default: {} }));
 vi.mock("../shopify.server", () => ({ authenticate: { admin: (...a) => admin(...a) } }));
 vi.mock("../orders/order-contact.server", () => ({ updateOrderContact: (...a) => update(...a) }));
 

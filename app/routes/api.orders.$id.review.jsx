@@ -1,8 +1,9 @@
+import { authenticateOrder } from "../orders/order-scope.server";
 import db from "../db.server";
 import { readMailConfig } from "../email/config.server";
 import { runEmailTick } from "../email/worker.server";
 import { fetchProductInfo, getOrderReview, readReview, setOrderReview } from "../orders/order-review.server";
-import { authenticate } from "../shopify.server";
+
 import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 
@@ -11,14 +12,14 @@ const STATUS = { no_order: 404, unknown_template: 422, email_off: 409, bad_reque
 
 // GET: this order's review flag. Also answers the browser's OPTIONS preflight.
 export const loader = async ({ request, params }) => {
-  const { session, cors } = await authenticate.admin(request);
+  const { session, cors } = await authenticateOrder(request, params);
   if (!ID.test(params.id ?? "")) return cors(Response.json({ error: "bad_request" }, { status: 400 }));
   return cors(Response.json({ review: await getOrderReview(db, session.shop, `gid://shopify/Order/${params.id}`) }));
 };
 
 // POST { eligible }: set the flag; Yes also sends the Trustpilot invitation once. Staff who may email customers only.
 export const action = async ({ request, params }) => {
-  const { session, cors, admin } = await authenticate.admin(request);
+  const { session, cors, admin } = await authenticateOrder(request, params);
   const json = (body, status = 200) => cors(Response.json(body, { status }));
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   if (!ID.test(params.id ?? "")) return json({ error: "bad_request" }, 400);

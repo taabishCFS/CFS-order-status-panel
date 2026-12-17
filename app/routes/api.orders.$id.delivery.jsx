@@ -1,3 +1,4 @@
+import { authenticateOrder } from "../orders/order-scope.server";
 import db from "../db.server";
 import { confirmLink, issueConfirmLink, writeOutcome } from "../delivery/delivery-confirm.server";
 import { withMessage } from "../delivery/error-messages";
@@ -7,7 +8,7 @@ import { runEmailTick } from "../email/worker.server";
 import { readBookingRequest } from "../delivery/delivery-rules";
 import { bookDelivery, markPartner, orderDelivery, rescheduleDelivery } from "../delivery/delivery.server";
 import { addRescheduleCharge } from "../orders/services.server";
-import { authenticate } from "../shopify.server";
+
 import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 
@@ -20,12 +21,12 @@ const gid = (id) => `gid://shopify/Order/${id}`;
 // POST { action: check | book | reschedule, lineIds, date, vanId, driverId, slotId, drop, amPm, allowDuplicate | reason, emailCustomer }.
 // Booking and rescheduling need a verified staff member with the Book Delivery permission.
 export const loader = async ({ request, params }) => {
-  const { session, cors } = await authenticate.admin(request);
+  const { session, cors } = await authenticateOrder(request, params);
   return cors(Response.json(await orderDelivery(db, session.shop, gid(params.id))));
 };
 
 export const action = async ({ request, params }) => {
-  const { session, admin, cors } = await authenticate.admin(request);
+  const { session, admin, cors } = await authenticateOrder(request, params);
   const json = (body, status = 200) => cors(Response.json(withMessage(body), { status }));
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const staff = staffFromSession(session);

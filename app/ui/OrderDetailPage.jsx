@@ -1,8 +1,7 @@
 import LegacyButton from './LegacyButton.jsx';
-import { useEffect, useMemo, useState } from 'react';
-import ForeignOrderView from './ForeignOrderView.jsx';
+import { useEffect, useRef, useState } from 'react';
 import { getShop } from './orderLink';
-import { storeFetch } from './storeFetch';
+import { installStoreFetch } from './storeFetch';
 import { loadOlderViaServer } from './historyApi';
 import { describeEntry, scopeLabel } from '../../extensions/cfs-order-status/src/historyText';
 import { deliveryOf, expectedOf } from '../../extensions/cfs-order-status/src/lineInfo';
@@ -86,10 +85,16 @@ ${BTN_CSS}
 
 export default function OrderDetailPage({ id, store = null }) {
   const orderId = `gid://shopify/Order/${id}`;
-  // An order of another linked store is read through the server with that store's own key, and only looked at.
+  // An order of another linked store (or of a sister store whose records live in the app) goes through the server: its Shopify calls are
+  // read with that store's own key and the status record is kept in the app's own table. Installed while rendering so the first load uses it.
+  const uninstallRef = useRef(null);
+  if (store && !uninstallRef.current) uninstallRef.current = installStoreFetch(store);
+  useEffect(() => {
+    if (store && !uninstallRef.current) uninstallRef.current = installStoreFetch(store);
+    return () => { uninstallRef.current?.(); uninstallRef.current = null; };
+  }, [store]);
   const foreign = Boolean(store) && store.toLowerCase() !== getShop().toLowerCase();
-  const readFetch = useMemo(() => (foreign ? storeFetch(store) : fetch), [foreign, store]);
-  const { detail, customer, loading, loadFailed, notice, setNotice, refresh } = useOrderDetail(orderId, readFetch);
+  const { detail, customer, loading, loadFailed, notice, setNotice, refresh } = useOrderDetail(orderId);
   const emails = useEmails(id);
   const [refreshClicked, setRefreshClicked] = useState(false); // so only Refresh spins when it is pressed, not on other reloads
   const [older, setOlder] = useState({ entries: [], cursor: null, hasNext: true, loading: false, error: null });
@@ -107,7 +112,7 @@ export default function OrderDetailPage({ id, store = null }) {
   // Who had this order open before this staff member; recorded when a verified staff member opens it.
   const [lastOpen, setLastOpen] = useState(undefined); // undefined: not known, null: nobody before, else { name, at }
   useEffect(() => {
-    if (!verified || foreign) return;
+    if (!verified) return;
     callBackend(`api/orders/${id}/opened`, { method: 'POST' }).then((r) => setLastOpen(r?.ok ? r.last : undefined)).catch(() => setLastOpen(undefined));
   }, [verified?.name, id]);
   const resetOlder = () => setOlder({ entries: [], cursor: null, hasNext: true, loading: false, error: null });
@@ -139,8 +144,6 @@ export default function OrderDetailPage({ id, store = null }) {
       </s-page>
     );
   }
-
-  if (foreign) return <ForeignOrderView detail={detail} customer={customer} store={store} notice={notice} loading={loading} reload={refresh} />;
 
   const { state, lines } = detail;
   const total = state.totalEntries ?? state.history.length;
@@ -216,9 +219,10 @@ export default function OrderDetailPage({ id, store = null }) {
       <style>{LAYOUT_CSS}</style>
       <s-button slot="secondary-actions" href="/">Orders</s-button>
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
-      <s-button slot="secondary-actions" href={`shopify://admin/orders/${id}`}>Open in Shopify</s-button>
+      {!foreign && <s-button slot="secondary-actions" href={`shopify://admin/orders/${id}`}>Open in Shopify</s-button>}
       <s-button slot="primary-action" onClick={async () => { setRefreshClicked(true); try { await reload(); } finally { setRefreshClicked(false); } }} loading={(loading && refreshClicked) || undefined}>Refresh</s-button>
 
+      {foreign && <s-banner tone="info">This order belongs to {store}. It is worked here: its status, dates, notes and emails are kept in this app. Changes that must reach Shopify go to that store.</s-banner>}
       {notice && !notice.scope && (
         <s-banner tone={notice.tone}>
           {notice.text}

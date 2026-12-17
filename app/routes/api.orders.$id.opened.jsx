@@ -1,3 +1,4 @@
+import { authenticateOrder } from "../orders/order-scope.server";
 import db from "../db.server";
 import { recordOpen } from "../orders/order-open.server";
 import { authenticate } from "../shopify.server";
@@ -13,7 +14,7 @@ export const loader = async ({ request }) => {
 
 // POST: a verified staff member opened this order. Returns who opened it before them (or null) and records this open.
 export const action = async ({ request, params }) => {
-  const { session, cors } = await authenticate.admin(request);
+  const { session, cors } = await authenticateOrder(request, params);
   if (request.method !== "POST") return json(cors, { error: "method_not_allowed" }, 405);
   const staff = staffFromSession(session);
   if (!staff) return json(cors, { error: "staff_not_verified" }, 403);

@@ -3,7 +3,7 @@ import { loadCustomerBlock, loadOrderDetail } from './orderDetail';
 
 // Loads one order's live Shopify data and its saved CFS record. The customer block loads
 // separately so a protected-data refusal never stops the page.
-export function useOrderDetail(orderId, fetchFn = fetch) {
+export function useOrderDetail(orderId, fetchFn = undefined) {
   const [detail, setDetail] = useState(null);
   const [customer, setCustomer] = useState(null);
   const [loading, setLoading] = useState(true);

@@ -1,6 +1,7 @@
+import { authenticateOrder } from "../orders/order-scope.server";
 import db from "../db.server";
 import { allocateContainerStock, getOrderContainerStock, removeContainerAllocation } from "../orders/container-allocation.server";
-import { authenticate } from "../shopify.server";
+
 import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 
@@ -9,14 +10,14 @@ const STATUS = { bad_request: 400, no_line: 404, no_stock: 404, not_found: 404, 
 
 // GET: the container stock given to this order's lines, and the container stock each line could be given. Also answers the browser's OPTIONS preflight.
 export const loader = async ({ request, params }) => {
-  const { session, cors } = await authenticate.admin(request);
+  const { session, cors } = await authenticateOrder(request, params);
   if (!ID.test(params.id ?? "")) return cors(Response.json({ error: "bad_request" }, { status: 400 }));
   return cors(Response.json(await getOrderContainerStock(db, session.shop, `gid://shopify/Order/${params.id}`)));
 };
 
 // POST { action: "allocate", lineId, stockId, qty } gives container stock to a line. POST { action: "remove", allocationId } takes it back. Verified staff only.
 export const action = async ({ request, params }) => {
-  const { session, cors } = await authenticate.admin(request);
+  const { session, cors } = await authenticateOrder(request, params);
   const json = (body, status = 200) => cors(Response.json(body, { status }));
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const staff = staffFromSession(session);
