@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { Outlet, isRouteErrorResponse, useLoaderData, useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
+import db from "../db.server";
 import { authenticate } from "../shopify.server";
+import { ensureStore, refreshVendorsIfStale } from "../settings/store-setup.server";
 import { isReadOnlyShop } from "../settings/read-only.server";
 import { setShop } from "../ui/orderLink";
 import { setReadOnly } from "../../extensions/cfs-order-status/src/readOnly";
@@ -10,7 +12,10 @@ import { setReadOnly } from "../../extensions/cfs-order-status/src/readOnly";
 // The staff app's frame: signs the staff member in through Shopify, loads Polaris and App Bridge, and shows the page.
 // Every staff page (Dashboard, Delivery Booked, ...) is a child of this route.
 export const loader = async ({ request }) => {
-  const { session } = await authenticate.admin(request);
+  const { session, admin } = await authenticate.admin(request);
+  // Keep the store's brand list current without making the page wait for it (it is read again on the next page).
+  void ensureStore(db, session.shop);
+  void refreshVendorsIfStale(db, session.shop, admin.graphql);
   return { apiKey: process.env.SHOPIFY_API_KEY || "", readOnly: isReadOnlyShop(session.shop), shop: session.shop };
 };
 

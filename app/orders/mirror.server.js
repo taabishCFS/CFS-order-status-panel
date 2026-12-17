@@ -93,7 +93,9 @@ export async function upsertOrder(db, { order, lines }) {
     const where = { shop_orderId: { shop: order.shop, orderId: order.orderId } };
     const existing = await tx.order.findUnique({ where });
     if (existing && existing.shopifyUpdatedAt > order.shopifyUpdatedAt) return { outcome: "stale" };
-    const data = orderColumns(order);
+    // An order with no `site:` tag belongs to the store's default site (the store's site, set on the Stores page).
+    const withSite = order.site ? order : { ...order, site: (await tx.store.findUnique({ where: { shop: order.shop }, select: { siteCode: true } }))?.siteCode ?? null };
+    const data = orderColumns(withSite);
     await tx.order.upsert({ where, create: data, update: data });
     await tx.orderLine.deleteMany({ where: { shop: order.shop, orderId: order.orderId } });
     if (lines.length) await tx.orderLine.createMany({ data: lines.map((l) => lineColumns(l, existing?.archivedAt != null)) });

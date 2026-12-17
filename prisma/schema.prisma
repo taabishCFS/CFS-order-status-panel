@@ -478,6 +478,26 @@ model ShopSetting {
   updatedAt     DateTime @updatedAt
 }
 
+// One row per store the app works with. siteCode is given to an order that carries no `site:` tag. The hub (isHub) is the store the team
+// works from: it sees the orders of every other store. Only one store is the hub.
+model Store {
+  shop      String   @id
+  name      String
+  siteCode  String?
+  isHub     Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// A vendor (brand) found on the store's Shopify products. Kept so brand lists include brands that have no order yet.
+model ShopVendor {
+  shop     String
+  name     String
+  syncedAt DateTime @default(now())
+
+  @@id([shop, name])
+}
+
 // Staff who have opened the app, and which restricted actions each may do. Until someone has "manage_permissions", nobody is restricted.
 model StaffMember {
   id         String   @id @default(cuid())

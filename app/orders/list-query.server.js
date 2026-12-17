@@ -114,8 +114,9 @@ export async function listLines(db, shop, params) {
 }
 
 export async function listBrands(db, shop) {
-  const vendors = await db.orderLine.findMany({ where: { shop }, distinct: ["vendor"], select: { vendor: true } });
-  return [...new Set(vendors.map((v) => brandOf(v.vendor)))].sort((a, b) => a.localeCompare(b));
+  // The brands this store's own orders and products carry (never another store's): a brand shows before its first order.
+  const [vendors, stored] = await Promise.all([db.orderLine.findMany({ where: { shop }, distinct: ["vendor"], select: { vendor: true } }), db.shopVendor?.findMany({ where: { shop }, select: { name: true } }) ?? []]);
+  return [...new Set([...vendors.map((v) => brandOf(v.vendor)), ...stored.map((v) => v.name)])].sort((a, b) => a.localeCompare(b));
 }
 
 /** Archive (archived = true) or restore orders of this shop. Returns how many changed. */

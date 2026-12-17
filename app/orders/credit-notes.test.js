@@ -37,7 +37,7 @@ describe("Credit Note", () => {
 
   it("makes a record when an order is saved with an amount, and takes a new amount only from a new Awaiting Credit Note", async () => {
     const notes = [];
-    const tx = { ...fakeDb(notes, []), order: { findUnique: async () => null, upsert: async () => {} }, orderLine: { deleteMany: async () => {}, createMany: async () => {} } };
+    const tx = { ...fakeDb(notes, []), order: { findUnique: async () => null, upsert: async () => {} }, store: { findUnique: async () => null }, orderLine: { deleteMany: async () => {}, createMany: async () => {} } };
     const db = { $transaction: async (fn) => fn(tx) };
     const m = { currency: "GBP", minor: 0 };
     const order = { shop: "s", orderId: O(1), name: "#1001", shopifyUpdatedAt: new Date(), total: m, subtotal: m, discount: m, shipping: m, outstanding: m, refunded: m };

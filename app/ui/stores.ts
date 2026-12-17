@@ -1,0 +1,37 @@
+// The Stores page: every store the app works with, and which one is the hub.
+import { callBackendResult } from './backend';
+
+export type StoreRow = { shop: string; name: string; siteCode: string | null; isHub: boolean; readOnly: boolean; orders: number; lastOrderAt: string | null };
+type Body = { stores?: StoreRow[]; sites?: string[]; error?: string; message?: string } | null;
+
+const failure = (e: unknown) => ({ ok: false as const, message: e instanceof Error ? e.message : String(e) });
+const explain = (status: number, body: Body): string => (body?.error === 'no_permission' || body?.error === 'bad_request') && body.message
+  ? body.message
+  : body?.error === 'staff_not_verified' ? 'Only a verified staff member can change stores.' : `The server answered with status ${status}.`;
+
+export async function loadStores(fetchFn: typeof fetch = fetch): Promise<{ ok: true; stores: StoreRow[]; sites: string[] } | { ok: false; message: string }> {
+  try {
+    const res = await callBackendResult('/api/stores', undefined, fetchFn);
+    const b = res.body as Body;
+    return res.ok && Array.isArray(b?.stores) ? { ok: true, stores: b.stores, sites: b.sites ?? [] } : { ok: false, message: explain(res.status, b) };
+  } catch (e) {
+    return failure(e);
+  }
+}
+
+export async function saveStoreRow(change: { shop: string; name?: string; siteCode?: string; isHub?: boolean }, fetchFn: typeof fetch = fetch): Promise<{ ok: true; stores: StoreRow[] } | { ok: false; message: string }> {
+  try {
+    const res = await callBackendResult('/api/stores', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(change) }, fetchFn);
+    const b = res.body as Body;
+    return res.ok && Array.isArray(b?.stores) ? { ok: true, stores: b.stores } : { ok: false, message: explain(res.status, b) };
+  } catch (e) {
+    return failure(e);
+  }
+}
+
+/** "3 days ago"-style text for the last order, or "No orders yet". */
+export function lastOrderText(iso: string | null, now = Date.now()): string {
+  if (!iso) return 'No orders yet';
+  const days = Math.floor((now - new Date(iso).getTime()) / 86400000);
+  return days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : `${days} days ago`;
+}

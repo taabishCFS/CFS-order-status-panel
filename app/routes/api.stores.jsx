@@ -1,0 +1,30 @@
+import db from "../db.server";
+import { listStores, saveStore, SITE_CODES } from "../settings/store-setup.server";
+import { authenticate } from "../shopify.server";
+import { refusal } from "../staff/permissions.server";
+import { staffFromSession } from "../staff/staff.server";
+
+const json = (cors, body, status = 200) => cors(Response.json(body, { status }));
+
+// GET: every store the app knows ({ stores, sites }). The read-only flag shown is the Render setting READ_ONLY_SHOPS; it cannot be changed here.
+export const loader = async ({ request }) => {
+  const { cors } = await authenticate.admin(request);
+  return json(cors, { stores: await listStores(db), sites: SITE_CODES });
+};
+
+// POST { shop, name?, siteCode?, isHub? }: save one store's details. Managers only.
+export const action = async ({ request }) => {
+  const { session, cors } = await authenticate.admin(request);
+  if (request.method !== "POST") return json(cors, { error: "method_not_allowed" }, 405);
+  const staff = staffFromSession(session);
+  if (!staff) return json(cors, { error: "staff_not_verified" }, 403);
+  { const no = await refusal(db, session.shop, staff, "manage_permissions"); if (no) return json(cors, no, 403); }
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json(cors, { error: "bad_request" }, 400);
+  }
+  const done = await saveStore(db, { shop: body?.shop, name: body?.name, siteCode: body?.siteCode, isHub: body?.isHub });
+  return done.ok ? json(cors, { ok: true, stores: await listStores(db) }) : json(cors, { error: done.error, message: done.message }, 400);
+};

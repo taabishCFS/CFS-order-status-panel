@@ -7,6 +7,7 @@ import { loadDollarRate, rateText, saveDollarRate } from './settings';
 import { loadBrandEmails, saveBrandEmail } from './brandEmails';
 import { loadNotifyEmails, saveNotifyEmails } from './notifyEmails';
 import { loadTrustpilotAddresses, saveTrustpilotAddress } from './trustpilotAddresses';
+import { copyBrandsFromHub, copyBrandsText, copyPermissionsFromHub, copyPermissionsText, loadStoreSetup, refreshBrands, saveDefaultSite } from './storeSetup';
 import { useStaff } from './useStaff';
 
 // One labelled address box with its Save button: the label sits above, and the box and button are centred on one row.
@@ -49,6 +50,28 @@ export default function SettingsPage() {
   const [mailDrafts, setMailDrafts] = useState({ containerAlertTo: '', balanceCopyTo: '', supplierTestTo: '' });
   const [mailNotice, setMailNotice] = useState(null);
   const [mailBusy, setMailBusy] = useState(null);
+  const [setup, setSetup] = useState(null); // { defaultSite, sites, hub, brands } as saved
+  const [siteDraft, setSiteDraft] = useState('');
+  const [setupNotice, setSetupNotice] = useState(null);
+  const [setupBusy, setSetupBusy] = useState(null); // 'site' | 'refresh' | 'brands' | 'permissions'
+
+  useEffect(() => {
+    let live = true;
+    loadStoreSetup().then((r) => {
+      if (!live) return;
+      if (r.ok) { setSetup(r); setSiteDraft(r.defaultSite ?? ''); } else setSetupNotice({ tone: 'critical', text: r.message });
+    });
+    return () => { live = false; };
+  }, []);
+
+  async function runSetup(key, run, done) {
+    setSetupBusy(key);
+    setSetupNotice(null);
+    const r = await run();
+    setSetupBusy(null);
+    setSetupNotice(r.ok ? { tone: 'success', text: done(r) } : { tone: 'critical', text: r.message });
+    return r;
+  }
 
   useEffect(() => {
     let live = true;
@@ -168,6 +191,31 @@ export default function SettingsPage() {
           </s-stack>
         </s-section>
       )}
+      <s-section heading="This store">
+        <s-stack gap="base">
+          <s-text>Which site (brand of shop) the orders of this store belong to. An order with a site tag keeps its tag; any other order gets this site. Orders already in the app are not changed.</s-text>
+          {setupNotice && <s-banner tone={setupNotice.tone}>{setupNotice.text}</s-banner>}
+          {setup === null && !setupNotice && <s-text color="subdued">Loading…</s-text>}
+          {setup !== null && (
+            <>
+              <s-stack direction="inline" gap="base" alignItems="end">
+                <s-select label="Default site for new orders" value={siteDraft} onChange={(e) => setSiteDraft(e.currentTarget.value)}>
+                  <s-option value="">Not set</s-option>
+                  {setup.sites.map((s) => <s-option key={s} value={s}>{s}</s-option>)}
+                </s-select>
+                <LegacyButton tone="navy" onClick={() => runSetup('site', () => saveDefaultSite(siteDraft), (r) => (r.site ? `Saved. New orders of this store are ${r.site}.` : 'Cleared. Orders without a site tag have no site.')).then((r) => r.ok && setSetup((s) => ({ ...s, defaultSite: r.site })))} disabled={!canWrite || siteDraft === (setup.defaultSite ?? '') || undefined} loading={setupBusy === 'site' || undefined}>Save site</LegacyButton>
+              </s-stack>
+              <s-text color="subdued">Brands in the lists come from this store's own products and orders ({setup.brands} now). The list refreshes by itself every few hours.</s-text>
+              <s-stack direction="inline" gap="base">
+                <LegacyButton tone="navy" onClick={() => runSetup('refresh', () => refreshBrands(), (r) => `Read ${r.vendors} brand${r.vendors === 1 ? '' : 's'} from this store's products.`).then((r) => r.ok && loadStoreSetup().then((x) => x.ok && setSetup(x)))} disabled={!canWrite || undefined} loading={setupBusy === 'refresh' || undefined}>Refresh brands</LegacyButton>
+                {setup.hub && <LegacyButton tone="navy" onClick={() => runSetup('brands', () => copyBrandsFromHub(), copyBrandsText)} disabled={!canWrite || undefined} loading={setupBusy === 'brands' || undefined}>Copy brand settings from the hub store</LegacyButton>}
+                {setup.hub && <LegacyButton tone="navy" onClick={() => runSetup('permissions', () => copyPermissionsFromHub(), copyPermissionsText)} disabled={!canWrite || undefined} loading={setupBusy === 'permissions' || undefined}>Copy permissions from the hub store</LegacyButton>}
+              </s-stack>
+              {setup.hub && <s-text color="subdued">The copies cover only brands this store has, leave anything already set here alone, and do not stay linked afterwards. Permissions are matched by staff name: each person must have opened the app on this store once.</s-text>}
+            </>
+          )}
+        </s-stack>
+      </s-section>
       <s-section heading="Dollar rate">
         <s-stack gap="base">
           <s-text>Container costs arrive in dollars. The pound cost of an item is its dollar cost divided by this rate (for example $48.71 at 1.3 is about £37.47). It starts at 1.3.</s-text>
