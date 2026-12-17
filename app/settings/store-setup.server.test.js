@@ -70,14 +70,31 @@ describe("stores", () => {
     };
     const list = await listStores(db, { READ_ONLY_SHOPS: UD });
     expect(list.map((s) => [s.shop, s.isHub, s.readOnly, s.orders])).toEqual([[HUB, true, false, 0], ["old.myshopify.com", false, false, 1], [UD, false, true, 3]]);
+    expect(list.map((s) => [s.linked, s.installed])).toEqual([[true, true], [false, false], [false, true]]);
     expect(list.find((s) => s.shop === UD)).toMatchObject({ name: "ud", siteCode: null, lastOrderAt: "2026-12-10T10:00:00.000Z" });
   });
-  it("lets only the hub list the other stores' orders", async () => {
+  it("lets only the hub list the orders of linked stores", async () => {
     const groupBy = async ({ where }) => where.shop.in.map((shop) => ({ shop, _count: { _all: 2 } }));
-    const db = (hub) => ({ store: { ...storeTable([{ shop: HUB, name: "Hub", isHub: true }, { shop: UD, name: "ud", isHub: false }]), findFirst: async ({ where }) => (where.shop === hub ? { shop: hub } : null) }, order: { groupBy } });
-    expect((await storeScope(db(HUB), HUB, "all", {})).shops).toEqual([HUB, UD]);
-    expect((await storeScope(db(HUB), HUB, UD, {})).shops).toBe(UD);
-    expect((await storeScope(db(HUB), UD, "all", {})).shops).toBe(UD);
+    const rows = [{ shop: HUB, isHub: true, linked: true }, { shop: UD, isHub: false, linked: true }, { shop: "gone.myshopify.com", isHub: false, linked: false }];
+    const db = (hub) => ({
+      store: {
+        findFirst: async ({ where }) => (where.shop === hub ? { shop: hub } : null),
+        findMany: async ({ where }) => rows.filter((r) => r.linked === where.linked && r.shop !== where.shop.not),
+      },
+      order: { groupBy },
+    });
+    expect((await storeScope(db(HUB), HUB)).shops).toEqual([HUB, UD]);
+    expect((await storeScope(db(HUB), UD)).shops).toBe(UD);
+    expect((await storeScope({ ...db(HUB), store: { ...db(HUB).store, findMany: async () => [] } }, HUB)).shops).toBe(HUB);
+  });
+  it("adds, unlinks and relinks a store, and never unlinks the hub", async () => {
+    const db = { store: storeTable([{ shop: HUB, name: "Hub", isHub: true, linked: true }]), $transaction: async (fn) => fn(db) };
+    expect(await saveStore(db, { shop: UD, name: "Urban Deco", siteCode: "ud", linked: true })).toEqual({ ok: true });
+    expect(await saveStore(db, { shop: UD, linked: false })).toEqual({ ok: true });
+    expect(db.store.rows.find((r) => r.shop === UD)).toMatchObject({ name: "Urban Deco", siteCode: "UD", linked: false });
+    expect(await saveStore(db, { shop: UD, linked: true })).toEqual({ ok: true });
+    expect((await saveStore(db, { shop: HUB, linked: false })).ok).toBe(false);
+    expect(db.store.rows.find((r) => r.shop === HUB).linked).toBe(true);
   });
 });
 

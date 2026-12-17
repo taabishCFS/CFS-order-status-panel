@@ -14,6 +14,7 @@ import ProcessOrderButton from './ProcessOrderButton.jsx';
 import { formatDate, formatMoney, lineTitle, matchesFind, stockBadge, toggleAll, toggleOne } from './orderList';
 import { RED } from './toneStyle';
 import { siteBadge, statusColour } from './brandRow';
+import { orderLabel } from './orderLabel';
 
 const orderUrl = (gid) => `/orders/${gid.split('/').pop()}`;
 const dmy = (d) => (d ? d.split('-').reverse().join('/') : '');
@@ -69,7 +70,8 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
     setFound(next?.lineId ?? null);
     if (next) document.getElementById(`line-${next.lineId}`)?.scrollIntoView({ block: 'center' });
   }
-  const allPicked = rows.length > 0 && rows.every((r) => picked.has(r.lineId));
+  const mine = rows.filter((r) => !r.viewOnly); // only this store's lines can be ticked
+  const allPicked = mine.length > 0 && mine.every((r) => picked.has(r.lineId));
   const summary = data?.summary ?? { lines: 0, orders: 0, units: 0 };
   const orderNames = useMemo(() => new Map((data?.rows ?? []).map((r) => [r.orderId, r.orderName])), [data]);
 
@@ -233,7 +235,7 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
         <table className="cfs-tbl">
           <thead>
             <tr>
-              <th className="ctr"><input type="checkbox" aria-label="Select all" checked={allPicked} onChange={() => setPicked(toggleAll(picked, rows))} /></th>
+              <th className="ctr"><input type="checkbox" aria-label="Select all" checked={allPicked} onChange={() => setPicked(toggleAll(picked, mine))} /></th>
               <th>Site</th>
               <th>Order No</th>
               <th>Brand</th>
@@ -260,11 +262,11 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
               return (
                 <tr key={r.lineId} id={`line-${r.lineId}`} style={found === r.lineId ? { background: '#fff6c2' } : undefined}>
                   <td className="ctr">
-                    <input type="checkbox" aria-label={`Select ${r.product}`} checked={picked.has(r.lineId)} onChange={() => setPicked(toggleOne(picked, r.lineId))} />
+                    {!r.viewOnly && <input type="checkbox" aria-label={`Select ${r.product}`} checked={picked.has(r.lineId)} onChange={() => setPicked(toggleOne(picked, r.lineId))} />}
                     <div>{r.lineId.split('/').pop()}</div>
                   </td>
                   <td className="ctr">{site && <span style={site.style}>{site.text}</span>}</td>
-                  <td><s-link href={orderUrl(r.orderId)}>{r.partlyPaid ? <span style={RED}>{r.orderName}</span> : r.orderName}</s-link><OrderTab gid={r.orderId} /></td>
+                  <td>{r.viewOnly ? <span title="An order of another store: you can look at it here, it opens once order pages read from the app's own copy.">{orderLabel(r.site, r.orderName)}</span> : <><s-link href={orderUrl(r.orderId)}>{r.partlyPaid ? <span style={RED}>{orderLabel(r.site, r.orderName)}</span> : orderLabel(r.site, r.orderName)}</s-link><OrderTab gid={r.orderId} /></>}</td>
                   <td className="ctr">{r.brand === 'Unmapped' ? <s-badge tone="warning">No vendor</s-badge> : r.brand}</td>
                   <td>{r.product}{r.variantTitle && r.variantTitle !== 'Default Title' && <div className="small">{r.variantTitle}</div>}</td>
                   <td>{r.sku}</td>

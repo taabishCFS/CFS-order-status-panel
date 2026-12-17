@@ -44,7 +44,7 @@ export async function setDefaultSite(db, shop, input) {
 
 /**
  * Every store the app knows: ones with a Stores row, ones that installed it, and ones with orders saved.
- * [{ shop, name, siteCode, isHub, readOnly, orders, lastOrderAt }], the hub first.
+ * [{ shop, name, siteCode, isHub, linked, installed, readOnly, orders, lastOrderAt }], the hub first, then linked stores, then the rest.
  */
 export async function listStores(db, env = process.env) {
   const [rows, sessions, groups] = await Promise.all([
@@ -53,21 +53,23 @@ export async function listStores(db, env = process.env) {
     db.order.groupBy({ by: ["shop"], where: { archivedAt: null }, _count: { _all: true }, _max: { createdAt: true } }),
   ]);
   const byShop = new Map(rows.map((r) => [r.shop, r]));
+  const installedShops = new Set(sessions.map((x) => x.shop));
   const orders = new Map(groups.map((g) => [g.shop, g]));
   const shops = new Set([...byShop.keys(), ...sessions.map((x) => x.shop), ...orders.keys()]);
   const read = readOnlyShops(env);
   return [...shops].map((shop) => {
     const row = byShop.get(shop);
     const g = orders.get(shop);
-    return { shop, name: row?.name ?? shortName(shop), siteCode: row?.siteCode ?? null, isHub: Boolean(row?.isHub), readOnly: read.includes(shop.toLowerCase()), orders: g?._count._all ?? 0, lastOrderAt: g?._max.createdAt?.toISOString?.() ?? null };
-  }).sort((a, b) => Number(b.isHub) - Number(a.isHub) || a.name.localeCompare(b.name));
+    return { shop, name: row?.name ?? shortName(shop), siteCode: row?.siteCode ?? null, isHub: Boolean(row?.isHub), linked: Boolean(row && row.linked !== false), installed: installedShops.has(shop), readOnly: read.includes(shop.toLowerCase()), orders: g?._count._all ?? 0, lastOrderAt: g?._max.createdAt?.toISOString?.() ?? null };
+  }).sort((a, b) => Number(b.isHub) - Number(a.isHub) || Number(b.linked) - Number(a.linked) || a.name.localeCompare(b.name));
 }
 
 /**
- * Save one store's name, site and hub flag (any of them). Only one store is the hub, so marking one clears the others.
+ * Save one store's name, site, hub flag and whether it is linked (any of them; a store that is not known yet is added). Only one store is
+ * the hub, so marking one clears the others; the hub cannot be unlinked. Unlinking keeps the store's orders.
  * Returns { ok: true } or { ok: false, error: "bad_request", message }.
  */
-export async function saveStore(db, { shop, name, siteCode, isHub }) {
+export async function saveStore(db, { shop, name, siteCode, isHub, linked }) {
   if (typeof shop !== "string" || !/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/i.test(shop)) return { ok: false, error: "bad_request", message: "That is not a store address (it ends in .myshopify.com)." };
   const data = {};
   if (name !== undefined) {
@@ -81,7 +83,13 @@ export async function saveStore(db, { shop, name, siteCode, isHub }) {
     data.siteCode = site;
   }
   if (isHub !== undefined) data.isHub = Boolean(isHub);
+  if (linked !== undefined) data.linked = Boolean(linked);
   const key = shop.toLowerCase();
+  if (data.linked === false) {
+    // The hub is the store the team works from: it cannot be removed. Make another store the hub first.
+    if (data.isHub || (await db.store.findFirst({ where: { shop: key, isHub: true }, select: { shop: true } }))) return { ok: false, error: "bad_request", message: "The hub cannot be removed. Make another store the hub first." };
+  }
+  if (data.isHub) data.linked = true;
   await db.$transaction(async (tx) => {
     if (data.isHub) await tx.store.updateMany({ where: { isHub: true, NOT: { shop: key } }, data: { isHub: false } });
     await tx.store.upsert({ where: { shop: key }, create: { shop: key, name: data.name ?? shortName(key), ...data }, update: data });

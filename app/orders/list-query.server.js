@@ -68,7 +68,8 @@ export async function listOrders(db, shop, params, ownShop = Array.isArray(shop)
 }
 
 /** One page of lines for Orders by Brand: { rows, summary: { lines, orders, units }, total, page, pageCount, capped }. */
-export async function listLines(db, shop, params) {
+/** `shop` is a shop name or a list of them; lines of a shop other than `ownShop` are marked viewOnly. */
+export async function listLines(db, shop, params, ownShop = Array.isArray(shop) ? shop[0] : shop) {
   const where = buildLineWhere(shop, params);
   const grouped = await db.orderLine.groupBy({ by: ["orderId"], where, _count: { _all: true }, _sum: { quantity: true } });
   const summary = {
@@ -81,17 +82,18 @@ export async function listLines(db, shop, params) {
   const page = params.all ? 1 : Math.min(params.page, pageCount);
   const stored = await db.orderLine.findMany({ where, orderBy: [{ orderCreatedAt: "desc" }, { lineId: "asc" }], skip: (page - 1) * size, take: size });
   const orderIds = [...new Set(stored.map((l) => l.orderId))];
-  const orders = orderIds.length ? await db.order.findMany({ where: { shop, orderId: { in: orderIds } }, select: { orderId: true, name: true, site: true, financialStatus: true } }) : [];
+  const orders = orderIds.length ? await db.order.findMany({ where: { shop: scope(shop), orderId: { in: orderIds } }, select: { orderId: true, name: true, site: true, financialStatus: true } }) : [];
   const byId = new Map(orders.map((o) => [o.orderId, o]));
-  const paidRows = stored.length ? await db.lineSupplierInvoice.findMany({ where: { shop, paid: true, lineId: { in: stored.map((l) => l.lineId) } }, select: { lineId: true } }) : [];
+  const paidRows = stored.length ? await db.lineSupplierInvoice.findMany({ where: { shop: scope(shop), paid: true, lineId: { in: stored.map((l) => l.lineId) } }, select: { lineId: true } }) : [];
   const paid = new Set(paidRows.map((r) => r.lineId));
   // Every item of each order on the list (also the ones the filters hide), so the order's status can follow its items.
-  const siblings = stored.length ? await db.orderLine.findMany({ where: { shop, orderId: { in: [...new Set(stored.map((l) => l.orderId))] } }, select: { orderId: true, lineId: true, quantity: true } }) : [];
+  const siblings = stored.length ? await db.orderLine.findMany({ where: { shop: scope(shop), orderId: { in: [...new Set(stored.map((l) => l.orderId))] } }, select: { orderId: true, lineId: true, quantity: true } }) : [];
   const orderLineIds = new Map();
   for (const l of siblings) if (l.quantity > 0) orderLineIds.set(l.orderId, [...(orderLineIds.get(l.orderId) ?? []), l.lineId]);
   const rows = stored.map((l) => ({
     lineId: l.lineId,
     orderId: l.orderId,
+    viewOnly: l.shop !== ownShop,
     orderLineIds: orderLineIds.get(l.orderId) ?? [],
     orderName: byId.get(l.orderId)?.name ?? "",
     partlyPaid: byId.get(l.orderId)?.financialStatus === "PARTIALLY_PAID",

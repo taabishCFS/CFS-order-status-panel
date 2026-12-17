@@ -12,7 +12,7 @@ export const loader = async ({ request }) => {
   return json(cors, { stores: await listStores(db), sites: SITE_CODES });
 };
 
-// POST { shop, name?, siteCode?, isHub? }: save one store's details. Managers only.
+// POST { shop, name?, siteCode?, isHub?, linked? }: add a store or save its details; linked: false removes it from the hub (its orders stay saved). Managers only.
 export const action = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
   if (request.method !== "POST") return json(cors, { error: "method_not_allowed" }, 405);
@@ -25,6 +25,6 @@ export const action = async ({ request }) => {
   } catch {
     return json(cors, { error: "bad_request" }, 400);
   }
-  const done = await saveStore(db, { shop: body?.shop, name: body?.name, siteCode: body?.siteCode, isHub: body?.isHub });
+  const done = await saveStore(db, { shop: body?.shop, name: body?.name, siteCode: body?.siteCode, isHub: body?.isHub, linked: body?.linked });
   return done.ok ? json(cors, { ok: true, stores: await listStores(db) }) : json(cors, { error: done.error, message: done.message }, 400);
 };

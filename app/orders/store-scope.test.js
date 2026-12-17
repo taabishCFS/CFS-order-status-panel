@@ -2,23 +2,19 @@ import { describe, expect, it } from "vitest";
 import { buildOrderWhere, parseListParams } from "./list-rules.js";
 import { storeScope } from "./store-scope.server.js";
 
-const env = { READ_ONLY_SHOPS: "urbandecouk.myshopify.com, b3ab82-4.myshopify.com" };
-const db = (groups) => ({ order: { groupBy: async () => groups } });
-const groups = [{ shop: "urbandecouk.myshopify.com", _count: { _all: 10 } }];
+const other = "urbandecouk.myshopify.com";
+const stores = (hub, linked) => ({ findFirst: async ({ where }) => (hub && where.shop === hub ? { shop: hub } : null), findMany: async () => linked.map((shop) => ({ shop })) });
+const orders = (groups) => ({ groupBy: async () => groups });
+const groups = [{ shop: other, _count: { _all: 10 } }];
 
 describe("storeScope", () => {
-  it("shows only this store when there are no read-only stores or none with orders", async () => {
-    expect(await storeScope(db([]), "cfs.myshopify.com", "all", {})).toEqual({ shops: "cfs.myshopify.com", options: [] });
-    expect(await storeScope(db([]), "cfs.myshopify.com", "all", env)).toEqual({ shops: "cfs.myshopify.com", options: [] });
+  it("shows only this store when it is not the hub, or no linked store has orders", async () => {
+    expect(await storeScope({ store: stores(null, [other]), order: orders(groups) }, "cfs.myshopify.com")).toEqual({ shops: "cfs.myshopify.com", options: [] });
+    expect(await storeScope({ store: stores("cfs.myshopify.com", []), order: orders([]) }, "cfs.myshopify.com")).toEqual({ shops: "cfs.myshopify.com", options: [] });
+    expect(await storeScope({ store: stores("cfs.myshopify.com", [other]), order: orders([]) }, "cfs.myshopify.com")).toEqual({ shops: "cfs.myshopify.com", options: [] });
   });
-  it("offers the other stores that have orders", async () => {
-    const r = await storeScope(db(groups), "cfs.myshopify.com", "", env);
-    expect(r).toEqual({ shops: "cfs.myshopify.com", options: [{ shop: "urbandecouk.myshopify.com", count: 10 }] });
-  });
-  it("can show one other store or all stores, and ignores a store that is not on the list", async () => {
-    expect((await storeScope(db(groups), "cfs.myshopify.com", "urbandecouk.myshopify.com", env)).shops).toBe("urbandecouk.myshopify.com");
-    expect((await storeScope(db(groups), "cfs.myshopify.com", "all", env)).shops).toEqual(["cfs.myshopify.com", "urbandecouk.myshopify.com"]);
-    expect((await storeScope(db(groups), "cfs.myshopify.com", "evil.myshopify.com", env)).shops).toBe("cfs.myshopify.com");
+  it("shows the hub's own orders with those of every linked store that has orders", async () => {
+    expect(await storeScope({ store: stores("cfs.myshopify.com", [other]), order: orders(groups) }, "cfs.myshopify.com")).toEqual({ shops: ["cfs.myshopify.com", other], options: [{ shop: other, count: 10 }] });
   });
 });
 

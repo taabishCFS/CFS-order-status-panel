@@ -12,6 +12,8 @@ import EmptyState from './EmptyState.jsx';
 import ProcessOrderButton from './ProcessOrderButton.jsx';
 import { formatDate, formatMoney, gatewayLabel, payTypeLabel, rangeText, statusTone } from './orderList';
 import { toneStyle } from './toneStyle';
+import { siteBadge } from './brandRow';
+import { orderLabel } from './orderLabel';
 
 const orderUrl = (gid) => `/orders/${gid.split('/').pop()}`;
 const TONE = { red: 'critical', blue: 'info' };
@@ -154,8 +156,8 @@ export default function OrdersByOrder() {
                       <s-text color="subdued">{r.name}</s-text>
                     </s-stack>
                   </s-table-cell>
-                  <s-table-cell>{r.site ? <s-badge>{r.site}</s-badge> : null}</s-table-cell>
-                  <s-table-cell>{r.viewOnly ? <s-text tone={tone}><span style={toneStyle(tone)}>{r.name}</span></s-text> : <><s-link href={orderUrl(r.orderId)}><s-text tone={tone}><span style={toneStyle(tone)}>{r.name}</span></s-text></s-link><OrderTab gid={r.orderId} /></>}</s-table-cell>
+                  <s-table-cell>{(() => { const b = siteBadge(r.site); return <span style={b.style}>{b.text}</span>; })()}</s-table-cell>
+                  <s-table-cell>{r.viewOnly ? <span title="An order of another store: you can look at it here, it opens once order pages read from the app's own copy."><s-text tone={tone}><span style={toneStyle(tone)}>{orderLabel(r.site, r.name)}</span></s-text></span> : <><s-link href={orderUrl(r.orderId)}><s-text tone={tone}><span style={toneStyle(tone)}>{orderLabel(r.site, r.name)}</span></s-text></s-link><OrderTab gid={r.orderId} /></>}</s-table-cell>
                   <s-table-cell>
                     <s-text tone={tone}><span style={toneStyle(tone)}>{r.customerName ?? r.email ?? 'Guest'}</span></s-text>
                     {r.repeatCustomer && <s-text> ★</s-text>}

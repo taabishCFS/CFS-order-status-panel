@@ -1,7 +1,7 @@
 // The Stores page: every store the app works with, and which one is the hub.
 import { callBackendResult } from './backend';
 
-export type StoreRow = { shop: string; name: string; siteCode: string | null; isHub: boolean; readOnly: boolean; orders: number; lastOrderAt: string | null };
+export type StoreRow = { shop: string; name: string; siteCode: string | null; isHub: boolean; linked: boolean; installed: boolean; readOnly: boolean; orders: number; lastOrderAt: string | null };
 type Body = { stores?: StoreRow[]; sites?: string[]; error?: string; message?: string } | null;
 
 const failure = (e: unknown) => ({ ok: false as const, message: e instanceof Error ? e.message : String(e) });
@@ -19,7 +19,7 @@ export async function loadStores(fetchFn: typeof fetch = fetch): Promise<{ ok: t
   }
 }
 
-export async function saveStoreRow(change: { shop: string; name?: string; siteCode?: string; isHub?: boolean }, fetchFn: typeof fetch = fetch): Promise<{ ok: true; stores: StoreRow[] } | { ok: false; message: string }> {
+export async function saveStoreRow(change: { shop: string; name?: string; siteCode?: string; isHub?: boolean; linked?: boolean }, fetchFn: typeof fetch = fetch): Promise<{ ok: true; stores: StoreRow[] } | { ok: false; message: string }> {
   try {
     const res = await callBackendResult('/api/stores', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(change) }, fetchFn);
     const b = res.body as Body;

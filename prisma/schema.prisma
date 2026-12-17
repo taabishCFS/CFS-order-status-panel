@@ -485,6 +485,8 @@ model Store {
   name      String
   siteCode  String?
   isHub     Boolean  @default(false)
+  // Linked stores feed the hub: their orders show in the hub's lists. Removing a store unlinks it (its orders stay saved).
+  linked    Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }

@@ -78,5 +78,5 @@ export function buildLineWhere(shop, p) {
   const range = dateRange("orderCreatedAt", p.from, p.to);
   if (range) and.push(range);
   if (p.insurance) and.push({ title: { contains: "insurance", mode: "insensitive" } });
-  return { shop, AND: and };
+  return { shop: Array.isArray(shop) ? { in: shop } : shop, AND: and };
 }

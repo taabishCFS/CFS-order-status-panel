@@ -144,3 +144,23 @@ describe("archiveOrders", () => {
     expect(tx.orderLine.updateMany.mock.calls[0][0].data).toEqual({ orderArchived: false });
   });
 });
+
+describe("lines of several stores", () => {
+  it("reads lines of every store given and marks those of another store viewOnly", async () => {
+    const wheres = [];
+    const stored = [
+      { shop: "hub.myshopify.com", lineId: "L1", orderId: "O1", quantity: 1, priceMinor: 100, currency: "GBP", vendor: "Rauch", title: "A" },
+      { shop: "ud.myshopify.com", lineId: "L2", orderId: "O2", quantity: 1, priceMinor: 100, currency: "GBP", vendor: "Rauch", title: "B" },
+    ];
+    const rec = (rows) => async ({ where }) => { wheres.push(where.shop); return rows; };
+    const db = {
+      orderLine: { groupBy: async () => [{ orderId: "O1", _count: { _all: 1 }, _sum: { quantity: 1 } }, { orderId: "O2", _count: { _all: 1 }, _sum: { quantity: 1 } }], findMany: rec(stored) },
+      order: { findMany: rec([{ orderId: "O1", name: "#1", site: "CFS" }, { orderId: "O2", name: "#7", site: "UD" }]) },
+      lineSupplierInvoice: { findMany: rec([]) },
+    };
+    const list = await listLines(db, ["hub.myshopify.com", "ud.myshopify.com"], params(), "hub.myshopify.com");
+    expect(list.rows.map((r) => [r.lineId, r.viewOnly, r.site])).toEqual([["L1", false, "CFS"], ["L2", true, "UD"]]);
+    expect(wheres.every((w) => w?.in?.length === 2)).toBe(true);
+  });
+});
+
