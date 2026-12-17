@@ -2,13 +2,14 @@
 // read function: for the models that belong to an order (the order, its lines, bookings, supplier payments, issues ...) every read that asks
 // for this store's rows asks for the rows of all the stores in scope instead. Settings that belong to one store (brand terms, vans, areas,
 // stock, staff ...) are never widened, so they stay this store's. Only reads are widened; writes go to the client as they are.
-import { storeScope } from "./store-scope.server.js";
+
 
 export const ORDER_MODELS = [
   "order", "orderLine", "lineSupplierInvoice", "linePayment", "payListLine", "lineConfiguration", "emailOutbox", "refundRequest", "orderOpen",
   "deliveryNotePrint", "freeStockAllocation", "containerAllocation", "lineProcessed", "lineChase", "deliveryBooking", "deliveryHistory",
   "lineReschedule", "minervaPayment", "lineReturnAction", "feedbackCall", "serviceIssue", "creditNote", "damageItem", "orderNote", "orderReview",
   "proformaFile", "proformaLink", "orderState",
+  "shopVendor", // the brands each store's products carry: a brand list is every linked store's brands
 ];
 const READS = ["findMany", "findFirst", "count", "groupBy", "aggregate"];
 
@@ -24,10 +25,18 @@ export function widen(args, own, shops) {
   return args && typeof args === "object" ? { ...args, ...(args.where ? { where: walk(args.where) } : {}), ...(args.having ? { having: walk(args.having) } : {}) } : args;
 }
 
-/** `db` itself when this store sees only its own orders, else a client whose order reads cover every linked store in scope. */
+/** This store and every other linked store, or just this store when it is not linked. */
+export async function linkedShops(db, ownShop) {
+  const own = String(ownShop).toLowerCase();
+  if (!(await db.store?.findFirst({ where: { shop: own, linked: true }, select: { shop: true } }))) return [ownShop];
+  const others = (await db.store.findMany({ where: { linked: true, shop: { not: own } }, select: { shop: true } })).map((r) => r.shop);
+  return [ownShop, ...others];
+}
+
+/** `db` itself when this store sees only its own orders, else a client whose order reads cover every linked store. */
 export async function scopedDb(db, ownShop) {
-  const { shops } = await storeScope(db, ownShop);
-  if (!Array.isArray(shops)) return db;
+  const shops = await linkedShops(db, ownShop);
+  if (shops.length < 2) return db;
   const models = new Map();
   const wrap = (name) => {
     const delegate = db[name];

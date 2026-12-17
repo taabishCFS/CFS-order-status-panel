@@ -26,6 +26,6 @@ export const loader = async ({ request }) => {
     return json({ url: `${base}/exports/line?t=${encodeURIComponent(token)}`, filename });
   }
 
-  const [list, brands] = await Promise.all([listChase(await scopedDb(db, session.shop), session.shop, params), listBrands(db, session.shop)]);
+  const [list, brands] = await Promise.all([listChase(await scopedDb(db, session.shop), session.shop, params), listBrands(await scopedDb(db, session.shop), session.shop)]);
   return json({ ...list, brands });
 };

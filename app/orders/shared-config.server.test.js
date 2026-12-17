@@ -34,7 +34,9 @@ describe("sharedConfig", () => {
     let config;
     const prisma = { ...fakeBase(rows), $extends: (c) => { config = c; return "extended"; } };
     expect(sharedConfig(prisma)).toBe("extended");
-    expect(Object.keys(config.query).sort()).toEqual(["brandDiscount", "brandTerms", "emailSite", "supplierContact"]);
+    expect(Object.keys(config.query).sort()).toEqual(expect.arrayContaining(["brandDiscount", "brandTerms", "supplierContact", "freeStock", "staffMember"]));
+    expect(Object.keys(config.query)).not.toContain("order");
+    expect(Object.keys(config.query).sort()).toContain("emailSite");
     let seen;
     await config.query.supplierContact.$allOperations({ args: { where: { shop: UD } }, query: async (a) => { seen = a; } });
     expect(seen).toEqual({ where: { shop: HUB } });

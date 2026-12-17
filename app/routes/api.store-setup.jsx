@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { scopedDb } from "../orders/scoped-db.server";
 import { permShop } from "../staff/home-shop";
 import { listBrands } from "../orders/list-query.server";
 import { copyBrandSettings, copyPermissions, getDefaultSite, hubShop, listSites, refreshVendors, setDefaultSite } from "../settings/store-setup.server";
@@ -12,7 +13,7 @@ const json = (cors, body, status = 200) => cors(Response.json(body, { status }))
 export const loader = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
   const hub = await hubShop(db);
-  return json(cors, { defaultSite: await getDefaultSite(db, session.shop), sites: (await listSites(db, session.shop)).map((s) => s.code), hub: Boolean(hub && hub !== session.shop), brands: (await listBrands(db, session.shop)).length });
+  return json(cors, { defaultSite: await getDefaultSite(db, session.shop), sites: (await listSites(db, session.shop)).map((s) => s.code), hub: Boolean(hub && hub !== session.shop), brands: (await listBrands(await scopedDb(db, session.shop), session.shop)).length });
 };
 
 // POST { action: "site", site } | { action: "refresh" } | { action: "copy_brands" } | { action: "copy_permissions" }. Managers only, except refresh.

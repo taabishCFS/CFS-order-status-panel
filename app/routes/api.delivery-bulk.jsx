@@ -25,7 +25,7 @@ const dmy = (iso) => iso.split("-").reverse().join("/");
 export const loader = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
   const params = parseBulkParams(new URL(request.url).searchParams);
-  const [list, brands, areas] = await Promise.all([listBookable(await scopedDb(db, session.shop), session.shop, params), listBrands(db, session.shop), activeAreas(db, session.shop)]);
+  const [list, brands, areas] = await Promise.all([listBookable(await scopedDb(db, session.shop), session.shop, params), listBrands(await scopedDb(db, session.shop), session.shop), activeAreas(db, session.shop)]);
   return cors(Response.json({ ...list, brands, areas }));
 };
 

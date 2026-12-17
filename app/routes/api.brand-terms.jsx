@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { scopedDb } from "../orders/scoped-db.server";
 import { permShop } from "../staff/home-shop";
 import { importBrandTerms, listBrandTerms, saveBrandDiscounts, saveBrandTerms } from "../orders/brand-terms.server";
 import { authenticate } from "../shopify.server";
@@ -10,7 +11,7 @@ const json = (cors, body, status = 200) => cors(Response.json(body, { status }))
 // GET: every brand with its terms (credit, proforma or none). Also answers the browser's OPTIONS preflight.
 export const loader = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
-  return json(cors, { brands: await listBrandTerms(db, session.shop) });
+  return json(cors, { brands: await listBrandTerms(await scopedDb(db, session.shop), session.shop) });
 };
 
 // POST { brand, discounts: { regular, prepayment, collection } }: the brand's supplier discounts as percent text.

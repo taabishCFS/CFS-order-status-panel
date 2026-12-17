@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { scopedDb } from "../orders/scoped-db.server";
 import { permShop } from "../staff/home-shop";
 import { GROUPS, VIEWS, addFreeStock, deleteFreeStock, importFreeStock, listFreeStock, markCollected, removeFreeStockMany, updateFreeStock } from "../orders/free-stock.server";
 import { authenticate } from "../shopify.server";
@@ -13,7 +14,7 @@ export const loader = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
   const q = new URL(request.url).searchParams;
   const view = VIEWS.includes(q.get("view")) ? q.get("view") : "available";
-  return json(cors, await listFreeStock(db, session.shop, { search: q.get("search") ?? "", view, itemType: q.get("type") ?? "", group: GROUPS.includes(q.get("group")) ? q.get("group") : "", brand: q.get("brand") ?? "", collection: q.get("collection") ?? "", status: q.get("status") ?? "", creditFoc: q.get("creditFoc") ?? "", qty: q.get("qty") ?? "", page: q.get("page") ?? 1 }));
+  return json(cors, await listFreeStock(await scopedDb(db, session.shop), session.shop, { search: q.get("search") ?? "", view, itemType: q.get("type") ?? "", group: GROUPS.includes(q.get("group")) ? q.get("group") : "", brand: q.get("brand") ?? "", collection: q.get("collection") ?? "", status: q.get("status") ?? "", creditFoc: q.get("creditFoc") ?? "", qty: q.get("qty") ?? "", page: q.get("page") ?? 1 }));
 };
 
 // POST { item: { brand, productCode, qty, ... } } adds one record. POST { id, item } corrects a record. POST { id, remove: true } deletes it.

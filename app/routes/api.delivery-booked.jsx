@@ -23,7 +23,7 @@ const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Europe/L
 export const loader = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
   const params = parseBookedParams(new URL(request.url).searchParams, today());
-  const [list, brands] = await Promise.all([listBooked(await scopedDb(db, session.shop), session.shop, params), listBrands(db, session.shop)]);
+  const [list, brands] = await Promise.all([listBooked(await scopedDb(db, session.shop), session.shop, params), listBrands(await scopedDb(db, session.shop), session.shop)]);
   return cors(Response.json({ ...list, from: params.from, to: params.to, brands }));
 };
 

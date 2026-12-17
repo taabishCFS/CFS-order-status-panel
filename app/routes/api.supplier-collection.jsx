@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { scopedDb } from "../orders/scoped-db.server";
 import { permShop } from "../staff/home-shop";
 import { addCollection, deleteCollections, listCollections, readCollectionInput } from "../delivery/supplier-collection.server";
 import { authenticate } from "../shopify.server";
@@ -11,7 +12,7 @@ import { staffFromSession } from "../staff/staff.server";
 export const loader = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
   const page = new URL(request.url).searchParams.get("page");
-  return cors(Response.json(await listCollections(db, session.shop, page)));
+  return cors(Response.json(await listCollections(await scopedDb(db, session.shop), session.shop, page)));
 };
 
 export const action = async ({ request }) => {

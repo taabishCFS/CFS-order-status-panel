@@ -1,7 +1,12 @@
-// Suppliers (their email, cc, address, hand-ordered flag), brand terms and discounts, and the sites (brands) with their email details are the same for every store of the team, so a store
+// The team's setup is the same on every store (see SHARED_MODELS), so a store
 // that is linked and is not the hub uses the hub's. This wraps the database client: every read or write of those tables that names
 // such a store's `shop` is made on the hub's `shop` instead. The hub and stores that are not linked are left as they are.
-export const SHARED_MODELS = ["supplierContact", "brandTerms", "brandDiscount", "emailSite"];
+// Everything that is setup rather than a store's own orders: suppliers, brand terms, sites and email templates, settings, staff and their
+// permissions, delivery areas, drivers, vans and slots, free stock and container stock, callers, Minerva and supplier collections.
+export const SHARED_MODELS = [
+  "supplierContact", "brandTerms", "brandDiscount", "emailSite", "emailTemplate", "emailTemplateVersion", "shopSetting", "staffMember",
+  "area", "driver", "van", "deliverySlot", "freeStock", "containerStock", "containerFreight", "feedbackCaller", "minervaBrand", "supplierCollection",
+];
 const TTL_MS = 30 * 1000;
 
 /** The shop whose suppliers and terms `shop` uses, or null when it uses its own. `cache` is { map, at }. */

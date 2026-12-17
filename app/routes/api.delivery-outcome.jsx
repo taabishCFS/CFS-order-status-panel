@@ -10,6 +10,6 @@ import { authenticate } from "../shopify.server";
 export const loader = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
   const params = parseOutcomeParams(new URL(request.url).searchParams);
-  const [list, brands] = await Promise.all([listOutcome(await scopedDb(db, session.shop), session.shop, params), listBrands(db, session.shop)]);
+  const [list, brands] = await Promise.all([listOutcome(await scopedDb(db, session.shop), session.shop, params), listBrands(await scopedDb(db, session.shop), session.shop)]);
   return cors(Response.json({ ...list, brands }));
 };

@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { scopedDb } from "../orders/scoped-db.server";
 import { permShop } from "../staff/home-shop";
 import { importSuppliers, listSuppliers, saveSupplier } from "../orders/supplier-chase.server";
 import { readContactInput } from "../orders/supplier-chase-rules";
@@ -11,7 +12,7 @@ import { staffFromSession } from "../staff/staff.server";
 // This loader also answers the browser's OPTIONS preflight.
 export const loader = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
-  return cors(Response.json({ suppliers: await listSuppliers(db, session.shop) }));
+  return cors(Response.json({ suppliers: await listSuppliers(await scopedDb(db, session.shop), session.shop) }));
 };
 
 export const action = async ({ request }) => {
