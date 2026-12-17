@@ -1,4 +1,6 @@
+import { authenticateRows } from "../orders/order-scope.server";
 import db from "../db.server";
+import { permShop } from "../staff/home-shop";
 import { readMailConfig } from "../email/config.server";
 import { runEmailTick } from "../email/worker.server";
 import { buildBatch, readBatchInput, sendBatch } from "../orders/payment-batch.server";
@@ -18,12 +20,12 @@ export const loader = async ({ request }) => {
 // POST { op: "send", lineIds, invoiceNo, idempotencyKey }: stamp the batch invoice number on the lines and email the supplier.
 // Verified staff with the Pay suppliers permission.
 export const action = async ({ request }) => {
-  const { session, admin, cors } = await authenticate.admin(request);
+  const { session, admin, cors } = await authenticateRows(request);
   const json = (body, status = 200) => cors(Response.json(body, { status }));
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const staff = staffFromSession(session);
   if (!staff) return json({ error: "staff_not_verified", message: "Your Shopify staff account could not be verified." }, 403);
-  { const no = await refusal(db, session.shop, staff, "pay_suppliers"); if (no) return json(no, 403); }
+  { const no = await refusal(db, permShop(session), staff, "pay_suppliers"); if (no) return json(no, 403); }
   let body;
   try {
     body = await request.json();

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../db.server", () => ({ default: {} }));
 vi.mock("../shopify.server", () => ({ authenticate: {}, unauthenticated: {} }));
-const { resolveOrderShop } = await import("./order-scope.server.js");
+const { resolveOrderShop, rowIdsIn, shopsOfRows } = await import("./order-scope.server.js");
 
 const A = "hub.myshopify.com";
 const B = "ud.myshopify.com";
@@ -22,5 +22,24 @@ describe("resolveOrderShop", () => {
   });
   it("stays on this store when the other store is not linked", async () => {
     expect(await resolveOrderShop(db({ orders: [{ orderId: ORDER, shop: B }], linked: [A] }), A, ORDER)).toBe(A);
+  });
+});
+
+describe("rowIdsIn", () => {
+  it("finds order and line ids at any depth, ignoring everything else", () => {
+    const body = { lineIds: ["gid://shopify/LineItem/1", "x"], add: { orderIds: ["gid://shopify/Order/2"] }, note: "gid://shopify/Order/3 is text with more", n: 5 };
+    expect(rowIdsIn(body)).toEqual({ orders: ["gid://shopify/Order/2"], lines: ["gid://shopify/LineItem/1"] });
+    expect(rowIdsIn(null)).toEqual({ orders: [], lines: [] });
+  });
+});
+
+describe("shopsOfRows", () => {
+  it("lists the distinct stores that own the rows", async () => {
+    const database = {
+      order: { findMany: async () => [{ shop: A }, { shop: A }] },
+      orderLine: { findMany: async () => [{ shop: B }] },
+    };
+    expect((await shopsOfRows(database, { orders: ["o"], lines: ["l"] })).sort()).toEqual([A, B]);
+    expect(await shopsOfRows(database, { orders: [], lines: [] })).toEqual([]);
   });
 });

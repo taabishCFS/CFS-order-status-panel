@@ -1,4 +1,6 @@
+import { authenticateRows } from "../orders/order-scope.server";
 import db from "../db.server";
+import { permShop } from "../staff/home-shop";
 import { applyConfiguration } from "../configurator/apply.server";
 import { callConfigurator } from "../configurator/client.server";
 import { readChange, statusFor } from "../configurator/request.server";
@@ -15,12 +17,12 @@ export const loader = async ({ request }) => {
 
 // Applies a staff change to one configured line. Needs a verified staff member and a reason.
 export const action = async ({ request }) => {
-  const { session, admin, cors } = await authenticate.admin(request);
+  const { session, admin, cors } = await authenticateRows(request);
   if (request.method !== "POST") return cors(Response.json({ error: "method_not_allowed" }, { status: 405 }));
 
   const staff = staffFromSession(session);
   if (!staff) return cors(Response.json({ error: "staff_not_verified" }, { status: 403 }));
-  { const no = await refusal(db, session.shop, staff, "edit_orders"); if (no) return cors(Response.json(no, { status: 403 })); }
+  { const no = await refusal(db, permShop(session), staff, "edit_orders"); if (no) return cors(Response.json(no, { status: 403 })); }
 
   let body;
   try {

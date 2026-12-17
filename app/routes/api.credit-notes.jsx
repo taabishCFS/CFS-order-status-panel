@@ -1,4 +1,6 @@
+import { authenticateRows } from "../orders/order-scope.server";
 import db from "../db.server";
+import { permShop } from "../staff/home-shop";
 import { scopedDb } from "../orders/scoped-db.server";
 import { crossStoreGraphql } from "../orders/cross-store.server";
 import { changeCredit, listCredits, parseCreditParams, readCreditChange } from "../orders/credit-notes.server";
@@ -16,11 +18,11 @@ export const loader = async ({ request }) => {
 
 // POST { id, amount } | { received: [ids] } | { used: id, value }: change a credit note. Verified staff only.
 export const action = async ({ request }) => {
-  const { session, cors } = await authenticate.admin(request);
+  const { session, cors } = await authenticateRows(request);
   if (request.method !== "POST") return json(cors, { error: "method_not_allowed" }, 405);
   const staff = staffFromSession(session);
   if (!staff) return json(cors, { error: "staff_not_verified" }, 403);
-  { const no = await refusal(db, session.shop, staff, "credit_notes"); if (no) return json(cors, no, 403); }
+  { const no = await refusal(db, permShop(session), staff, "credit_notes"); if (no) return json(cors, no, 403); }
   let body;
   try {
     body = await request.json();

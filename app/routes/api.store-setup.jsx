@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { permShop } from "../staff/home-shop";
 import { listBrands } from "../orders/list-query.server";
 import { copyBrandSettings, copyPermissions, getDefaultSite, hubShop, refreshVendors, SITE_CODES, setDefaultSite } from "../settings/store-setup.server";
 import { authenticate } from "../shopify.server";
@@ -27,7 +28,7 @@ export const action = async ({ request }) => {
     return json(cors, { error: "bad_request" }, 400);
   }
   const shop = session.shop;
-  if (body?.action !== "refresh") { const no = await refusal(db, shop, staff, "manage_permissions"); if (no) return json(cors, no, 403); }
+  if (body?.action !== "refresh") { const no = await refusal(db, permShop(session), staff, "manage_permissions"); if (no) return json(cors, no, 403); }
   try {
     if (body?.action === "site") {
       const done = await setDefaultSite(db, shop, body.site);

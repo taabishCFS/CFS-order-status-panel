@@ -1,5 +1,6 @@
 import { authenticateOrder } from "../orders/order-scope.server";
 import db from "../db.server";
+import { permShop } from "../staff/home-shop";
 import { listOrderProformas, removeProformaLink } from "../orders/proforma.server";
 import { authenticate, unauthenticated } from "../shopify.server";
 import { storeScope } from "../orders/store-scope.server";
@@ -22,7 +23,7 @@ export const action = async ({ request }) => {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const staff = staffFromSession(session);
   if (!staff) return json({ error: "staff_not_verified" }, 403);
-  { const no = await refusal(db, session.shop, staff, "pay_suppliers"); if (no) return json(no, 403); }
+  { const no = await refusal(db, permShop(session), staff, "pay_suppliers"); if (no) return json(no, 403); }
   let body;
   try {
     body = await request.json();

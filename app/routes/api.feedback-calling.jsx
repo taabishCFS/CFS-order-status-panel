@@ -1,3 +1,4 @@
+import { authenticateRows } from "../orders/order-scope.server";
 import db from "../db.server";
 import { scopedDb } from "../orders/scoped-db.server";
 import { changeCallers, listCallers, listFeedbackCalls, parseFeedbackParams, readCallSave, saveCallField, shareOut } from "../orders/feedback-calling.server";
@@ -16,7 +17,7 @@ export const loader = async ({ request }) => {
 // POST { shareOut: { from, to, q } }: give the unassigned orders in that filter to the callers in turn.
 // POST { add: name } | { remove: name }: change the callers list. Verified staff only.
 export const action = async ({ request }) => {
-  const { session, cors } = await authenticate.admin(request);
+  const { session, cors } = await authenticateRows(request);
   if (request.method !== "POST") return json(cors, { error: "method_not_allowed" }, 405);
   const staff = staffFromSession(session);
   if (!staff) return json(cors, { error: "staff_not_verified" }, 403);

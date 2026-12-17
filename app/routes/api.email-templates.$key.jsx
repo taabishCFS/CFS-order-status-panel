@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import db from "../db.server";
+import { permShop } from "../staff/home-shop";
 import { readMailConfig } from "../email/config.server";
 import { enqueueEmails } from "../email/outbox.server";
 import { PLACEHOLDERS } from "../email/placeholders";
@@ -31,7 +32,7 @@ export const action = async ({ request, params }) => {
 
   const staff = staffFromSession(session);
   if (!staff) return json(cors, { error: "staff_not_verified" }, 403);
-  { const no = await refusal(db, session.shop, staff, "email_templates"); if (no) return json(cors, no, 403); }
+  { const no = await refusal(db, permShop(session), staff, "email_templates"); if (no) return json(cors, no, 403); }
 
   let body;
   try {

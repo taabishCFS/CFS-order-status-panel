@@ -5,6 +5,7 @@ import { applyServices, readServices } from "../orders/services.server";
 import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 import db from "../db.server";
+import { permShop } from "../staff/home-shop";
 
 const ID = /^\d{1,20}$/;
 
@@ -30,7 +31,7 @@ export const action = async ({ request, params }) => {
 
   const staff = staffFromSession(session);
   if (!staff) return json({ error: "staff_not_verified" }, 403);
-  { const no = await refusal(db, session.shop, staff, "delivery_charges"); if (no) return json(no, 403); }
+  { const no = await refusal(db, permShop(session), staff, "delivery_charges"); if (no) return json(no, 403); }
   if (!ID.test(params.id ?? "")) return json({ error: "bad_request" }, 400);
 
   let body;

@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { permShop } from "../staff/home-shop";
 import { addCollection, deleteCollections, listCollections, readCollectionInput } from "../delivery/supplier-collection.server";
 import { authenticate } from "../shopify.server";
 import { refusal } from "../staff/permissions.server";
@@ -19,7 +20,7 @@ export const action = async ({ request }) => {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const staff = staffFromSession(session);
   if (!staff) return json({ error: "staff_not_verified" }, 403);
-  { const no = await refusal(db, session.shop, staff, "book_delivery"); if (no) return json(no, 403); }
+  { const no = await refusal(db, permShop(session), staff, "book_delivery"); if (no) return json(no, 403); }
   let body;
   try {
     body = await request.json();

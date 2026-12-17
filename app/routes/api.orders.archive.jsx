@@ -1,3 +1,4 @@
+import { authenticateRows } from "../orders/order-scope.server";
 import db from "../db.server";
 import { archiveOrders } from "../orders/list-query.server";
 import { authenticate } from "../shopify.server";
@@ -15,7 +16,7 @@ export const loader = async ({ request }) => {
 
 // POST { orderIds, archived }: hide orders from the lists (or bring them back). Nothing changes in Shopify.
 export const action = async ({ request }) => {
-  const { session, cors } = await authenticate.admin(request);
+  const { session, cors } = await authenticateRows(request);
   if (request.method !== "POST") return json(cors, { error: "method_not_allowed" }, 405);
   if (!staffFromSession(session)) return json(cors, { error: "staff_not_verified" }, 403);
 

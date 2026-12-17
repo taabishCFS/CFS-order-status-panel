@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { permShop } from "../staff/home-shop";
 import { scopedDb } from "../orders/scoped-db.server";
 import { crossStoreGraphql } from "../orders/cross-store.server";
 import { parseRefundListParams, readManualInput, readRefundAction } from "../orders/refund-list";
@@ -26,7 +27,7 @@ export const action = async ({ request }) => {
 
   const staff = staffFromSession(session);
   if (!staff) return json({ error: "staff_not_verified" }, 403);
-  { const no = await refusal(db, session.shop, staff, "refunds"); if (no) return json(no, 403); }
+  { const no = await refusal(db, permShop(session), staff, "refunds"); if (no) return json(no, 403); }
 
   let body;
   try {

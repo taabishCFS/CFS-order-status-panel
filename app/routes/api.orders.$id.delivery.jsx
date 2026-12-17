@@ -1,5 +1,6 @@
 import { authenticateOrder } from "../orders/order-scope.server";
 import db from "../db.server";
+import { permShop } from "../staff/home-shop";
 import { confirmLink, issueConfirmLink, writeOutcome } from "../delivery/delivery-confirm.server";
 import { withMessage } from "../delivery/error-messages";
 import { readMailConfig } from "../email/config.server";
@@ -31,7 +32,7 @@ export const action = async ({ request, params }) => {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const staff = staffFromSession(session);
   if (!staff) return json({ error: "staff_not_verified" }, 403);
-  { const no = await refusal(db, session.shop, staff, "book_delivery"); if (no) return json(no, 403); }
+  { const no = await refusal(db, permShop(session), staff, "book_delivery"); if (no) return json(no, 403); }
   let body;
   try {
     body = await request.json();
@@ -52,7 +53,7 @@ export const action = async ({ request, params }) => {
     };
     if (read.value.chargeMinor > 0) {
       // The charge goes on the Shopify order first, so a refused charge leaves the booking as it was.
-      { const no = await refusal(db, shop, staff, "delivery_charges"); if (no) return json(no, 403); }
+      { const no = await refusal(db, permShop(session), staff, "delivery_charges"); if (no) return json(no, 403); }
       const booked = await db.deliveryBooking.count({ where: { shop, orderId, lineId: { in: read.value.lineIds } } });
       if (booked === 0) return json({ error: "not_booked" }, 409);
       try {

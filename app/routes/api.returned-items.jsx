@@ -1,3 +1,4 @@
+import { authenticateRows } from "../orders/order-scope.server";
 import db from "../db.server";
 import { scopedDb } from "../orders/scoped-db.server";
 import { listReturnedItems, markReturnAction, parseReturnedParams, readMarkInput } from "../orders/returned-items.server";
@@ -14,7 +15,7 @@ export const loader = async ({ request }) => {
 
 // POST { lineIds, action }: record what was done with the ticked lines' returned goods. Verified staff only.
 export const action = async ({ request }) => {
-  const { session, cors } = await authenticate.admin(request);
+  const { session, cors } = await authenticateRows(request);
   if (request.method !== "POST") return json(cors, { error: "method_not_allowed" }, 405);
   const staff = staffFromSession(session);
   if (!staff) return json(cors, { error: "staff_not_verified" }, 403);

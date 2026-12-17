@@ -1,3 +1,4 @@
+import { authenticateRows } from "../orders/order-scope.server";
 import db from "../db.server";
 import { readMailConfig } from "../email/config.server";
 import { queueOrderEmails } from "../email/queue-order-emails.server";
@@ -15,7 +16,7 @@ export const loader = async ({ request }) => {
 
 // Queues the emails for a status save or a chosen template. Needs a verified staff member.
 export const action = async ({ request }) => {
-  const { session, cors } = await authenticate.admin(request);
+  const { session, cors } = await authenticateRows(request);
   if (request.method !== "POST") return cors(Response.json({ error: "method_not_allowed" }, { status: 405 }));
 
   const staff = staffFromSession(session);

@@ -1,4 +1,6 @@
+import { authenticateRows } from "../orders/order-scope.server";
 import db from "../db.server";
+import { permShop } from "../staff/home-shop";
 import { queueBulkEmails, readBulkRequest } from "../email/bulk-email.server";
 import { readMailConfig } from "../email/config.server";
 import { runEmailTick } from "../email/worker.server";
@@ -17,13 +19,13 @@ export const loader = async ({ request }) => {
 // POST { lineIds, subject, message, idempotencyKey, dryRun? }: one email per customer for the selected lines.
 // dryRun lists who would be emailed and sends nothing. Needs a verified staff member.
 export const action = async ({ request }) => {
-  const { session, cors } = await authenticate.admin(request);
+  const { session, cors } = await authenticateRows(request);
   const json = (body, status = 200) => cors(Response.json(body, { status }));
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
   const staff = staffFromSession(session);
   if (!staff) return json({ error: "staff_not_verified" }, 403);
-  { const no = await refusal(db, session.shop, staff, "edit_orders"); if (no) return json(no, 403); }
+  { const no = await refusal(db, permShop(session), staff, "edit_orders"); if (no) return json(no, 403); }
 
   let body;
   try {

@@ -1,5 +1,6 @@
 import { authenticateOrder } from "../orders/order-scope.server";
 import db from "../db.server";
+import { permShop } from "../staff/home-shop";
 import { KINDS, RETURN_TYPES, deliveryNoteAllowed } from "../orders/documents";
 import { deliveryNoteLog, loadDocument, logDeliveryNote } from "../orders/documents.server";
 import { signExportLink } from "../orders/export-link.server";
@@ -38,7 +39,7 @@ export const loader = async ({ request, params }) => {
       query.set("type", type);
     }
     if (kind === "delivery-note") {
-      { const no = await refusal(db, session.shop, staff, "delivery_notes"); if (no) return json(no, 403); }
+      { const no = await refusal(db, permShop(session), staff, "delivery_notes"); if (no) return json(no, 403); }
       const found = await loadDocument(admin.graphql, db, { shop: session.shop, orderId });
       if (!found) return json({ error: "not_found" }, 404);
       const allowed = deliveryNoteAllowed(found.doc);

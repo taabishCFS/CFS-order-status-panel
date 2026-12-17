@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { permShop } from "../staff/home-shop";
 import { GROUPS, VIEWS, addFreeStock, deleteFreeStock, importFreeStock, listFreeStock, markCollected, removeFreeStockMany, updateFreeStock } from "../orders/free-stock.server";
 import { authenticate } from "../shopify.server";
 import { allocateToOrderNo } from "../orders/free-stock-allocation.server";
@@ -23,7 +24,7 @@ export const action = async ({ request }) => {
   if (request.method !== "POST") return json(cors, { error: "method_not_allowed" }, 405);
   const staff = staffFromSession(session);
   if (!staff) return json(cors, { error: "staff_not_verified" }, 403);
-  { const no = await refusal(db, session.shop, staff, "stock"); if (no) return json(cors, no, 403); }
+  { const no = await refusal(db, permShop(session), staff, "stock"); if (no) return json(cors, no, 403); }
   let body;
   try {
     body = await request.json();

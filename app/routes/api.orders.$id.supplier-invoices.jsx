@@ -1,5 +1,6 @@
 import { authenticateOrder } from "../orders/order-scope.server";
 import db from "../db.server";
+import { permShop } from "../staff/home-shop";
 import { readInvoiceInput } from "../orders/supplier-invoice";
 import { getSupplierInvoices, saveSupplierInvoice } from "../orders/supplier-invoice.server";
 
@@ -23,7 +24,7 @@ export const action = async ({ request, params }) => {
 
   const staff = staffFromSession(session);
   if (!staff) return json({ error: "staff_not_verified" }, 403);
-  { const no = await refusal(db, session.shop, staff, "pay_suppliers"); if (no) return json(no, 403); }
+  { const no = await refusal(db, permShop(session), staff, "pay_suppliers"); if (no) return json(no, 403); }
   if (!ID.test(params.id ?? "")) return json({ error: "bad_request" }, 400);
 
   let body;

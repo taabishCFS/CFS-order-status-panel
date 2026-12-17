@@ -1,4 +1,6 @@
+import { authenticateRows } from "../orders/order-scope.server";
 import db from "../db.server";
+import { permShop } from "../staff/home-shop";
 import { dmy, issueConfirmLink, rescheduleToDate, sendNotConfirmed } from "../delivery/delivery-confirm.server";
 import { readFollowUp } from "../delivery/delivery-followup-rules";
 import { withMessage } from "../delivery/error-messages";
@@ -20,13 +22,13 @@ export const loader = async ({ request }) => {
 };
 
 export const action = async ({ request }) => {
-  const { session, cors, admin } = await authenticate.admin(request);
+  const { session, cors, admin } = await authenticateRows(request);
   const json = (body, status = 200) => cors(Response.json(withMessage(body), { status }));
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const staff = staffFromSession(session);
   if (!staff) return json({ error: "staff_not_verified" }, 403);
   const shop = session.shop;
-  { const no = await refusal(db, shop, staff, "book_delivery"); if (no) return json(no, 403); }
+  { const no = await refusal(db, permShop(session), staff, "book_delivery"); if (no) return json(no, 403); }
   let body;
   try {
     body = await request.json();

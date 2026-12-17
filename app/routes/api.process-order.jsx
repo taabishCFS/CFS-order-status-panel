@@ -1,4 +1,6 @@
+import { authenticateRows } from "../orders/order-scope.server";
 import db from "../db.server";
+import { permShop } from "../staff/home-shop";
 import { readMailConfig } from "../email/config.server";
 import { runEmailTick } from "../email/worker.server";
 import { queueSupplierEmails } from "../orders/supplier-chase.server";
@@ -18,13 +20,13 @@ export const loader = async ({ request }) => {
 // POST { action: "order" | "chaseup", lineIds | orderIds, idempotencyKey, dryRun? }: email the supplier order form (Process Order) or the chase-up.
 // The answer lists the lines to set to Order in Progress (processedLineIds); the page does that. Needs a verified staff member with the Process Order permission.
 export const action = async ({ request }) => {
-  const { session, cors } = await authenticate.admin(request);
+  const { session, cors } = await authenticateRows(request);
   const json = (body, status = 200) => cors(Response.json(body, { status }));
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
   const staff = staffFromSession(session);
   if (!staff) return json({ error: "staff_not_verified" }, 403);
-  { const no = await refusal(db, session.shop, staff, "process_order"); if (no) return json(no, 403); }
+  { const no = await refusal(db, permShop(session), staff, "process_order"); if (no) return json(no, 403); }
 
   let body;
   try {

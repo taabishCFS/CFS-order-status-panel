@@ -10,6 +10,7 @@ import { parseClearanceParams } from "../orders/clearance-items.server";
 import { parseCreditParams } from "../orders/credit-notes.server";
 import { marketingQuery, parseMarketingParams } from "../orders/marketing-sales.server";
 import db from "../db.server";
+import { permShop } from "../staff/home-shop";
 import { refusal } from "../staff/permissions.server";
 import { parseBookedParams } from "../delivery/booked-delivery-rules";
 import { parseCarrierParams } from "../delivery/carrier-rules";
@@ -70,7 +71,7 @@ export const loader = async ({ request }) => {
     if (lines.length === 0) return json({ error: "bad_request" }, 400);
     query = new URLSearchParams({ lines: lines.join(",") }).toString();
   } else if (kind === "marketing-sales") {
-    { const no = await refusal(db, session.shop, staffFromSession(session), "marketing_sales"); if (no) return json(no, 403); }
+    { const no = await refusal(db, permShop(session), staffFromSession(session), "marketing_sales"); if (no) return json(no, 403); }
     const read = parseMarketingParams(new URLSearchParams([...search.entries()].filter(([k]) => k !== "kind")), today());
     if (read.error) return json({ error: "bad_filters", message: read.error }, 400);
     query = marketingQuery(read.value);
@@ -105,7 +106,7 @@ export const loader = async ({ request }) => {
     if (p.q) q.set("q", p.q);
     query = q.toString();
   } else if (kind === "clearance-items") {
-    { const no = await refusal(db, session.shop, staffFromSession(session), "clearance_csv"); if (no) return json(no, 403); }
+    { const no = await refusal(db, permShop(session), staffFromSession(session), "clearance_csv"); if (no) return json(no, 403); }
     const p = parseClearanceParams(search);
     const q = new URLSearchParams();
     for (const k of ["brand", "status", "q"]) if (p[k] !== "") q.set(k, String(p[k]));

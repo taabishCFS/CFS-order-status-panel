@@ -1,5 +1,6 @@
 import { authenticateOrder } from "../orders/order-scope.server";
 import db from "../db.server";
+import { permShop } from "../staff/home-shop";
 import { fetchOrder } from "../orders/fetch-order.server";
 import { mapOrder } from "../orders/map-order";
 import { markBalancePaid } from "../orders/mark-paid.server";
@@ -19,7 +20,7 @@ export const action = async ({ request, params }) => {
   if (!ID.test(params.id ?? "")) return json({ error: "bad_request" }, 400);
   const staff = staffFromSession(session);
   if (!staff) return json({ error: "staff_not_verified" }, 403);
-  { const no = await refusal(db, session.shop, staff, "mark_balance_paid"); if (no) return json(no, 403); }
+  { const no = await refusal(db, permShop(session), staff, "mark_balance_paid"); if (no) return json(no, 403); }
   const orderId = `gid://shopify/Order/${params.id}`;
   try {
     const done = await markBalancePaid(admin.graphql, orderId);

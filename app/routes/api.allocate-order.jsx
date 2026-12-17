@@ -1,4 +1,6 @@
+import { authenticateRows } from "../orders/order-scope.server";
 import db from "../db.server";
+import { permShop } from "../staff/home-shop";
 import { runAutoAllocation } from "../orders/auto-allocate.server.js";
 import { isAutoShop } from "../orders/auto-shops.js";
 import { authenticate } from "../shopify.server";
@@ -14,12 +16,12 @@ export const loader = async ({ request }) => {
 // instead of waiting for the 30-minute timer. Only for shops named in AUTO_ALLOCATE_SHOPS. If the timer is running at that moment
 // this does nothing and the timer picks the orders up.
 export const action = async ({ request }) => {
-  const { session, admin, cors } = await authenticate.admin(request);
+  const { session, admin, cors } = await authenticateRows(request);
   const json = (body, status = 200) => cors(Response.json(body, { status }));
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const staff = staffFromSession(session);
   if (!staff) return json({ error: "staff_not_verified" }, 403);
-  { const no = await refusal(db, session.shop, staff, "process_order"); if (no) return json(no, 403); }
+  { const no = await refusal(db, permShop(session), staff, "process_order"); if (no) return json(no, 403); }
   let body;
   try {
     body = await request.json();

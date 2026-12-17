@@ -1,5 +1,6 @@
 import { authenticateOrder } from "../orders/order-scope.server";
 import db from "../db.server";
+import { permShop } from "../staff/home-shop";
 import { readMailConfig } from "../email/config.server";
 import { expectedUpdate, readExpectedUpdate } from "../email/expected-update.server";
 import { lineLeadDays } from "../orders/lead-time.server";
@@ -24,7 +25,7 @@ export const action = async ({ request, params }) => {
   if (!/^\d{1,20}$/.test(params.id ?? "")) return json({ error: "bad_request" }, 400);
   const staff = staffFromSession(session);
   if (!staff) return json({ error: "staff_not_verified" }, 403);
-  { const no = await refusal(db, session.shop, staff, "edit_orders"); if (no) return json(no, 403); }
+  { const no = await refusal(db, permShop(session), staff, "edit_orders"); if (no) return json(no, 403); }
   let body;
   try {
     body = await request.json();

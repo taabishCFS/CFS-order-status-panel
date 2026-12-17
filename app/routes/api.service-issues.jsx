@@ -1,3 +1,4 @@
+import { authenticateRows } from "../orders/order-scope.server";
 import db from "../db.server";
 import { scopedDb } from "../orders/scoped-db.server";
 import { attachPhoto, createIssue, fillPhotoLinks, listIssues, parseIssueParams, readNewIssue, readStage, readValue, removePhoto, saveIssueField, stagePhoto } from "../orders/service-issues.server";
@@ -19,7 +20,7 @@ export const loader = async ({ request }) => {
 // POST { add: {...fields} } | { id, field, value } | { stage: { id, filename, mimeType, size } } | { attach: { id, resourceUrl, filename } }
 //    | { removePhoto: { id, fileId } }. Verified staff only.
 export const action = async ({ request }) => {
-  const { admin, session, cors } = await authenticate.admin(request);
+  const { admin, session, cors } = await authenticateRows(request);
   if (request.method !== "POST") return json(cors, { error: "method_not_allowed" }, 405);
   const staff = staffFromSession(session);
   if (!staff) return json(cors, { error: "staff_not_verified" }, 403);
