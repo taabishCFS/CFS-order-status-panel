@@ -1,6 +1,7 @@
 import db from "../db.server";
 import { permShop } from "../staff/home-shop";
-import { listStores, saveStore, SITE_CODES } from "../settings/store-setup.server";
+import { addSite, listSites, listStores, saveStore } from "../settings/store-setup.server";
+import { ensureSeeded } from "../email/seed/index.server";
 import { authenticate } from "../shopify.server";
 import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
@@ -9,8 +10,8 @@ const json = (cors, body, status = 200) => cors(Response.json(body, { status }))
 
 // GET: every store the app knows ({ stores, sites }). The read-only flag shown is the Render setting READ_ONLY_SHOPS; it cannot be changed here.
 export const loader = async ({ request }) => {
-  const { cors } = await authenticate.admin(request);
-  return json(cors, { stores: await listStores(db), sites: SITE_CODES });
+  const { session, cors } = await authenticate.admin(request);
+  return json(cors, { stores: await listStores(db), sites: (await listSites(db, session.shop)).map((s) => s.code) });
 };
 
 // POST { shop, name?, siteCode?, isHub?, linked? }: add a store or save its details; linked: false removes it from the hub (its orders stay saved). Managers only.
@@ -26,6 +27,11 @@ export const action = async ({ request }) => {
   } catch {
     return json(cors, { error: "bad_request" }, 400);
   }
+  if (body?.addSite) {
+    await ensureSeeded(db, session.shop);
+    const added = await addSite(db, session.shop, body.addSite);
+    return added.ok ? json(cors, { ok: true, stores: await listStores(db), sites: (await listSites(db, session.shop)).map((s) => s.code), code: added.code }) : json(cors, { error: added.error, message: added.message }, 400);
+  }
   const done = await saveStore(db, { shop: body?.shop, name: body?.name, siteCode: body?.siteCode, isHub: body?.isHub, linked: body?.linked });
-  return done.ok ? json(cors, { ok: true, stores: await listStores(db) }) : json(cors, { error: done.error, message: done.message }, 400);
+  return done.ok ? json(cors, { ok: true, stores: await listStores(db), sites: (await listSites(db, session.shop)).map((s) => s.code) }) : json(cors, { error: done.error, message: done.message }, 400);
 };

@@ -19,6 +19,17 @@ export async function loadStores(fetchFn: typeof fetch = fetch): Promise<{ ok: t
   }
 }
 
+/** Adds a site (a brand of shop) with its email details. Returns the new list of sites. */
+export async function addSiteRow(site: { code: string; name: string; domain: string }, fetchFn: typeof fetch = fetch): Promise<{ ok: true; stores: StoreRow[]; sites: string[]; code: string } | { ok: false; message: string }> {
+  try {
+    const res = await callBackendResult('/api/stores', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ addSite: site }) }, fetchFn);
+    const b = res.body as (Body & { code?: string }) | null;
+    return res.ok && Array.isArray(b?.stores) && typeof b?.code === 'string' ? { ok: true, stores: b.stores, sites: b.sites ?? [], code: b.code } : { ok: false, message: explain(res.status, b) };
+  } catch (e) {
+    return failure(e);
+  }
+}
+
 export async function saveStoreRow(change: { shop: string; name?: string; siteCode?: string; isHub?: boolean; linked?: boolean }, fetchFn: typeof fetch = fetch): Promise<{ ok: true; stores: StoreRow[] } | { ok: false; message: string }> {
   try {
     const res = await callBackendResult('/api/stores', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(change) }, fetchFn);

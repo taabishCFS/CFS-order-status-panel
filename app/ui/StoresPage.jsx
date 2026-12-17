@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import LegacyButton from './LegacyButton.jsx';
-import { lastOrderText, loadStores, quietStores, saveStoreRow } from './stores';
+import { addSiteRow, lastOrderText, loadStores, quietStores, saveStoreRow } from './stores';
 import { useStaff } from './useStaff';
 
 const ADDRESS = /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/i;
@@ -16,6 +16,7 @@ export default function StoresPage() {
   const [busy, setBusy] = useState(null); // `${shop}|${field}`
   const [removing, setRemoving] = useState(null); // the shop waiting for "Yes, remove"
   const [add, setAdd] = useState({ shop: '', name: '', siteCode: '' });
+  const [newSite, setNewSite] = useState({ code: '', name: '', domain: '' });
 
   const take = (list) => { setStores(list); setNames(Object.fromEntries(list.map((s) => [s.shop, s.name]))); };
 
@@ -44,6 +45,18 @@ export default function StoresPage() {
   async function addStore() {
     const ok = await save(addAddress, 'add', { linked: true, ...(add.name.trim() ? { name: add.name.trim() } : {}), ...(add.siteCode ? { siteCode: add.siteCode } : {}) }, `Added ${addAddress}. Its orders show here once the app is installed on it.`);
     if (ok) setAdd({ shop: '', name: '', siteCode: '' });
+  }
+
+  async function addNewSite() {
+    setBusy('site|add');
+    setNotice(null);
+    const r = await addSiteRow({ code: newSite.code.trim(), name: newSite.name.trim(), domain: newSite.domain.trim() });
+    setBusy(null);
+    if (!r.ok) { setNotice({ tone: 'critical', text: r.message }); return; }
+    take(r.stores);
+    setSites(r.sites);
+    setNewSite({ code: '', name: '', domain: '' });
+    setNotice({ tone: 'success', text: `Added the site ${r.code}. Set its phone and logo on Settings > Brand details, then choose it as a store's Site above.` });
   }
 
   const linked = (stores ?? []).filter((s) => s.linked);
@@ -108,6 +121,18 @@ export default function StoresPage() {
             <LegacyButton tone="navy" onClick={addStore} disabled={!canWrite || !addOk || undefined} loading={busy === `${addAddress}|add` || undefined}>Add store</LegacyButton>
           </div>
           {add.shop.trim() !== '' && !addOk && <s-text color="subdued">That is not a store address yet: it must end in .myshopify.com.</s-text>}
+        </s-stack>
+      </s-section>
+
+      <s-section heading="Add a site">
+        <s-stack gap="base">
+          <s-text>A site is a brand of shop: it gives its orders their mark and order-number prefix, and its emails their own name, addresses and sender names. The usual six already exist. Add one here for a new store or brand, then choose it as that store's Site. Its email details are made from the website address; set its phone and logo on Settings &gt; Brand details.</s-text>
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
+            <s-text-field label="Site code (2 to 12 letters or numbers)" placeholder="CFSNEW" value={newSite.code} onInput={(e) => setNewSite((a) => ({ ...a, code: e.currentTarget.value }))} />
+            <s-text-field label="Name" placeholder="Urban Deco" value={newSite.name} onInput={(e) => setNewSite((a) => ({ ...a, name: e.currentTarget.value }))} />
+            <s-text-field label="Website address" placeholder="urbandeco.co.uk" value={newSite.domain} onInput={(e) => setNewSite((a) => ({ ...a, domain: e.currentTarget.value }))} />
+            <LegacyButton tone="navy" onClick={addNewSite} disabled={!canWrite || !newSite.code.trim() || !newSite.name.trim() || !newSite.domain.trim() || undefined} loading={busy === 'site|add' || undefined}>Add site</LegacyButton>
+          </div>
         </s-stack>
       </s-section>
 

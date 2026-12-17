@@ -30,11 +30,11 @@ describe("toHub", () => {
 });
 
 describe("sharedConfig", () => {
-  it("hooks every operation of the three shared tables, and no other", async () => {
+  it("hooks every operation of the shared tables, and no other", async () => {
     let config;
     const prisma = { ...fakeBase(rows), $extends: (c) => { config = c; return "extended"; } };
     expect(sharedConfig(prisma)).toBe("extended");
-    expect(Object.keys(config.query).sort()).toEqual(["brandDiscount", "brandTerms", "supplierContact"]);
+    expect(Object.keys(config.query).sort()).toEqual(["brandDiscount", "brandTerms", "emailSite", "supplierContact"]);
     let seen;
     await config.query.supplierContact.$allOperations({ args: { where: { shop: UD } }, query: async (a) => { seen = a; } });
     expect(seen).toEqual({ where: { shop: HUB } });

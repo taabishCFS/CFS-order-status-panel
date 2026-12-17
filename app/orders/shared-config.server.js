@@ -1,7 +1,7 @@
-// Suppliers (their email, cc, address, hand-ordered flag) and brand terms and discounts are the same for every store of the team, so a store
-// that is linked and is not the hub uses the hub's. This wraps the database client: every read or write of those three tables that names
+// Suppliers (their email, cc, address, hand-ordered flag), brand terms and discounts, and the sites (brands) with their email details are the same for every store of the team, so a store
+// that is linked and is not the hub uses the hub's. This wraps the database client: every read or write of those tables that names
 // such a store's `shop` is made on the hub's `shop` instead. The hub and stores that are not linked are left as they are.
-export const SHARED_MODELS = ["supplierContact", "brandTerms", "brandDiscount"];
+export const SHARED_MODELS = ["supplierContact", "brandTerms", "brandDiscount", "emailSite"];
 const TTL_MS = 30 * 1000;
 
 /** The shop whose suppliers and terms `shop` uses, or null when it uses its own. `cache` is { map, at }. */

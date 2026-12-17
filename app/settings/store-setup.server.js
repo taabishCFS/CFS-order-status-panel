@@ -30,15 +30,35 @@ export async function getDefaultSite(db, shop) {
   return (await db.store.findUnique({ where: { shop }, select: { siteCode: true } }))?.siteCode ?? null;
 }
 
-const siteOf = (input) => {
+const SITE_FORMAT = /^[A-Za-z0-9]{2,12}$/;
+const sameCode = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+
+/** The shop whose email sites (the brands) are used: the hub's, else this store's own. */
+const siteShop = async (db, shop) => (await hubShop(db)) ?? shop;
+
+/** Every site there is: the usual six first, then any site added on the Stores page. [{ code, name }] */
+export async function listSites(db, shop) {
+  const rows = db.emailSite ? await db.emailSite.findMany({ where: { shop: await siteShop(db, shop) }, select: { code: true, name: true } }) : [];
+  const known = SITE_CODES.map((code) => ({ code, name: rows.find((r) => r.code === code)?.name ?? code }));
+  return [...known, ...rows.filter((r) => !SITE_CODES.includes(r.code)).sort((a, b) => a.code.localeCompare(b.code))];
+}
+
+// The site code to keep: "" clears it; one of the usual six or a site added on the Stores page (any capitalisation); anything else is undefined.
+const resolveSite = async (db, shop, input) => {
   const text = String(input ?? "").trim();
-  return text === "" ? { site: null } : { site: SITE_CODES.find((s) => s.toLowerCase() === text.toLowerCase()) ?? undefined };
+  if (text === "") return { site: null };
+  const usual = SITE_CODES.find((s) => sameCode(s, text));
+  if (usual) return { site: usual };
+  if (!SITE_FORMAT.test(text) || !db.emailSite) return { site: undefined };
+  const added = (await db.emailSite.findMany({ where: { shop: await siteShop(db, shop) }, select: { code: true } })).find((r) => sameCode(r.code, text));
+  return { site: added?.code };
 };
+const NO_SITE = "That site does not exist yet. Add it first with Add a site.";
 
 /** Save the default site. "" clears it. Returns { ok: true, site } or { ok: false, error: "bad_request", message }. */
 export async function setDefaultSite(db, shop, input) {
-  const { site } = siteOf(input);
-  if (site === undefined) return { ok: false, error: "bad_request", message: `The site must be one of ${SITE_CODES.join(", ")}.` };
+  const { site } = await resolveSite(db, shop, input);
+  if (site === undefined) return { ok: false, error: "bad_request", message: NO_SITE };
   await db.store.upsert({ where: { shop }, create: { shop, name: shortName(shop), siteCode: site }, update: { siteCode: site } });
   if (site) await db.order.updateMany({ where: { shop, site: null }, data: { site } });
   return { ok: true, site };
@@ -80,8 +100,8 @@ export async function saveStore(db, { shop, name, siteCode, isHub, linked }) {
     data.name = text;
   }
   if (siteCode !== undefined) {
-    const { site } = siteOf(siteCode);
-    if (site === undefined) return { ok: false, error: "bad_request", message: `The site must be one of ${SITE_CODES.join(", ")}.` };
+    const { site } = await resolveSite(db, shop, siteCode);
+    if (site === undefined) return { ok: false, error: "bad_request", message: NO_SITE };
     data.siteCode = site;
   }
   if (isHub !== undefined) data.isHub = Boolean(isHub);
@@ -230,4 +250,31 @@ export async function onboardStore(db, { shop, graphql, pages = ONBOARD_PAGES })
     console.error(`Onboarding ${shop}: orders not copied after ${orders}`, error?.message ?? error);
   }
   return { orders };
+}
+
+const DOMAIN = /^(?:https?:\/\/)?(?:www\.)?([a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)+)\/?$/i;
+
+/**
+ * Adds a site (a brand of shop, for example a new store's own brand) with its email details, so its orders show its own mark and its emails
+ * carry its own name, addresses and sender names. The phone and logo start empty: fill them in on Settings > Brand details.
+ * Returns { ok: true, code } or { ok: false, error, message }.
+ */
+export async function addSite(db, shop, { code, name, domain }) {
+  const c = String(code ?? "").trim();
+  const n = String(name ?? "").trim();
+  const d = DOMAIN.exec(String(domain ?? "").trim())?.[1]?.toLowerCase();
+  if (!SITE_FORMAT.test(c)) return { ok: false, error: "bad_request", message: "The site code is 2 to 12 letters or numbers, for example UD." };
+  if (!n || n.length > 60 || /[<>"\r\n]/.test(n)) return { ok: false, error: "bad_request", message: "Give the site a name of up to 60 characters." };
+  if (!d) return { ok: false, error: "bad_request", message: "Give the site's website address, for example urbandeco.co.uk." };
+  const owner = await siteShop(db, shop);
+  const existing = await db.emailSite.findMany({ where: { shop: owner }, select: { code: true } });
+  if (SITE_CODES.some((s) => sameCode(s, c)) || existing.some((r) => sameCode(r.code, c))) return { ok: false, error: "bad_request", message: `The site ${c} already exists.` };
+  await db.emailSite.create({
+    data: {
+      shop: owner, code: c, name: n, url: `https://www.${d}/`,
+      serviceEmail: `customerservice@${d}`, deliveriesEmail: `deliveries@${d}`, accountsEmail: `accounts@${d}`,
+      phone: "", fromName: `Customer Service ${n}`, deliveriesFromName: `Deliveries ${n}`, logoUrl: "",
+    },
+  });
+  return { ok: true, code: c };
 }
