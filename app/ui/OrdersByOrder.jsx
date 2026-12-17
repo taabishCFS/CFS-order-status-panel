@@ -158,7 +158,7 @@ export default function OrdersByOrder() {
                     </s-stack>
                   </s-table-cell>
                   <s-table-cell>{(() => { const b = siteBadge(r.site); return <span style={b.style}>{b.text}</span>; })()}</s-table-cell>
-                  <s-table-cell>{r.viewOnly ? <s-link href={orderPath(r.orderId, r.shop)}><s-text tone={tone}><span style={toneStyle(tone)}>{orderLabel(r.site, r.name)}</span></s-text></s-link> : <><s-link href={orderUrl(r.orderId)}><s-text tone={tone}><span style={toneStyle(tone)}>{orderLabel(r.site, r.name)}</span></s-text></s-link><OrderTab gid={r.orderId} /></>}</s-table-cell>
+                  <s-table-cell>{r.viewOnly ? <><s-link href={orderPath(r.orderId, r.shop)}><s-text tone={tone}><span style={toneStyle(tone)}>{orderLabel(r.site, r.name)}</span></s-text></s-link><OrderTab gid={r.orderId} /></> : <><s-link href={orderUrl(r.orderId)}><s-text tone={tone}><span style={toneStyle(tone)}>{orderLabel(r.site, r.name)}</span></s-text></s-link><OrderTab gid={r.orderId} /></>}</s-table-cell>
                   <s-table-cell>
                     <s-text tone={tone}><span style={toneStyle(tone)}>{r.customerName ?? r.email ?? 'Guest'}</span></s-text>
                     {r.repeatCustomer && <s-text> ★</s-text>}

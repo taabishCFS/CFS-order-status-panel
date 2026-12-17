@@ -83,7 +83,7 @@ ${BTN_CSS}
 @media (max-width: 900px) { .cfs-cols3, .cfs-cols2 { grid-template-columns: 1fr; } .cfs-cols3 > .cfs-col3, .cfs-cols3 > .cfs-status-wrap { grid-column: auto; grid-row: auto; } }
 `;
 
-export default function OrderDetailPage({ id, store = null }) {
+export default function OrderDetailPage({ id, store = null, storeName = null }) {
   const orderId = `gid://shopify/Order/${id}`;
   // An order of another linked store (or of a sister store whose records live in the app) goes through the server: its Shopify calls are
   // read with that store's own key and the status record is kept in the app's own table. Installed while rendering so the first load uses it.
@@ -222,7 +222,7 @@ export default function OrderDetailPage({ id, store = null }) {
       {!foreign && <s-button slot="secondary-actions" href={`shopify://admin/orders/${id}`}>Open in Shopify</s-button>}
       <s-button slot="primary-action" onClick={async () => { setRefreshClicked(true); try { await reload(); } finally { setRefreshClicked(false); } }} loading={(loading && refreshClicked) || undefined}>Refresh</s-button>
 
-      {foreign && <s-banner tone="info">This order belongs to {store}. It is worked here: its status, dates, notes and emails are kept in this app. Changes that must reach Shopify go to that store.</s-banner>}
+      {foreign && <s-banner tone="info">This order belongs to {storeName || store}. It is worked here: its status, dates, notes and emails are kept in this app. Changes that must reach Shopify go to that store.</s-banner>}
       {notice && !notice.scope && (
         <s-banner tone={notice.tone}>
           {notice.text}

@@ -27,9 +27,11 @@ const storeTable = (rows = []) => ({
 
 describe("default site", () => {
   it("saves a known site, clears it, and refuses an unknown one", async () => {
-    const db = { store: storeTable() };
+    const orders = [{ shop: UD, site: null }, { shop: UD, site: "TFS" }, { shop: HUB, site: null }];
+    const db = { store: storeTable(), order: { updateMany: async ({ where, data }) => { for (const o of orders) if (o.shop === where.shop && o.site === where.site) Object.assign(o, data); } } };
     expect(await setDefaultSite(db, UD, "ud")).toEqual({ ok: true, site: "UD" });
     expect(await getDefaultSite(db, UD)).toBe("UD");
+    expect(orders.map((o) => o.site)).toEqual(["UD", "TFS", null]); // existing untagged orders of this store get the site; others stay
     expect((await setDefaultSite(db, UD, "XYZ")).ok).toBe(false);
     expect(await setDefaultSite(db, UD, "")).toEqual({ ok: true, site: null });
     expect(await getDefaultSite(db, UD)).toBeNull();
@@ -54,7 +56,7 @@ describe("stores", () => {
     expect(db.store.rows).toEqual([expect.objectContaining({ shop: UD, name: "ud" })]);
   });
   it("saves name and site, and keeps only one hub", async () => {
-    const db = { store: storeTable(), $transaction: async (fn) => fn(db) };
+    const db = { store: storeTable(), order: { updateMany: async () => {} }, $transaction: async (fn) => fn(db) };
     expect(await saveStore(db, { shop: HUB, name: "Hub store", isHub: true })).toEqual({ ok: true });
     expect(await saveStore(db, { shop: UD, siteCode: "ud", isHub: true })).toEqual({ ok: true });
     expect(db.store.rows.map((r) => [r.shop, r.isHub, r.siteCode, r.name])).toEqual([[HUB, false, null, "Hub store"], [UD, true, "UD", "ud"]]);
@@ -89,7 +91,7 @@ describe("stores", () => {
     expect((await storeScope(db, "new.myshopify.com")).shops).toBe("new.myshopify.com");
   });
   it("adds, unlinks and relinks a store, and never unlinks the hub", async () => {
-    const db = { store: storeTable([{ shop: HUB, name: "Hub", isHub: true, linked: true }]), $transaction: async (fn) => fn(db) };
+    const db = { store: storeTable([{ shop: HUB, name: "Hub", isHub: true, linked: true }]), order: { updateMany: async () => {} }, $transaction: async (fn) => fn(db) };
     expect(await saveStore(db, { shop: UD, name: "Urban Deco", siteCode: "ud", linked: true })).toEqual({ ok: true });
     expect(await saveStore(db, { shop: UD, linked: false })).toEqual({ ok: true });
     expect(db.store.rows.find((r) => r.shop === UD)).toMatchObject({ name: "Urban Deco", siteCode: "UD", linked: false });

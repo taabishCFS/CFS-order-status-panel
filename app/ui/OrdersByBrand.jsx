@@ -267,7 +267,7 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
                     <div>{r.lineId.split('/').pop()}</div>
                   </td>
                   <td className="ctr">{site && <span style={site.style}>{site.text}</span>}</td>
-                  <td>{r.viewOnly ? <s-link href={orderPath(r.orderId, r.shop)}>{orderLabel(r.site, r.orderName)}</s-link> : <><s-link href={orderUrl(r.orderId)}>{r.partlyPaid ? <span style={RED}>{orderLabel(r.site, r.orderName)}</span> : orderLabel(r.site, r.orderName)}</s-link><OrderTab gid={r.orderId} /></>}</td>
+                  <td>{r.viewOnly ? <><s-link href={orderPath(r.orderId, r.shop)}>{orderLabel(r.site, r.orderName)}</s-link><OrderTab gid={r.orderId} /></> : <><s-link href={orderUrl(r.orderId)}>{r.partlyPaid ? <span style={RED}>{orderLabel(r.site, r.orderName)}</span> : orderLabel(r.site, r.orderName)}</s-link><OrderTab gid={r.orderId} /></>}</td>
                   <td className="ctr">{r.brand === 'Unmapped' ? <s-badge tone="warning">No vendor</s-badge> : r.brand}</td>
                   <td>{r.product}{r.variantTitle && r.variantTitle !== 'Default Title' && <div className="small">{r.variantTitle}</div>}</td>
                   <td>{r.sku}</td>

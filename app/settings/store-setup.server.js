@@ -40,6 +40,7 @@ export async function setDefaultSite(db, shop, input) {
   const { site } = siteOf(input);
   if (site === undefined) return { ok: false, error: "bad_request", message: `The site must be one of ${SITE_CODES.join(", ")}.` };
   await db.store.upsert({ where: { shop }, create: { shop, name: shortName(shop), siteCode: site }, update: { siteCode: site } });
+  if (site) await db.order.updateMany({ where: { shop, site: null }, data: { site } });
   return { ok: true, site };
 }
 
@@ -94,6 +95,8 @@ export async function saveStore(db, { shop, name, siteCode, isHub, linked }) {
   await db.$transaction(async (tx) => {
     if (data.isHub) await tx.store.updateMany({ where: { isHub: true, NOT: { shop: key } }, data: { isHub: false } });
     await tx.store.upsert({ where: { shop: key }, create: { shop: key, name: data.name ?? shortName(key), ...data }, update: data });
+    // Orders saved before the site was set belong to it too (an order with its own site tag keeps that).
+    if (data.siteCode) await tx.order.updateMany({ where: { shop: key, site: null }, data: { site: data.siteCode } });
   });
   return { ok: true };
 }
