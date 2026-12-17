@@ -1,4 +1,5 @@
-import db from "../db.server";
+import baseDb from "../db.server";
+import { scopedDb } from "../orders/scoped-db.server";
 import { verifyExportLink } from "../orders/export-link.server";
 import { filteredCsv, parseRefundListParams, selectedCsv, xeroCsv } from "../orders/refund-list";
 import { exportRows } from "../orders/refund-list.server";
@@ -9,6 +10,7 @@ const refuse = (status, text) => new Response(text, { status, headers: { "conten
 export const loader = async ({ request }) => {
   const link = verifyExportLink(new URL(request.url).searchParams.get("t"), process.env.SHOPIFY_API_SECRET);
   if (!link.ok) return refuse(403, link.reason === "expired" ? "This download link has expired. Go back to the app and press the export button again." : "This download link is not valid.");
+  const db = await scopedDb(baseDb, link.shop); // every linked store's rows, like the lists
 
   const query = new URLSearchParams(link.query);
   let csv;

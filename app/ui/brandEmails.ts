@@ -1,8 +1,8 @@
 // The customer service, deliveries and accounts address of each brand (Settings page).
 import { callBackendResult } from './backend';
 
-export type BrandField = 'serviceEmail' | 'deliveriesEmail' | 'accountsEmail';
-export type BrandEmails = { code: string; name: string; serviceEmail: string; deliveriesEmail: string; accountsEmail: string };
+export type BrandField = 'serviceEmail' | 'deliveriesEmail' | 'accountsEmail' | 'phone' | 'fromName' | 'deliveriesFromName' | 'logoUrl';
+export type BrandEmails = { code: string; name: string; serviceEmail: string; deliveriesEmail: string; accountsEmail: string; phone: string; fromName: string; deliveriesFromName: string; logoUrl: string };
 type Body = { sites?: BrandEmails[]; address?: string; error?: string; message?: string } | null;
 
 const failure = (e: unknown) => ({ ok: false as const, message: e instanceof Error ? e.message : String(e) });

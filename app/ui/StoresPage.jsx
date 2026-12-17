@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import LegacyButton from './LegacyButton.jsx';
-import { lastOrderText, loadStores, saveStoreRow } from './stores';
+import { lastOrderText, loadStores, quietStores, saveStoreRow } from './stores';
 import { useStaff } from './useStaff';
 
 const ADDRESS = /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/i;
@@ -56,6 +56,11 @@ export default function StoresPage() {
         <s-stack gap="base">
           <s-text>The <strong>hub</strong> is the store the team works from: its lists show the orders of every linked store, mixed together, each with its site and order number. The site is given to an order that has no site tag. Link a store here, then install the app on it in Shopify: its orders arrive once it is installed.</s-text>
           {notice && <s-banner tone={notice.tone}>{notice.text}</s-banner>}
+          {stores !== null && quietStores(stores).length > 0 && (
+            <s-banner tone="warning" heading="A store has gone quiet">
+              {quietStores(stores).map((s) => `${s.name}: last order ${lastOrderText(s.lastOrderAt).toLowerCase()}`).join('. ')}. If it should be getting orders, its order webhooks may have stopped: check Render's logs and the store's webhooks.
+            </s-banner>
+          )}
           {stores === null && !notice && <s-text color="subdued">Loading…</s-text>}
           {stores !== null && linked.length === 0 && <s-text color="subdued">No linked stores yet.</s-text>}
           {linked.map((s) => (

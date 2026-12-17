@@ -35,3 +35,10 @@ export function lastOrderText(iso: string | null, now = Date.now()): string {
   const days = Math.floor((now - new Date(iso).getTime()) / 86400000);
   return days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : `${days} days ago`;
 }
+
+export const QUIET_HOURS = 48;
+
+/** Linked, installed stores that have had orders but none for QUIET_HOURS: their order webhooks may have stopped. */
+export function quietStores(stores: StoreRow[], now = Date.now()): StoreRow[] {
+  return stores.filter((s) => s.linked && s.installed && s.orders > 0 && s.lastOrderAt !== null && now - new Date(s.lastOrderAt).getTime() > QUIET_HOURS * 3600000);
+}

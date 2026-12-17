@@ -1,5 +1,6 @@
 import db from "../db.server";
 import { scopedDb } from "../orders/scoped-db.server";
+import { crossStoreGraphql } from "../orders/cross-store.server";
 import { parseRefundListParams, readManualInput, readRefundAction } from "../orders/refund-list";
 import { readMailConfig } from "../email/config.server";
 import { readNoteStage, stageNoteFile } from "../orders/order-notes.server";
@@ -13,7 +14,7 @@ const STATUS = { shopify: 502, email_off: 409, attachment_processing: 409, no_re
 // GET: one page of the accounts refund list. This loader also answers the browser's OPTIONS preflight.
 export const loader = async ({ request }) => {
   const { admin, session, cors } = await authenticate.admin(request);
-  return cors(Response.json(await listRefunds(await scopedDb(db, session.shop), session.shop, parseRefundListParams(new URL(request.url).searchParams), admin.graphql)));
+  return cors(Response.json(await listRefunds(await scopedDb(db, session.shop), session.shop, parseRefundListParams(new URL(request.url).searchParams), await crossStoreGraphql(db, session.shop, admin.graphql))));
 };
 
 // POST { action: "markRefunded", id, transactionId } | { action: "claimable", id, value } | { action: "remove", ids } | { action: "add", ...manual entry }.

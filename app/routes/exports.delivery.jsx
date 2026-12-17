@@ -1,4 +1,6 @@
-import db from "../db.server";
+import baseDb from "../db.server";
+import { scopedDb } from "../orders/scoped-db.server";
+import { crossStoreGraphql } from "../orders/cross-store.server";
 import { parseBookedParams } from "../delivery/booked-delivery-rules";
 import { listBooked, onlyLines } from "../delivery/booked-delivery.server";
 import { carrierRows } from "../delivery/carrier.server";
@@ -33,6 +35,7 @@ const file = (csv, filename) =>
 export const loader = async ({ request }) => {
   const link = verifyExportLink(new URL(request.url).searchParams.get("t"), process.env.SHOPIFY_API_SECRET);
   if (!link.ok) return refuse(403, link.reason === "expired" ? "This download link has expired. Go back to the app and press the export button again." : "This download link is not valid.");
+  const db = await scopedDb(baseDb, link.shop); // every linked store's rows, like the lists
 
   const query = new URLSearchParams(link.query);
   if (link.kind === "delivery-booked") {
@@ -52,7 +55,7 @@ export const loader = async ({ request }) => {
   }
   if (link.kind === "delivery-pay-supplier") {
     const lines = (query.get("lines") ?? "").split(",").filter((x) => /^gid:\/\/shopify\/LineItem\/\d{1,20}$/.test(x));
-    const graphql = (await unauthenticated.admin(link.shop)).admin.graphql;
+    const graphql = await crossStoreGraphql(baseDb, link.shop, (await unauthenticated.admin(link.shop)).admin.graphql);
     const rows = await payRowsFor(db, graphql, link.shop, lines);
     if (rows.length === 0) return refuse(404, "Nothing to export.");
     const stamp = new Date().toLocaleString("en-GB", { timeZone: "Europe/London", hour12: false }).replace(/[/:, ]+/g, "-");
@@ -61,7 +64,7 @@ export const loader = async ({ request }) => {
   if (link.kind === "delivery-pay-age") {
     const p = parsePayAgeParams(query);
     if (p.lines.length === 0) return refuse(404, "Nothing to export.");
-    const graphql = (await unauthenticated.admin(link.shop)).admin.graphql;
+    const graphql = await crossStoreGraphql(baseDb, link.shop, (await unauthenticated.admin(link.shop)).admin.graphql);
     const { rows } = await listPayAge(db, graphql, link.shop, { ...p, all: true });
     if (rows.length === 0) return refuse(404, "Nothing to export. The items may have changed since the list was loaded.");
     return file(payAgeCsv(rows), PAY_AGE[p.terms].file);
@@ -76,7 +79,7 @@ export const loader = async ({ request }) => {
   if (link.kind === "delivery-marketing-sales") {
     const read = parseMarketingParams(query);
     if (read.error) return refuse(400, read.error);
-    const graphql = (await unauthenticated.admin(link.shop)).admin.graphql;
+    const graphql = await crossStoreGraphql(baseDb, link.shop, (await unauthenticated.admin(link.shop)).admin.graphql);
     const out = await marketingCsv(db, graphql, link.shop, read.value);
     if (out.error) return refuse(400, out.error);
     if (out.count === 0) return refuse(404, "Nothing to export.");
@@ -84,7 +87,7 @@ export const loader = async ({ request }) => {
   }
   if (link.kind === "delivery-order-report") {
     const p = parseOrderReportParams(query);
-    const graphql = (await unauthenticated.admin(link.shop)).admin.graphql;
+    const graphql = await crossStoreGraphql(baseDb, link.shop, (await unauthenticated.admin(link.shop)).admin.graphql);
     const { csv, count } = await orderReportCsv(db, graphql, link.shop, p);
     if (count === 0) return refuse(404, "Nothing to export.");
     return file(csv, csvFileName(p));
@@ -107,19 +110,19 @@ export const loader = async ({ request }) => {
     return file(balancePendingCsv(rows), balancePendingFileName(parseBalancePendingParams(query).status));
   }
   if (link.kind === "delivery-balance-pending-all") {
-    const graphql = (await unauthenticated.admin(link.shop)).admin.graphql;
+    const graphql = await crossStoreGraphql(baseDb, link.shop, (await unauthenticated.admin(link.shop)).admin.graphql);
     const out = await balancePendingAllCsv(db, graphql, link.shop);
     if (out.count === 0) return refuse(404, "Nothing to export: the orders that owe money have no items to list (Completed, Cancelled, Deleted, Order Failed, Payment Not Confirmed, Awaiting V12 Approval and Awaiting Payment items are left out).");
     return file(out.csv, out.fileName);
   }
   if (link.kind === "delivery-credit-notes") {
-    const graphql = (await unauthenticated.admin(link.shop)).admin.graphql;
+    const graphql = await crossStoreGraphql(baseDb, link.shop, (await unauthenticated.admin(link.shop)).admin.graphql);
     const out = await creditsCsv(db, graphql, link.shop, parseCreditParams(query));
     if (out.count === 0) return refuse(404, "Nothing to export: no credit notes match these filters.");
     return file(out.csv, out.fileName);
   }
   if (link.kind === "delivery-clearance-items") {
-    const graphql = (await unauthenticated.admin(link.shop)).admin.graphql;
+    const graphql = await crossStoreGraphql(baseDb, link.shop, (await unauthenticated.admin(link.shop)).admin.graphql);
     const out = await clearanceCsv(db, graphql, link.shop, parseClearanceParams(query));
     if (out.count === 0) return refuse(404, "Nothing to export: no clearance items match these filters.");
     return file(out.csv, out.fileName);
@@ -160,7 +163,7 @@ export const loader = async ({ request }) => {
     if (params.key === "instock") {
       // The old file carries each line's cost price; look the unit costs up from Shopify (left blank if Shopify cannot be reached).
       try {
-        const graphql = (await unauthenticated.admin(link.shop)).admin.graphql;
+        const graphql = await crossStoreGraphql(baseDb, link.shop, (await unauthenticated.admin(link.shop)).admin.graphql);
         const costs = await lookupCosts(graphql, rows.map((r) => r.variantId));
         for (const r of rows) r.costMinor = costs.get(r.variantId)?.costMinor ?? null;
       } catch (error) {

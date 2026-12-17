@@ -38,3 +38,4 @@ export async function authenticateOrder(request, params) {
   }
   return { ...ctx, session: withShop(ctx.session, shop), admin: { ...theirs.admin, graphql: withOrderState(db, shop, theirs.admin.graphql) }, foreignShop: shop };
 }
+

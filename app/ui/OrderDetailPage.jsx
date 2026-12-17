@@ -2,6 +2,7 @@ import LegacyButton from './LegacyButton.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { getShop } from './orderLink';
 import { installStoreFetch } from './storeFetch';
+import { setViaServer } from '../../extensions/cfs-order-status/src/readOnly';
 import { loadOlderViaServer } from './historyApi';
 import { describeEntry, scopeLabel } from '../../extensions/cfs-order-status/src/historyText';
 import { deliveryOf, expectedOf } from '../../extensions/cfs-order-status/src/lineInfo';
@@ -91,7 +92,8 @@ export default function OrderDetailPage({ id, store = null, storeName = null }) 
   if (store && !uninstallRef.current) uninstallRef.current = installStoreFetch(store);
   useEffect(() => {
     if (store && !uninstallRef.current) uninstallRef.current = installStoreFetch(store);
-    return () => { uninstallRef.current?.(); uninstallRef.current = null; };
+    setViaServer(Boolean(store));
+    return () => { uninstallRef.current?.(); uninstallRef.current = null; setViaServer(false); };
   }, [store]);
   const foreign = Boolean(store) && store.toLowerCase() !== getShop().toLowerCase();
   const { detail, customer, loading, loadFailed, notice, setNotice, refresh } = useOrderDetail(orderId);

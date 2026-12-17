@@ -1,4 +1,6 @@
 import db from "../db.server";
+import { scopedDb } from "../orders/scoped-db.server";
+import { crossStoreGraphql } from "../orders/cross-store.server";
 import { listDamage, parseDamageParams, readDamageRemove, removeDamage } from "../orders/damage-items.server";
 import { authenticate } from "../shopify.server";
 import { refusal } from "../staff/permissions.server";
@@ -9,7 +11,7 @@ const json = (cors, body, status = 200) => cors(Response.json(body, { status }))
 // GET ?brand=&q=&page=&all=1: the Damage Item(s) list. Also answers the browser's OPTIONS preflight.
 export const loader = async ({ request }) => {
   const { admin, session, cors } = await authenticate.admin(request);
-  return json(cors, await listDamage(db, admin.graphql, session.shop, parseDamageParams(new URL(request.url).searchParams)));
+  return json(cors, await listDamage(await scopedDb(db, session.shop), await crossStoreGraphql(db, session.shop, admin.graphql), session.shop, parseDamageParams(new URL(request.url).searchParams)));
 };
 
 // POST { remove: [ids] }: delete damage records and their photos. Verified staff only.

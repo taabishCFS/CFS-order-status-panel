@@ -1,4 +1,6 @@
 import db from "../db.server";
+import { scopedDb } from "../orders/scoped-db.server";
+import { crossStoreGraphql } from "../orders/cross-store.server";
 import { changeCredit, listCredits, parseCreditParams, readCreditChange } from "../orders/credit-notes.server";
 import { authenticate } from "../shopify.server";
 import { refusal } from "../staff/permissions.server";
@@ -9,7 +11,7 @@ const json = (cors, body, status = 200) => cors(Response.json(body, { status }))
 // GET ?brand=&status=&q=&page=&all=1: the Credit Note list. Also answers the browser's OPTIONS preflight.
 export const loader = async ({ request }) => {
   const { admin, session, cors } = await authenticate.admin(request);
-  return json(cors, await listCredits(db, admin.graphql, session.shop, parseCreditParams(new URL(request.url).searchParams)));
+  return json(cors, await listCredits(await scopedDb(db, session.shop), await crossStoreGraphql(db, session.shop, admin.graphql), session.shop, parseCreditParams(new URL(request.url).searchParams)));
 };
 
 // POST { id, amount } | { received: [ids] } | { used: id, value }: change a credit note. Verified staff only.

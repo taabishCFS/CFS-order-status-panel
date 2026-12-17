@@ -1,4 +1,6 @@
-import db from "../db.server";
+import baseDb from "../db.server";
+import { scopedDb } from "../orders/scoped-db.server";
+import { crossStoreGraphql } from "../orders/cross-store.server";
 import { buildExport } from "../orders/export-query.server";
 import { buildChaseCsv } from "../orders/supplier-chase.server";
 import { parseChaseParams } from "../orders/supplier-chase-rules";
@@ -13,6 +15,7 @@ const refuse = (status, text) => new Response(text, { status, headers: { "conten
 export const loader = async ({ request }) => {
   const link = verifyExportLink(new URL(request.url).searchParams.get("t"), process.env.SHOPIFY_API_SECRET);
   if (!link.ok) return refuse(403, link.reason === "expired" ? "This download link has expired. Go back to the app and press the export button again." : "This download link is not valid.");
+  const db = await scopedDb(baseDb, link.shop); // every linked store's rows, like the lists
   if (link.kind === "chaseup" || link.kind === "lapsed") {
     const chase = parseChaseParams(new URLSearchParams(`${link.query}&kind=${link.kind}`));
     const csv = await buildChaseCsv(db, link.shop, chase);
@@ -23,7 +26,7 @@ export const loader = async ({ request }) => {
 
   const params = parseListParams(new URLSearchParams(link.query));
   const { admin } = await unauthenticated.admin(link.shop);
-  const result = await buildExport({ db, graphql: admin.graphql, shop: link.shop, params, kind: link.kind });
+  const result = await buildExport({ db, graphql: await crossStoreGraphql(baseDb, link.shop, admin.graphql), shop: link.shop, params, kind: link.kind });
   return new Response(result.csv, {
     headers: {
       "content-type": "text/csv; charset=utf-8",

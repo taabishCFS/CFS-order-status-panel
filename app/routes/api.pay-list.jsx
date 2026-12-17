@@ -1,4 +1,6 @@
 import db from "../db.server";
+import { scopedDb } from "../orders/scoped-db.server";
+import { crossStoreGraphql } from "../orders/cross-store.server";
 import { addToPayList, listPayList, readPayListInput, removeFromPayList } from "../orders/pay-list.server";
 import { parsePayParams } from "../orders/pay-supplier.server";
 import { authenticate } from "../shopify.server";
@@ -11,7 +13,7 @@ export const loader = async ({ request }) => {
   const { session, admin, cors } = await authenticate.admin(request);
   const staff = staffFromSession(session);
   if (!staff) return cors(Response.json({ error: "staff_not_verified", message: "Supplier Payments is each person's own list, so it needs a verified Shopify staff sign-in." }, { status: 403 }));
-  return cors(Response.json(await listPayList(db, admin.graphql, session.shop, staff, parsePayParams(new URL(request.url).searchParams))));
+  return cors(Response.json(await listPayList(await scopedDb(db, session.shop), await crossStoreGraphql(db, session.shop, admin.graphql), session.shop, staff, parsePayParams(new URL(request.url).searchParams))));
 };
 
 export const action = async ({ request }) => {

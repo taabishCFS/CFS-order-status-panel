@@ -25,7 +25,7 @@ function AddressRow({ label, value, placeholder, onInput, onSave, disabled, load
   );
 }
 
-const BRAND_FIELDS = [['serviceEmail', 'Customer service'], ['deliveriesEmail', 'Deliveries'], ['accountsEmail', 'Accounts']];
+const BRAND_FIELDS = [['serviceEmail', 'Customer service email'], ['deliveriesEmail', 'Deliveries email'], ['accountsEmail', 'Accounts email'], ['phone', 'Phone number'], ['fromName', 'Sender name (customer service emails)'], ['deliveriesFromName', 'Sender name (delivery emails)'], ['logoUrl', 'Logo address (https://…)']];
 
 // Settings: the four screens that change how the app behaves, as cards (the same ones the Dashboard lists under Settings).
 export default function SettingsPage() {
@@ -121,7 +121,7 @@ export default function SettingsPage() {
     if (!r.ok) { setBrandNotice({ tone: 'critical', text: r.message }); return; }
     setBrands((list) => list.map((x) => (x.code === code ? { ...x, [field]: r.address } : x)));
     setBrandDrafts((d) => ({ ...d, [k]: r.address }));
-    setBrandNotice({ tone: 'success', text: `Saved the address for ${code}.` });
+    setBrandNotice({ tone: 'success', text: `Saved for ${code}.` });
   }
 
   async function saveMail(key) {
@@ -236,9 +236,9 @@ export default function SettingsPage() {
           ))}
         </s-stack>
       </s-section>
-      <s-section heading="Brand email addresses">
+      <s-section heading="Brand details (emails, invoices, delivery page)">
         <s-stack gap="base">
-          <s-text>The customer service, deliveries and accounts address of each brand. They appear in emails, invoices and the delivery confirm page, and customer service is where customers' replies go.</s-text>
+          <s-text>What each brand shows to customers: its three email addresses, phone number, the sender names on emails, and the logo. They appear in emails, invoices and the delivery confirm page, and customer service is where customers' replies go. Set these for each store's site (for example Urbandeco) before its emails are used.</s-text>
           {brandNotice && <s-banner tone={brandNotice.tone}>{brandNotice.text}</s-banner>}
           {brands === null && !brandNotice && <s-text color="subdued">Loading the brands…</s-text>}
           {(brands ?? []).map((b) => (
