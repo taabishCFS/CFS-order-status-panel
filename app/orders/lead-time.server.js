@@ -6,7 +6,7 @@ import { loadState, saveState } from "../../extensions/cfs-order-status/src/stor
 import { fetchOrder } from "./fetch-order.server.js";
 import { mapOrder } from "./map-order.js";
 import { upsertOrder } from "./mirror.server.js";
-import { expectedDateFrom } from "./lead-time.js";
+import { expectedDateFrom, leadDays } from "./lead-time.js";
 
 const ACTOR = { id: null, name: "New Order", source: "self-declared" };
 
@@ -20,13 +20,32 @@ const QUERY = `#graphql
     }
   }`;
 
-/** Sets the missing expected dates of one order. Returns how many items got a date. Retries once if the order changed meanwhile. */
-export async function setLeadTimeDates(db, { shop, graphql, orderId, deps = {} }) {
+/**
+ * The delivery time of each line's product, in days (the upper end of "6-8 Weeks"): { [lineId]: days }. Lines whose product has none are left out.
+ * The expected-date email uses it to tell a late item from an on-time one, as the old page did.
+ */
+export async function lineLeadDays(graphql, orderId) {
+  const body = await (await graphql(QUERY, { variables: { id: orderId } })).json();
+  if (body.errors?.length) throw new Error(body.errors.map((e) => e.message).join("; "));
+  const out = {};
+  for (const line of body.data?.order?.lineItems.nodes ?? []) {
+    const days = leadDays(line.product?.leadTime?.value);
+    if (days !== null) out[line.id] = days;
+  }
+  return out;
+}
+
+/**
+ * Sets the missing expected dates of one order. Returns how many items got a date. Retries once if the order changed meanwhile.
+ * onlyLineIds limits it to those lines (a product just added) and `from` counts the delivery time from that moment instead of the order date.
+ */
+export async function setLeadTimeDates(db, { shop, graphql, orderId, deps = {}, onlyLineIds = null, from = null }) {
   const body = await (await graphql(QUERY, { variables: { id: orderId } })).json();
   if (body.errors?.length) throw new Error(body.errors.map((e) => e.message).join("; "));
   const order = body.data.order;
   const dates = (order?.lineItems.nodes ?? [])
-    .map((line) => ({ id: line.id, date: expectedDateFrom(order.createdAt, line.product?.leadTime?.value) }))
+    .filter((line) => !onlyLineIds || onlyLineIds.includes(line.id))
+    .map((line) => ({ id: line.id, date: expectedDateFrom(from ?? order.createdAt, line.product?.leadTime?.value) }))
     .filter((line) => line.date);
   if (dates.length === 0) return 0;
 

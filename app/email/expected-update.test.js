@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chooseCase, readExpectedUpdate, updateBody } from "./expected-update.server.js";
+import { chooseCase, pastDeliveryTime, readExpectedUpdate, updateBody } from "./expected-update.server.js";
 
 const items = (...delayed) => delayed.map((d) => ({ name: "Sofa", options: "", qty: 1, delayed: d, eta: "Approximate : Dec 20 2026" }));
 const pick = (over) => chooseCase({ condition: "", items: items(false), fullyPaid: true, refundAlreadyOffered: false, ...over });
@@ -39,5 +39,20 @@ describe("readExpectedUpdate", () => {
     expect(readExpectedUpdate({ action: "preview", lines }).value.lines[0]).toEqual({ id: lines[0].id, statusId: 10, expectedDate: "2026-12-20" });
     expect(readExpectedUpdate({ action: "send", lines }).error).toBe("bad_request");
     expect(readExpectedUpdate({ action: "preview", lines: [{ id: "x" }] }).error).toBe("bad_request");
+  });
+});
+
+describe("pastDeliveryTime (the old page's late rule)", () => {
+  // ordered 16 Dec 2026, delivery time 6-8 weeks = 56 days, plus 5 days: late after 15 Feb 2027
+  const late = (expected) => pastDeliveryTime("2026-12-16T07:02:50Z", 56, expected);
+  it("is late only when the expected date is after the order date + delivery time + 5 days", () => {
+    expect(late("2027-02-15")).toBe(false);
+    expect(late("2027-02-16")).toBe(true);
+    expect(late("2027-02-05")).toBe(false);
+  });
+  it("is not late when the delivery time or the date is unknown", () => {
+    expect(pastDeliveryTime("2026-12-16T07:02:50Z", undefined, "2027-06-01")).toBe(false);
+    expect(pastDeliveryTime("2026-12-16T07:02:50Z", 56, null)).toBe(false);
+    expect(pastDeliveryTime(null, 56, "2027-06-01")).toBe(false);
   });
 });

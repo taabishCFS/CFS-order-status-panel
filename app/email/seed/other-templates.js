@@ -99,6 +99,18 @@ ${box("{{delivery_date}}")}
     mustContain: ["We have a delivery date for your order", "Without a signed note, drivers will not leave the item", "CLICK HERE TO CONFIRM", "{{confirm_link}}"],
   },
   {
+    key: "delivery.fedex_booked",
+    label: "Delivery booked with FedEx",
+    subject: "Order No. {{order_number}} : Delivery Booking Confirmation : {{site_name}}",
+    body: `<p>Hi,</p>
+<p>I hope you and your loved ones are well. We tried calling you and left a voicemail.</p>
+<p>We are glad to inform you that we can get your order delivered any day next week between Monday - Friday via FedEx courier company. The delivery shall take place anytime between 8am and 6pm on the delivery day.</p>
+<p>It would be highly appreciated if you would let us know which day is okay for you to accept the delivery.</p>
+<p>If there is anything else we can assist with, please do not hesitate to contact us.</p>
+<p>Kind regards,<br>{{staff_name}}.</p>`,
+    mustContain: ["We tried calling you and left a voicemail", "via FedEx courier company", "{{staff_name}}"],
+  },
+  {
     key: "tracking",
     label: "Tracking details (FedEx)",
     subject: "Your Order Tracking Details : {{site_name}}",

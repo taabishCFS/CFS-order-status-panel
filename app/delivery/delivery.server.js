@@ -173,7 +173,7 @@ export async function bookDelivery(db, { shop, orderId, request, actor, queueEma
   }
   let email = "not_requested";
   if (request.emailCustomer && queueEmail) {
-    const sent = await queueEmail({ orderId, lineIds: request.lineIds, date: request.date, amPm: request.amPm, drop: request.drop });
+    const sent = await queueEmail({ orderId, lineIds: request.lineIds, date: request.date, amPm: request.amPm, drop: request.drop, partner: request.partner });
     email = sent.ok ? "queued" : sent.code;
     if (sent.ok) await db.deliveryBooking.updateMany({ where: { shop, lineId: { in: request.lineIds } }, data: { emailed: true } });
   }

@@ -4,6 +4,7 @@ let admin;
 let svc;
 vi.mock("../shopify.server", () => ({ authenticate: { admin: (...a) => admin(...a) } }));
 vi.mock("../orders/product-change.server", () => ({ searchVariants: (...a) => svc.search(...a), changeProduct: (...a) => svc.change(...a), variantProduct: (...a) => svc.variantProduct(...a) }));
+vi.mock("../orders/lead-time.server", () => ({ setLeadTimeDates: (...a) => svc.lead(...a) }));
 vi.mock("../orders/add-configured.server", () => ({ quoteNewLine: (...a) => svc.quote(...a), recordOptions: (...a) => svc.record(...a), optionsText: (opts) => opts.map((o) => `${o.group}: ${o.label}`).join(", ") }));
 vi.mock("../configurator/client.server", () => ({ callConfigurator: async () => ({}), ConfiguratorError: class extends Error {} }));
 
@@ -17,7 +18,7 @@ const V = "gid://shopify/ProductVariant/9";
 
 beforeEach(() => {
   admin = async () => ({ session: session(), admin: { graphql: "gql" }, cors: (r) => r });
-  svc = { search: vi.fn(async () => [{ id: V }]), change: vi.fn(async () => ({ from: null, to: "Bergen x 1 = £50.00" })) };
+  svc = { lead: vi.fn(async () => 1), search: vi.fn(async () => [{ id: V }]), change: vi.fn(async () => ({ from: null, to: "Bergen x 1 = £50.00" })) };
 });
 
 describe("GET /api/orders/:id/product", () => {
@@ -40,6 +41,15 @@ describe("POST /api/orders/:id/product", () => {
     const arg = svc.change.mock.calls[0][1];
     expect(arg).toMatchObject({ orderId: "gid://shopify/Order/5", variantId: V, quantity: 1, replaceLineItemId: null });
     expect(arg.note).toBe("Product added by Sam Patel");
+  });
+  it("sets the new line's expected date from its product's delivery time, counted from today, and still succeeds if that fails", async () => {
+    svc.change = vi.fn(async () => ({ from: null, to: "Bergen x 1 = £50.00", lineId: "gid://shopify/LineItem/77" }));
+    const res = await route.action({ request: post({ variantId: V, quantity: 1 }), params: { id: "5" } });
+    expect(res.status).toBe(200);
+    expect(svc.lead.mock.calls[0][1]).toMatchObject({ orderId: "gid://shopify/Order/5", onlyLineIds: ["gid://shopify/LineItem/77"] });
+    expect(Date.now() - Date.parse(svc.lead.mock.calls[0][1].from)).toBeLessThan(5000);
+    svc.lead = vi.fn(async () => { throw new Error("down"); });
+    expect((await route.action({ request: post({ variantId: V, quantity: 1 }), params: { id: "5" } })).status).toBe(200);
   });
   it("words the note as a replacement when a line is swapped", async () => {
     await route.action({ request: post({ variantId: V, quantity: 1, replaceLineItemId: "gid://shopify/LineItem/3" }), params: { id: "5" } });

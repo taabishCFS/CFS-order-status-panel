@@ -1,6 +1,7 @@
 import { readProductInput } from "../orders/product-change";
 import { callConfigurator, ConfiguratorError } from "../configurator/client.server";
 import { optionsText, quoteNewLine, recordOptions } from "../orders/add-configured.server";
+import { setLeadTimeDates } from "../orders/lead-time.server";
 import { changeProduct, listBrands, listRangeProducts, listRanges, searchVariants, variantProduct } from "../orders/product-change.server";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
@@ -69,6 +70,9 @@ export const action = async ({ request, params }) => {
       ...change,
       note: `${change.replaceLineItemId ? "Product replaced" : "Product added"} by ${staff.name}`,
     });
+    // The new item's expected date comes from its product's delivery time, counted from today (the old checkout did this for every item). Failing to
+    // set it never undoes the product that is already on the order.
+    if (lineId) await setLeadTimeDates(db, { shop: session.shop, graphql: admin.graphql, orderId, onlyLineIds: [lineId], from: new Date().toISOString() }).catch((e) => console.error(`Product add ${params.id}: expected date not set`, e?.message ?? e));
     if (!quote) return json({ ok: true, from, to, lineId });
     const text = optionsText(quote.lines.map((l) => ({ group: l.group, label: l.label, quantity: l.quantity })));
     if (!lineId) return json({ ok: true, from, to: `${to} (${text || "no options"})`, lineId, warning: "The product was added, but its line could not be found to attach the options' price. Check the order total." });

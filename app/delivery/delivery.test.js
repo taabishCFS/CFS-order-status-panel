@@ -149,7 +149,7 @@ describe("booking", () => {
     const queueEmail = vi.fn(async () => ({ ok: true }));
     const r = await bookDelivery(db, { shop: SHOP, orderId: O(1), request: book({ emailCustomer: true, amPm: "ALL", drop: null }), actor, queueEmail });
     expect(r.email).toBe("queued");
-    expect(queueEmail).toHaveBeenCalledWith({ orderId: O(1), lineIds: ["L1"], date: "2026-12-02", amPm: "ALL", drop: null });
+    expect(queueEmail).toHaveBeenCalledWith({ orderId: O(1), lineIds: ["L1"], date: "2026-12-02", amPm: "ALL", drop: null, partner: "CFS" });
     const saved = await bookDelivery(db, { shop: SHOP, orderId: O(1), request: book({ date: "2026-12-03" }), actor, queueEmail });
     expect(saved.email).toBe("not_requested");
     expect(queueEmail).toHaveBeenCalledTimes(1);

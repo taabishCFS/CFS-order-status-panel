@@ -76,10 +76,10 @@ export default function DeliveryBookingSection({ id, lines, picked, setNotice, o
     if (res.ok) setPreview(res.data); else setNotice({ tone: 'critical', text: res.message });
   }
 
-  // RESCHEDULE asks "Delivery Attempted Before?" like the old page; Yes or No both reschedule and email the customer.
+  // RESCHEDULE asks "Delivery Attempted Before?" like the old page. Yes reschedules and emails the customer; No reschedules without an email.
   async function reschedule(attempted) {
     setBusy('reschedule');
-    const res = await rescheduleLines(id, bookedPicked.map((b) => b.lineId), '', true, attempted, '');
+    const res = await rescheduleLines(id, bookedPicked.map((b) => b.lineId), '', attempted, attempted, '');
     setBusy(false);
     setRescheduling(false);
     if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }

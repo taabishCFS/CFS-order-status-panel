@@ -24,6 +24,7 @@ const LABELS: Record<string, string> = {
   'status.38': 'Delivery booking request',
   'delivery.prebooked': 'Pre-booked delivery',
   'delivery.booking_confirmation': 'Delivery booking confirmation',
+  'delivery.fedex_booked': 'Delivery booked with FedEx',
   tracking: 'Tracking details',
   'delivery.confirmed': 'Delivery confirmed',
   'delivery.update': 'Delivery update',

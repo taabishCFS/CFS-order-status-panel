@@ -1,5 +1,5 @@
 import db from "../db.server";
-import { confirmLink, issueConfirmLink } from "../delivery/delivery-confirm.server";
+import { confirmLink, issueConfirmLink, writeOutcome } from "../delivery/delivery-confirm.server";
 import { withMessage } from "../delivery/error-messages";
 import { readMailConfig } from "../email/config.server";
 import { queueOrderEmails } from "../email/queue-order-emails.server";
@@ -62,7 +62,10 @@ export const action = async ({ request, params }) => {
       }
     }
     const result = await rescheduleDelivery(db, { shop, orderId, request: read.value, actor: staff, queueEmail });
-    return result.ok ? json(result) : json({ error: result.code }, STATUS[result.code] ?? 400);
+    if (!result.ok) return json({ error: result.code }, STATUS[result.code] ?? 400);
+    // A rescheduled delivery is no longer confirmed or declined (the old page cleared it too), so the green C and its date go.
+    await writeOutcome({ graphql: admin.graphql, orderId, lineIds: read.value.lineIds, outcome: null, actor: staff }).catch((e) => console.error(`Reschedule ${orderId}: delivery answer not cleared`, e?.message ?? e));
+    return json(result);
   }
 
   if (read.value.action === "mark") {
@@ -71,11 +74,13 @@ export const action = async ({ request, params }) => {
   }
 
   const config = readMailConfig(process.env);
-  const bookingEmail = ({ lineIds, date, amPm, drop }, link, preview = false) => {
+  const bookingEmail = ({ lineIds, date, amPm, drop, partner }, link, preview = false) => {
     const shown = date.split("-").reverse().join("/");
     const slot = amPm === "ALL" ? "All Day" : amPm ?? "";
     const lineExtras = Object.fromEntries(lineIds.map((lineId) => [lineId, { deliveryDate: shown, slot, drop: drop === null ? "" : String(drop) }]));
-    return queueOrderEmails(db, { shop, orderId, request: { templateKey: "delivery.booking_confirmation", lineIds, preview, extras: { deliveryDate: shown, confirmLink: link }, lineExtras }, actor: staff, config });
+    // A booking with FedEx gets the FedEx wording (the customer is asked which day suits, there is no confirm link); every other partner and our own vans keep the usual one.
+    const templateKey = partner === "FedEx" ? "delivery.fedex_booked" : "delivery.booking_confirmation";
+    return queueOrderEmails(db, { shop, orderId, request: { templateKey, lineIds, preview, extras: { deliveryDate: shown, confirmLink: link }, lineExtras }, actor: staff, config });
   };
   // BOOK & EMAIL first shows the email; nothing is booked or sent until staff press Send.
   if (body.preview === true && read.value.action === "book") {
@@ -83,7 +88,7 @@ export const action = async ({ request, params }) => {
     return shown.ok ? json({ ok: true, to: shown.to, subject: shown.subject, html: shown.html }) : json({ error: shown.code }, 422);
   }
   const queueEmail = async (booking) => {
-    const sent = await bookingEmail(booking, await issueConfirmLink(db, { shop, lineIds: booking.lineIds }));
+    const sent = await bookingEmail(booking, booking.partner === "FedEx" ? "" : await issueConfirmLink(db, { shop, lineIds: booking.lineIds }));
     if (!sent.ok) return sent;
     // A skipped row (no email address on the order) is not an email sent.
     const customer = sent.rows.find((row) => row.kind === "customer");

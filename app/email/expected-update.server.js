@@ -1,7 +1,7 @@
 // The order page "Email" button for the expected date (the old sendExpectedDateEmailToCustomer.php): a preview of one of three
 // emails chosen from the Update Conditions and the delayed items, then "Send Email to Customer". The wording is the old page's.
-// The old page called an item delayed when its expected date passed the product's quoted delivery time; this app does not hold that
-// time, so an item is delayed when its status is Delayed.
+// An item is delayed when its status is Delayed, or (the old page's rule) when its expected date is later than the order date plus the
+// product's quoted delivery time plus 5 days. The delivery times come from the products (see lineLeadDays) and are passed in as `leadDays`.
 import { labelFor } from "../../extensions/cfs-order-status/src/statuses";
 import { enqueueEmails } from "./outbox.server";
 import { wrapInLayout } from "./render.server";
@@ -13,6 +13,15 @@ const HIDDEN = new Set([6, 7, 9, 14, 15, 32, 34, 50]); // items in these statuse
 const KEYS = { normal: "expected.update", refund: "expected.delay_refund", part: "expected.delay_part" };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const LINE = /^gid:\/\/shopify\/LineItem\/\d{1,20}$/;
+
+const BUFFER_DAYS = 5;
+/** True when the expected date is later than the order's UK date + the delivery time + 5 days (the old page's rule). False when either is unknown. */
+export function pastDeliveryTime(orderedAt, days, expectedDate) {
+  if (!orderedAt || !Number.isFinite(days) || !expectedDate) return false;
+  const limit = new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(orderedAt))}T00:00:00Z`);
+  limit.setUTCDate(limit.getUTCDate() + days + BUFFER_DAYS);
+  return expectedDate > limit.toISOString().slice(0, 10);
+}
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const ukDay = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
@@ -90,7 +99,7 @@ ${table(items)}
  * Preview or send the update. Returns { ok:true, to, subject, html, sentToday, kind, rows } or { ok:false, code }.
  * The customer gets the email and the brand's customer service address gets a copy.
  */
-export async function expectedUpdate(db, { shop, orderId, request, actor, config, now = new Date() }) {
+export async function expectedUpdate(db, { shop, orderId, request, actor, config, now = new Date(), leadDays = {} }) {
   if (request.action === "send" && !config.enabled) return { ok: false, code: "email_off" };
   await ensureSeeded(db, shop);
   const order = await db.order.findUnique({ where: { shop_orderId: { shop, orderId } } });
@@ -117,7 +126,7 @@ export async function expectedUpdate(db, { shop, orderId, request, actor, config
       name: line.title,
       options: line.variantTitle && line.variantTitle !== "Default Title" ? line.variantTitle : "",
       qty: line.quantity,
-      delayed: g.statusId === DELAYED_STATUS,
+      delayed: g.statusId === DELAYED_STATUS || pastDeliveryTime(line.orderCreatedAt, leadDays[g.id], g.expectedDate),
       eta: future ? `Approximate : ${approx(g.expectedDate)}` : g.statusId ? labelFor(g.statusId) : "",
     };
   });
