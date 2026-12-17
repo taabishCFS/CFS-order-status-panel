@@ -7,6 +7,8 @@ import { TERMS_OPTIONS, loadBrandTerms, saveBrandDiscounts, saveBrandTerms, term
 import { MAX_IMPORT_BYTES, PAGE_SIZE, filterBrands, importBrandTerms, importSummary, pageOf, parseBrandTermsCsv } from './brandTermsImport';
 import { loadReportLink } from './reports';
 
+const ROW = { display: 'grid', gridTemplateColumns: '1.4fr 1fr 1fr 1fr 1.3fr', gap: 12, alignItems: 'center', padding: '10px 14px' };
+
 // Brand terms: for each brand, is the supplier paid on credit or pro-forma? The payment reports use this.
 // Thousands of brands are expected, so there is a spreadsheet import, a download that doubles as the sample, a search and pages.
 export default function BrandTermsPage() {
@@ -140,34 +142,41 @@ export default function BrandTermsPage() {
           </s-stack>
           {brands?.length === 0 && <s-text>No brands yet. They appear once orders have been saved.</s-text>}
           {brands && brands.length > 0 && shown.length === 0 && <s-text>No brand matches that search.</s-text>}
-          {view.items.map((row) => (
-            <s-stack key={row.brand} direction="inline" gap="base" alignItems="center" justifyContent="space-between">
-              <s-text>{row.brand}</s-text>
-              <s-stack direction="inline" gap="small-200" alignItems="center" justifyContent="end">
-                {[['regular', 'Regular %'], ['prepayment', 'Pre-payment %'], ['collection', 'Collection %']].map(([field, name]) => (
-                  <s-box key={`${row.brand}-${field}-${row[field]}`} inlineSize="110px">
-                    <s-text-field
-                      label={`${name} for ${row.brand}`}
+          {view.items.length > 0 && (
+            <div style={{ border: '1px solid #dcdcdc', borderRadius: 8, overflowX: 'auto' }}>
+              <div style={{ minWidth: 760 }}>
+                <div style={{ ...ROW, background: '#f6f6f7', fontWeight: 600, fontSize: 13 }}>
+                  <span>Brand</span><span>Regular %</span><span>Pre-payment %</span><span>Collection %</span><span>Terms</span>
+                </div>
+                {view.items.map((row) => (
+                  <div key={row.brand} style={{ ...ROW, borderTop: '1px solid #ececec' }}>
+                    <strong style={{ fontSize: 14 }}>{row.brand}</strong>
+                    {[['regular', 'Regular %'], ['prepayment', 'Pre-payment %'], ['collection', 'Collection %']].map(([field, name]) => (
+                      <s-text-field
+                        key={`${row.brand}-${field}-${row[field]}`}
+                        label={`${name} for ${row.brand}`}
+                        labelAccessibilityVisibility="exclusive"
+                        placeholder={name}
+                        defaultValue={row[field]}
+                        disabled={!staff || busy === row.brand || undefined}
+                        onChange={(e) => changeDiscount(row, field, e.currentTarget.value)}
+                      />
+                    ))}
+                    <s-select
+                      label={`Terms for ${row.brand}`}
                       labelAccessibilityVisibility="exclusive"
-                      placeholder={name}
-                      defaultValue={row[field]}
+                      value={row.terms ?? ''}
                       disabled={!staff || busy === row.brand || undefined}
-                      onChange={(e) => changeDiscount(row, field, e.currentTarget.value)}
-                    />
-                  </s-box>
+                      onChange={(e) => change(row, e.currentTarget.value)}
+                    >
+                      {TERMS_OPTIONS.map((o) => <s-option key={o.value} value={o.value}>{o.label}</s-option>)}
+                    </s-select>
+                  </div>
                 ))}
-              <s-select
-                label={`Terms for ${row.brand}`}
-                labelAccessibilityVisibility="exclusive"
-                value={row.terms ?? ''}
-                disabled={!staff || busy === row.brand || undefined}
-                onChange={(e) => change(row, e.currentTarget.value)}
-              >
-                {TERMS_OPTIONS.map((o) => <s-option key={o.value} value={o.value}>{o.label}</s-option>)}
-              </s-select>
-              </s-stack>
-            </s-stack>
-          ))}
+              </div>
+            </div>
+          )}
+          {view.pageCount > 1 && <Pager page={view.page} pageCount={view.pageCount} all={false} onPage={setPage} />}
         </s-stack>
       </s-section>
     </s-page>

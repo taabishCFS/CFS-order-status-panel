@@ -740,3 +740,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Everything shared from the hub (2026-12-17, guide v188):** SHARED_MODELS now covers all setup tables; scopedDb/linkedShops (own + all linked stores) widens order models and shopVendor reads; listBrands/Suppliers/BrandTerms/FreeStock/Collections routes use it. Cron jobs still run per AUTO_ALLOCATE_SHOPS.
 - **New-store runbook (2026-12-17):** added to docs/ud-launch-checklist.md. New installs already link to the hub by default (Store.linked default true); no code change.
 - **Refund list row buttons (2026-12-17, guide v189):** authenticateRefunds in order-scope.server.js; api.refunds action acts on the refund's own store. Attach upload (stage) still goes through the signed-in store.
+- **Suppliers page layout (2026-12-17, guide v190):** compact table rows, 20 per page with Pager.
+- **Brand Terms + Stores layout (2026-12-17, guide v191).**

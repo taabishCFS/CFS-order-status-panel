@@ -77,7 +77,7 @@ export default function StoresPage() {
           {stores === null && !notice && <s-text color="subdued">Loading…</s-text>}
           {stores !== null && linked.length === 0 && <s-text color="subdued">No linked stores yet.</s-text>}
           {linked.map((s) => (
-            <div key={s.shop} style={{ border: '1px solid #dcdcdc', borderRadius: 8, padding: '12px 14px', maxWidth: 820 }}>
+            <div key={s.shop} style={{ border: '1px solid #dcdcdc', borderRadius: 8, padding: '14px 16px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
                 <strong>{s.name}</strong>
                 <span style={{ color: '#6b6b6b' }}>{s.shop}</span>
@@ -86,7 +86,7 @@ export default function StoresPage() {
                 {s.readOnly ? <s-badge tone="warning">Read-only (set on Render)</s-badge> : <s-badge>Changes allowed</s-badge>}
               </div>
               <div style={{ color: '#6b6b6b', fontSize: 13, marginBottom: 10 }}>{s.orders} order{s.orders === 1 ? '' : 's'} · last order: {lastOrderText(s.lastOrderAt)}</div>
-              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12, alignItems: 'end' }}>
                 <s-text-field label="Name" value={names[s.shop] ?? ''} onInput={(e) => setNames((n) => ({ ...n, [s.shop]: e.currentTarget.value }))} />
                 <LegacyButton tone="navy" onClick={() => save(s.shop, 'name', { name: names[s.shop] }, `Saved the name of ${s.shop}.`)} disabled={!canWrite || (names[s.shop] ?? '').trim() === s.name || undefined} loading={busy === `${s.shop}|name` || undefined}>Save name</LegacyButton>
                 <s-select label="Site" value={s.siteCode ?? ''} onChange={(e) => save(s.shop, 'site', { siteCode: e.currentTarget.value }, `Saved the site of ${s.shop}.`)}>
@@ -108,10 +108,11 @@ export default function StoresPage() {
         </s-stack>
       </s-section>
 
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: 16, alignItems: 'start' }}>
       <s-section heading="Add a store">
         <s-stack gap="base">
           <s-text>Type the store's Shopify address (it ends in .myshopify.com). Linking does not give the app access by itself: install the app on that store in Shopify too.</s-text>
-          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12, alignItems: 'end' }}>
             <s-text-field label="Store address" placeholder="example.myshopify.com" value={add.shop} onInput={(e) => setAdd((a) => ({ ...a, shop: e.currentTarget.value }))} />
             <s-text-field label="Name (optional)" value={add.name} onInput={(e) => setAdd((a) => ({ ...a, name: e.currentTarget.value }))} />
             <s-select label="Site" value={add.siteCode} onChange={(e) => setAdd((a) => ({ ...a, siteCode: e.currentTarget.value }))}>
@@ -127,7 +128,7 @@ export default function StoresPage() {
       <s-section heading="Add a site">
         <s-stack gap="base">
           <s-text>A site is a brand of shop: it gives its orders their mark and order-number prefix, and its emails their own name, addresses and sender names. The usual six already exist. Add one here for a new store or brand, then choose it as that store's Site. Its email details are made from the website address; set its phone and logo on Settings &gt; Brand details.</s-text>
-          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12, alignItems: 'end' }}>
             <s-text-field label="Site code (2 to 12 letters or numbers)" placeholder="CFSNEW" value={newSite.code} onInput={(e) => setNewSite((a) => ({ ...a, code: e.currentTarget.value }))} />
             <s-text-field label="Name" placeholder="Urban Deco" value={newSite.name} onInput={(e) => setNewSite((a) => ({ ...a, name: e.currentTarget.value }))} />
             <s-text-field label="Website address" placeholder="urbandeco.co.uk" value={newSite.domain} onInput={(e) => setNewSite((a) => ({ ...a, domain: e.currentTarget.value }))} />
@@ -136,12 +137,14 @@ export default function StoresPage() {
         </s-stack>
       </s-section>
 
+      </div>
+
       {others.length > 0 && (
         <s-section heading="Not linked">
           <s-stack gap="base">
             <s-text>Stores the app has seen that are not shown in the hub. Their orders stay saved.</s-text>
             {others.map((s) => (
-              <div key={s.shop} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', border: '1px solid #dcdcdc', borderRadius: 8, padding: '10px 14px', maxWidth: 820 }}>
+              <div key={s.shop} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', border: '1px solid #dcdcdc', borderRadius: 8, padding: '10px 14px' }}>
                 <strong>{s.name}</strong>
                 <span style={{ color: '#6b6b6b' }}>{s.shop}</span>
                 {install(s)}
