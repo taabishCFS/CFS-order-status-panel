@@ -73,6 +73,38 @@ export async function shopsOfRows(database, { orders, lines }) {
   return [...new Set([...o, ...l].map((r) => r.shop))];
 }
 
+/** The refund ids (rows of the refund list) in a request body: `id`, or `ids`. */
+export const refundIdsIn = (body) => [...new Set([body?.id, ...(Array.isArray(body?.ids) ? body.ids : [])].filter((v) => typeof v === "string" && v.length > 0 && v.length <= 40))].slice(0, 500);
+
+/** The stores that own these refund rows. */
+export async function shopsOfRefunds(database, ids) {
+  if (ids.length === 0) return [];
+  return [...new Set((await database.refundRequest.findMany({ where: { id: { in: ids } }, select: { shop: true } })).map((r) => r.shop))];
+}
+
+// The store a list action acts on, from the stores that own the ticked rows (see authenticateRows).
+async function actOnRowShops(ctx, shops) {
+  const own = ctx.session.shop;
+  const others = shops.filter((s) => s !== own);
+  if (others.length === 0) return ctx;
+  if (shops.length > 1) throw Response.json({ error: "mixed_stores", message: "The ticked rows belong to different stores. Tick the rows of one store at a time." }, { status: 409 });
+  if (!(await canReadStore(db, own, others[0]))) return ctx;
+  return actingOn(ctx, others[0]);
+}
+
+/** Like authenticateRows, for the refund list, whose rows are sent by refund id. */
+export async function authenticateRefunds(request) {
+  const ctx = await authenticate.admin(request);
+  if (request.method !== "POST") return ctx;
+  let shops = [];
+  try {
+    shops = await shopsOfRefunds(db, refundIdsIn(await request.clone().json()));
+  } catch {
+    return ctx;
+  }
+  return actOnRowShops(ctx, shops);
+}
+
 /**
  * Like authenticate.admin(request) for an action on ticked rows of a list (they send order or line ids in the body). When every ticked row belongs
  * to one other linked store the action acts on that store; rows of several stores at once are refused with a plain message.

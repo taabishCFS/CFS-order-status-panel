@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../db.server", () => ({ default: {} }));
 vi.mock("../shopify.server", () => ({ authenticate: {}, unauthenticated: {} }));
-const { resolveOrderShop, rowIdsIn, shopsOfRows } = await import("./order-scope.server.js");
+const { refundIdsIn, resolveOrderShop, rowIdsIn, shopsOfRefunds, shopsOfRows } = await import("./order-scope.server.js");
 
 const A = "hub.myshopify.com";
 const B = "ud.myshopify.com";
@@ -41,5 +41,19 @@ describe("shopsOfRows", () => {
     };
     expect((await shopsOfRows(database, { orders: ["o"], lines: ["l"] })).sort()).toEqual([A, B]);
     expect(await shopsOfRows(database, { orders: [], lines: [] })).toEqual([]);
+  });
+});
+
+describe("refund rows", () => {
+  it("reads the refund ids a list action sends, once each, ignoring other values", () => {
+    expect(refundIdsIn({ action: "remove", ids: ["a", "b", "a", 5, ""] })).toEqual(["a", "b"]);
+    expect(refundIdsIn({ action: "markRefunded", id: "c" })).toEqual(["c"]);
+    expect(refundIdsIn({ stage: {} })).toEqual([]);
+  });
+  it("finds the stores that own them", async () => {
+    const database = { refundRequest: { findMany: async ({ where }) => [{ shop: A, id: "a" }, { shop: B, id: "b" }, { shop: B, id: "c" }].filter((r) => where.id.in.includes(r.id)) } };
+    expect(await shopsOfRefunds(database, ["b", "c"])).toEqual([B]);
+    expect((await shopsOfRefunds(database, ["a", "b"])).sort()).toEqual([A, B]);
+    expect(await shopsOfRefunds(database, [])).toEqual([]);
   });
 });

@@ -90,3 +90,12 @@ Written 17 December 2026. The Urban Deco trial runs side by side with the old CF
 2. Rollback: put the store back on `READ_ONLY_SHOPS` and keep working in the old app.
 3. Install on CFS when it moves to Shopify and make it the hub.
 4. Do the "Later" items: Render plan, Supabase backups, Trustpilot address, `read_users`.
+
+## Adding any new store (what Urban Deco proves)
+
+1. Install the app on the new store (custom install link). The first sign-in makes its Stores row, linked to the hub by default.
+2. The app reads the store's brands and copies its newest 1,000 orders by itself. Older orders come through the Backfill action.
+3. On the Stores page: set its name and Site (add the site first with Add a site if it is a new brand).
+4. For a live store the team must not change in Shopify, add it to the Render setting READ_ONLY_SHOPS.
+5. Staff see its orders on every store's lists. Suppliers, terms, templates, settings, staff, areas, fleet and stock are the hub's, so nothing is set up again.
+6. Check: order count against the store, one order opens, one status change saves, one email previews.

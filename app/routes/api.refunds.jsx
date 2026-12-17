@@ -7,6 +7,7 @@ import { readMailConfig } from "../email/config.server";
 import { readNoteStage, stageNoteFile } from "../orders/order-notes.server";
 import { addManualRefund, attachFile, emailRefund, listRefunds, markRefunded, removeRefunds, setClaimable } from "../orders/refund-list.server";
 import { authenticate } from "../shopify.server";
+import { authenticateRefunds } from "../orders/order-scope.server";
 import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 
@@ -21,7 +22,7 @@ export const loader = async ({ request }) => {
 // POST { action: "markRefunded", id, transactionId } | { action: "claimable", id, value } | { action: "remove", ids } | { action: "add", ...manual entry }.
 // Verified staff only. Accounts refund in the payment provider; nothing here moves money.
 export const action = async ({ request }) => {
-  const { admin, session, cors } = await authenticate.admin(request);
+  const { admin, session, cors } = await authenticateRefunds(request);
   const json = (body, status = 200) => cors(Response.json(body, { status }));
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
