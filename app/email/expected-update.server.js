@@ -119,6 +119,7 @@ export async function expectedUpdate(db, { shop, orderId, request, actor, config
   const given = request.lines.filter((g) => byId.has(g.id));
   const latest = given.map((g) => g.expectedDate).filter(Boolean).sort().at(-1);
   if (!latest || latest <= today) return { ok: false, code: "no_expected_date" };
+  const refundCondition = request.condition === "50percRefund" || request.condition === "75percRefund";
   const items = given.filter((g) => !HIDDEN.has(g.statusId)).map((g) => {
     const line = byId.get(g.id);
     const future = g.expectedDate && g.expectedDate > today;
@@ -126,7 +127,8 @@ export async function expectedUpdate(db, { shop, orderId, request, actor, config
       name: line.title,
       options: line.variantTitle && line.variantTitle !== "Default Title" ? line.variantTitle : "",
       qty: line.quantity,
-      delayed: g.statusId === DELAYED_STATUS || pastDeliveryTime(line.orderCreatedAt, leadDays[g.id], g.expectedDate),
+      // Staff who picked a refund condition mean the items are late; a product with no delivery time on it cannot be judged by date, so it counts then.
+      delayed: g.statusId === DELAYED_STATUS || pastDeliveryTime(line.orderCreatedAt, leadDays[g.id], g.expectedDate) || (refundCondition && leadDays[g.id] === undefined && Boolean(g.expectedDate)),
       eta: future ? `Approximate : ${approx(g.expectedDate)}` : g.statusId ? labelFor(g.statusId) : "",
     };
   });

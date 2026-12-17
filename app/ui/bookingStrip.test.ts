@@ -6,6 +6,7 @@ const own = { lineId: 'L', partner: 'CFS', date: '2026-12-08', vanId: 'v', vanNa
 describe('bookingStrip', () => {
   it('shows nothing for a line that is not booked or confirmed', () => {
     expect(bookingStrip(undefined, undefined)).toBeNull();
+    expect(bookingStrip(undefined, { outcome: 'confirmed', at: '2026-11-25T10:00:00Z', by: {} })).toBeNull();
   });
   it('shows date, van and drop for a CFS booking, and a confirmed mark with its date', () => {
     expect(bookingStrip(own, undefined)).toEqual({ kind: 'own', requested: '08/12/2026', date: '08/12/2026', van: 'VAN 1', drop: 'DROP1', driver: '', confirmed: null });

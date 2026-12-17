@@ -8,10 +8,11 @@ const dmyFromStamp = (at) => {
   return Number.isNaN(d.getTime()) ? "" : `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
 };
 
-/** What to draw for one line, or null when it is not booked and not confirmed. */
+/** What to draw for one line, or null when it is not booked. */
 export function bookingStrip(booking, deliveryStamp) {
+  // A delivery that is not booked (never, or rescheduled) shows nothing, even if an old confirmed answer is still stored.
+  if (!booking) return null;
   const confirmed = deliveryStamp?.outcome === "confirmed" ? { date: dmyFromStamp(deliveryStamp.at) } : null;
-  if (!booking && !confirmed) return null;
   // As soon as a delivery is booked the old page shows "Customer Requested Date": the date the customer chose, else the booked date
   // (a customer who agreed by phone never picked one).
   const asked = booking?.requestedDate || booking?.date;
