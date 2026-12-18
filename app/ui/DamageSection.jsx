@@ -42,7 +42,7 @@ export default function DamageSection({ id, lines, verified }) {
       <s-stack direction="block" gap="base">
         {!verified && <s-banner tone="warning">Adding damage photos needs a verified Shopify staff sign-in.</s-banner>}
         {message && <s-banner tone={message.tone} dismissible onDismiss={() => setMessage(null)}>{message.text}</s-banner>}
-        <s-grid gridTemplateColumns="repeat(auto-fit, minmax(200px, 1fr))" gap="base">
+        <s-grid gridTemplateColumns="repeat(auto-fit, minmax(min(100%, 200px), 1fr))" gap="base">
           <s-select label="Damaged item" value={form.lineId} onChange={(e) => { const lineId = e.currentTarget.value; setForm((f) => ({ ...f, lineId, qty: '' })); }}>
             <s-option value="">-- Select Item --</s-option>
             {lines.map((l) => <s-option key={l.id} value={l.id}>{l.variantTitle ? `${l.title} (${l.variantTitle})` : l.title}</s-option>)}

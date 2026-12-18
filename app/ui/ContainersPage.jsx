@@ -207,7 +207,7 @@ export default function ContainersPage() {
         <s-box padding="base" borderWidth="base" borderRadius="base">
               <s-stack gap="base">
                 <s-text type="strong">Correct this item</s-text>
-                <s-grid gridTemplateColumns="repeat(auto-fit, minmax(200px, 1fr))" gap="base">
+                <s-grid gridTemplateColumns="repeat(auto-fit, minmax(min(100%, 200px), 1fr))" gap="base">
                   <s-text-field label="Item vendor" value={editing.form.itemVendor} onInput={setEdit('itemVendor')} />
                   <s-text-field label="Container no." value={editing.form.containerNo} onInput={setEdit('containerNo')} />
                   <s-text-field label="Product code" value={editing.form.productCode} onInput={setEdit('productCode')} />
@@ -282,7 +282,7 @@ export default function ContainersPage() {
       <s-section heading="Add a container item" id="add-container">
         <s-stack gap="base">
           <s-text>Goods coming from a vendor in a container. Give each item the date the container is expected; until then it shows as on the water.</s-text>
-          <s-grid gridTemplateColumns="repeat(auto-fit, minmax(200px, 1fr))" gap="base">
+          <s-grid gridTemplateColumns="repeat(auto-fit, minmax(min(100%, 200px), 1fr))" gap="base">
             <s-text-field label="Item vendor" value={form.itemVendor} onInput={set('itemVendor')} />
             <s-text-field label="Container no." value={form.containerNo} onInput={set('containerNo')} />
             <s-text-field label="Product code" value={form.productCode} onInput={set('productCode')} />
@@ -317,7 +317,7 @@ export default function ContainersPage() {
       <s-section heading="Freight">
         <s-stack gap="base">
           <s-text>Record what was paid to ship a container. Payments for the same vendor and container add up. Each item takes a share by volume: its unit CBM (total CBM / quantity) divided by 65, times the container's freight. The share and the landed cost (cost + freight) are shown on each item.</s-text>
-          <s-grid gridTemplateColumns="repeat(auto-fit, minmax(200px, 1fr))" gap="base">
+          <s-grid gridTemplateColumns="repeat(auto-fit, minmax(min(100%, 200px), 1fr))" gap="base">
             <s-text-field label="Item vendor" value={freight.itemVendor} onInput={(e) => setFreight((f) => ({ ...f, itemVendor: e.currentTarget.value }))} />
             <s-text-field label="Container no." value={freight.containerNo} onInput={(e) => setFreight((f) => ({ ...f, containerNo: e.currentTarget.value }))} />
             <s-text-field label="Freight paid (£)" value={freight.amount} onInput={(e) => setFreight((f) => ({ ...f, amount: e.currentTarget.value }))} />

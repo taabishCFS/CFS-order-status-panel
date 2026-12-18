@@ -113,7 +113,7 @@ export default function SbtsPage() {
       <s-section heading="Add an item" id="add-sbts">
         <s-stack gap="base">
           <s-text>Send Back To Supplier items are cancelled or returned goods we can send back to the supplier. Display items are showroom pieces.</s-text>
-          <s-grid gridTemplateColumns="repeat(auto-fit, minmax(200px, 1fr))" gap="base">
+          <s-grid gridTemplateColumns="repeat(auto-fit, minmax(min(100%, 200px), 1fr))" gap="base">
             <s-select label="Type" value={form.itemType} onChange={set('itemType')}>
               {SBTS_TYPES.map((t) => <s-option key={t.value} value={t.value}>{t.label}</s-option>)}
             </s-select>

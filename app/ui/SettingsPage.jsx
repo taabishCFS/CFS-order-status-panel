@@ -12,7 +12,7 @@ import { loadTrustpilotAddresses, saveTrustpilotAddress } from './trustpilotAddr
 import { copyBrandsFromHub, copyBrandsText, copyPermissionsFromHub, copyPermissionsText, loadStoreSetup, refreshBrands, saveDefaultSite } from './storeSetup';
 import { useStaff } from './useStaff';
 
-const GRID = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: 16, alignItems: 'start' };
+const GRID = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))', gap: 16, alignItems: 'start' };
 const TP_ROW = { display: 'grid', gridTemplateColumns: '1fr 2fr 80px', gap: 12, alignItems: 'center', padding: '10px 14px' };
 
 // One labelled address box with its Save button: the label sits above, and the box and button are centred on one row.
@@ -191,7 +191,7 @@ export default function SettingsPage() {
   return (
     <s-page inlineSize="large" heading="Settings">
       <s-section>
-        <s-grid gridTemplateColumns="repeat(auto-fit, minmax(260px, 1fr))" gap="base">
+        <s-grid gridTemplateColumns="repeat(auto-fit, minmax(min(100%, 260px), 1fr))" gap="base">
           {group.items.map((item) => (
             <s-clickable key={item.href} href={item.href} accessibilityLabel={`${item.title}: ${item.description}`} border="base" borderRadius="large" padding="base">
               <s-stack gap="small-200">

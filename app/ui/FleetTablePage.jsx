@@ -98,7 +98,7 @@ export default function FleetTablePage({ kind }) {
               <s-box padding="base" border="base" borderRadius="base">
                 <s-stack gap="base">
                   <s-text type="strong">{form.id ? `Edit ${title}` : `Add ${title}`}</s-text>
-                  <s-grid gridTemplateColumns="repeat(auto-fit, minmax(200px, 1fr))" gap="base">
+                  <s-grid gridTemplateColumns="repeat(auto-fit, minmax(min(100%, 200px), 1fr))" gap="base">
                     <s-text-field label={`${title} name`} value={form.name} onInput={(e) => setForm({ ...form, name: e.currentTarget.value })} />
                     {!isVan && <s-text-field label="Mobile" value={form.phone} onInput={(e) => setForm({ ...form, phone: e.currentTarget.value })} />}
                     {isVan && (

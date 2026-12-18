@@ -20,7 +20,7 @@ export default function DashboardPage() {
       </s-section>
 
       <s-section>
-        <s-grid gridTemplateColumns="repeat(auto-fit, minmax(190px, 1fr))" gap="base">
+        <s-grid gridTemplateColumns="repeat(auto-fit, minmax(min(100%, 190px), 1fr))" gap="base">
           {tiles.map((t) => (
             <s-clickable key={t.key} href={t.href} accessibilityLabel={`${t.label}: ${t.value ?? 'loading'} ${t.hint}`} border="base" borderRadius="large" padding="base" background="subdued">
               <s-stack gap="small-200">
@@ -39,7 +39,7 @@ export default function DashboardPage() {
 
       {DASHBOARD_GROUPS.map((group) => (
         <s-section key={group.heading} heading={group.heading}>
-          <s-grid gridTemplateColumns="repeat(auto-fit, minmax(260px, 1fr))" gap="base">
+          <s-grid gridTemplateColumns="repeat(auto-fit, minmax(min(100%, 260px), 1fr))" gap="base">
             {group.items.map((item) => (
               <s-clickable key={item.href} href={item.href} target={item.external ? '_blank' : undefined} accessibilityLabel={`${item.title}: ${item.description}`} border="base" borderRadius="large" padding="base">
                 <s-stack gap="small-200">

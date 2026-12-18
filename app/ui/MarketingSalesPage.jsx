@@ -110,7 +110,7 @@ export default function MarketingSalesPage() {
             ))}
           </s-stack>
           <s-text color="subdued">Current periods run up to today. Weeks start Monday. Choose a period, then Apply filters.</s-text>
-          <s-grid gridTemplateColumns="repeat(auto-fit, minmax(220px, 1fr))" gap="base">
+          <s-grid gridTemplateColumns="repeat(auto-fit, minmax(min(100%, 220px), 1fr))" gap="base">
             <s-date-field label="From date" value={draft.from} onChange={set('from')} />
             <s-date-field label="To date (inclusive)" value={draft.to} onChange={set('to')} />
             <s-select label="Brand" value={draft.brand} onChange={set('brand')}>
@@ -135,7 +135,7 @@ export default function MarketingSalesPage() {
           </s-grid>
           <LegacyButton tone="grey" onClick={() => setMore((m) => !m)}>{more ? '▾' : '▸'} More filters · product, site, source and status</LegacyButton>
           {(more || draft.product || draft.site || draft.source || draft.status) && (
-            <s-grid gridTemplateColumns="repeat(auto-fit, minmax(220px, 1fr))" gap="base">
+            <s-grid gridTemplateColumns="repeat(auto-fit, minmax(min(100%, 220px), 1fr))" gap="base">
               <s-text-field label="Product ID" value={draft.product} placeholder="Any product" onInput={set('product')} />
               <s-select label="Site" value={draft.site} onChange={set('site')}>
                 <s-option value="">All sites</s-option>
@@ -164,7 +164,7 @@ export default function MarketingSalesPage() {
 
       {data && (
         <>
-          <s-grid gridTemplateColumns="repeat(auto-fit, minmax(180px, 1fr))" gap="base">
+          <s-grid gridTemplateColumns="repeat(auto-fit, minmax(min(100%, 180px), 1fr))" gap="base">
             <s-clickable border="base" borderRadius="large" padding="base" background="base" onClick={() => show({ group: 'order' })} accessibilityLabel="Matching orders: view order list">
               <s-stack gap="small-300"><s-text color="subdued">Matching orders</s-text><s-heading>{count(data.summary.orders)}</s-heading><s-text color="subdued">View order list →</s-text></s-stack>
             </s-clickable>

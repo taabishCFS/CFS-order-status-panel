@@ -98,7 +98,7 @@ export default function OrderReportsPage() {
       <s-section>
         <s-stack gap="base">
           <s-text color="subdued">{dmyText(applied.from)} — {dmyText(applied.to)}</s-text>
-          <s-grid gridTemplateColumns="repeat(auto-fit, minmax(180px, 1fr))" gap="base">
+          <s-grid gridTemplateColumns="repeat(auto-fit, minmax(min(100%, 180px), 1fr))" gap="base">
             <s-box border="base" borderRadius="base" padding="base">
               <s-stack gap="small-300"><s-text color="subdued">Matching orders</s-text><s-heading>{data ? String(data.count) : '…'}</s-heading><s-text color="subdued">Current date and status filters</s-text></s-stack>
             </s-box>
@@ -131,7 +131,7 @@ export default function OrderReportsPage() {
                   <LegacyButton tone="navy" onClick={() => setDraft((d) => ({ ...d, statuses: [] }))}>Clear</LegacyButton>
                 </s-stack>
                 <s-text color="subdued">With no selection, Deleted orders are excluded.</s-text>
-                <s-grid gridTemplateColumns="repeat(auto-fill, minmax(220px, 1fr))" gap="small-200">
+                <s-grid gridTemplateColumns="repeat(auto-fill, minmax(min(100%, 220px), 1fr))" gap="small-200">
                   {statusChoices.map((s) => (
                     <s-checkbox key={s.id} label={s.label} checked={draft.statuses.includes(s.id) || undefined} onChange={(e) => toggleStatus(s.id, e.currentTarget.checked)} />
                   ))}

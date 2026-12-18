@@ -19,6 +19,25 @@ export const loader = async ({ request }) => {
   return { apiKey: process.env.SHOPIFY_API_KEY || "", readOnly: isReadOnlyShop(session.shop), shop: session.shop };
 };
 
+// Phone rules for every staff page: nothing may be wider than the screen; wide tables scroll sideways inside their own box;
+// toolbars and fields fill the row; the big two- and three-column order layouts stack.
+const MOBILE_CSS = `
+html, body { max-width: 100%; overflow-x: hidden; }
+img, video, canvas, svg { max-width: 100%; height: auto; }
+@media (max-width: 700px) {
+  s-page, s-section, s-stack, s-grid, s-box { min-width: 0; max-width: 100%; }
+  s-table { display: block; max-width: 100%; overflow-x: auto; }
+  s-table-header-row, s-table-row { min-width: 640px; }
+  .cfs-bar { padding: 8px; }
+  .cfs-bar > *, .cfs-bar select, .cfs-bar input[type=search], .cfs-bar input.cfs-wide, .cfs-bar input[type=date], .cfs-bar input[type=text] { max-width: 100%; min-width: 0; }
+  .cfs-bar select, .cfs-bar input[type=search], .cfs-bar input.cfs-wide { width: 100%; }
+  .cfs-barwrap, .cfs-tblwrap { max-width: 100%; }
+  .cfs-pills { max-width: 100%; }
+  table.cfs-tbl th, table.cfs-tbl td { padding: 8px 6px; }
+  input, select, textarea { max-width: 100%; box-sizing: border-box; }
+}
+`;
+
 export default function StaffLayout() {
   const { apiKey, readOnly, shop } = useLoaderData();
   setShop(shop); // the new-tab links need the store name, which the page address only has on the first load
@@ -28,6 +47,7 @@ export default function StaffLayout() {
   useEffect(() => setReady(true), []);
   return (
     <AppProvider embedded apiKey={apiKey}>
+      <style>{MOBILE_CSS}</style>
       <s-app-nav>
         <s-link href="/dashboard">Dashboard</s-link>
         <s-link href="/orders-by-brand">Orders by Brand</s-link>

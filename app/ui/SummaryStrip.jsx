@@ -2,7 +2,7 @@
 // Each stat is { label, value, tone? }. Null or undefined values show a dash.
 export default function SummaryStrip({ stats }) {
   return (
-    <s-grid gridTemplateColumns="repeat(auto-fit, minmax(130px, 1fr))" gap="small">
+    <s-grid gridTemplateColumns="repeat(auto-fit, minmax(min(100%, 130px), 1fr))" gap="small">
       {stats.map((s) => (
         <s-box key={s.label} padding="small" border="base" borderRadius="base" background="subdued">
           <s-stack gap="small-500">

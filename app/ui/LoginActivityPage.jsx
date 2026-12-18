@@ -44,7 +44,7 @@ export default function LoginActivityPage() {
       <s-section>
         <s-stack gap="base">
           <s-text>Each row is one visit: the first time a person opened the app after 30 minutes away. "Last active" is the last time the app heard from them in that visit (the app does not know exactly when someone leaves). Only managers can see this page.</s-text>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12, alignItems: 'end' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 12, alignItems: 'end' }}>
             <s-select label="User" value={draft.user} onChange={(e) => setDraft((d) => ({ ...d, user: e.currentTarget.value }))}>
               <s-option value="">All users</s-option>
               {(data?.users ?? []).map((u) => <s-option key={u.staffId} value={u.staffId}>{u.name}</s-option>)}

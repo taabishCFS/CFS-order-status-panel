@@ -307,7 +307,7 @@ export default function StockPage() {
       <s-section heading="Add free stock" id="add-free-stock">
         <s-stack gap="base">
           <s-text>Free stock is goods we already own, such as a cancelled or returned order. Add what we hold so it can be given to another order.</s-text>
-          <s-grid gridTemplateColumns="repeat(auto-fit, minmax(200px, 1fr))" gap="base">
+          <s-grid gridTemplateColumns="repeat(auto-fit, minmax(min(100%, 200px), 1fr))" gap="base">
             <s-text-field label="Brand" value={form.brand} onInput={set('brand')} />
             <s-text-field label="Product code" value={form.productCode} onInput={set('productCode')} />
             <s-text-field label="Product name" value={form.productName} onInput={set('productName')} />

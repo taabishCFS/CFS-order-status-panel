@@ -175,7 +175,7 @@ export default function ServiceIssuesPage({ byVendor }) {
       {adding && (
         <s-section heading="Add New Service Issue">
           <s-stack direction="block" gap="base">
-            <s-grid gridTemplateColumns="repeat(auto-fill, minmax(200px, 1fr))" gap="base">
+            <s-grid gridTemplateColumns="repeat(auto-fill, minmax(min(100%, 200px), 1fr))" gap="base">
               {COLUMNS.filter(([f]) => f !== 'finalPrice').map(([field, heading, kind]) => {
                 const set = (v) => setForm((x) => ({ ...x, [field]: v }));
                 const label = field === 'raisedDate' ? 'Date SO Raised' : field === 'item' ? 'Item (needed)' : heading;

@@ -94,7 +94,7 @@ export default function PaypalOrdersPage({ fixedGateway }) {
 
       {t && (
         <s-section>
-          <s-grid gridTemplateColumns="repeat(auto-fit, minmax(180px, 1fr))" gap="base">
+          <s-grid gridTemplateColumns="repeat(auto-fit, minmax(min(100%, 180px), 1fr))" gap="base">
             <Tile label="Total Orders" value={t.orders.toLocaleString('en-GB')} sub={`${gatewayName(data.gateway)} orders`} />
             <Tile label="Total Line Items" value={t.items.toLocaleString('en-GB')} sub="across all statuses" />
             <Tile label="Total Value" value={gbp(t.valueMinor)} sub="items after discount" />

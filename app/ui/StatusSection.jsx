@@ -14,8 +14,8 @@ const STOCK_STATUSES = [7, 45, 48]; // the statuses that show the FS / SBTS / DI
 
 const CSS = `
 .cfs-status-box { background: #eef6ff; border: 1px solid #d6e6f7; border-radius: 6px; padding: 14px 18px; font-size: 13px; color: #2b3a4a; }
-.cfs-status-row { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr) auto; align-items: center; gap: 14px; }
-.cfs-status-row2 { grid-template-columns: minmax(150px, 1fr) 1fr 1fr; margin-top: 10px; padding-top: 10px; border-top: 1px solid #d6dfe9; }
+.cfs-status-row { display: grid; grid-template-columns: minmax(min(100%, 150px), 1fr) minmax(0, 2fr) auto; align-items: center; gap: 14px; }
+.cfs-status-row2 { grid-template-columns: minmax(min(100%, 150px), 1fr) 1fr 1fr; margin-top: 10px; padding-top: 10px; border-top: 1px solid #d6dfe9; }
 .cfs-status-label { font-size: 13px; }
 .cfs-status-select { width: 100%; height: 34px; border: 1px solid #c9ced6; border-radius: 4px; background: #fff; padding: 0 8px; font: inherit; }
 .cfs-status-radio { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
