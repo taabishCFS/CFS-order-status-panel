@@ -1,6 +1,6 @@
 # Support tickets panel: design (questions answered 8 December: ready to build when the user says so)
 
-Status: **design only, nothing built.** Written 4 December 2026 from what is known today. Start only when the user says so. Open decisions are marked **[Q10-17]** (the numbers in `docs/questions-for-admin-head.md`) or **[my call]** (a default I chose; change it freely).
+Status: **panel built 18 December 2026 (guide v203): tickets, departments, owners, notes, order matching, settings, logging by hand. Not built yet: connecting a mailbox (Gmail API or IMAP) and replying from the app.** Original status: design only. Written 4 December 2026 from what is known today. Start only when the user says so. Open decisions are marked **[Q10-17]** (the numbers in `docs/questions-for-admin-head.md`) or **[my call]** (a default I chose; change it freely).
 
 ## Decisions from the admin head (8 December 2026)
 
@@ -15,6 +15,7 @@ Answers are in `docs/questions-answered.md` (original numbers 16 to 23). They re
 - **Not tickets:** supplier emails, carrier emails, newsletters, marketing and our own order emails.
 - **Website forms:** still used; their requests come into the same panel.
 - Still open: how many emails arrive a day, and whether old emails in the inbox are brought in at the start.
+- **Mailboxes (18 December):** customerservice@ (support, sorted by keywords), deliveries@ (all Delivery), hello@ (sales enquiries, own queue). How each address reaches us (own Gmail login, forwarded into one Gmail, or hosted elsewhere) is still to be found out; the panel was built first and `ingestMessage` in `app/support/tickets.server.js` is the one entry point a connector will call.
 
 ## 1. Why and what
 

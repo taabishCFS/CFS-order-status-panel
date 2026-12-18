@@ -20,6 +20,8 @@ export const PERMISSIONS = [
   { key: "email_templates", label: "Edit email templates", detail: "Save, reset and send tests on the Email templates page." },
   { key: "edit_orders", label: "Edit order items, address and email customers", detail: "Add New Product and configuration changes on an order (they change what the customer pays), changing the order's email, phone or delivery address, and Send Bulk Email on Orders by Brand." },
   { key: "mark_balance_paid", label: "Mark balance paid", detail: "Mark Balance Paid under Totals on an order: marks the order paid in Shopify once the money has been taken." },
+  { key: "support_reply", label: "Work support tickets", detail: "The Support tickets page: log a ticket, change its status, department and owner, add notes and link orders." },
+  { key: "support_manage", label: "Manage support settings", detail: "The Support settings page: which staff work each department, the words that sort tickets, and the mailboxes." },
   { key: "manage_permissions", label: "Manage permissions", detail: "Open this page and change what other staff can do." },
 ];
 export const PERMISSION_KEYS = PERMISSIONS.map((p) => p.key);

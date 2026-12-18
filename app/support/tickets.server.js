@@ -1,0 +1,352 @@
+// The support tickets panel's database work: reading mail into tickets, finding the orders they are about, the ticket list and the changes
+// staff make (status, department, owner, notes). `db` is the app's client; pass scopedDb() when order reads should cover every linked store.
+import { ACTIVE, DEFAULT_DEPARTMENTS, DEFAULT_MAILBOXES, STATUSES, classifyDepartment, isAutoSender, isStatus, orderNumbersIn, pickOwner, statusAfterCustomerMessage } from "./support-rules.js";
+
+const MAX_TEXT = 20000;
+const MAX_SUBJECT = 300;
+const clip = (s, n) => String(s ?? "").slice(0, n);
+const emailOf = (s) => String(s ?? "").trim().toLowerCase();
+
+/** Makes sure this shop has the team's three mailboxes and the starting departments. Safe to call every time. */
+export async function ensureDefaults(db, shop) {
+  const [boxes, depts] = await Promise.all([db.supportMailbox.findMany({ where: { shop } }), db.supportDepartment.findMany({ where: { shop } })]);
+  for (const m of DEFAULT_MAILBOXES) {
+    if (!boxes.some((b) => b.address === m.address)) await db.supportMailbox.create({ data: { shop, ...m } });
+  }
+  for (const d of DEFAULT_DEPARTMENTS) {
+    if (!depts.some((x) => x.name === d.name)) await db.supportDepartment.create({ data: { shop, ...d } });
+  }
+}
+
+async function event(db, shop, ticketId, actorName, kind, detail = "") {
+  await db.supportEvent.create({ data: { shop, ticketId, actorName: actorName || "System", kind, detail: clip(detail, 500) } });
+}
+
+/** How many active tickets each staff id holds, as a Map. */
+async function workload(db, shop) {
+  const groups = await db.supportTicket.groupBy({ by: ["ownerId"], where: { shop, ownerId: { not: null }, status: { in: ACTIVE } }, _count: { _all: true } });
+  return new Map(groups.map((g) => [g.ownerId, g._count._all]));
+}
+
+/** The staff of a department as [{ staffId, name }], in the department's order. */
+async function departmentStaff(db, shop, dept) {
+  if (!dept?.staffIds?.length) return [];
+  const rows = await db.staffMember.findMany({ where: { shop, staffId: { in: dept.staffIds } }, select: { staffId: true, name: true } });
+  return dept.staffIds.map((id) => rows.find((r) => r.staffId === id)).filter(Boolean);
+}
+
+/**
+ * The orders a text and a customer address point to: order numbers written in the text first, then orders placed with that email address.
+ * Returns [{ orderId, orderShop, orderName, matchedBy }], at most 8.
+ */
+export async function matchOrders(db, shop, { text, email }) {
+  const found = new Map();
+  const numbers = orderNumbersIn(text).slice(0, 6);
+  if (numbers.length) {
+    const names = [...new Set(numbers.flatMap((n) => [`#${n.digits}`, n.digits, ...(n.prefix ? [`${n.prefix}${n.digits}`] : [])]))];
+    const rows = await db.order.findMany({ where: { shop, name: { in: names } }, select: { orderId: true, shop: true, name: true, site: true } });
+    for (const n of numbers) {
+      for (const r of rows) {
+        const hit = n.prefix
+          ? r.name.toUpperCase() === `${n.prefix}${n.digits}` || (r.name === `#${n.digits}` && String(r.site ?? "").toUpperCase() === n.prefix)
+          : r.name === `#${n.digits}`;
+        if (hit && !found.has(r.orderId)) found.set(r.orderId, { orderId: r.orderId, orderShop: r.shop, orderName: r.name, matchedBy: "number" });
+      }
+    }
+  }
+  const mail = emailOf(email);
+  if (mail && found.size < 8) {
+    const rows = await db.order.findMany({ where: { shop, email: { equals: mail, mode: "insensitive" } }, orderBy: { createdAt: "desc" }, take: 5, select: { orderId: true, shop: true, name: true } });
+    for (const r of rows) if (!found.has(r.orderId)) found.set(r.orderId, { orderId: r.orderId, orderShop: r.shop, orderName: r.name, matchedBy: "email" });
+  }
+  return [...found.values()].slice(0, 8);
+}
+
+async function linkOrders(db, shop, ticketId, matches) {
+  const have = new Set((await db.supportTicketOrder.findMany({ where: { shop, ticketId }, select: { orderId: true } })).map((r) => r.orderId));
+  let added = 0;
+  for (const m of matches) {
+    if (have.has(m.orderId)) continue;
+    await db.supportTicketOrder.create({ data: { shop, ticketId, ...m } });
+    added += 1;
+  }
+  return added;
+}
+
+/**
+ * Takes one message (read from a mailbox, or logged by hand) into the tickets. input = { mailboxId, threadKey, externalId?, direction: "in" | "out",
+ * from, fromName?, to?, subject, bodyText, sentAt?, actorName? }. A message already taken in (same externalId) is ignored, so a mailbox can be
+ * read again safely. Mail from our own addresses and no-reply senders is skipped.
+ * Returns { ok: true, ticketId, created, duplicate? } or { ok: true, skipped } or { ok: false, error }.
+ */
+export async function ingestMessage(db, shop, input) {
+  const direction = input.direction === "out" ? "out" : "in";
+  const mailbox = await db.supportMailbox.findFirst({ where: { shop, id: input.mailboxId } });
+  if (!mailbox) return { ok: false, error: "no_mailbox" };
+  const threadKey = clip(input.threadKey, 200).trim();
+  const customer = emailOf(direction === "in" ? input.from : input.to);
+  if (!threadKey || !customer) return { ok: false, error: "bad_request" };
+  const own = (await db.supportMailbox.findMany({ where: { shop }, select: { address: true } })).map((m) => m.address);
+  if (direction === "in" && isAutoSender(customer, own)) return { ok: true, skipped: "automatic_sender" };
+
+  const sentAt = input.sentAt ? new Date(input.sentAt) : new Date();
+  const subject = clip(input.subject, MAX_SUBJECT).trim() || "(no subject)";
+  const bodyText = clip(input.bodyText, MAX_TEXT);
+  let ticket = await db.supportTicket.findFirst({ where: { shop, mailboxId: mailbox.id, threadKey } });
+  let created = false;
+
+  if (ticket && input.externalId) {
+    const same = await db.supportMessage.findFirst({ where: { shop, ticketId: ticket.id, externalId: input.externalId }, select: { id: true } });
+    if (same) return { ok: true, ticketId: ticket.id, created: false, duplicate: true };
+  }
+
+  if (!ticket) {
+    const departments = await db.supportDepartment.findMany({ where: { shop, active: true } });
+    const named = mailbox.defaultDepartment ? departments.find((d) => d.name === mailbox.defaultDepartment) : null;
+    const department = named?.name ?? mailbox.defaultDepartment ?? classifyDepartment(subject, bodyText, departments.filter((d) => d.queue === mailbox.queue)) ?? null;
+    const dept = departments.find((d) => d.name === department);
+    const owner = pickOwner(await departmentStaff(db, shop, dept), await workload(db, shop));
+    ticket = await db.supportTicket.create({
+      data: {
+        shop, mailboxId: mailbox.id, threadKey, subject, customerEmail: customer, customerName: clip(input.fromName, 120), queue: mailbox.queue, department,
+        ownerId: owner?.staffId ?? null, ownerName: owner?.name ?? null, status: "new", firstMessageAt: sentAt, lastMessageAt: sentAt,
+        lastCustomerAt: direction === "in" ? sentAt : null, lastStaffAt: direction === "out" ? sentAt : null,
+      },
+    });
+    created = true;
+    await event(db, shop, ticket.id, input.actorName, "created", `${mailbox.name}${department ? `, ${department}` : ""}${owner ? `, owner ${owner.name}` : ""}`);
+  }
+
+  await db.supportMessage.create({
+    data: {
+      shop, ticketId: ticket.id, externalId: input.externalId ?? null, direction, fromAddr: emailOf(input.from), toAddr: emailOf(input.to),
+      authorName: clip(input.fromName ?? input.actorName, 120) || null, bodyText, sentAt,
+    },
+  });
+
+  if (!created) {
+    const patch = { lastMessageAt: sentAt > ticket.lastMessageAt ? sentAt : ticket.lastMessageAt };
+    if (direction === "in") {
+      patch.lastCustomerAt = sentAt;
+      const next = statusAfterCustomerMessage(ticket.status);
+      if (next !== ticket.status) {
+        patch.status = next;
+        patch.resolvedAt = null;
+        await event(db, shop, ticket.id, "Customer", "reopened", `${ticket.status} to ${next}`);
+      }
+    } else {
+      patch.lastStaffAt = sentAt;
+      if (ticket.status === "new" || ticket.status === "open") patch.status = "pending";
+    }
+    await db.supportTicket.update({ where: { id: ticket.id }, data: patch });
+  }
+
+  if (direction === "in") await linkOrders(db, shop, ticket.id, await matchOrders(db, shop, { text: `${subject}\n${bodyText}`, email: customer }));
+  return { ok: true, ticketId: ticket.id, created };
+}
+
+/** A staff member logs an enquiry by hand (a phone call, a website form): the same as a message arriving in the chosen mailbox. */
+export async function createManualTicket(db, shop, { mailboxId, customerEmail, customerName, subject, bodyText }, actor) {
+  const email = emailOf(customerEmail);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, error: "bad_email" };
+  if (!String(subject ?? "").trim() || !String(bodyText ?? "").trim()) return { ok: false, error: "bad_request" };
+  return ingestMessage(db, shop, {
+    mailboxId, threadKey: `manual-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, direction: "in",
+    from: email, fromName: customerName, to: "", subject, bodyText, actorName: actor?.name,
+  });
+}
+
+const TABS = { new: ["new"], open: ["open"], pending: ["pending"], resolved: ["resolved"], closed: ["closed"] };
+export const PAGE_SIZE = 20;
+
+/** The filter for the ticket list from { tab, queue, department, owner, q, staffId }. tab: a status, "active" (the default), "all", "mine" or "unassigned". */
+export function ticketWhere(shop, p) {
+  const where = { shop };
+  const tab = p.tab ?? "active";
+  if (TABS[tab]) where.status = { in: TABS[tab] };
+  else if (tab === "active") where.status = { in: ACTIVE };
+  else if (tab === "mine") { where.ownerId = p.staffId ?? "none"; where.status = { in: ACTIVE }; }
+  else if (tab === "unassigned") { where.ownerId = null; where.status = { in: ACTIVE }; }
+  if (p.queue) where.queue = p.queue;
+  if (p.department) where.department = p.department === "none" ? null : p.department;
+  if (p.owner) where.ownerId = p.owner === "none" ? null : p.owner;
+  const q = String(p.q ?? "").trim();
+  if (q) {
+    const num = /^#?(\d{1,9})$/.exec(q);
+    where.OR = [
+      { subject: { contains: q, mode: "insensitive" } }, { customerEmail: { contains: q, mode: "insensitive" } }, { customerName: { contains: q, mode: "insensitive" } },
+      ...(num ? [{ number: Number(num[1]) }] : []),
+    ];
+  }
+  return where;
+}
+
+export function parseTicketParams(sp) {
+  const page = Math.max(1, Number.parseInt(sp.get("page") ?? "1", 10) || 1);
+  const ps = [20, 50, 100].includes(Number(sp.get("ps"))) ? Number(sp.get("ps")) : PAGE_SIZE;
+  const tab = sp.get("tab") ?? "active";
+  return {
+    tab: [...STATUSES, "active", "all", "mine", "unassigned"].includes(tab) ? tab : "active",
+    queue: ["support", "sales"].includes(sp.get("queue") ?? "") ? sp.get("queue") : "",
+    department: (sp.get("department") ?? "").slice(0, 80), owner: (sp.get("owner") ?? "").slice(0, 80), q: (sp.get("q") ?? "").slice(0, 100), page, ps,
+  };
+}
+
+const rowOf = (t) => ({
+  id: t.id, number: t.number, subject: t.subject, customerEmail: t.customerEmail, customerName: t.customerName, queue: t.queue, department: t.department,
+  ownerId: t.ownerId, ownerName: t.ownerName, status: t.status, lastMessageAt: t.lastMessageAt, lastCustomerAt: t.lastCustomerAt, lastStaffAt: t.lastStaffAt, createdAt: t.createdAt,
+  waiting: Boolean(t.lastCustomerAt && (!t.lastStaffAt || t.lastCustomerAt > t.lastStaffAt) && ACTIVE.includes(t.status)),
+});
+
+/** One page of tickets with the tab counts, the departments and the staff to choose from. */
+export async function listTickets(db, shop, params, staff) {
+  await ensureDefaults(db, shop);
+  const where = ticketWhere(shop, { ...params, staffId: staff?.id });
+  const total = await db.supportTicket.count({ where });
+  const pageCount = Math.max(1, Math.ceil(total / params.ps));
+  const page = Math.min(params.page, pageCount);
+  const found = await db.supportTicket.findMany({ where, orderBy: [{ lastMessageAt: "desc" }, { number: "desc" }], skip: (page - 1) * params.ps, take: params.ps });
+  const base = { shop, ...(params.queue ? { queue: params.queue } : {}) };
+  const byStatus = await db.supportTicket.groupBy({ by: ["status"], where: base, _count: { _all: true } });
+  const count = (s) => byStatus.find((g) => g.status === s)?._count._all ?? 0;
+  const counts = { all: byStatus.reduce((n, g) => n + g._count._all, 0), active: ACTIVE.reduce((n, s) => n + count(s), 0) };
+  for (const s of STATUSES) counts[s] = count(s);
+  counts.mine = staff?.id ? await db.supportTicket.count({ where: { ...base, ownerId: staff.id, status: { in: ACTIVE } } }) : 0;
+  counts.unassigned = await db.supportTicket.count({ where: { ...base, ownerId: null, status: { in: ACTIVE } } });
+  const [departments, members] = await Promise.all([db.supportDepartment.findMany({ where: { shop, active: true }, orderBy: { name: "asc" } }), listPeople(db, shop)]);
+  return { rows: found.map(rowOf), total, page, pageCount, ps: params.ps, counts, departments: departments.map((d) => ({ name: d.name, queue: d.queue })), staff: members };
+}
+
+export async function listPeople(db, shop) {
+  return (await db.staffMember.findMany({ where: { shop }, select: { staffId: true, name: true }, orderBy: { name: "asc" } })).map((s) => ({ staffId: s.staffId, name: s.name }));
+}
+
+/** One ticket with its conversation (oldest first), linked orders and history. null when it does not exist. */
+export async function getTicket(db, shop, id) {
+  const t = await db.supportTicket.findFirst({ where: { shop, id } });
+  if (!t) return null;
+  const [messages, orders, events, mailbox, departments, staff] = await Promise.all([
+    db.supportMessage.findMany({ where: { shop, ticketId: id }, orderBy: { sentAt: "asc" } }),
+    db.supportTicketOrder.findMany({ where: { shop, ticketId: id } }),
+    db.supportEvent.findMany({ where: { shop, ticketId: id }, orderBy: { at: "desc" }, take: 100 }),
+    db.supportMailbox.findFirst({ where: { shop, id: t.mailboxId }, select: { address: true, name: true } }),
+    db.supportDepartment.findMany({ where: { shop, active: true }, orderBy: { name: "asc" } }),
+    listPeople(db, shop),
+  ]);
+  return {
+    ticket: { ...rowOf(t), mailbox: mailbox ? { address: mailbox.address, name: mailbox.name } : null },
+    messages: messages.map((m) => ({ id: m.id, direction: m.direction, fromAddr: m.fromAddr, toAddr: m.toAddr, authorName: m.authorName, bodyText: m.bodyText, sentAt: m.sentAt })),
+    orders: orders.map((o) => ({ orderId: o.orderId, orderShop: o.orderShop, orderName: o.orderName, matchedBy: o.matchedBy })),
+    events: events.map((e) => ({ id: e.id, at: e.at, actorName: e.actorName, kind: e.kind, detail: e.detail })),
+    departments: departments.map((d) => ({ name: d.name, queue: d.queue })),
+    staff,
+  };
+}
+
+/** Tickets linked to one order: [{ id, number, subject, status, department, ownerName }], newest first. */
+export async function ticketsForOrder(db, shop, orderId) {
+  const links = await db.supportTicketOrder.findMany({ where: { shop, orderId }, select: { ticketId: true } });
+  if (!links.length) return [];
+  const rows = await db.supportTicket.findMany({ where: { shop, id: { in: links.map((l) => l.ticketId) } }, orderBy: { lastMessageAt: "desc" } });
+  return rows.map((t) => ({ id: t.id, number: t.number, subject: t.subject, status: t.status, department: t.department, ownerName: t.ownerName }));
+}
+
+/**
+ * A staff change to a ticket. change = { action: "status", status } | { action: "department", department } | { action: "owner", staffId } |
+ * { action: "take" } | { action: "note", text } | { action: "link", orderName } | { action: "unlink", orderId }.
+ * Returns { ok: true } or { ok: false, error }.
+ */
+export async function changeTicket(db, shop, id, change, actor) {
+  const t = await db.supportTicket.findFirst({ where: { shop, id } });
+  if (!t) return { ok: false, error: "no_ticket" };
+  const who = actor?.name ?? "Staff";
+  switch (change?.action) {
+    case "status": {
+      if (!isStatus(change.status)) return { ok: false, error: "bad_request" };
+      if (change.status === t.status) return { ok: true };
+      await db.supportTicket.update({ where: { id }, data: { status: change.status, resolvedAt: change.status === "resolved" || change.status === "closed" ? new Date() : null } });
+      await event(db, shop, id, who, "status", `${t.status} to ${change.status}`);
+      return { ok: true };
+    }
+    case "department": {
+      const name = String(change.department ?? "").trim();
+      if (name) {
+        const d = await db.supportDepartment.findFirst({ where: { shop, name, active: true } });
+        if (!d) return { ok: false, error: "no_department" };
+      }
+      await db.supportTicket.update({ where: { id }, data: { department: name || null } });
+      await event(db, shop, id, who, "department", `${t.department ?? "none"} to ${name || "none"}`);
+      return { ok: true };
+    }
+    case "owner":
+    case "take": {
+      const staffId = change.action === "take" ? actor?.id : change.staffId;
+      if (!staffId) { await db.supportTicket.update({ where: { id }, data: { ownerId: null, ownerName: null } }); await event(db, shop, id, who, "assigned", "unassigned"); return { ok: true }; }
+      const person = change.action === "take" ? { staffId: actor.id, name: actor.name } : await db.staffMember.findFirst({ where: { shop, staffId }, select: { staffId: true, name: true } });
+      if (!person) return { ok: false, error: "no_staff" };
+      await db.supportTicket.update({ where: { id }, data: { ownerId: person.staffId, ownerName: person.name, ...(t.status === "new" ? { status: "open" } : {}) } });
+      await event(db, shop, id, who, "assigned", person.name);
+      return { ok: true };
+    }
+    case "note": {
+      const text = clip(change.text, MAX_TEXT).trim();
+      if (!text) return { ok: false, error: "bad_request" };
+      await db.supportMessage.create({ data: { shop, ticketId: id, direction: "note", authorName: who, bodyText: text, sentAt: new Date() } });
+      await db.supportTicket.update({ where: { id }, data: { lastMessageAt: new Date(), ...(t.status === "new" ? { status: "open" } : {}) } });
+      await event(db, shop, id, who, "note");
+      return { ok: true };
+    }
+    case "link": {
+      const name = String(change.orderName ?? "").trim();
+      const found = await matchOrders(db, shop, { text: /^\d+$/.test(name) ? `#${name}` : name, email: "" });
+      if (!found.length) return { ok: false, error: "no_order" };
+      const added = await linkOrders(db, shop, id, found.slice(0, 1).map((m) => ({ ...m, matchedBy: "manual" })));
+      if (added) await event(db, shop, id, who, "linked", found[0].orderName);
+      return { ok: true };
+    }
+    case "unlink": {
+      const done = await db.supportTicketOrder.deleteMany({ where: { shop, ticketId: id, orderId: String(change.orderId ?? "") } });
+      if (done.count) await event(db, shop, id, who, "unlinked", String(change.orderId ?? "").split("/").pop());
+      return { ok: true };
+    }
+    default:
+      return { ok: false, error: "bad_request" };
+  }
+}
+
+/** The mailboxes and departments for the settings page. */
+export async function getSupportSettings(db, shop) {
+  await ensureDefaults(db, shop);
+  const [mailboxes, departments, staff] = await Promise.all([
+    db.supportMailbox.findMany({ where: { shop }, orderBy: { createdAt: "asc" } }), db.supportDepartment.findMany({ where: { shop }, orderBy: { name: "asc" } }), listPeople(db, shop),
+  ]);
+  return {
+    mailboxes: mailboxes.map((m) => ({ id: m.id, address: m.address, name: m.name, queue: m.queue, defaultDepartment: m.defaultDepartment, connection: m.connection, active: m.active, lastPolledAt: m.lastPolledAt })),
+    departments: departments.map((d) => ({ id: d.id, name: d.name, queue: d.queue, keywords: d.keywords, staffIds: d.staffIds, active: d.active })),
+    staff,
+  };
+}
+
+const KEYWORD_LIMIT = 40;
+/** Save a department's keywords, staff and whether it is in use. change = { id, keywords: string[] | string, staffIds: string[], active }. */
+export async function saveDepartment(db, shop, change) {
+  const d = await db.supportDepartment.findFirst({ where: { shop, id: String(change?.id ?? "") } });
+  if (!d) return { ok: false, error: "no_department" };
+  const raw = Array.isArray(change.keywords) ? change.keywords : String(change.keywords ?? "").split(/[,\n]/);
+  const keywords = [...new Set(raw.map((k) => String(k).trim().toLowerCase()).filter(Boolean).map((k) => k.slice(0, 40)))].slice(0, KEYWORD_LIMIT);
+  const staffIds = [...new Set((change.staffIds ?? []).map(String))];
+  const known = new Set((await db.staffMember.findMany({ where: { shop, staffId: { in: staffIds } }, select: { staffId: true } })).map((s) => s.staffId));
+  await db.supportDepartment.update({ where: { id: d.id }, data: { keywords, staffIds: staffIds.filter((s) => known.has(s)), active: change.active !== false } });
+  return { ok: true };
+}
+
+/** Save a mailbox's name, default department and whether it is read. */
+export async function saveMailbox(db, shop, change) {
+  const m = await db.supportMailbox.findFirst({ where: { shop, id: String(change?.id ?? "") } });
+  if (!m) return { ok: false, error: "no_mailbox" };
+  const name = clip(change.name, 80).trim() || m.name;
+  const dept = String(change.defaultDepartment ?? "").trim();
+  if (dept && !(await db.supportDepartment.findFirst({ where: { shop, name: dept } }))) return { ok: false, error: "no_department" };
+  await db.supportMailbox.update({ where: { id: m.id }, data: { name, defaultDepartment: dept || null, active: change.active !== false } });
+  return { ok: true };
+}

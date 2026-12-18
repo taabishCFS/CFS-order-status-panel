@@ -1,0 +1,136 @@
+import { useCallback, useEffect, useState } from 'react';
+import LegacyButton from './LegacyButton.jsx';
+import Pager from './Pager.jsx';
+import { rangeText } from './orderList';
+import { useStaff } from './useStaff';
+import { STATUS_LABEL, STATUS_TONE, TABS, ago, createTicket, isLate, loadSupportSettings, loadTickets } from './support';
+
+const ROW = { display: 'grid', gridTemplateColumns: '0.5fr 2.6fr 1.5fr 1fr 1.1fr 0.9fr 0.9fr', gap: 12, alignItems: 'center', padding: '10px 14px', fontSize: 14 };
+const EMPTY_FORM = { mailboxId: '', customerEmail: '', customerName: '', subject: '', bodyText: '' };
+const FIRST = { tab: 'active', queue: '', department: '', owner: '', q: '', page: 1, ps: 20 };
+
+export const StatusBadge = ({ status }) => (
+  <span style={{ display: 'inline-block', padding: '2px 9px', borderRadius: 999, fontSize: 12, fontWeight: 600, color: '#fff', background: STATUS_TONE[status] ?? '#475467' }}>{STATUS_LABEL[status] ?? status}</span>
+);
+
+// The Support tickets list: every customer enquiry with its department, owner and status, in tabs.
+export default function SupportTicketsPage() {
+  const staff = useStaff();
+  const [applied, setApplied] = useState(FIRST);
+  const [search, setSearch] = useState('');
+  const [data, setData] = useState(null);
+  const [mailboxes, setMailboxes] = useState([]);
+  const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [adding, setAdding] = useState(false);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [busy, setBusy] = useState(null);
+
+  const load = useCallback(async () => {
+    const r = await loadTickets(applied);
+    if (r.ok) { setData(r.data); setError(null); } else setError(r.message);
+  }, [applied]);
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => { loadSupportSettings().then((r) => { if (r.ok) setMailboxes(r.data.mailboxes.filter((m) => m.active)); }); }, []);
+
+  const counts = data?.counts ?? {};
+  const set = (patch) => setApplied((a) => ({ ...a, ...patch, page: 1 }));
+
+  async function submit() {
+    setBusy('add');
+    const res = await createTicket(form);
+    setBusy(null);
+    if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
+    setNotice({ tone: 'success', text: 'Ticket logged.' });
+    setAdding(false);
+    setForm(EMPTY_FORM);
+    load();
+  }
+
+  return (
+    <s-page inlineSize="large" heading="Support tickets">
+      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
+      <s-button slot="secondary-actions" href="/support-settings">Support settings</s-button>
+      {error && <s-banner tone="critical" heading="Could not load the tickets">{error}</s-banner>}
+      {notice && <s-banner tone={notice.tone} dismissible onDismiss={() => setNotice(null)}>{notice.text}</s-banner>}
+      <s-section>
+        <s-stack gap="base">
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {TABS.map((t) => (
+              <button key={t.key} type="button" onClick={() => set({ tab: t.key })} style={{ cursor: 'pointer', border: '1px solid #c9ced6', borderRadius: 999, padding: '6px 14px', fontSize: 13, fontWeight: 600, color: applied.tab === t.key ? '#fff' : '#2f3b4a', background: applied.tab === t.key ? '#2f4560' : '#fff' }}>
+                {t.label} <span style={{ opacity: 0.8 }}>{counts[t.key === 'active' ? 'active' : t.key] ?? 0}</span>
+              </button>
+            ))}
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 12, alignItems: 'end' }}>
+            <s-select label="Queue" value={applied.queue} onChange={(e) => set({ queue: e.currentTarget.value })}>
+              <s-option value="">Support and sales</s-option><s-option value="support">Support</s-option><s-option value="sales">Sales enquiries</s-option>
+            </s-select>
+            <s-select label="Department" value={applied.department} onChange={(e) => set({ department: e.currentTarget.value })}>
+              <s-option value="">All departments</s-option><s-option value="none">Unsorted</s-option>
+              {(data?.departments ?? []).map((d) => <s-option key={d.name} value={d.name}>{d.name}</s-option>)}
+            </s-select>
+            <s-select label="Owner" value={applied.owner} onChange={(e) => set({ owner: e.currentTarget.value })}>
+              <s-option value="">Everyone</s-option><s-option value="none">Nobody</s-option>
+              {(data?.staff ?? []).map((s) => <s-option key={s.staffId} value={s.staffId}>{s.name}</s-option>)}
+            </s-select>
+            <s-text-field label="Search" placeholder="Ticket no, subject or customer" value={search} onInput={(e) => setSearch(e.currentTarget.value)} onKeyDown={(e) => { if (e.key === 'Enter') set({ q: search }); }} />
+          </div>
+          <s-stack direction="inline" gap="base" alignItems="center">
+            <LegacyButton tone="navy" onClick={() => set({ q: search })}>Search</LegacyButton>
+            <LegacyButton tone="grey" onClick={() => { setSearch(''); setApplied(FIRST); }}>Clear</LegacyButton>
+            <LegacyButton tone="green" onClick={() => setAdding((v) => !v)} disabled={!staff || undefined}>{adding ? 'Cancel' : 'Log a ticket'}</LegacyButton>
+            <LegacyButton tone="grey" onClick={load}>Refresh</LegacyButton>
+          </s-stack>
+          {adding && (
+            <div style={{ border: '1px solid #dcdcdc', borderRadius: 8, padding: 14, display: 'grid', gap: 12 }}>
+              <s-text>Use this for a phone call or a website form. Emails will arrive here by themselves once a mailbox is connected.</s-text>
+              <s-select label="Mailbox" value={form.mailboxId} onChange={(e) => setForm((f) => ({ ...f, mailboxId: e.currentTarget.value }))}>
+                <s-option value="">Choose a mailbox</s-option>
+                {mailboxes.map((m) => <s-option key={m.id} value={m.id}>{m.name} ({m.address})</s-option>)}
+              </s-select>
+              <s-text-field label="Customer email" value={form.customerEmail} onInput={(e) => setForm((f) => ({ ...f, customerEmail: e.currentTarget.value }))} />
+              <s-text-field label="Customer name" value={form.customerName} onInput={(e) => setForm((f) => ({ ...f, customerName: e.currentTarget.value }))} />
+              <s-text-field label="Subject" value={form.subject} onInput={(e) => setForm((f) => ({ ...f, subject: e.currentTarget.value }))} />
+              <s-text-area label="What they said" rows="4" value={form.bodyText} onInput={(e) => setForm((f) => ({ ...f, bodyText: e.currentTarget.value }))} />
+              <div><LegacyButton tone="navy" onClick={submit} loading={busy === 'add' || undefined} disabled={!form.mailboxId || undefined}>Save ticket</LegacyButton></div>
+            </div>
+          )}
+        </s-stack>
+      </s-section>
+      <s-section>
+        <s-stack gap="base">
+          <s-stack direction="inline" gap="base" alignItems="center">
+            <s-text>{data ? rangeText(data.page, data.ps, data.total, false) : 'Loading...'}</s-text>
+            {data && data.pageCount > 1 && <Pager page={data.page} pageCount={data.pageCount} all={false} onPage={(page) => setApplied((a) => ({ ...a, page }))} />}
+          </s-stack>
+          {data && data.rows.length === 0 && <s-text>No tickets here. They appear when a customer email arrives, or when staff log one.</s-text>}
+          {data && data.rows.length > 0 && (
+            <div style={{ border: '1px solid #dcdcdc', borderRadius: 8, overflowX: 'auto' }}>
+              <div style={{ minWidth: 900 }}>
+                <div style={{ ...ROW, background: '#f6f6f7', fontWeight: 600, fontSize: 13 }}>
+                  <span>No.</span><span>Subject and customer</span><span>Department</span><span>Owner</span><span>Status</span><span>Last message</span><span>Waiting</span>
+                </div>
+                {data.rows.map((r) => (
+                  <div key={r.id} style={{ ...ROW, borderTop: '1px solid #ececec' }}>
+                    <span>#{r.number}</span>
+                    <span style={{ minWidth: 0 }}>
+                      <s-link href={`/support/${r.id}`}><strong>{r.subject}</strong></s-link>
+                      <div style={{ color: '#52606d', fontSize: 13, overflowWrap: 'anywhere' }}>{r.customerName ? `${r.customerName} · ` : ''}{r.customerEmail}</div>
+                    </span>
+                    <span>{r.department ?? <span style={{ color: '#b54708' }}>Unsorted</span>}{r.queue === 'sales' ? ' (sales)' : ''}</span>
+                    <span>{r.ownerName ?? <span style={{ color: '#b54708' }}>Nobody</span>}</span>
+                    <span><StatusBadge status={r.status} /></span>
+                    <span>{ago(r.lastMessageAt)} ago</span>
+                    <span style={{ color: isLate(r) ? '#b42318' : '#52606d', fontWeight: isLate(r) ? 700 : 400 }}>{r.waiting ? `${ago(r.lastCustomerAt)}` : '-'}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {data && data.pageCount > 1 && <Pager page={data.page} pageCount={data.pageCount} all={false} onPage={(page) => setApplied((a) => ({ ...a, page }))} />}
+        </s-stack>
+      </s-section>
+    </s-page>
+  );
+}

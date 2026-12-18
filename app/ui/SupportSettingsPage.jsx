@@ -1,0 +1,97 @@
+import { useCallback, useEffect, useState } from 'react';
+import LegacyButton from './LegacyButton.jsx';
+import { useStaff } from './useStaff';
+import { loadSupportSettings, saveDepartment, saveMailbox, when } from './support';
+
+// Support settings: which mailboxes the team reads, and for each department the staff who work it and the words that sort mail into it.
+export default function SupportSettingsPage() {
+  const staff = useStaff();
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [busy, setBusy] = useState(null);
+  const [edits, setEdits] = useState({});
+
+  const load = useCallback(async () => {
+    const r = await loadSupportSettings();
+    if (r.ok) { setData(r.data); setError(null); setEdits({}); } else setError(r.message);
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const dep = (d) => ({ keywords: d.keywords.join(', '), staffIds: d.staffIds, active: d.active, ...(edits[d.id] ?? {}) });
+  const setDep = (d, patch) => setEdits((e) => ({ ...e, [d.id]: { ...dep(d), ...patch } }));
+  const box = (m) => ({ name: m.name, defaultDepartment: m.defaultDepartment ?? '', active: m.active, ...(edits[m.id] ?? {}) });
+  const setBox = (m, patch) => setEdits((e) => ({ ...e, [m.id]: { ...box(m), ...patch } }));
+
+  async function run(key, call, text) {
+    setBusy(key);
+    const res = await call();
+    setBusy(null);
+    if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
+    setNotice({ tone: 'success', text });
+    await load();
+  }
+
+  const verified = Boolean(staff);
+  return (
+    <s-page inlineSize="large" heading="Support settings">
+      <s-button slot="secondary-actions" href="/support">Support tickets</s-button>
+      {error && <s-banner tone="critical" heading="Could not load the settings">{error}</s-banner>}
+      {notice && <s-banner tone={notice.tone} dismissible onDismiss={() => setNotice(null)}>{notice.text}</s-banner>}
+      <s-section heading="Mailboxes">
+        <s-stack gap="base">
+          <s-text>The addresses the team reads. A mailbox with a default department puts every ticket from it in that department. Connecting a mailbox so its mail arrives by itself comes next; until then tickets are logged by hand.</s-text>
+          {(data?.mailboxes ?? []).map((m) => {
+            const e = box(m);
+            return (
+              <div key={m.id} style={{ border: '1px solid #dcdcdc', borderRadius: 8, padding: 14, display: 'grid', gap: 10 }}>
+                <div><strong>{m.address}</strong> <span style={{ color: '#52606d' }}>· {m.queue === 'sales' ? 'sales enquiries' : 'support'} · {m.connection === 'none' ? 'not connected' : `connected (${m.connection})`}{m.lastPolledAt ? ` · last read ${when(m.lastPolledAt)}` : ''}</span></div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 12 }}>
+                  <s-text-field label="Name" value={e.name} onInput={(ev) => setBox(m, { name: ev.currentTarget.value })} />
+                  <s-select label="Default department" value={e.defaultDepartment} onChange={(ev) => setBox(m, { defaultDepartment: ev.currentTarget.value })}>
+                    <s-option value="">Sort by the words in the email</s-option>
+                    {data.departments.map((d) => <s-option key={d.id} value={d.name}>{d.name}</s-option>)}
+                  </s-select>
+                  <s-select label="Read this mailbox" value={e.active ? 'yes' : 'no'} onChange={(ev) => setBox(m, { active: ev.currentTarget.value === 'yes' })}>
+                    <s-option value="yes">Yes</s-option><s-option value="no">No</s-option>
+                  </s-select>
+                </div>
+                <div><LegacyButton tone="navy" onClick={() => run(m.id, () => saveMailbox({ id: m.id, ...e }), `${m.address} saved.`)} loading={busy === m.id || undefined} disabled={!verified || undefined}>Save mailbox</LegacyButton></div>
+              </div>
+            );
+          })}
+        </s-stack>
+      </s-section>
+      <s-section heading="Departments">
+        <s-stack gap="base">
+          <s-text>A new ticket goes to the person in its department with the fewest tickets still to do. Keywords are matched in the subject and the text; the subject counts double. Separate them with commas.</s-text>
+          {(data?.departments ?? []).map((d) => {
+            const e = dep(d);
+            return (
+              <div key={d.id} style={{ border: '1px solid #dcdcdc', borderRadius: 8, padding: 14, display: 'grid', gap: 10 }}>
+                <div><strong>{d.name}</strong> <span style={{ color: '#52606d' }}>· {d.queue === 'sales' ? 'sales enquiries' : 'support'}</span></div>
+                <s-text-field label="Keywords" value={e.keywords} onInput={(ev) => setDep(d, { keywords: ev.currentTarget.value })} />
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>Staff who work this department</div>
+                  {(data.staff ?? []).length === 0 && <s-text color="subdued">People appear here after they have opened the app once.</s-text>}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 18px' }}>
+                    {data.staff.map((s) => (
+                      <label key={s.staffId} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 14 }}>
+                        <input type="checkbox" checked={e.staffIds.includes(s.staffId)} onChange={(ev) => setDep(d, { staffIds: ev.target.checked ? [...e.staffIds, s.staffId] : e.staffIds.filter((x) => x !== s.staffId) })} />
+                        {s.name}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 14 }}>
+                  <input type="checkbox" checked={e.active} onChange={(ev) => setDep(d, { active: ev.target.checked })} /> In use
+                </label>
+                <div><LegacyButton tone="navy" onClick={() => run(d.id, () => saveDepartment({ id: d.id, ...e }), `${d.name} saved.`)} loading={busy === d.id || undefined} disabled={!verified || undefined}>Save department</LegacyButton></div>
+              </div>
+            );
+          })}
+        </s-stack>
+      </s-section>
+    </s-page>
+  );
+}

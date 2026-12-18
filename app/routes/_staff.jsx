@@ -55,6 +55,7 @@ export default function StaffLayout() {
         <s-link href="/orders-by-brand">Orders by Brand</s-link>
         <s-link href="/book-delivery">Delivery Booking</s-link>
         <s-link href="/delivery-booked">Delivery Booked</s-link>
+        <s-link href="/support">Support</s-link>
         <s-link href="/settings">Settings</s-link>
       </s-app-nav>
       {ready && readOnly ? <s-banner tone="warning">This is a read-only test store. You can look at everything, but nothing is sent to Shopify, so changes that need Shopify will not save.</s-banner> : null}

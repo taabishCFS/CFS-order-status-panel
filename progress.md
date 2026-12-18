@@ -768,3 +768,11 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Refund history on other-store orders (2026-12-18, guide v201):** refund-list.server.js returns orderShop; RefundsPage routes recordRefunded through installStoreFetch(orderShop) for a foreign order. Scorecard rows 9, 11, 12, 13 updated.
 
 - **Clear mixed-stores message (2026-12-18, guide v202):** listApi.ts `call` shows the server's message before the bare error code; test added. Scorecard row 12 refusal seen.
+
+- **Scorecard (2026-12-18):** rows 1-15 pass (12 after v202, 15 invoice held back in test mode as designed). Rows 16-20 still to try.
+
+- **Scorecard (2026-12-18):** rows 16-19 pass, 20 skipped (no spare store). Open: row 10 retest on a dev-store order, row 13 restore. Small point: Order Reports CSV shows bare number for dev-store orders.
+
+- **Scorecard complete (2026-12-18):** rows 1-19 pass (10 tested on a dev-store order 17 Dec, 13 restore works), row 20 skipped (no spare store).
+
+- **Support tickets panel (2026-12-18, guide v203):** migration 20261240090000; app/support/{support-rules.js,tickets.server.js,fake-db.js}; routes api.support-tickets(.$id), api.support-settings, api.orders.$id.tickets, _staff.support(.$id), _staff.support-settings; UI SupportTicketsPage/SupportTicketPage/SupportSettingsPage/OrderTicketsBox + support.ts; permissions support_reply, support_manage; support tables shared from the hub. Next: connect a mailbox (ingestMessage is the entry point), then reply from the app.

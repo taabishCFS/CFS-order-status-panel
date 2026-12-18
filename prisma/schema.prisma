@@ -969,3 +969,106 @@ model OrderState {
 
   @@unique([shop, orderId])
 }
+
+// Support tickets: customer emails (and enquiries staff log by hand) shared by the whole team. None of these tables use relations;
+// every row carries `shop`, and the hub's rows are shared with linked stores (see app/orders/shared-config.server.js).
+// A mailbox is an address the team reads. queue is "support" or "sales"; connection is "none" until a Gmail or IMAP link is made.
+model SupportMailbox {
+  id                String    @id @default(cuid())
+  shop              String
+  address           String
+  name              String
+  queue             String    @default("support")
+  defaultDepartment String?
+  connection        String    @default("none")
+  active            Boolean   @default(true)
+  lastPolledAt      DateTime?
+  createdAt         DateTime  @default(now())
+
+  @@unique([shop, address])
+}
+
+// A department tickets are sorted into. Keywords (lower case) are matched in the subject and text; staffIds are the people who work it.
+model SupportDepartment {
+  id       String   @id @default(cuid())
+  shop     String
+  name     String
+  queue    String   @default("support")
+  keywords String[] @default([])
+  staffIds String[] @default([])
+  active   Boolean  @default(true)
+
+  @@unique([shop, name])
+}
+
+// One conversation. threadKey is the mail thread id (or a random key for a ticket logged by hand), unique within a mailbox.
+model SupportTicket {
+  id              String    @id @default(cuid())
+  number          Int       @unique @default(autoincrement())
+  shop            String
+  mailboxId       String
+  threadKey       String
+  subject         String
+  customerEmail   String
+  customerName    String    @default("")
+  queue           String    @default("support")
+  department      String?
+  ownerId         String?
+  ownerName       String?
+  status          String    @default("new")
+  firstMessageAt  DateTime
+  lastMessageAt   DateTime
+  lastCustomerAt  DateTime?
+  lastStaffAt     DateTime?
+  resolvedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([shop, mailboxId, threadKey])
+  @@index([shop, status])
+  @@index([shop, customerEmail])
+}
+
+// A message in a ticket. direction: "in" (customer), "out" (reply from the team) or "note" (internal, never sent).
+model SupportMessage {
+  id         String   @id @default(cuid())
+  shop       String
+  ticketId   String
+  externalId String?
+  direction  String
+  fromAddr   String   @default("")
+  toAddr     String   @default("")
+  authorName String?
+  bodyText   String
+  sentAt     DateTime
+  createdAt  DateTime @default(now())
+
+  @@unique([ticketId, externalId])
+  @@index([shop, ticketId])
+}
+
+// The orders a ticket is about. matchedBy: "number", "email" or "manual".
+model SupportTicketOrder {
+  shop      String
+  ticketId  String
+  orderId   String
+  orderShop String   @default("")
+  orderName String
+  matchedBy String
+
+  @@id([ticketId, orderId])
+  @@index([shop, orderId])
+}
+
+// What happened to a ticket: created, assigned, status, department, note, linked, reopened.
+model SupportEvent {
+  id        String   @id @default(cuid())
+  shop      String
+  ticketId  String
+  at        DateTime @default(now())
+  actorName String
+  kind      String
+  detail    String   @default("")
+
+  @@index([shop, ticketId])
+}

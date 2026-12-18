@@ -1,0 +1,106 @@
+// The Support tickets panel (client side): list, one ticket, settings. Every call returns { ok: false, message } instead of throwing.
+import { callBackendResult } from './backend';
+
+export type Status = 'new' | 'open' | 'pending' | 'resolved' | 'closed';
+export const STATUS_LABEL: Record<Status, string> = { new: 'New', open: 'Open', pending: 'Pending', resolved: 'Resolved', closed: 'Closed' };
+export const STATUS_TONE: Record<Status, string> = { new: '#b42318', open: '#175cd3', pending: '#b54708', resolved: '#067647', closed: '#475467' };
+export const TABS: { key: string; label: string }[] = [
+  { key: 'active', label: 'To do' }, { key: 'mine', label: 'Mine' }, { key: 'unassigned', label: 'Unassigned' }, { key: 'new', label: 'New' }, { key: 'open', label: 'Open' },
+  { key: 'pending', label: 'Pending' }, { key: 'resolved', label: 'Resolved' }, { key: 'closed', label: 'Closed' }, { key: 'all', label: 'All' },
+];
+
+export interface TicketRow {
+  id: string; number: number; subject: string; customerEmail: string; customerName: string; queue: 'support' | 'sales'; department: string | null;
+  ownerId: string | null; ownerName: string | null; status: Status; lastMessageAt: string; lastCustomerAt: string | null; lastStaffAt: string | null; createdAt: string; waiting: boolean;
+}
+export interface Person { staffId: string; name: string }
+export interface DepartmentRef { name: string; queue: string }
+export interface TicketList {
+  rows: TicketRow[]; total: number; page: number; pageCount: number; ps: number; counts: Record<string, number>; departments: DepartmentRef[]; staff: Person[];
+}
+export interface TicketMessage { id: string; direction: 'in' | 'out' | 'note'; fromAddr: string; toAddr: string; authorName: string | null; bodyText: string; sentAt: string }
+export interface TicketOrder { orderId: string; orderShop: string; orderName: string; matchedBy: string }
+export interface TicketEvent { id: string; at: string; actorName: string; kind: string; detail: string }
+export interface TicketDetail {
+  ticket: TicketRow & { mailbox: { address: string; name: string } | null }; messages: TicketMessage[]; orders: TicketOrder[]; events: TicketEvent[]; departments: DepartmentRef[]; staff: Person[];
+}
+export interface TicketQuery { tab: string; queue: string; department: string; owner: string; q: string; page: number; ps: number }
+export interface MailboxRow { id: string; address: string; name: string; queue: string; defaultDepartment: string | null; connection: string; active: boolean; lastPolledAt: string | null }
+export interface DepartmentRow { id: string; name: string; queue: string; keywords: string[]; staffIds: string[]; active: boolean }
+export interface SupportSettings { mailboxes: MailboxRow[]; departments: DepartmentRow[]; staff: Person[] }
+export interface OrderTicket { id: string; number: number; subject: string; status: Status; department: string | null; ownerName: string | null }
+
+const EXPLAIN: Record<string, string> = {
+  staff_not_verified: 'Only a verified staff member can do this.',
+  bad_request: 'Some details are missing or not valid.',
+  bad_email: 'Enter the customer\'s email address.',
+  no_mailbox: 'Choose a mailbox.',
+  no_ticket: 'That ticket no longer exists.',
+  no_order: 'No order with that number was found.',
+  no_department: 'That department does not exist.',
+  no_staff: 'That person is not on the staff list yet.',
+};
+const say = (status: number, body: { error?: string; message?: string } | null) =>
+  (body?.error === 'no_permission' && body.message) || (body?.error && EXPLAIN[body.error]) || `The server answered with status ${status}.`;
+const failure = (e: unknown) => ({ ok: false as const, message: e instanceof Error ? e.message : String(e) });
+
+type Result<T> = Promise<{ ok: true; data: T } | { ok: false; message: string }>;
+const get = async <T,>(path: string, ok: (b: any) => boolean, fetchFn: typeof fetch): Result<T> => {
+  try {
+    const res = await callBackendResult(path, undefined, fetchFn);
+    const b = res.body as (T & { error?: string; message?: string }) | null;
+    return res.ok && b && ok(b) ? { ok: true, data: b as T } : { ok: false, message: say(res.status, b) };
+  } catch (e) { return failure(e); }
+};
+const post = async (path: string, body: unknown, fetchFn: typeof fetch): Promise<{ ok: true; body: any } | { ok: false; message: string }> => {
+  try {
+    const res = await callBackendResult(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }, fetchFn);
+    return res.ok ? { ok: true, body: res.body } : { ok: false, message: say(res.status, res.body as { error?: string; message?: string } | null) };
+  } catch (e) { return failure(e); }
+};
+
+export function ticketQueryString(q: TicketQuery): string {
+  const p = new URLSearchParams();
+  p.set('tab', q.tab);
+  if (q.queue) p.set('queue', q.queue);
+  if (q.department) p.set('department', q.department);
+  if (q.owner) p.set('owner', q.owner);
+  if (q.q.trim()) p.set('q', q.q.trim());
+  p.set('ps', String(q.ps));
+  p.set('page', String(q.page));
+  return p.toString();
+}
+
+export const loadTickets = (q: TicketQuery, fetchFn: typeof fetch = fetch) => get<TicketList>(`/api/support-tickets?${ticketQueryString(q)}`, (b) => Array.isArray(b.rows), fetchFn);
+export const loadTicket = (id: string, fetchFn: typeof fetch = fetch) => get<TicketDetail>(`/api/support-tickets/${encodeURIComponent(id)}`, (b) => Boolean(b.ticket), fetchFn);
+export const loadSupportSettings = (fetchFn: typeof fetch = fetch) => get<SupportSettings>('/api/support-settings', (b) => Array.isArray(b.mailboxes), fetchFn);
+export const loadOrderTickets = (orderNumber: string, fetchFn: typeof fetch = fetch) => get<{ tickets: OrderTicket[] }>(`/api/orders/${orderNumber}/tickets`, (b) => Array.isArray(b.tickets), fetchFn);
+
+export type TicketChange =
+  | { action: 'status'; status: Status } | { action: 'department'; department: string } | { action: 'owner'; staffId: string } | { action: 'take' }
+  | { action: 'note'; text: string } | { action: 'link'; orderName: string } | { action: 'unlink'; orderId: string };
+export const changeTicket = (id: string, change: TicketChange, fetchFn: typeof fetch = fetch) => post(`/api/support-tickets/${encodeURIComponent(id)}`, change, fetchFn);
+export const createTicket = (t: { mailboxId: string; customerEmail: string; customerName: string; subject: string; bodyText: string }, fetchFn: typeof fetch = fetch) => post('/api/support-tickets', t, fetchFn);
+export const saveDepartment = (d: { id: string; keywords: string; staffIds: string[]; active: boolean }, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { department: d }, fetchFn);
+export const saveMailbox = (m: { id: string; name: string; defaultDepartment: string; active: boolean }, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { mailbox: m }, fetchFn);
+
+const two = (n: number) => String(n).padStart(2, '0');
+/** "18/12/2026 14:05" in the browser's time. */
+export function when(iso: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : `${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()} ${two(d.getHours())}:${two(d.getMinutes())}`;
+}
+
+/** "12 min", "3 h", "2 days": how long ago. */
+export function ago(iso: string | null, now: number = Date.now()): string {
+  if (!iso) return '';
+  const mins = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000));
+  if (mins < 60) return `${mins} min`;
+  if (mins < 60 * 48) return `${Math.round(mins / 60)} h`;
+  return `${Math.round(mins / 1440)} days`;
+}
+
+/** A ticket waiting for a reply for more than a day shows red. */
+export const isLate = (row: Pick<TicketRow, 'waiting' | 'lastCustomerAt'>, now: number = Date.now()): boolean =>
+  row.waiting && Boolean(row.lastCustomerAt) && now - new Date(row.lastCustomerAt as string).getTime() > 24 * 3600 * 1000;

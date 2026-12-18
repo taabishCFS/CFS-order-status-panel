@@ -29,6 +29,7 @@ import AssignedStockBox from './AssignedStockBox.jsx';
 import StatusHistoryLink from './StatusHistoryLink.jsx';
 import EmailComposer from './EmailComposer.jsx';
 import EmailsSection from './EmailsSection.jsx';
+import OrderTicketsBox from './OrderTicketsBox.jsx';
 import ExpectedDateSection from './ExpectedDateSection.jsx';
 import BalanceReminderSection from './BalanceReminderSection.jsx';
 import ReviewSection from './ReviewSection.jsx';
@@ -349,6 +350,7 @@ export default function OrderDetailPage({ id, store = null, storeName = null }) 
       <div className="cfs-cols cfs-cols2">
         <Column>
           <InternalNotesSection id={id} verified={verified} />
+          <OrderTicketsBox id={id} />
           <EmailComposer id={id} verified={verified} canSend emails={emails} {...at("composer")} />
           <EmailsSection emails={emails} canRetry={Boolean(verified)} />
           <DamageSection id={id} lines={lines} verified={verified} />

@@ -14,6 +14,13 @@ export interface DashboardGroup {
 
 export const DASHBOARD_GROUPS: DashboardGroup[] = [
   {
+    heading: 'Support',
+    items: [
+      { href: '/support', title: 'Support tickets', description: 'Customer enquiries as tickets: department, owner and status, linked to their orders.', icon: 'email' },
+      { href: '/support-settings', title: 'Support settings', description: 'Which staff work each support department, the words that sort tickets, and the mailboxes.', icon: 'setting' },
+    ],
+  },
+  {
     heading: 'Orders',
     items: [
       { href: '/', title: 'Orders', description: 'Every order in one list. Open one to change its status, dates and notes.', icon: 'order' },
