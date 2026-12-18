@@ -1,6 +1,6 @@
 // The support tickets panel's database work: reading mail into tickets, finding the orders they are about, the ticket list and the changes
 // staff make (status, department, owner, notes). `db` is the app's client; pass scopedDb() when order reads should cover every linked store.
-import { ACTIVE, DEFAULT_DEPARTMENTS, DEFAULT_MAILBOXES, STATUSES, classifyDepartment, isAutoSender, isStatus, orderNumbersIn, pickOwner, statusAfterCustomerMessage } from "./support-rules.js";
+import { ACTIVE, DEFAULT_DEPARTMENTS, DEFAULT_MAILBOXES, STATUSES, blockingRule, classifyDepartment, cleanRulePattern, isAutoSender, isStatus, orderNumbersIn, pickOwner, statusAfterCustomerMessage } from "./support-rules.js";
 
 const MAX_TEXT = 20000;
 const MAX_SUBJECT = 300;
@@ -88,6 +88,11 @@ export async function ingestMessage(db, shop, input) {
   if (!threadKey || !customer) return { ok: false, error: "bad_request" };
   const own = (await db.supportMailbox.findMany({ where: { shop }, select: { address: true } })).map((m) => m.address);
   if (direction === "in" && isAutoSender(customer, own)) return { ok: true, skipped: "automatic_sender" };
+  if (direction === "in" && input.isBulk) return { ok: true, skipped: "bulk_mail" };
+  if (direction === "in" && !input.ignoreRules) {
+    const rule = blockingRule(await db.supportRule.findMany({ where: { shop } }), { from: customer, subject: input.subject });
+    if (rule) return { ok: true, skipped: "blocked_by_rule" };
+  }
 
   const sentAt = input.sentAt ? new Date(input.sentAt) : new Date();
   const subject = clip(input.subject, MAX_SUBJECT).trim() || "(no subject)";
@@ -319,10 +324,12 @@ export async function changeTicket(db, shop, id, change, actor) {
 /** The mailboxes and departments for the settings page. */
 export async function getSupportSettings(db, shop) {
   await ensureDefaults(db, shop);
-  const [mailboxes, departments, staff] = await Promise.all([
+  const [mailboxes, departments, staff, rules] = await Promise.all([
     db.supportMailbox.findMany({ where: { shop }, orderBy: { createdAt: "asc" } }), db.supportDepartment.findMany({ where: { shop }, orderBy: { name: "asc" } }), listPeople(db, shop),
+    db.supportRule.findMany({ where: { shop }, orderBy: { createdAt: "asc" } }),
   ]);
   return {
+    rules: rules.map((r) => ({ id: r.id, kind: r.kind, pattern: r.pattern, note: r.note })),
     mailboxes: mailboxes.map((m) => ({ id: m.id, address: m.address, name: m.name, queue: m.queue, defaultDepartment: m.defaultDepartment, connection: m.connection, active: m.active, lastPolledAt: m.lastPolledAt })),
     departments: departments.map((d) => ({ id: d.id, name: d.name, queue: d.queue, keywords: d.keywords, staffIds: d.staffIds, active: d.active })),
     staff,
@@ -351,4 +358,22 @@ export async function saveMailbox(db, shop, change) {
   if (dept && !(await db.supportDepartment.findFirst({ where: { shop, name: dept } }))) return { ok: false, error: "no_department" };
   await db.supportMailbox.update({ where: { id: m.id }, data: { name, defaultDepartment: dept || null, active: change.active !== false } });
   return { ok: true };
+}
+
+const RULE_LIMIT = 200;
+/** Add a "never make a ticket from this" rule. change = { kind: "sender" | "subject", pattern, note? }. */
+export async function addRule(db, shop, change, actor) {
+  const kind = change?.kind === "subject" ? "subject" : change?.kind === "sender" ? "sender" : null;
+  const pattern = kind ? cleanRulePattern(kind, change.pattern) : null;
+  if (!kind || !pattern) return { ok: false, error: "bad_request" };
+  if (kind === "sender" && !/^[^@\s]*@?[^@\s]+\.[^@\s]+$/.test(pattern)) return { ok: false, error: "bad_request" };
+  if ((await db.supportRule.count({ where: { shop } })) >= RULE_LIMIT) return { ok: false, error: "too_many" };
+  if (await db.supportRule.findFirst({ where: { shop, kind, pattern } })) return { ok: true };
+  await db.supportRule.create({ data: { shop, kind, pattern, note: clip(change.note, 120), createdBy: actor?.name ?? null } });
+  return { ok: true };
+}
+
+export async function removeRule(db, shop, id) {
+  const done = await db.supportRule.deleteMany({ where: { shop, id: String(id ?? "") } });
+  return done.count ? { ok: true } : { ok: false, error: "no_rule" };
 }

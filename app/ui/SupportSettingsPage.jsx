@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import LegacyButton from './LegacyButton.jsx';
 import { useStaff } from './useStaff';
-import { loadSupportSettings, saveDepartment, saveMailbox, when } from './support';
+import { addRule, loadSupportSettings, removeRule, saveDepartment, saveMailbox, when } from './support';
 
 // Support settings: which mailboxes the team reads, and for each department the staff who work it and the words that sort mail into it.
 export default function SupportSettingsPage() {
@@ -11,6 +11,7 @@ export default function SupportSettingsPage() {
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(null);
   const [edits, setEdits] = useState({});
+  const [rule, setRule] = useState({ kind: 'sender', pattern: '', note: '' });
 
   const load = useCallback(async () => {
     const r = await loadSupportSettings();
@@ -30,6 +31,11 @@ export default function SupportSettingsPage() {
     if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
     setNotice({ tone: 'success', text });
     await load();
+  }
+
+  async function newRule() {
+    await run('rule', () => addRule(rule), 'Rule added.');
+    setRule((r) => ({ ...r, pattern: '', note: '' }));
   }
 
   const verified = Boolean(staff);
@@ -60,6 +66,26 @@ export default function SupportSettingsPage() {
               </div>
             );
           })}
+        </s-stack>
+      </s-section>
+      <s-section heading="Mail that never becomes a ticket">
+        <s-stack gap="base">
+          <s-text>Suppliers, carriers, newsletters and our own order emails are not customers. Add a sender (an address such as news@shop.com, or a whole domain such as shop.com) or words in the subject. Mail from our own addresses, no-reply senders and bulk mail is already skipped.</s-text>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 12, alignItems: 'end' }}>
+            <s-select label="Rule on" value={rule.kind} onChange={(e) => setRule((r) => ({ ...r, kind: e.currentTarget.value }))}>
+              <s-option value="sender">Sender (address or domain)</s-option><s-option value="subject">Words in the subject</s-option>
+            </s-select>
+            <s-text-field label={rule.kind === 'sender' ? 'Address or domain' : 'Words'} value={rule.pattern} onInput={(e) => setRule((r) => ({ ...r, pattern: e.currentTarget.value }))} />
+            <s-text-field label="Note (optional)" value={rule.note} onInput={(e) => setRule((r) => ({ ...r, note: e.currentTarget.value }))} />
+          </div>
+          <div><LegacyButton tone="navy" onClick={newRule} loading={busy === 'rule' || undefined} disabled={!verified || !rule.pattern.trim() || undefined}>Add rule</LegacyButton></div>
+          {(data?.rules ?? []).length === 0 && <s-text color="subdued">No rules yet.</s-text>}
+          {(data?.rules ?? []).map((r) => (
+            <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', borderTop: '1px solid #ececec', paddingTop: 8 }}>
+              <span><strong>{r.kind === 'sender' ? 'Sender' : 'Subject'}</strong> {r.pattern}{r.note ? <span style={{ color: '#52606d' }}> · {r.note}</span> : null}</span>
+              <LegacyButton tone="grey" onClick={() => run(`rm-${r.id}`, () => removeRule(r.id), 'Rule removed.')} loading={busy === `rm-${r.id}` || undefined} disabled={!verified || undefined}>Remove</LegacyButton>
+            </div>
+          ))}
         </s-stack>
       </s-section>
       <s-section heading="Departments">

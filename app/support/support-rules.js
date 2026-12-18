@@ -86,3 +86,24 @@ export function pickOwner(staff, open) {
 
 /** The status after a new customer message: a closed, resolved or pending ticket is opened again; New and Open stay. */
 export const statusAfterCustomerMessage = (status) => (status === "new" || status === "open" ? status : "open");
+
+/** What staff type for a rule, cleaned up: an address or domain in lower case without a leading "*@" or "@", or the subject words. null when empty. */
+export function cleanRulePattern(kind, text) {
+  let t = String(text ?? "").trim().toLowerCase().slice(0, 120);
+  if (kind === "sender") t = t.replace(/^\*?@/, "").replace(/^<|>$/g, "");
+  return t || null;
+}
+
+/** The first rule that says this mail is not a ticket, or null. rules = [{ kind, pattern }]. A sender rule is a whole address or a domain (also its sub-domains). */
+export function blockingRule(rules, { from, subject }) {
+  const addr = String(from ?? "").trim().toLowerCase();
+  const domain = addr.includes("@") ? addr.split("@").pop() : addr;
+  const subj = String(subject ?? "").toLowerCase();
+  for (const r of rules ?? []) {
+    const p = String(r.pattern ?? "").toLowerCase();
+    if (!p) continue;
+    if (r.kind === "sender" && (p.includes("@") ? addr === p : domain === p || domain.endsWith(`.${p}`))) return r;
+    if (r.kind === "subject" && subj.includes(p)) return r;
+  }
+  return null;
+}

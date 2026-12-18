@@ -27,7 +27,8 @@ export interface TicketDetail {
 export interface TicketQuery { tab: string; queue: string; department: string; owner: string; q: string; page: number; ps: number }
 export interface MailboxRow { id: string; address: string; name: string; queue: string; defaultDepartment: string | null; connection: string; active: boolean; lastPolledAt: string | null }
 export interface DepartmentRow { id: string; name: string; queue: string; keywords: string[]; staffIds: string[]; active: boolean }
-export interface SupportSettings { mailboxes: MailboxRow[]; departments: DepartmentRow[]; staff: Person[] }
+export interface RuleRow { id: string; kind: 'sender' | 'subject'; pattern: string; note: string }
+export interface SupportSettings { mailboxes: MailboxRow[]; departments: DepartmentRow[]; staff: Person[]; rules: RuleRow[] }
 export interface OrderTicket { id: string; number: number; subject: string; status: Status; department: string | null; ownerName: string | null }
 
 const EXPLAIN: Record<string, string> = {
@@ -39,6 +40,8 @@ const EXPLAIN: Record<string, string> = {
   no_order: 'No order with that number was found.',
   no_department: 'That department does not exist.',
   no_staff: 'That person is not on the staff list yet.',
+  too_many: 'There are too many rules. Remove some first.',
+  no_rule: 'That rule no longer exists.',
 };
 const say = (status: number, body: { error?: string; message?: string } | null) =>
   (body?.error === 'no_permission' && body.message) || (body?.error && EXPLAIN[body.error]) || `The server answered with status ${status}.`;
@@ -82,6 +85,8 @@ export type TicketChange =
 export const changeTicket = (id: string, change: TicketChange, fetchFn: typeof fetch = fetch) => post(`/api/support-tickets/${encodeURIComponent(id)}`, change, fetchFn);
 export const createTicket = (t: { mailboxId: string; customerEmail: string; customerName: string; subject: string; bodyText: string }, fetchFn: typeof fetch = fetch) => post('/api/support-tickets', t, fetchFn);
 export const saveDepartment = (d: { id: string; keywords: string; staffIds: string[]; active: boolean }, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { department: d }, fetchFn);
+export const addRule = (r: { kind: 'sender' | 'subject'; pattern: string; note: string }, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { rule: r }, fetchFn);
+export const removeRule = (id: string, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { removeRule: id }, fetchFn);
 export const saveMailbox = (m: { id: string; name: string; defaultDepartment: string; active: boolean }, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { mailbox: m }, fetchFn);
 
 const two = (n: number) => String(n).padStart(2, '0');

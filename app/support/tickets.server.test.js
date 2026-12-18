@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fakeSupportDb } from "./fake-db.js";
-import { changeTicket, createManualTicket, ensureDefaults, getSupportSettings, getTicket, ingestMessage, listTickets, matchOrders, parseTicketParams, saveDepartment, saveMailbox, ticketsForOrder } from "./tickets.server.js";
+import { addRule, changeTicket, createManualTicket, removeRule, ensureDefaults, getSupportSettings, getTicket, ingestMessage, listTickets, matchOrders, parseTicketParams, saveDepartment, saveMailbox, ticketsForOrder } from "./tickets.server.js";
 
 const SHOP = "hub.myshopify.com";
 const orders = [
@@ -140,5 +140,25 @@ describe("support tickets", () => {
     expect(await saveMailbox(db, SHOP, { id: s.mailboxes[0].id, defaultDepartment: "Refund", active: true })).toEqual({ ok: true });
     expect(await saveMailbox(db, SHOP, { id: s.mailboxes[0].id, defaultDepartment: "Nope" })).toEqual({ ok: false, error: "no_department" });
     expect(await saveDepartment(db, SHOP, { id: "x" })).toEqual({ ok: false, error: "no_department" });
+  });
+
+  it("skips mail a rule blocks, and bulk mail, but keeps taking everyone else", async () => {
+    expect(await addRule(db, SHOP, { kind: "sender", pattern: "@Supplier.com", note: "supplier" }, { name: "Ann" })).toEqual({ ok: true });
+    expect(await addRule(db, SHOP, { kind: "sender", pattern: "supplier.com" }, null)).toEqual({ ok: true });
+    expect(await addRule(db, SHOP, { kind: "subject", pattern: "Newsletter" }, null)).toEqual({ ok: true });
+    expect(db.supportRule.rows).toHaveLength(2);
+    expect(await ingestMessage(db, SHOP, mail({ threadKey: "s", externalId: "s", from: "sales@supplier.com" }))).toMatchObject({ skipped: "blocked_by_rule" });
+    expect(await ingestMessage(db, SHOP, mail({ threadKey: "n", externalId: "n", subject: "Our NEWSLETTER" }))).toMatchObject({ skipped: "blocked_by_rule" });
+    expect(await ingestMessage(db, SHOP, mail({ threadKey: "b", externalId: "b", isBulk: true }))).toMatchObject({ skipped: "bulk_mail" });
+    expect(db.supportTicket.rows).toHaveLength(0);
+    expect(await ingestMessage(db, SHOP, mail({ threadKey: "ok", externalId: "ok" }))).toMatchObject({ created: true });
+    expect(await removeRule(db, SHOP, db.supportRule.rows[0].id)).toEqual({ ok: true });
+    expect(await removeRule(db, SHOP, "nope")).toEqual({ ok: false, error: "no_rule" });
+  });
+
+  it("refuses rules that are empty or not an address or domain", async () => {
+    expect(await addRule(db, SHOP, { kind: "sender", pattern: "not an address" }, null)).toEqual({ ok: false, error: "bad_request" });
+    expect(await addRule(db, SHOP, { kind: "subject", pattern: " " }, null)).toEqual({ ok: false, error: "bad_request" });
+    expect(await addRule(db, SHOP, { kind: "other", pattern: "x.com" }, null)).toEqual({ ok: false, error: "bad_request" });
   });
 });

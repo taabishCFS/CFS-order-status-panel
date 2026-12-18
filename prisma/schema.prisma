@@ -1072,3 +1072,16 @@ model SupportEvent {
 
   @@index([shop, ticketId])
 }
+
+// A "never make a ticket from this" rule. kind "sender": an address (sam@x.com), a domain (x.com or @x.com). kind "subject": words in the subject.
+model SupportRule {
+  id        String   @id @default(cuid())
+  shop      String
+  kind      String
+  pattern   String
+  note      String   @default("")
+  createdBy String?
+  createdAt DateTime @default(now())
+
+  @@unique([shop, kind, pattern])
+}

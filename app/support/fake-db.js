@@ -46,6 +46,7 @@ export function fakeSupportDb(seed = {}) {
     supportMessage: table([], { externalId: null }),
     supportTicketOrder: table([]),
     supportEvent: table([], { detail: "" }),
+    supportRule: table([], { note: "" }),
     order: table(seed.orders ?? []),
     staffMember: table(seed.staff ?? []),
   };

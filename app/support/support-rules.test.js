@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyDepartment, isAutoSender, orderNumbersIn, pickOwner, plainSubject, statusAfterCustomerMessage } from "./support-rules.js";
+import { blockingRule, classifyDepartment, cleanRulePattern, isAutoSender, orderNumbersIn, pickOwner, plainSubject, statusAfterCustomerMessage } from "./support-rules.js";
 
 describe("support rules", () => {
   it("finds order numbers written several ways, each once", () => {
@@ -34,5 +34,20 @@ describe("support rules", () => {
   });
   it("strips Re: and Fwd: from subjects", () => {
     expect(plainSubject("RE: Fwd: Where is my order?")).toBe("where is my order?");
+  });
+
+  it("blocks mail by an exact address, a domain with its sub-domains, or words in the subject", () => {
+    const rules = [{ kind: "sender", pattern: "news@shop.com" }, { kind: "sender", pattern: "carrier.co.uk" }, { kind: "subject", pattern: "your parcel" }];
+    expect(blockingRule(rules, { from: "News@Shop.com", subject: "Hi" })).toBe(rules[0]);
+    expect(blockingRule(rules, { from: "other@shop.com", subject: "Hi" })).toBeNull();
+    expect(blockingRule(rules, { from: "x@alerts.carrier.co.uk", subject: "Hi" })).toBe(rules[1]);
+    expect(blockingRule(rules, { from: "x@notcarrier.co.uk", subject: "Hi" })).toBeNull();
+    expect(blockingRule(rules, { from: "sam@gmail.com", subject: "Where is YOUR PARCEL" })).toBe(rules[2]);
+  });
+  it("cleans what is typed for a rule", () => {
+    expect(cleanRulePattern("sender", " *@Shop.com ")).toBe("shop.com");
+    expect(cleanRulePattern("sender", "@shop.com")).toBe("shop.com");
+    expect(cleanRulePattern("subject", "  Out of Office ")).toBe("out of office");
+    expect(cleanRulePattern("subject", "   ")).toBeNull();
   });
 });
