@@ -62,16 +62,17 @@ const table = (items) => `<table width="100%" cellpadding="0" cellspacing="0" bo
 ${items.map((i) => `<tr style="${i.delayed ? "background:#fff5f5;" : ""}"><td valign="top" style="${TH}">${esc(i.name)}${i.options ? `<br><span style="font-size:12px;color:#666;">${esc(i.options)}</span>` : ""}</td><td align="center" valign="top" style="${TH}">${esc(i.qty)}</td><td align="center" valign="top" style="${TH}${i.delayed ? "color:#cc0000;font-weight:bold;" : ""}">${esc(i.eta)}</td></tr>`).join("")}
 </table>`;
 
-/** The three old bodies. `siteName` is the brand's full name; the refund offer paragraphs are for CFS only, as before. */
+/**
+ * The three old bodies. `siteName` is the brand's full name. The old app put the refund offer paragraphs in the email for CFS only (always 75%);
+ * for now every site uses the Choice wording, so every site gets them (75% unless staff chose the 50% condition). `siteCode` is kept for when sites get their own wording.
+ */
 export function updateBody({ kind, firstName, orderNumber, items, siteName, siteCode, percent = 75 }) {
   const hello = `<p>Dear <strong>${esc(firstName)}</strong>,</p>\n<p>Hope you are well. We have an update regarding your Order No. <strong>${esc(orderNumber)}</strong>.</p>`;
   if (kind === "refund") {
-    const offer = siteCode === DEFAULT_SITE_CODE
-      ? `<p>As soon as your order is available in stock, we will be in touch to book in a delivery.</p>
+    const offer = `<p>As soon as your order is available in stock, we will be in touch to book in a delivery.</p>
 <p>This situation is beyond our control as there is no stock in the UK. We sincerely apologise for the inconvenience caused.</p>
 <p>To win your confidence back, we can offer to refund you <strong>${percent}%</strong> of the order value and keep the remaining <strong>${100 - percent}%</strong> as a deposit towards your order. Upon arrival of your goods you can pay the balance before delivery.</p>
-<p>Please let us know how you wish to proceed.</p>`
-      : "";
+<p>Please let us know how you wish to proceed.</p>`;
     return `${hello}
 <p>Our suppliers have informed us that due to a container delay, the item(s) you have ordered are currently <strong>out of stock</strong>.</p>
 <p>Below are the expected dates:</p>

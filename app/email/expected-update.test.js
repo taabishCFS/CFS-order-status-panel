@@ -37,7 +37,9 @@ describe("updateBody", () => {
     const half = updateBody({ kind: "refund", firstName: "Sam", orderNumber: "#1001", items: items(true), siteName: "Choice Furniture Superstore", siteCode: "CFS", percent: 50 });
     expect(half).toContain("refund you <strong>50%</strong>");
     expect(half).toContain("remaining <strong>50%</strong>");
-    expect(body("refund", "TFS")).not.toContain("75%");
+    // every site uses the Choice wording for now
+    expect(body("refund", "TFS")).toContain("refund you <strong>75%</strong>");
+    expect(body("refund", "UD")).toContain("refund you <strong>75%</strong>");
     expect(body("part")).toContain("part delivery");
   });
 });

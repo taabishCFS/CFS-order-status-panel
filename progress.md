@@ -758,3 +758,7 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Phone layout confirmed (2026-12-18):** user checked it on the phone view after the v196 deploy; works.
 
 - **Scenario test fixes (2026-12-18, guide v198):** viewOnly gating removed from OrdersByOrder/OrdersByBrand ticks and Lines; StaffMember.email + aliases (migration 20261238090000) merge one person across stores (recordStaff/mergeStaff/rowFor, staffFromSession returns email); isDelayedItem makes a 50/75% refund condition force the refund email. docs/scenario-scorecard.md rows 1-5, 18 updated.
+
+- **Refund offer for every site (2026-12-18, guide v199):** updateBody `offer` flag; a chosen 50/75% condition adds the offer paragraphs for non-CFS sites too (old app: CFS only, always 75%).
+
+- **All sites use the Choice refund wording (2026-12-18, guide v199, replaces the condition-only rule):** updateBody always includes the offer paragraphs; percent 50 when condition 50percRefund else 75.
