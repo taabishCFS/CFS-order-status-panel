@@ -5,7 +5,7 @@ import { useStaff } from './useStaff';
 import { StatusBadge } from './SupportTicketsPage.jsx';
 import { STATUS_LABEL, changeTicket, loadTicket, when } from './support';
 
-const KIND = { created: 'Created', assigned: 'Owner', status: 'Status', department: 'Department', note: 'Note added', linked: 'Order linked', unlinked: 'Order unlinked', reopened: 'Reopened' };
+const KIND = { created: 'Created', assigned: 'Owner', status: 'Status', department: 'Department', note: 'Note added', linked: 'Order linked', unlinked: 'Order unlinked', reopened: 'Reopened', merged: 'Merged' };
 
 // One ticket: the conversation, who owns it, its status and department, the orders it is about, internal notes and the history.
 export default function SupportTicketPage({ id }) {
@@ -16,6 +16,7 @@ export default function SupportTicketPage({ id }) {
   const [busy, setBusy] = useState(null);
   const [note, setNote] = useState('');
   const [orderName, setOrderName] = useState('');
+  const [mergeInto, setMergeInto] = useState('');
 
   const load = useCallback(async () => {
     const r = await loadTicket(id);
@@ -42,6 +43,7 @@ export default function SupportTicketPage({ id }) {
       {error && <s-banner tone="critical" heading="Could not load the ticket">{error}</s-banner>}
       {notice && <s-banner tone={notice.tone} dismissible onDismiss={() => setNotice(null)}>{notice.text}</s-banner>}
       {!verified && staff !== undefined && <s-banner tone="warning">Shopify did not say who is signed in, so changes are switched off.</s-banner>}
+      {t?.mergedInto && <s-banner tone="info">This ticket was merged into <s-link href={`/support/${t.mergedInto.id}`}>ticket #{t.mergedInto.number}</s-link>. Its messages are there now.</s-banner>}
       {t && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 16, alignItems: 'start' }}>
           <div style={{ display: 'grid', gap: 16, gridColumn: 'span 2', minWidth: 0 }}>
@@ -98,6 +100,15 @@ export default function SupportTicketPage({ id }) {
                 <div><LegacyButton tone="navy" onClick={() => act('link', { action: 'link', orderName }, () => setOrderName(''))} loading={busy === 'link' || undefined} disabled={!verified || !orderName.trim() || undefined}>Link order</LegacyButton></div>
               </s-stack>
             </s-section>
+            {!t.mergedInto && (
+              <s-section heading="Merge">
+                <s-stack gap="base">
+                  <s-text color="subdued">The same customer wrote twice? Move this ticket's messages and orders into another ticket. This one is then closed and hidden from the lists.</s-text>
+                  <s-text-field label="Merge into ticket number" placeholder="For example 12" value={mergeInto} onInput={(e) => setMergeInto(e.currentTarget.value)} />
+                  <div><LegacyButton tone="navy" onClick={() => act('merge', { action: 'merge', into: mergeInto }, () => { window.location.href = `/support`; })} loading={busy === 'merge' || undefined} disabled={!verified || !mergeInto.trim() || undefined}>Merge</LegacyButton></div>
+                </s-stack>
+              </s-section>
+            )}
             <s-section heading="History">
               <s-stack gap="small">
                 {data.events.map((e) => (

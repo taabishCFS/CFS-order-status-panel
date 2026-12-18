@@ -786,3 +786,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **remaining-work.md marked (2026-12-18):** B1, B2, B3, B7, B10 and A1 marked DONE; the file is now kept up to date as each item finishes.
 
 - **Order Reports CSV order number (2026-12-18, guide v207):** csvOrderNo in order-reports.server.js adds the site code to a bare number. B9 marked DONE. B4 (order page gap) waiting on a screenshot to see which gap.
+
+- **Support extras (2026-12-18, guide v208):** addMailbox/addDepartment, department rename cascades, merge action (SupportTicket.mergedIntoId, migration 20261242090000, thread follows the merge), ticket events in listActivity (4th arg supportShop). B11 marked DONE.

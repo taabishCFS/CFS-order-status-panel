@@ -29,6 +29,7 @@ function table(rows, defaults = {}, auto = null) {
     count: async ({ where } = {}) => rows.filter((r) => match(r, where)).length,
     create: async ({ data }) => { const row = { ...defaults, id: `id${rows.length + 1}`, ...(auto ? { [auto]: ++n } : {}), ...data }; rows.push(row); return { ...row }; },
     update: async ({ where, data }) => { const r = rows.find((x) => match(x, where)); Object.assign(r, data); return { ...r }; },
+    updateMany: async ({ where, data }) => { const hit = rows.filter((x) => match(x, where)); hit.forEach((r) => Object.assign(r, data)); return { count: hit.length }; },
     deleteMany: async ({ where }) => { const keep = rows.filter((r) => !match(r, where)); const count = rows.length - keep.length; rows.length = 0; rows.push(...keep); return { count }; },
     groupBy: async ({ by, where }) => {
       const groups = new Map();

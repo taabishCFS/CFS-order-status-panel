@@ -33,7 +33,7 @@ Legend: **DONE** = finished (with the guide version); **OPEN** = still to do. Ma
 | B8 | OPEN Prisma 7 upgrade, then vitest 5 | After the trial. Plan in `docs/audit-2026-12-17.md` |
 | B9 | **DONE (v207)** Order Reports CSV shows `CFS1052` for dev-store orders | Same as the lists; live orders already read `UD3304` |
 | B10 | **DONE (v203-v206)** Support tickets panel: list, ticket page, auto-assign to fewest tickets, manual assign, sender rules, website form entry, reports | Needs migrations 20261240090000 and 20261241090000 and `SUPPORT_INTAKE_TOKEN` on Render |
-| B11 | OPEN Support extras: add/rename mailboxes and departments, merge tickets, ticket changes in the order history | |
+| B11 | **DONE (v208)** Support extras: add mailboxes and departments, rename a department, merge tickets, ticket changes in the order's Activity log | Needs migration 20261242090000 |
 | B12 | OPEN Support mailbox connection, replying from the app, importing old emails | Blocked on how each address reaches the team |
 
 ## C. Blocked on a staff answer or sample (from `questions-for-admin-head`)

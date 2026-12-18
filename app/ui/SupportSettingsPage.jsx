@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import LegacyButton from './LegacyButton.jsx';
 import { useStaff } from './useStaff';
-import { addRule, loadSupportSettings, removeRule, saveDepartment, saveMailbox, when } from './support';
+import { addDepartment, addMailbox, addRule, loadSupportSettings, removeRule, saveDepartment, saveMailbox, when } from './support';
 
 // Support settings: which mailboxes the team reads, and for each department the staff who work it and the words that sort mail into it.
 export default function SupportSettingsPage() {
@@ -12,6 +12,8 @@ export default function SupportSettingsPage() {
   const [busy, setBusy] = useState(null);
   const [edits, setEdits] = useState({});
   const [rule, setRule] = useState({ kind: 'sender', pattern: '', note: '' });
+  const [newBox, setNewBox] = useState({ address: '', name: '', queue: 'support', defaultDepartment: '' });
+  const [newDept, setNewDept] = useState({ name: '', queue: 'support' });
 
   const load = useCallback(async () => {
     const r = await loadSupportSettings();
@@ -19,7 +21,7 @@ export default function SupportSettingsPage() {
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  const dep = (d) => ({ keywords: d.keywords.join(', '), staffIds: d.staffIds, active: d.active, ...(edits[d.id] ?? {}) });
+  const dep = (d) => ({ name: d.name, keywords: d.keywords.join(', '), staffIds: d.staffIds, active: d.active, ...(edits[d.id] ?? {}) });
   const setDep = (d, patch) => setEdits((e) => ({ ...e, [d.id]: { ...dep(d), ...patch } }));
   const box = (m) => ({ name: m.name, defaultDepartment: m.defaultDepartment ?? '', active: m.active, ...(edits[m.id] ?? {}) });
   const setBox = (m, patch) => setEdits((e) => ({ ...e, [m.id]: { ...box(m), ...patch } }));
@@ -36,6 +38,15 @@ export default function SupportSettingsPage() {
   async function newRule() {
     await run('rule', () => addRule(rule), 'Rule added.');
     setRule((r) => ({ ...r, pattern: '', note: '' }));
+  }
+
+  async function createBox() {
+    await run('newbox', () => addMailbox(newBox), 'Mailbox added.');
+    setNewBox((b) => ({ ...b, address: '', name: '' }));
+  }
+  async function createDept() {
+    await run('newdept', () => addDepartment(newDept), 'Department added.');
+    setNewDept((d) => ({ ...d, name: '' }));
   }
 
   const verified = Boolean(staff);
@@ -66,6 +77,21 @@ export default function SupportSettingsPage() {
               </div>
             );
           })}
+          <div style={{ border: '1px dashed #b8c0cc', borderRadius: 8, padding: 14, display: 'grid', gap: 10 }}>
+            <strong>Add a mailbox</strong>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 12 }}>
+              <s-text-field label="Address" value={newBox.address} onInput={(ev) => setNewBox((b) => ({ ...b, address: ev.currentTarget.value }))} />
+              <s-text-field label="Name" value={newBox.name} onInput={(ev) => setNewBox((b) => ({ ...b, name: ev.currentTarget.value }))} />
+              <s-select label="Kind" value={newBox.queue} onChange={(ev) => setNewBox((b) => ({ ...b, queue: ev.currentTarget.value }))}>
+                <s-option value="support">Support</s-option><s-option value="sales">Sales enquiries</s-option>
+              </s-select>
+              <s-select label="Default department" value={newBox.defaultDepartment} onChange={(ev) => setNewBox((b) => ({ ...b, defaultDepartment: ev.currentTarget.value }))}>
+                <s-option value="">Sort by the words in the email</s-option>
+                {(data?.departments ?? []).map((d) => <s-option key={d.id} value={d.name}>{d.name}</s-option>)}
+              </s-select>
+            </div>
+            <div><LegacyButton tone="navy" onClick={createBox} loading={busy === 'newbox' || undefined} disabled={!verified || !newBox.address.trim() || undefined}>Add mailbox</LegacyButton></div>
+          </div>
         </s-stack>
       </s-section>
       <s-section heading="Mail that never becomes a ticket">
@@ -95,7 +121,8 @@ export default function SupportSettingsPage() {
             const e = dep(d);
             return (
               <div key={d.id} style={{ border: '1px solid #dcdcdc', borderRadius: 8, padding: 14, display: 'grid', gap: 10 }}>
-                <div><strong>{d.name}</strong> <span style={{ color: '#52606d' }}>· {d.queue === 'sales' ? 'sales enquiries' : 'support'}</span></div>
+                <div><span style={{ color: '#52606d' }}>{d.queue === 'sales' ? 'Sales enquiries' : 'Support'}</span></div>
+                <s-text-field label="Name (renaming also renames it on its tickets)" value={e.name} onInput={(ev) => setDep(d, { name: ev.currentTarget.value })} />
                 <s-text-field label="Keywords" value={e.keywords} onInput={(ev) => setDep(d, { keywords: ev.currentTarget.value })} />
                 <div>
                   <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>Staff who work this department</div>
@@ -116,6 +143,16 @@ export default function SupportSettingsPage() {
               </div>
             );
           })}
+          <div style={{ border: '1px dashed #b8c0cc', borderRadius: 8, padding: 14, display: 'grid', gap: 10 }}>
+            <strong>Add a department</strong>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 12 }}>
+              <s-text-field label="Name" value={newDept.name} onInput={(ev) => setNewDept((d) => ({ ...d, name: ev.currentTarget.value }))} />
+              <s-select label="Kind" value={newDept.queue} onChange={(ev) => setNewDept((d) => ({ ...d, queue: ev.currentTarget.value }))}>
+                <s-option value="support">Support</s-option><s-option value="sales">Sales enquiries</s-option>
+              </s-select>
+            </div>
+            <div><LegacyButton tone="navy" onClick={createDept} loading={busy === 'newdept' || undefined} disabled={!verified || !newDept.name.trim() || undefined}>Add department</LegacyButton></div>
+          </div>
         </s-stack>
       </s-section>
     </s-page>

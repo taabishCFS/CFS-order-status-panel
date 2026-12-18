@@ -22,7 +22,7 @@ export interface TicketMessage { id: string; direction: 'in' | 'out' | 'note'; f
 export interface TicketOrder { orderId: string; orderShop: string; orderName: string; matchedBy: string }
 export interface TicketEvent { id: string; at: string; actorName: string; kind: string; detail: string }
 export interface TicketDetail {
-  ticket: TicketRow & { mailbox: { address: string; name: string } | null }; messages: TicketMessage[]; orders: TicketOrder[]; events: TicketEvent[]; departments: DepartmentRef[]; staff: Person[];
+  ticket: TicketRow & { mailbox: { address: string; name: string } | null; mergedInto: { id: string; number: number } | null }; messages: TicketMessage[]; orders: TicketOrder[]; events: TicketEvent[]; departments: DepartmentRef[]; staff: Person[];
 }
 export interface TicketQuery { tab: string; queue: string; department: string; owner: string; q: string; page: number; ps: number }
 export interface MailboxRow { id: string; address: string; name: string; queue: string; defaultDepartment: string | null; connection: string; active: boolean; lastPolledAt: string | null }
@@ -41,6 +41,9 @@ const EXPLAIN: Record<string, string> = {
   no_department: 'That department does not exist.',
   no_staff: 'That person is not on the staff list yet.',
   too_many: 'There are too many rules. Remove some first.',
+  name_taken: 'That name or address is already used.',
+  same_ticket: 'A ticket cannot be merged into itself.',
+  already_merged: 'One of the tickets is already merged into another.',
   no_rule: 'That rule no longer exists.',
 };
 const say = (status: number, body: { error?: string; message?: string } | null) =>
@@ -81,10 +84,12 @@ export const loadOrderTickets = (orderNumber: string, fetchFn: typeof fetch = fe
 
 export type TicketChange =
   | { action: 'status'; status: Status } | { action: 'department'; department: string } | { action: 'owner'; staffId: string } | { action: 'take' }
-  | { action: 'note'; text: string } | { action: 'link'; orderName: string } | { action: 'unlink'; orderId: string };
+  | { action: 'note'; text: string } | { action: 'link'; orderName: string } | { action: 'unlink'; orderId: string } | { action: 'merge'; into: string };
 export const changeTicket = (id: string, change: TicketChange, fetchFn: typeof fetch = fetch) => post(`/api/support-tickets/${encodeURIComponent(id)}`, change, fetchFn);
 export const createTicket = (t: { mailboxId: string; customerEmail: string; customerName: string; subject: string; bodyText: string }, fetchFn: typeof fetch = fetch) => post('/api/support-tickets', t, fetchFn);
-export const saveDepartment = (d: { id: string; keywords: string; staffIds: string[]; active: boolean }, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { department: d }, fetchFn);
+export const addDepartment = (d: { name: string; queue: string }, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { newDepartment: d }, fetchFn);
+export const addMailbox = (m: { address: string; name: string; queue: string; defaultDepartment: string }, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { newMailbox: m }, fetchFn);
+export const saveDepartment = (d: { id: string; name?: string; keywords: string; staffIds: string[]; active: boolean }, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { department: d }, fetchFn);
 export const addRule = (r: { kind: 'sender' | 'subject'; pattern: string; note: string }, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { rule: r }, fetchFn);
 export const removeRule = (id: string, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { removeRule: id }, fetchFn);
 export const saveMailbox = (m: { id: string; name: string; defaultDepartment: string; active: boolean }, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { mailbox: m }, fetchFn);

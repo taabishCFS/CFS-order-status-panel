@@ -99,6 +99,8 @@ export async function ingestMessage(db, shop, input) {
   const bodyText = clip(input.bodyText, MAX_TEXT);
   let ticket = await db.supportTicket.findFirst({ where: { shop, mailboxId: mailbox.id, threadKey } });
   let created = false;
+  // Mail on a thread that was merged into another ticket joins that ticket.
+  if (ticket?.mergedIntoId) ticket = (await db.supportTicket.findFirst({ where: { shop, id: ticket.mergedIntoId } })) ?? ticket;
 
   if (ticket && input.externalId) {
     const same = await db.supportMessage.findFirst({ where: { shop, ticketId: ticket.id, externalId: input.externalId }, select: { id: true } });
@@ -168,7 +170,7 @@ export const PAGE_SIZE = 20;
 
 /** The filter for the ticket list from { tab, queue, department, owner, q, staffId }. tab: a status, "active" (the default), "all", "mine" or "unassigned". */
 export function ticketWhere(shop, p) {
-  const where = { shop };
+  const where = { shop, mergedIntoId: null };
   const tab = p.tab ?? "active";
   if (TABS[tab]) where.status = { in: TABS[tab] };
   else if (tab === "active") where.status = { in: ACTIVE };
@@ -240,8 +242,9 @@ export async function getTicket(db, shop, id) {
     db.supportDepartment.findMany({ where: { shop, active: true }, orderBy: { name: "asc" } }),
     listPeople(db, shop),
   ]);
+  const into = t.mergedIntoId ? await db.supportTicket.findFirst({ where: { shop, id: t.mergedIntoId } }) : null;
   return {
-    ticket: { ...rowOf(t), mailbox: mailbox ? { address: mailbox.address, name: mailbox.name } : null },
+    ticket: { ...rowOf(t), mailbox: mailbox ? { address: mailbox.address, name: mailbox.name } : null, mergedInto: into ? { id: into.id, number: into.number } : null },
     messages: messages.map((m) => ({ id: m.id, direction: m.direction, fromAddr: m.fromAddr, toAddr: m.toAddr, authorName: m.authorName, bodyText: m.bodyText, sentAt: m.sentAt })),
     orders: orders.map((o) => ({ orderId: o.orderId, orderShop: o.orderShop, orderName: o.orderName, matchedBy: o.matchedBy })),
     events: events.map((e) => ({ id: e.id, at: e.at, actorName: e.actorName, kind: e.kind, detail: e.detail })),
@@ -316,6 +319,34 @@ export async function changeTicket(db, shop, id, change, actor) {
       if (done.count) await event(db, shop, id, who, "unlinked", String(change.orderId ?? "").split("/").pop());
       return { ok: true };
     }
+    case "merge": {
+      const number = Number(String(change.into ?? "").replace(/^#/, ""));
+      if (!Number.isInteger(number) || number < 1) return { ok: false, error: "bad_request" };
+      const target = await db.supportTicket.findFirst({ where: { shop, number } });
+      if (!target) return { ok: false, error: "no_ticket" };
+      if (target.id === t.id) return { ok: false, error: "same_ticket" };
+      if (target.mergedIntoId || t.mergedIntoId) return { ok: false, error: "already_merged" };
+      await db.supportMessage.updateMany({ where: { shop, ticketId: t.id }, data: { ticketId: target.id } });
+      const have = new Set((await db.supportTicketOrder.findMany({ where: { shop, ticketId: target.id } })).map((o) => o.orderId));
+      for (const o of await db.supportTicketOrder.findMany({ where: { shop, ticketId: t.id } })) {
+        if (!have.has(o.orderId)) await db.supportTicketOrder.create({ data: { shop, ticketId: target.id, orderId: o.orderId, orderShop: o.orderShop, orderName: o.orderName, matchedBy: o.matchedBy } });
+      }
+      await db.supportTicketOrder.deleteMany({ where: { shop, ticketId: t.id } });
+      const later = (a, b) => (a && b ? (a > b ? a : b) : a ?? b ?? null);
+      const wasActive = ACTIVE.includes(t.status) && !ACTIVE.includes(target.status);
+      await db.supportTicket.update({
+        where: { id: target.id },
+        data: {
+          firstMessageAt: t.firstMessageAt < target.firstMessageAt ? t.firstMessageAt : target.firstMessageAt, lastMessageAt: later(t.lastMessageAt, target.lastMessageAt),
+          lastCustomerAt: later(t.lastCustomerAt, target.lastCustomerAt), lastStaffAt: later(t.lastStaffAt, target.lastStaffAt),
+          ...(wasActive ? { status: "open", resolvedAt: null } : {}),
+        },
+      });
+      await db.supportTicket.update({ where: { id: t.id }, data: { mergedIntoId: target.id, status: "closed", resolvedAt: new Date() } });
+      await event(db, shop, target.id, who, "merged", `ticket #${t.number} (${clip(t.subject, 80)}) joined this one`);
+      await event(db, shop, t.id, who, "merged", `merged into ticket #${target.number}`);
+      return { ok: true, number: target.number, id: target.id };
+    }
     default:
       return { ok: false, error: "bad_request" };
   }
@@ -345,7 +376,15 @@ export async function saveDepartment(db, shop, change) {
   const keywords = [...new Set(raw.map((k) => String(k).trim().toLowerCase()).filter(Boolean).map((k) => k.slice(0, 40)))].slice(0, KEYWORD_LIMIT);
   const staffIds = [...new Set((change.staffIds ?? []).map(String))];
   const known = new Set((await db.staffMember.findMany({ where: { shop, staffId: { in: staffIds } }, select: { staffId: true } })).map((s) => s.staffId));
-  await db.supportDepartment.update({ where: { id: d.id }, data: { keywords, staffIds: staffIds.filter((s) => known.has(s)), active: change.active !== false } });
+  // A new name renames the department everywhere it is used: its tickets and the mailboxes that default to it.
+  const name = change.name === undefined ? d.name : clip(change.name, 60).trim();
+  if (!name) return { ok: false, error: "bad_request" };
+  if (name !== d.name) {
+    if (await db.supportDepartment.findFirst({ where: { shop, name } })) return { ok: false, error: "name_taken" };
+    await db.supportTicket.updateMany({ where: { shop, department: d.name }, data: { department: name } });
+    await db.supportMailbox.updateMany({ where: { shop, defaultDepartment: d.name }, data: { defaultDepartment: name } });
+  }
+  await db.supportDepartment.update({ where: { id: d.id }, data: { name, keywords, staffIds: staffIds.filter((s) => known.has(s)), active: change.active !== false } });
   return { ok: true };
 }
 
@@ -357,6 +396,26 @@ export async function saveMailbox(db, shop, change) {
   const dept = String(change.defaultDepartment ?? "").trim();
   if (dept && !(await db.supportDepartment.findFirst({ where: { shop, name: dept } }))) return { ok: false, error: "no_department" };
   await db.supportMailbox.update({ where: { id: m.id }, data: { name, defaultDepartment: dept || null, active: change.active !== false } });
+  return { ok: true };
+}
+
+/** Add a department. change = { name, queue: "support" | "sales" }. */
+export async function addDepartment(db, shop, change) {
+  const name = clip(change?.name, 60).trim();
+  if (!name) return { ok: false, error: "bad_request" };
+  if (await db.supportDepartment.findFirst({ where: { shop, name } })) return { ok: false, error: "name_taken" };
+  await db.supportDepartment.create({ data: { shop, name, queue: change.queue === "sales" ? "sales" : "support", keywords: [], staffIds: [], active: true } });
+  return { ok: true };
+}
+
+/** Add a mailbox. change = { address, name?, queue, defaultDepartment? }. Its mail is read once it is connected. */
+export async function addMailbox(db, shop, change) {
+  const address = emailOf(change?.address);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address)) return { ok: false, error: "bad_email" };
+  if (await db.supportMailbox.findFirst({ where: { shop, address } })) return { ok: false, error: "name_taken" };
+  const dept = String(change.defaultDepartment ?? "").trim();
+  if (dept && !(await db.supportDepartment.findFirst({ where: { shop, name: dept } }))) return { ok: false, error: "no_department" };
+  await db.supportMailbox.create({ data: { shop, address, name: clip(change.name, 80).trim() || address, queue: change.queue === "sales" ? "sales" : "support", defaultDepartment: dept || null } });
   return { ok: true };
 }
 

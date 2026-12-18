@@ -9,5 +9,5 @@ const ID = /^\d{1,20}$/;
 export const loader = async ({ request, params }) => {
   const { session, cors } = await authenticateOrder(request, params);
   if (!ID.test(params.id ?? "")) return cors(Response.json({ error: "bad_request" }, { status: 400 }));
-  return cors(Response.json({ events: await listActivity(db, session.shop, `gid://shopify/Order/${params.id}`) }));
+  return cors(Response.json({ events: await listActivity(db, session.shop, `gid://shopify/Order/${params.id}`, session.homeShop ?? session.shop) }));
 };

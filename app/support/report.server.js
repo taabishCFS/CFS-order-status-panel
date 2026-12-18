@@ -14,7 +14,7 @@ export function parseReportParams(sp, now = new Date()) {
 
 /** The report for tickets that arrived from `from` to `to` (whole days), plus what is still to do right now. */
 export async function supportReport(db, shop, { from, to, queue }) {
-  const where = { shop, firstMessageAt: { gte: new Date(`${from}T00:00:00.000Z`), lte: new Date(`${to}T23:59:59.999Z`) }, ...(queue ? { queue } : {}) };
+  const where = { shop, mergedIntoId: null, firstMessageAt: { gte: new Date(`${from}T00:00:00.000Z`), lte: new Date(`${to}T23:59:59.999Z`) }, ...(queue ? { queue } : {}) };
   const tickets = await db.supportTicket.findMany({ where, orderBy: { firstMessageAt: "asc" }, take: MAX_TICKETS });
   const ids = tickets.map((t) => t.id);
   const [replies, actions, toDoNow] = await Promise.all([

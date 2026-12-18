@@ -1021,6 +1021,7 @@ model SupportTicket {
   lastCustomerAt  DateTime?
   lastStaffAt     DateTime?
   resolvedAt      DateTime?
+  mergedIntoId    String?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 

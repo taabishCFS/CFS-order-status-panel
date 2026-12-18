@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fakeSupportDb } from "./fake-db.js";
-import { addRule, changeTicket, createManualTicket, removeRule, ensureDefaults, getSupportSettings, getTicket, ingestMessage, listTickets, matchOrders, parseTicketParams, saveDepartment, saveMailbox, ticketsForOrder } from "./tickets.server.js";
+import { addDepartment, addMailbox, addRule, changeTicket, createManualTicket, removeRule, ensureDefaults, getSupportSettings, getTicket, ingestMessage, listTickets, matchOrders, parseTicketParams, saveDepartment, saveMailbox, ticketsForOrder } from "./tickets.server.js";
 
 const SHOP = "hub.myshopify.com";
 const orders = [
@@ -160,5 +160,46 @@ describe("support tickets", () => {
     expect(await addRule(db, SHOP, { kind: "sender", pattern: "not an address" }, null)).toEqual({ ok: false, error: "bad_request" });
     expect(await addRule(db, SHOP, { kind: "subject", pattern: " " }, null)).toEqual({ ok: false, error: "bad_request" });
     expect(await addRule(db, SHOP, { kind: "other", pattern: "x.com" }, null)).toEqual({ ok: false, error: "bad_request" });
+  });
+
+  it("adds a mailbox and a department, refusing duplicates and bad input", async () => {
+    expect(await addDepartment(db, SHOP, { name: " Returns ", queue: "support" })).toEqual({ ok: true });
+    expect(await addDepartment(db, SHOP, { name: "Returns" })).toEqual({ ok: false, error: "name_taken" });
+    expect(await addDepartment(db, SHOP, { name: "  " })).toEqual({ ok: false, error: "bad_request" });
+    expect(await addMailbox(db, SHOP, { address: "Returns@CFSonline.co.uk", name: "", queue: "support", defaultDepartment: "Returns" })).toEqual({ ok: true });
+    expect(db.supportMailbox.rows.at(-1)).toMatchObject({ address: "returns@cfsonline.co.uk", name: "returns@cfsonline.co.uk", defaultDepartment: "Returns" });
+    expect(await addMailbox(db, SHOP, { address: "returns@cfsonline.co.uk" })).toEqual({ ok: false, error: "name_taken" });
+    expect(await addMailbox(db, SHOP, { address: "nope" })).toEqual({ ok: false, error: "bad_email" });
+    expect(await addMailbox(db, SHOP, { address: "a@b.co", defaultDepartment: "Nothing" })).toEqual({ ok: false, error: "no_department" });
+  });
+
+  it("renaming a department renames it on its tickets and the mailboxes that default to it", async () => {
+    await ingestMessage(db, SHOP, mail({ threadKey: "d", externalId: "d", subject: "Where is my delivery", bodyText: "delivery date" }));
+    const d = db.supportDepartment.rows.find((x) => x.name === "Delivery");
+    expect(await saveDepartment(db, SHOP, { id: d.id, name: "Deliveries", keywords: "delivery", staffIds: [], active: true })).toEqual({ ok: true });
+    expect(db.supportTicket.rows[0].department).toBe("Deliveries");
+    expect(box("deliveries@cfsonline.co.uk").defaultDepartment).toBe("Deliveries");
+    expect(await saveDepartment(db, SHOP, { id: d.id, name: "Refund", keywords: "", staffIds: [], active: true })).toEqual({ ok: false, error: "name_taken" });
+  });
+
+  it("merges a ticket into another: messages and orders move, the first is closed and hidden, later mail on its thread joins the other", async () => {
+    const a = (await ingestMessage(db, SHOP, mail({ threadKey: "a", externalId: "a1", subject: "Table", bodyText: "order UD3304", sentAt: "2026-12-10T09:00:00Z" }))).ticketId;
+    const b = (await ingestMessage(db, SHOP, mail({ threadKey: "b", externalId: "b1", subject: "Table again", bodyText: "#1052", sentAt: "2026-12-11T09:00:00Z" }))).ticketId;
+    const tb = db.supportTicket.rows.find((t) => t.id === b);
+    const ta = db.supportTicket.rows.find((t) => t.id === a);
+    expect(await changeTicket(db, SHOP, b, { action: "merge", into: "#999" }, { name: "Ann" })).toEqual({ ok: false, error: "no_ticket" });
+    expect(await changeTicket(db, SHOP, b, { action: "merge", into: String(tb.number) }, { name: "Ann" })).toEqual({ ok: false, error: "same_ticket" });
+    expect(await changeTicket(db, SHOP, b, { action: "merge", into: `#${ta.number}` }, { name: "Ann" })).toMatchObject({ ok: true, number: ta.number });
+    expect(db.supportMessage.rows.filter((m) => m.ticketId === a)).toHaveLength(2);
+    expect(db.supportTicketOrder.rows.filter((o) => o.ticketId === a).map((o) => o.orderName).sort()).toEqual(["#1052", "UD3304"]);
+    expect(db.supportTicketOrder.rows.filter((o) => o.ticketId === b)).toHaveLength(0);
+    expect(tb).toMatchObject({ status: "closed", mergedIntoId: a });
+    expect(ta.lastMessageAt.toISOString()).toBe("2026-12-11T09:00:00.000Z");
+    expect((await listTickets(db, SHOP, parseTicketParams(new URLSearchParams("tab=all")), null)).rows.map((r) => r.id)).toEqual([a]);
+    expect((await getTicket(db, SHOP, b)).ticket.mergedInto).toEqual({ id: a, number: ta.number });
+    expect(await changeTicket(db, SHOP, a, { action: "merge", into: String(tb.number) }, { name: "Ann" })).toEqual({ ok: false, error: "already_merged" });
+    const later = await ingestMessage(db, SHOP, mail({ threadKey: "b", externalId: "b2" }));
+    expect(later).toMatchObject({ ok: true, created: false, ticketId: a });
+    expect(db.supportTicket.rows).toHaveLength(2);
   });
 });
