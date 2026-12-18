@@ -70,18 +70,18 @@ Written 17 December 2026. The Urban Deco trial runs side by side with the old CF
 
 | # | Item | Owner | Status |
 |---|---|---|---|
-| G1 | Scenario scorecard on `urban-deco-dev`: book delivery, reschedule, change product, expected-date email, allocate stock, refund | You and me | Open |
+| G1 | Scenario scorecard on `urban-deco-dev`: book delivery, reschedule, change product, expected-date email, allocate stock, refund | You and me | Drafted: `docs/scenario-scorecard.md` (20 scenarios), you try them |
 | G2 | Live store's order counts and totals against Shopify after the backfill | Me | Open |
 | G3 | Real-data checks: bulk proforma upload, delivery notes printing, CSV downloads, Free Stock and SBTS pages against the old ones | You and me | Open |
 | G4 | The app as a non-admin staff member | You | Open |
-| G5 | Final `npm audit` and a plan for the Prisma 7 upgrade | Me | Open |
+| G5 | Final `npm audit` and a plan for the Prisma 7 upgrade | Me | Done: `docs/audit-2026-12-17.md` (no finding reaches the running app from outside) |
 
 ## H. Running the trial
 
 | # | Item | Owner | Status |
 |---|---|---|---|
 | H1 | The team's written daily task list, to check for gaps | You | Open |
-| H2 | One-page team guide (the staff guide is at v179) | Me | Open |
+| H2 | One-page team guide (the staff guide is at v179) | Me | Done: `docs/team-guide.md` |
 | H3 | A channel for problems and one fix cycle a week | You | Open |
 
 ## I. After the trial

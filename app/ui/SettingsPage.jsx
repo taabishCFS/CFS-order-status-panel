@@ -10,10 +10,13 @@ import { loadTrustpilotAddresses, saveTrustpilotAddress } from './trustpilotAddr
 import { copyBrandsFromHub, copyBrandsText, copyPermissionsFromHub, copyPermissionsText, loadStoreSetup, refreshBrands, saveDefaultSite } from './storeSetup';
 import { useStaff } from './useStaff';
 
+const GRID = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: 16, alignItems: 'start' };
+const TP_ROW = { display: 'grid', gridTemplateColumns: '1fr 2fr 80px', gap: 12, alignItems: 'center', padding: '10px 14px' };
+
 // One labelled address box with its Save button: the label sits above, and the box and button are centred on one row.
 function AddressRow({ label, value, placeholder, onInput, onSave, disabled, loading }) {
   return (
-    <div style={{ maxWidth: 760 }}>
+    <div>
       <div style={{ fontSize: 13, marginBottom: 4 }}>{label}</div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <div style={{ flex: 1 }}>
@@ -191,6 +194,7 @@ export default function SettingsPage() {
           </s-stack>
         </s-section>
       )}
+      <div style={GRID}>
       <s-section heading="This store">
         <s-stack gap="base">
           <s-text>Which site (brand of shop) the orders of this store belong to. An order with a site tag keeps its tag; any other order gets this site. Orders already in the app are not changed.</s-text>
@@ -226,6 +230,7 @@ export default function SettingsPage() {
           </s-stack>
         </s-stack>
       </s-section>
+      </div>
       <s-section heading="Alert and copy email addresses">
         <s-stack gap="base">
           <s-text>Type one or more addresses separated by commas. With none saved, the daily container alert is not sent and balance reminders are copied to customer service only.</s-text>
@@ -241,8 +246,9 @@ export default function SettingsPage() {
           <s-text>What each brand shows to customers: its three email addresses, phone number, the sender names on emails, and the logo. They appear in emails, invoices and the delivery confirm page, and customer service is where customers' replies go. Set these for each store's site (for example Urbandeco) before its emails are used.</s-text>
           {brandNotice && <s-banner tone={brandNotice.tone}>{brandNotice.text}</s-banner>}
           {brands === null && !brandNotice && <s-text color="subdued">Loading the brands…</s-text>}
+          <div style={GRID}>
           {(brands ?? []).map((b) => (
-            <details key={b.code} style={{ border: '1px solid #dcdcdc', borderRadius: 8, padding: '10px 14px', maxWidth: 800 }}>
+            <details key={b.code} style={{ border: '1px solid #dcdcdc', borderRadius: 8, padding: '10px 14px' }}>
               <summary style={{ cursor: 'pointer', fontWeight: 600 }}>{b.name} ({b.code})</summary>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 12 }}>
               {BRAND_FIELDS.map(([field, label]) => {
@@ -254,6 +260,7 @@ export default function SettingsPage() {
               </div>
             </details>
           ))}
+          </div>
         </s-stack>
       </s-section>
       <s-section heading="Trustpilot invitation addresses">
@@ -261,14 +268,20 @@ export default function SettingsPage() {
           <s-text>When a customer is marked Review Eligible, the Trustpilot invitation is sent to the address of the order's brand. A brand with no address uses the one address set on the server (TRUSTPILOT_INVITE_EMAIL), if there is one. Leave it empty to use that.</s-text>
           {tpNotice && <s-banner tone={tpNotice.tone}>{tpNotice.text}</s-banner>}
           {sites === null && !tpNotice && <s-text color="subdued">Loading the brands…</s-text>}
-          {(sites ?? []).map((site) => (
-            <details key={site.code} style={{ border: '1px solid #dcdcdc', borderRadius: 8, padding: '10px 14px', maxWidth: 800 }}>
-              <summary style={{ cursor: 'pointer', fontWeight: 600 }}>{site.name} ({site.code})</summary>
-              <div style={{ marginTop: 12 }}>
-                <AddressRow label="Trustpilot invitation address" value={drafts[site.code] ?? ''} placeholder="Trustpilot invitation address" onInput={(e) => setDrafts((d) => ({ ...d, [site.code]: e.currentTarget.value }))} onSave={() => saveTrustpilot(site.code)} disabled={!canWrite || (drafts[site.code] ?? '').trim() === site.address || undefined} loading={tpBusy === site.code || undefined} />
+          {(sites ?? []).length > 0 && (
+            <div style={{ border: '1px solid #dcdcdc', borderRadius: 8, overflowX: 'auto' }}>
+              <div style={{ minWidth: 560 }}>
+                <div style={{ ...TP_ROW, background: '#f6f6f7', fontWeight: 600, fontSize: 13 }}><span>Brand</span><span>Trustpilot invitation address</span><span /></div>
+                {(sites ?? []).map((site) => (
+                  <div key={site.code} style={{ ...TP_ROW, borderTop: '1px solid #ececec' }}>
+                    <strong style={{ fontSize: 14 }}>{site.name} ({site.code})</strong>
+                    <s-text-field label={`Trustpilot invitation address for ${site.name}`} labelAccessibilityVisibility="exclusive" value={drafts[site.code] ?? ''} placeholder="Trustpilot invitation address" onInput={(e) => setDrafts((d) => ({ ...d, [site.code]: e.currentTarget.value }))} />
+                    <LegacyButton tone="navy" onClick={() => saveTrustpilot(site.code)} disabled={!canWrite || (drafts[site.code] ?? '').trim() === site.address || undefined} loading={tpBusy === site.code || undefined}>Save</LegacyButton>
+                  </div>
+                ))}
               </div>
-            </details>
-          ))}
+            </div>
+          )}
         </s-stack>
       </s-section>
     </s-page>

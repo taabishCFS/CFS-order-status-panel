@@ -742,3 +742,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Refund list row buttons (2026-12-17, guide v189):** authenticateRefunds in order-scope.server.js; api.refunds action acts on the refund's own store. Attach upload (stage) still goes through the signed-in store.
 - **Suppliers page layout (2026-12-17, guide v190):** compact table rows, 20 per page with Pager.
 - **Brand Terms + Stores layout (2026-12-17, guide v191).**
+- **G5, H2 and scorecard (2026-12-17):** docs/audit-2026-12-17.md (no force fix; Prisma 7 later), docs/team-guide.md, docs/scenario-scorecard.md.
+- **Settings layout (2026-12-17, guide v192).**
