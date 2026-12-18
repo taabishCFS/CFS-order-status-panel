@@ -1,3 +1,4 @@
+import { PageBar, usePaged } from './usePaged.jsx';
 import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
@@ -40,6 +41,7 @@ export default function PaymentHistoryPage() {
   const previous = () => { setPressed('previous'); setPage((p) => Math.max(1, p - 1)); setQuery((q) => ({ ...q, after: '', before: data.previous })); };
 
   const rows = data?.rows ?? [];
+  const pg = usePaged(rows);
   const filtered = Boolean(query.from || query.to);
   const first = rows.length ? (page - 1) * (data?.size ?? 50) + 1 : 0;
 
@@ -73,7 +75,9 @@ export default function PaymentHistoryPage() {
         {data && rows.length === 0 ? (
           <EmptyState title={filtered ? 'No payments in these dates' : 'No payments yet'} hint={filtered ? 'Change the dates or press Reset.' : 'Payments and refunds will appear here.'} />
         ) : (
-          <s-table>
+          <s-stack gap="base">
+<PageBar pg={pg} />
+<s-table>
             <s-table-header-row>
               <s-table-header listSlot="primary">Order No.</s-table-header>
               <s-table-header>Reference</s-table-header>
@@ -85,7 +89,7 @@ export default function PaymentHistoryPage() {
               <s-table-header>Payment Date</s-table-header>
             </s-table-header-row>
             <s-table-body>
-              {rows.map((r) => (
+              {pg.items.map((r) => (
                 <s-table-row key={r.id}>
                   <s-table-cell>{r.orderId ? <><s-link href={orderUrl(r.orderId)} tone="critical">{r.orderName}</s-link><OrderTab gid={r.orderId} /></> : <s-text tone="neutral" color="subdued">Order hidden by Shopify</s-text>}</s-table-cell>
                   <s-table-cell>{r.reference}</s-table-cell>
@@ -104,6 +108,7 @@ export default function PaymentHistoryPage() {
               ))}
             </s-table-body>
           </s-table>
+</s-stack>
         )}
       </s-section>
     </s-page>

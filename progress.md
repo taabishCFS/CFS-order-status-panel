@@ -753,3 +753,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Login Activity, container void strikethrough, template names (2026-12-18, guide v195):** StaffLogin table (migration 20261237090000) recorded from recordStaff via whoami/permissions; api.login-activity (manage_permissions only), LoginActivityPage, CSV; ContainerAllocationVoid (migration 20261236090000) shown struck through in AssignedStockBox; templateLabel prettifies keys. Refund Transactions, Supplier Outstanding Summary and Container Stock reports NOT built yet.
 
 - **Three reports + phone layout (2026-12-18, guide v196):** refund-report.server.js (/refund-transactions), supplier-outstanding.server.js (/supplier-outstanding, reuses pay-supplier rowsFor), container-stock-report.server.js (/container-stock-report, read only); all linked in Downloads. Phone: minmax(min(100%,Npx),1fr) in 15 pages, MOBILE_CSS in _staff.jsx. Not verified on a real phone.
+
+- **Paging on long lists (2026-12-18, guide v197):** ui/usePaged.jsx (usePaged + PageBar, 20 per page) on Permissions, Fleet tables, Payment History, Minerva and the three new reports; Brand Terms PAGE_SIZE 50 -> 20.

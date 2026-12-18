@@ -1,3 +1,4 @@
+import { PageBar, usePaged } from './usePaged.jsx';
 import LegacyButton from './LegacyButton.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import EmptyState from './EmptyState.jsx';
@@ -32,6 +33,7 @@ export default function MinervaPage() {
   useEffect(() => { load(); }, [load]);
 
   const rows = data?.rows ?? [];
+  const pg = usePaged(rows);
   const filtered = applied.from || applied.to;
   const apply = (next) => { setApplied(next); setLink(null); };
 
@@ -102,7 +104,9 @@ export default function MinervaPage() {
         {data && rows.length === 0 ? (
           <EmptyState title="No records" hint="A brand appears here once one of its items is marked Paid while it is a Minerva supplier (set below)." />
         ) : (
-          <s-table>
+          <s-stack gap="base">
+<PageBar pg={pg} />
+<s-table>
             <s-table-header-row>
               <s-table-header listSlot="primary">Brand</s-table-header>
               <s-table-header format="numeric">Applicable Order Amount</s-table-header>
@@ -112,7 +116,7 @@ export default function MinervaPage() {
               <s-table-header format="numeric">Amount Not Eligible</s-table-header>
             </s-table-header-row>
             <s-table-body>
-              {rows.map((r) => (
+              {pg.items.map((r) => (
                 <s-table-row key={r.brand}>
                   <s-table-cell>{r.brand}</s-table-cell>
                   <s-table-cell>{money(r.applicableMinor)}</s-table-cell>
@@ -124,6 +128,7 @@ export default function MinervaPage() {
               ))}
             </s-table-body>
           </s-table>
+</s-stack>
         )}
       </s-section>
 

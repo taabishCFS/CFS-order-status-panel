@@ -100,7 +100,7 @@ export function importSummary(r: ImportResult): string {
   return `Import finished: ${parts.join(', ')}.`;
 }
 
-export const PAGE_SIZE = 50;
+export const PAGE_SIZE = 20;
 
 /** The brands that contain the search words (any case), in the same order. */
 export function filterBrands(rows: BrandTermsRow[], search: string): BrandTermsRow[] {

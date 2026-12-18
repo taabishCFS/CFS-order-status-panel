@@ -64,10 +64,10 @@ describe('searching and paging', () => {
     expect(filterBrands(rows, '')).toHaveLength(120);
     expect(filterBrands(rows, 'zzz')).toEqual([]);
   });
-  it('pages 50 at a time and keeps the page in range', () => {
-    expect(pageOf(rows, 1)).toMatchObject({ page: 1, pageCount: 3 });
-    expect(pageOf(rows, 3).items).toHaveLength(20);
-    expect(pageOf(rows, 9).page).toBe(3);
+  it('pages 20 at a time and keeps the page in range', () => {
+    expect(pageOf(rows, 1)).toMatchObject({ page: 1, pageCount: 6 });
+    expect(pageOf(rows, 6).items).toHaveLength(20);
+    expect(pageOf(rows, 9).page).toBe(6);
     expect(pageOf(rows, 0).page).toBe(1);
     expect(pageOf([], 1)).toEqual({ items: [], page: 1, pageCount: 1 });
   });

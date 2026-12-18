@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { PageBar, usePaged } from './usePaged.jsx';
 import { SUPER_ADMIN, allowedText, findStaff, loadPermissions, savePermissions, toggleKey } from './permissions';
 
 // Who may do the restricted actions. Until a manager exists everyone can do everything; ticking "Manage permissions" for someone switches the rules on.
@@ -25,6 +26,7 @@ export default function PermissionsPage() {
     load();
   }
 
+  const people = usePaged(data ? findStaff(data.staff, q) : []);
   const me = data?.me;
   return (
     <s-page inlineSize="large" heading="Permissions">
@@ -39,7 +41,8 @@ export default function PermissionsPage() {
             <s-text>People appear here after they open the app once. Click a person to see and change what they can do.</s-text>
             {data.staff.length === 0 && <s-text>Nobody has opened the app yet.</s-text>}
             {data.staff.length > 5 && <s-search-field label="Find a person" labelAccessibilityVisibility="exclusive" placeholder="Find a person" value={q} onInput={(e) => setQ(e.currentTarget.value)} />}
-            {findStaff(data.staff, q).map((person) => {
+            <PageBar pg={people} />
+            {people.items.map((person) => {
               const isOpen = open.has(person.staffId);
               return (
                 <s-box key={person.staffId} padding="base" borderWidth="base" borderRadius="base">

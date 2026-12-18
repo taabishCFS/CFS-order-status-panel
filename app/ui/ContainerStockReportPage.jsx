@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { PageBar, usePaged } from './usePaged.jsx';
 import EmptyState from './EmptyState.jsx';
 import LegacyButton from './LegacyButton.jsx';
 import { formatMoney } from './orderList';
@@ -45,6 +46,7 @@ export default function ContainerStockReportPage() {
   };
   const q = search.trim().toLowerCase();
   const rows = (data?.rows ?? []).filter((r) => !q || `${r.name} ${r.code} ${r.sku} ${r.factory}`.toLowerCase().includes(q));
+  const pg = usePaged(rows);
   const t = data?.totals;
 
   return (
@@ -82,12 +84,13 @@ export default function ContainerStockReportPage() {
               <s-text>{t.products} products · {t.inStock} in stock · {t.onWater} on water · {t.sold} sold · cost {money(t.totalCostMinor)} · selling {money(t.totalSellingMinor)}</s-text>
             </s-stack>
             {data.view === 'data' && (rows.length === 0 ? <EmptyState title="No container stock found." hint="Add stock on the Containers page." /> : (
+              <s-stack gap="base"><PageBar pg={pg} />
               <s-table>
                 <s-table-header-row>
                   {['Products', 'Factory', 'Code', 'WHS', 'CBM / Product', 'Landed Cost', 'Selling Price', 'QTY Instock', 'QTY On Water', 'QTY Sold', 'Total Cost', 'Total Selling', 'Total Sold Price'].map((h, i) => <s-table-header key={h} listSlot={i === 0 ? 'primary' : undefined}>{h}</s-table-header>)}
                 </s-table-header-row>
                 <s-table-body>
-                  {rows.map((r) => (
+                  {pg.items.map((r) => (
                     <s-table-row key={`${r.factory}|${r.code}`}>
                       <s-table-cell>{r.name}</s-table-cell><s-table-cell>{r.factory}</s-table-cell><s-table-cell>{r.code}</s-table-cell><s-table-cell>{r.warehouse}</s-table-cell>
                       <s-table-cell>{r.cbm ?? '-'}</s-table-cell><s-table-cell>{money(r.costMinor)}</s-table-cell><s-table-cell>{money(r.priceMinor)}</s-table-cell>
@@ -96,7 +99,7 @@ export default function ContainerStockReportPage() {
                     </s-table-row>
                   ))}
                 </s-table-body>
-              </s-table>
+              </s-table></s-stack>
             ))}
             {data.view === 'reports' && (data.factories.length === 0 ? <EmptyState title="No container stock found." hint="Add stock on the Containers page." /> : (
               <s-table>

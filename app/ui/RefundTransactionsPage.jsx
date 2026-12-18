@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { PageBar, usePaged } from './usePaged.jsx';
 import EmptyState from './EmptyState.jsx';
 import LegacyButton from './LegacyButton.jsx';
 import { ukToday } from './orderReports';
@@ -42,6 +43,7 @@ export default function RefundTransactionsPage() {
   };
   const q = search.trim().toLowerCase();
   const rows = (data?.rows ?? []).filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q));
+  const pg = usePaged(rows);
   const title = data?.reason ? `${(data.reasonChoices.find((c) => c.code === data.reason)?.label ?? data.reason)} Data Report` : data ? VIEW_TITLE[data.view] : 'Refund Transactions';
 
   return (
@@ -83,12 +85,13 @@ export default function RefundTransactionsPage() {
             </s-stack>
 
             {data.view === 'data' && (rows.length === 0 ? <EmptyState title="No refunds found." hint="Try other dates." /> : (
+              <s-stack gap="base"><PageBar pg={pg} />
               <s-table>
                 <s-table-header-row>
                   {['Order Date', 'Order Number', 'Added On', 'Pay Mode', 'Refunded Amount', 'Payment type', 'Refund Reason', 'Refund Notes', 'Refunded ?', 'Refund Date', 'Operator', 'Order Total', 'Brand'].map((h, i) => <s-table-header key={h} listSlot={i === 1 ? 'primary' : undefined}>{h}</s-table-header>)}
                 </s-table-header-row>
                 <s-table-body>
-                  {rows.map((r) => (
+                  {pg.items.map((r) => (
                     <s-table-row key={r.id}>
                       <s-table-cell>{dmy(r.orderDate)}</s-table-cell>
                       <s-table-cell><s-link href={`/orders/${r.orderId.split('/').pop()}`}>{r.orderName}</s-link></s-table-cell>
@@ -106,7 +109,7 @@ export default function RefundTransactionsPage() {
                     </s-table-row>
                   ))}
                 </s-table-body>
-              </s-table>
+              </s-table></s-stack>
             ))}
 
             {data.view === 'reasons' && (data.reasons.length === 0 ? <EmptyState title="No refunds found." hint="Try other dates." /> : (

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { PageBar, usePaged } from './usePaged.jsx';
 import EmptyState from './EmptyState.jsx';
 import LegacyButton from './LegacyButton.jsx';
 import { formatMoney } from './orderList';
@@ -27,6 +28,7 @@ export default function SupplierOutstandingPage() {
   }, [applied]);
   useEffect(() => { setBusy(true); load(); }, [load]);
 
+  const pg = usePaged(data?.rows ?? []);
   const go = () => {
     if (!draft.from || !draft.to) { setNotice('Choose the From and To dates.'); return; }
     if (draft.to < draft.from) { setNotice('To Date must be >= From Date'); return; }
@@ -77,12 +79,13 @@ export default function SupplierOutstandingPage() {
             </s-stack>
 
             {data.view === 'data' && (data.rows.length === 0 ? <EmptyState title="Nothing outstanding." hint="Try other dates." /> : (
+              <s-stack gap="base"><PageBar pg={pg} />
               <s-table>
                 <s-table-header-row>
                   {['Order Date', 'Order No', 'Brand', 'Type', 'Product', 'Qty', 'Total Cost', 'Item Status', 'Expected Date', 'Delivery Date'].map((h, i) => <s-table-header key={h} listSlot={i === 1 ? 'primary' : undefined}>{h}</s-table-header>)}
                 </s-table-header-row>
                 <s-table-body>
-                  {data.rows.map((r) => (
+                  {pg.items.map((r) => (
                     <s-table-row key={r.lineId}>
                       <s-table-cell>{dmy(r.orderDate)}</s-table-cell>
                       <s-table-cell><s-link href={`/orders/${r.orderId.split('/').pop()}`}>{r.orderName}</s-link></s-table-cell>
@@ -97,7 +100,7 @@ export default function SupplierOutstandingPage() {
                     </s-table-row>
                   ))}
                 </s-table-body>
-              </s-table>
+              </s-table></s-stack>
             ))}
 
             {data.view === 'reports' && (

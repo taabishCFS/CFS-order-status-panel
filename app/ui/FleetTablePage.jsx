@@ -1,3 +1,4 @@
+import { PageBar, usePaged } from './usePaged.jsx';
 import LegacyButton from './LegacyButton.jsx';
 import { useEffect, useState } from 'react';
 import EmptyState from './EmptyState.jsx';
@@ -23,6 +24,7 @@ export default function FleetTablePage({ kind }) {
   useEffect(() => { loadFleet().then((r) => (r.ok ? setFleet(r.data) : setError(r.message))); }, []);
 
   const rows = fleet ? (isVan ? fleet.vans : fleet.drivers) : [];
+  const pg = usePaged(rows);
   const drivers = fleet?.drivers ?? [];
   const canEdit = !!staff;
   const allTicked = rows.length > 0 && ticked.length === rows.length;
@@ -120,7 +122,9 @@ export default function FleetTablePage({ kind }) {
             {rows.length === 0 ? (
               <EmptyState title={`No ${kind}s yet`} hint={canEdit ? 'Press ADD NEW to add the first one.' : 'A manager with the Van Management permission can add them.'} />
             ) : (
-              <s-table>
+              <s-stack gap="base">
+<PageBar pg={pg} />
+<s-table>
                 <s-table-header-row>
                   <s-table-header>
                     <s-checkbox label="Select all" labelAccessibilityVisibility="exclusive" checked={allTicked} onChange={(e) => setTicked(e.currentTarget.checked ? rows.map((r) => r.id) : [])} />
@@ -138,7 +142,7 @@ export default function FleetTablePage({ kind }) {
                   <s-table-header>Status</s-table-header>
                 </s-table-header-row>
                 <s-table-body>
-                  {rows.map((r, i) => {
+                  {pg.items.map((r, i) => {
                     const dr = isVan ? find(drivers, r.driverId) : null;
                     const co = isVan ? find(drivers, r.coDriverId) : null;
                     return (
@@ -160,6 +164,7 @@ export default function FleetTablePage({ kind }) {
                   })}
                 </s-table-body>
               </s-table>
+</s-stack>
             )}
           </s-stack>
         </s-section>
