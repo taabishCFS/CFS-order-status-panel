@@ -17,6 +17,7 @@ export const DASHBOARD_GROUPS: DashboardGroup[] = [
     heading: 'Support',
     items: [
       { href: '/support', title: 'Support tickets', description: 'Customer enquiries as tickets: department, owner and status, linked to their orders.', icon: 'email' },
+      { href: '/support-reports', title: 'Support reports', description: 'Tickets by department and by person, and how fast the team picks them up and resolves them.', icon: 'chart-vertical' },
       { href: '/support-settings', title: 'Support settings', description: 'Which staff work each support department, the words that sort tickets, and the mailboxes.', icon: 'setting' },
     ],
   },

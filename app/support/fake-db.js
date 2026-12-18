@@ -8,6 +8,7 @@ function match(row, where = {}) {
     if (cond && typeof cond === "object" && !(cond instanceof Date)) {
       if ("in" in cond) return cond.in.includes(v);
       if ("not" in cond) return cond.not === null ? v !== null && v !== undefined : v !== cond.not;
+      if ("gte" in cond || "lte" in cond) return (!("gte" in cond) || v >= cond.gte) && (!("lte" in cond) || v <= cond.lte);
       if ("contains" in cond) return ci(v).includes(ci(cond.contains));
       if ("equals" in cond) return cond.mode === "insensitive" ? ci(v) === ci(cond.equals) : v === cond.equals;
       return true;

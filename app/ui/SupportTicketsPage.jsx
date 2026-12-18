@@ -59,6 +59,7 @@ export default function SupportTicketsPage() {
   return (
     <s-page inlineSize="large" heading="Support tickets">
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
+      <s-button slot="secondary-actions" href="/support-reports">Reports</s-button>
       <s-button slot="secondary-actions" href="/support-settings">Support settings</s-button>
       {error && <s-banner tone="critical" heading="Could not load the tickets">{error}</s-banner>}
       {notice && <s-banner tone={notice.tone} dismissible onDismiss={() => setNotice(null)}>{notice.text}</s-banner>}

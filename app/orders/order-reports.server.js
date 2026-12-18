@@ -135,6 +135,12 @@ export const CSV_HEADERS = [
 const pounds = (minor) => (minor == null ? "" : (minor / 100).toFixed(2));
 const dmy = (d) => (d ? d.split("-").reverse().join("/") : "");
 const dateTime = (d) => new Date(d).toLocaleString("en-GB", { timeZone: "Europe/London", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).replace(",", "");
+// "CFS1052" like the lists show: a bare number gets the order's site code in front; a name that already has letters (UD3304) stays as it is.
+const csvOrderNo = (o) => {
+  const text = String(o.name ?? "").trim();
+  const digits = /^#?(\d+)$/.exec(text)?.[1];
+  return o.site && digits ? `${String(o.site).toUpperCase()}${digits}` : text.replace(/^#/, "");
+};
 const numericId = (gid) => (gid ? String(gid).split("/").pop() : "");
 function address(json) {
   try {
@@ -173,7 +179,7 @@ export function csvRows(orders, linesByOrder, extra) {
       const dhd = pay?.dhdCostMinor ?? null;
       const orderLevel = (minor) => (first ? pounds(minor) : "");
       out.push([
-        out.length + 1, o.orderTakenBy ?? "", dateTime(o.createdAt), o.name.replace(/^#/, ""), numericId(l.productId), o.customerName ?? "", o.email ?? "", o.phone ?? "",
+        out.length + 1, o.orderTakenBy ?? "", dateTime(o.createdAt), csvOrderNo(o), numericId(l.productId), o.customerName ?? "", o.email ?? "", o.phone ?? "",
         addr.text, o.postcode ?? "", addr.county, l.vendor ?? "", cost?.range ?? "", l.title, l.variantTitle ?? "", l.sku ?? "", pounds(cost?.costMinor ?? null), "", "", "",
         "", pounds(pay?.manualCostMinor ?? null), pounds(inv?.amountMinor ?? null), dmy(inv?.invoiceDate), inv?.invoiceNumber ?? "", inv ? (inv.paid ? "Yes" : "No") : "", "",
         l.quantity, pounds(totalCost), pounds(l.priceMinor), "", pounds(l.discountMinor), (o.discountCodes ?? []).join(" "), "", first ? pounds(voucher) : "", pounds(finalSale),

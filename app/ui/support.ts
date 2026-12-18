@@ -109,3 +109,30 @@ export function ago(iso: string | null, now: number = Date.now()): string {
 /** A ticket waiting for a reply for more than a day shows red. */
 export const isLate = (row: Pick<TicketRow, 'waiting' | 'lastCustomerAt'>, now: number = Date.now()): boolean =>
   row.waiting && Boolean(row.lastCustomerAt) && now - new Date(row.lastCustomerAt as string).getTime() > 24 * 3600 * 1000;
+
+export interface ReportFigures { created: number; toDo: number; resolved: number; avgFirstActionHours: number | null; avgFirstReplyHours: number | null; avgResolutionHours: number | null }
+export interface SupportReport {
+  summary: ReportFigures; byDepartment: ({ name: string } & ReportFigures)[]; byPerson: ({ name: string } & ReportFigures)[]; byDay: { day: string; created: number }[];
+  from: string; to: string; queue: string; capped: boolean; toDoNow: number;
+}
+export const loadSupportReport = (q: { from: string; to: string; queue: string }, fetchFn: typeof fetch = fetch) => {
+  const p = new URLSearchParams();
+  if (q.from) p.set('from', q.from);
+  if (q.to) p.set('to', q.to);
+  if (q.queue) p.set('queue', q.queue);
+  return get<SupportReport>(`/api/support-report?${p.toString()}`, (b) => Boolean(b.summary), fetchFn);
+};
+
+const cell = (v: string) => (/^[=+@\-\t\r]/.test(v) ? `'${v}` : v);
+const quote = (v: string | number) => `"${cell(String(v)).replace(/"/g, '""')}"`;
+const num = (h: number | null) => (h === null ? '' : String(Math.round(h * 10) / 10));
+
+/** The report as a CSV: one block for departments and one for people, hours as numbers. */
+export function reportCsv(r: SupportReport): string {
+  const head = ['Name', 'Tickets', 'Still to do', 'Resolved or closed', 'Avg hours to first action', 'Avg hours to first reply', 'Avg hours to resolve'];
+  const line = (g: { name: string } & ReportFigures) => [g.name, g.created, g.toDo, g.resolved, num(g.avgFirstActionHours), num(g.avgFirstReplyHours), num(g.avgResolutionHours)].map(quote).join(',');
+  return [
+    `Support report,${quote(r.from)},${quote(r.to)}`, '', 'By department', head.map(quote).join(','), ...r.byDepartment.map(line),
+    '', 'By person', head.map(quote).join(','), ...r.byPerson.map(line), '', 'By day', 'Day,Tickets', ...r.byDay.map((d) => `${quote(d.day)},${d.created}`),
+  ].join('\r\n');
+}

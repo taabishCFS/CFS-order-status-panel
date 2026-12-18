@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ago, createTicket, isLate, loadTickets, ticketQueryString } from './support';
+import { ago, createTicket, isLate, loadTickets, reportCsv, ticketQueryString } from './support';
 
 const reply = (status: number, body: unknown) => async () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
@@ -20,5 +20,13 @@ describe('support client', () => {
     expect(isLate({ waiting: true, lastCustomerAt: '2026-12-17T10:00:00Z' }, now)).toBe(true);
     expect(isLate({ waiting: true, lastCustomerAt: '2026-12-18T10:00:00Z' }, now)).toBe(false);
     expect(isLate({ waiting: false, lastCustomerAt: '2026-12-10T10:00:00Z' }, now)).toBe(false);
+  });
+
+  it('writes the report as a CSV, hours as numbers, and defuses a name that starts like a formula', () => {
+    const f = { created: 2, toDo: 1, resolved: 1, avgFirstActionHours: 1.54, avgFirstReplyHours: null, avgResolutionHours: 10 };
+    const csv = reportCsv({ summary: f, byDepartment: [{ name: '=Evil', ...f }], byPerson: [{ name: 'Ann', ...f }], byDay: [{ day: '2026-12-10', created: 2 }], from: '2026-12-01', to: '2026-12-31', queue: '', capped: false, toDoNow: 1 });
+    expect(csv).toContain('"\'=Evil","2","1","1","1.5","","10"');
+    expect(csv).toContain('"Ann","2","1","1","1.5","","10"');
+    expect(csv).toContain('"2026-12-10",2');
   });
 });

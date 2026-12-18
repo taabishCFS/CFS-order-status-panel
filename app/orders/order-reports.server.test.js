@@ -74,7 +74,7 @@ describe("csv", () => {
     expect(CSV_HEADERS).toHaveLength(64);
     expect(rows).toHaveLength(2);
     const h = (name) => CSV_HEADERS.indexOf(name);
-    expect(rows[0][h("Order No")]).toBe("1001");
+    expect(rows[0][h("Order No")]).toBe("CFS1001");
     expect(rows[0][h("iProductId")]).toBe("77");
     expect(rows[0][h("Address")]).toBe("1 High St, Glasgow");
     expect(rows[0][h("County")]).toBe("Lanarkshire");

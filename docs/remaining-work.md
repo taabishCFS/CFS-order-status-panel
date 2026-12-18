@@ -2,13 +2,13 @@
 
 Sources: `pending-items.md` (4 Dec), `todo.md` (8 Dec), `order-list-and-detail-remaining.md` (23 Nov), `cron-audit.md`, `auto-allocation.md`, `cfs-hub-plan.md`, `support-tickets-design.md`, `production-config.md`, `ud-launch-checklist.md` (18 Dec). Those older files are partly out of date: since they were written the app got Revolut Orders, Service Issue By Vendor, automatic allocation, the container alert, balance reminders, Trustpilot invitations, the Scotland rule, supplier discount steps, multi-store (guide v180 to v194) and more. Only what is still open is listed here.
 
-Legend: **Me** = I can build it. **You** = a check, a decision or data from you. **Staff** = needs an answer from the admin head.
+Legend: **DONE** = finished (with the guide version); **OPEN** = still to do. Mark every item here as it is finished. **Me** = I can build it. **You** = a check, a decision or data from you. **Staff** = needs an answer from the admin head.
 
 ## A. Worth doing during the Urban Deco trial
 
 | # | Item | Who | Notes |
 |---|---|---|---|
-| A1 | Scenario scorecard, 20 rows | You, then me for failures | `docs/scenario-scorecard.md` |
+| A1 | **DONE** Scenario scorecard, 19 of 20 pass, row 20 skipped | You, then me for failures | `docs/scenario-scorecard.md` |
 | A2 | Site details: Urban Deco logo upload, phone check, test email of each type | You | D2, D3 on the launch checklist |
 | A3 | Setup data on the hub: supplier emails, brand terms, permissions, dollar rate, free stock, containers | You | E2 to E5. Suppliers can be imported from CSV (the 72-supplier file in Downloads) |
 | A4 | Real-data checks: bulk proforma with a real file, Instock CSV and FurDeco file downloads in a browser, printing several delivery notes, the ✖ remove and a real assign in the Assigned By box | You | Listed in `todo.md` C |
@@ -23,14 +23,18 @@ Legend: **Me** = I can build it. **You** = a check, a decision or data from you.
 
 | # | Item | Notes |
 |---|---|---|
-| B1 | Strikethrough for cancelled container allocations in the Assigned By box | The app removes them now; the old page struck them through |
-| B2 | Admin Login Activity page | Not built. The app has the Activity log, not a login history |
-| B3 | Emails list shows raw template keys | Show the template names instead |
-| B4 | Order page left column has empty space | Layout only |
-| B5 | Auto-allocation: check the clearance brand name and lines with no status | Needs real data to confirm |
-| B6 | Import SO & Expected Dates (bulk) | Parked by choice. Build only if staff still need it |
-| B7 | Refund Transactions, Supplier Outstanding Summary, Container Stock reports | The three most useful of the website reports that are not built |
-| B8 | Prisma 7 upgrade, then vitest 5 | After the trial. Plan in `docs/audit-2026-12-17.md` |
+| B1 | **DONE (v195)** Strikethrough for cancelled container allocations in the Assigned By box | Cancelled ones now show struck through |
+| B2 | **DONE (v195)** Admin Login Activity page | Settings, managers only, with CSV |
+| B3 | **DONE (v195)** Emails list shows template names | Readable names instead of raw keys |
+| B4 | OPEN Order page left column has empty space | Layout only |
+| B5 | OPEN Auto-allocation: check the clearance brand name and lines with no status | Needs real data to confirm |
+| B6 | PARKED Import SO & Expected Dates (bulk) | Parked by choice. Build only if staff still need it |
+| B7 | **DONE (v196)** Refund Transactions, Supplier Outstanding Summary, Container Stock reports | In Downloads |
+| B8 | OPEN Prisma 7 upgrade, then vitest 5 | After the trial. Plan in `docs/audit-2026-12-17.md` |
+| B9 | **DONE (v207)** Order Reports CSV shows `CFS1052` for dev-store orders | Same as the lists; live orders already read `UD3304` |
+| B10 | **DONE (v203-v206)** Support tickets panel: list, ticket page, auto-assign to fewest tickets, manual assign, sender rules, website form entry, reports | Needs migrations 20261240090000 and 20261241090000 and `SUPPORT_INTAKE_TOKEN` on Render |
+| B11 | OPEN Support extras: add/rename mailboxes and departments, merge tickets, ticket changes in the order history | |
+| B12 | OPEN Support mailbox connection, replying from the app, importing old emails | Blocked on how each address reaches the team |
 
 ## C. Blocked on a staff answer or sample (from `questions-for-admin-head`)
 
@@ -51,7 +55,8 @@ Legend: **Me** = I can build it. **You** = a check, a decision or data from you.
 
 | # | Project | State |
 |---|---|---|
-| D1 | **Support tickets panel** (Gmail threads as tickets) | Designed (`support-tickets-design.md`), all questions answered 8 Dec, ready to build when asked |
+| D1 | **Support tickets panel** | Built except the mailbox connection (see B10 to B12) |
+| D1b | OPEN Customer returns and refunds page on the live CFS store | Feasible: `docs/customer-returns-feasibility.md` |
 | D2 | **Shop, POS and Store orders** (Shop Orders, Pay by Card, Pay by Cash, Shop Delivery Booked, Store Price Update) | Needs the POS answers (questions 6 to 10). The Store Price Update report has nothing to read until the POS exists |
 | D3 | **Move CFS's order history from the old PHP app** | Not planned yet. Needed before CFS becomes the hub and the old app is switched off |
 | D4 | **Productising** as an order system for other businesses | Idea only. The new-store runbook is the first step |

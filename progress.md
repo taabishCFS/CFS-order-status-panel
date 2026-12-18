@@ -780,3 +780,9 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Support assignment (2026-12-18, guide v204):** new ticket to the person with the fewest New/Open/Pending tickets (department staff, else all staff); Owner select on every list row; auto-close dropped by the user.
 
 - **Support rules and website form entry (2026-12-18, guide v205):** SupportRule table (migration 20261241090000, shared), blockingRule/addRule/removeRule, bulk flag, intake.server.js + api.support-intake (x-support-token = SUPPORT_INTAKE_TOKEN), docs/support-intake.md. Feasibility of a customer returns page written to docs/customer-returns-feasibility.md. Tickets will be taken from the live CFS store when it is set up (user, 2026-12-18).
+
+- **Support reports (2026-12-18, guide v206):** app/support/report-rules.js, report.server.js, api.support-report, SupportReportsPage, CSV in support.ts; Dashboard Support group and Reports button. First reply is empty until mail is connected.
+
+- **remaining-work.md marked (2026-12-18):** B1, B2, B3, B7, B10 and A1 marked DONE; the file is now kept up to date as each item finishes.
+
+- **Order Reports CSV order number (2026-12-18, guide v207):** csvOrderNo in order-reports.server.js adds the site code to a bare number. B9 marked DONE. B4 (order page gap) waiting on a screenshot to see which gap.
