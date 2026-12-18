@@ -24,6 +24,8 @@ export const loader = async ({ request }) => {
 const MOBILE_CSS = `
 html, body { max-width: 100%; overflow-x: hidden; }
 img, video, canvas, svg { max-width: 100%; height: auto; }
+s-page { width: 100%; min-width: 0; box-sizing: border-box; }
+.cfs-barwrap, .cfs-tblwrap { width: 100%; box-sizing: border-box; flex: none; }
 @media (max-width: 700px) {
   s-page, s-section, s-stack, s-grid, s-box { min-width: 0; max-width: 100%; }
   s-table { display: block; max-width: 100%; overflow-x: auto; }
