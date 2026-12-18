@@ -9,7 +9,8 @@ Answers are in `docs/questions-answered.md` (original numbers 16 to 23). They re
 - **Mailboxes:** customerservice@cfsonline.co.uk and hello@cfsonline.co.uk.
 - **Departments:** Delivery, Refund, Cancellation to start. One person may be in several departments.
 - **Department rule:** from the words in the subject, and the app also suggests one by reading the email; staff can correct it.
-- **Owner rule:** a new ticket goes to the person with the **fewest open tickets**; a customer's follow-up goes back to the same person.
+- **Owner rule:** a new ticket goes to the person with the **fewest open tickets** (New, Open or Pending) among the department's people, or all staff if the department has nobody ticked; a customer's follow-up goes back to the same person; staff can reassign by hand (18 December).
+- **No auto-close (18 December):** Resolved tickets stay Resolved until staff close them.
 - **Statuses:** New, Open, Pending, Resolved, Closed; a customer reply to Pending or Resolved reopens it.
 - **Replying:** staff can reply inside the app; a reply sent from Gmail is tracked on the ticket too.
 - **Not tickets:** supplier emails, carrier emails, newsletters, marketing and our own order emails.

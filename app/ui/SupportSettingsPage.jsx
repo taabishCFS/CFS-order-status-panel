@@ -64,7 +64,7 @@ export default function SupportSettingsPage() {
       </s-section>
       <s-section heading="Departments">
         <s-stack gap="base">
-          <s-text>A new ticket goes to the person in its department with the fewest tickets still to do. Keywords are matched in the subject and the text; the subject counts double. Separate them with commas.</s-text>
+          <s-text>A new ticket goes to whoever has the fewest tickets still to do (New, Open or Pending) among the people ticked for its department. If nobody is ticked for the department, it goes to whoever has the fewest among all staff. A customer's follow-up stays with the same person. Staff can always give a ticket to someone else from the list or the ticket page. Keywords are matched in the subject and the text; the subject counts double. Separate them with commas.</s-text>
           {(data?.departments ?? []).map((d) => {
             const e = dep(d);
             return (

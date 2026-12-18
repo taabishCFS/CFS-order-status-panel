@@ -776,3 +776,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Scorecard complete (2026-12-18):** rows 1-19 pass (10 tested on a dev-store order 17 Dec, 13 restore works), row 20 skipped (no spare store).
 
 - **Support tickets panel (2026-12-18, guide v203):** migration 20261240090000; app/support/{support-rules.js,tickets.server.js,fake-db.js}; routes api.support-tickets(.$id), api.support-settings, api.orders.$id.tickets, _staff.support(.$id), _staff.support-settings; UI SupportTicketsPage/SupportTicketPage/SupportSettingsPage/OrderTicketsBox + support.ts; permissions support_reply, support_manage; support tables shared from the hub. Next: connect a mailbox (ingestMessage is the entry point), then reply from the app.
+
+- **Support assignment (2026-12-18, guide v204):** new ticket to the person with the fewest New/Open/Pending tickets (department staff, else all staff); Owner select on every list row; auto-close dropped by the user.

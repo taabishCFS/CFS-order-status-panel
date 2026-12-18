@@ -105,7 +105,9 @@ export async function ingestMessage(db, shop, input) {
     const named = mailbox.defaultDepartment ? departments.find((d) => d.name === mailbox.defaultDepartment) : null;
     const department = named?.name ?? mailbox.defaultDepartment ?? classifyDepartment(subject, bodyText, departments.filter((d) => d.queue === mailbox.queue)) ?? null;
     const dept = departments.find((d) => d.name === department);
-    const owner = pickOwner(await departmentStaff(db, shop, dept), await workload(db, shop));
+    // The department's own people when it has any ticked; otherwise everyone on the staff list. Whoever has the fewest tickets still to do gets it.
+    const team = await departmentStaff(db, shop, dept);
+    const owner = pickOwner(team.length ? team : await listPeople(db, shop), await workload(db, shop));
     ticket = await db.supportTicket.create({
       data: {
         shop, mailboxId: mailbox.id, threadKey, subject, customerEmail: customer, customerName: clip(input.fromName, 120), queue: mailbox.queue, department,

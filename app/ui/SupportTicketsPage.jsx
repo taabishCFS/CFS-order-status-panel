@@ -3,7 +3,7 @@ import LegacyButton from './LegacyButton.jsx';
 import Pager from './Pager.jsx';
 import { rangeText } from './orderList';
 import { useStaff } from './useStaff';
-import { STATUS_LABEL, STATUS_TONE, TABS, ago, createTicket, isLate, loadSupportSettings, loadTickets } from './support';
+import { STATUS_LABEL, STATUS_TONE, TABS, ago, changeTicket, createTicket, isLate, loadSupportSettings, loadTickets } from './support';
 
 const ROW = { display: 'grid', gridTemplateColumns: '0.5fr 2.6fr 1.5fr 1fr 1.1fr 0.9fr 0.9fr', gap: 12, alignItems: 'center', padding: '10px 14px', fontSize: 14 };
 const EMPTY_FORM = { mailboxId: '', customerEmail: '', customerName: '', subject: '', bodyText: '' };
@@ -35,6 +35,15 @@ export default function SupportTicketsPage() {
 
   const counts = data?.counts ?? {};
   const set = (patch) => setApplied((a) => ({ ...a, ...patch, page: 1 }));
+
+  // Give a ticket to someone (or to nobody) straight from the list.
+  async function assign(row, staffId) {
+    setBusy(`own-${row.id}`);
+    const res = await changeTicket(row.id, staffId ? { action: 'owner', staffId } : { action: 'owner', staffId: '' });
+    setBusy(null);
+    if (!res.ok) setNotice({ tone: 'critical', text: res.message });
+    load();
+  }
 
   async function submit() {
     setBusy('add');
@@ -119,7 +128,12 @@ export default function SupportTicketsPage() {
                       <div style={{ color: '#52606d', fontSize: 13, overflowWrap: 'anywhere' }}>{r.customerName ? `${r.customerName} · ` : ''}{r.customerEmail}</div>
                     </span>
                     <span>{r.department ?? <span style={{ color: '#b54708' }}>Unsorted</span>}{r.queue === 'sales' ? ' (sales)' : ''}</span>
-                    <span>{r.ownerName ?? <span style={{ color: '#b54708' }}>Nobody</span>}</span>
+                    <span>
+                      <s-select label={`Owner of ticket ${r.number}`} labelAccessibilityVisibility="exclusive" value={r.ownerId ?? ''} disabled={!staff || busy === `own-${r.id}` || undefined} onChange={(e) => assign(r, e.currentTarget.value)}>
+                        <s-option value="">Nobody</s-option>
+                        {data.staff.map((s) => <s-option key={s.staffId} value={s.staffId}>{s.name}</s-option>)}
+                      </s-select>
+                    </span>
                     <span><StatusBadge status={r.status} /></span>
                     <span>{ago(r.lastMessageAt)} ago</span>
                     <span style={{ color: isLate(r) ? '#b42318' : '#52606d', fontWeight: isLate(r) ? 700 : 400 }}>{r.waiting ? `${ago(r.lastCustomerAt)}` : '-'}</span>

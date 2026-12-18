@@ -47,6 +47,15 @@ describe("support tickets", () => {
     expect(db.supportTicket.rows.map((t) => t.ownerName)).toEqual(["Ann", "Bob", "Ann"]);
   });
 
+  it("gives the ticket to whoever has the fewest tickets still to do among all staff when its department has nobody ticked", async () => {
+    for (const k of ["a", "b", "c"]) await ingestMessage(db, SHOP, mail({ threadKey: k, externalId: k }));
+    expect(db.supportTicket.rows.map((t) => t.ownerName)).toEqual(["Ann", "Bob", "Ann"]);
+    await changeTicket(db, SHOP, db.supportTicket.rows[0].id, { action: "status", status: "resolved" }, { name: "Ann" });
+    await changeTicket(db, SHOP, db.supportTicket.rows[2].id, { action: "status", status: "closed" }, { name: "Ann" });
+    await ingestMessage(db, SHOP, mail({ threadKey: "d", externalId: "d" }));
+    expect(db.supportTicket.rows[3].ownerName).toBe("Ann");
+  });
+
   it("adds a follow-up to the same ticket and owner, ignores the same message twice, and opens a resolved ticket again", async () => {
     await ingestMessage(db, SHOP, mail());
     const id = db.supportTicket.rows[0].id;
@@ -79,8 +88,9 @@ describe("support tickets", () => {
   it("lists tickets by tab with counts, mine and unassigned, and searches by number, subject and email", async () => {
     await ingestMessage(db, SHOP, mail({ threadKey: "a", externalId: "a" }));
     await ingestMessage(db, SHOP, mail({ threadKey: "b", externalId: "b", from: "joe@y.com", subject: "Refund please", bodyText: "money back" }));
-    const [t1] = db.supportTicket.rows;
+    const [t1, t2] = db.supportTicket.rows;
     await changeTicket(db, SHOP, t1.id, { action: "take" }, { id: "s1", name: "Ann" });
+    await changeTicket(db, SHOP, t2.id, { action: "owner", staffId: "" }, { id: "s1", name: "Ann" });
     const p = (o) => ({ ...parseTicketParams(new URLSearchParams()), ...o });
     const all = await listTickets(db, SHOP, p({}), { id: "s1" });
     expect(all.total).toBe(2);
