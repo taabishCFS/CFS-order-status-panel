@@ -102,7 +102,7 @@ function memoryDb({ stock = [], lines = [], allocations = [], freight = [] } = {
         else Object.assign(row, data);
         return { count: 1 };
       },
-      update: async ({ where, data }) => { state.stock.find((s) => s.id === where.id).qty += data.qty.increment; },
+      update: async ({ where, data }) => { const row = state.stock.find((s) => s.id === where.id); row.qty += data.qty.increment; return row; },
       deleteMany: async ({ where }) => { const n = state.stock.length; state.stock = state.stock.filter((s) => s.id !== where.id); return { count: n - state.stock.length }; },
     },
     freeStockAllocation: { count: async () => state.otherKind ?? 0 },
@@ -113,6 +113,10 @@ function memoryDb({ stock = [], lines = [], allocations = [], freight = [] } = {
       deleteMany: async ({ where }) => { const n = state.allocations.length; state.allocations = state.allocations.filter((a) => a.id !== where.id); return { count: n - state.allocations.length }; },
       update: async ({ where, data }) => { state.allocations.find((a) => a.id === where.id).qty -= data.qty.decrement; },
       count: async ({ where }) => state.allocations.filter((a) => a.containerStockId === where.containerStockId).length,
+    },
+    containerAllocationVoid: {
+      create: async ({ data }) => { (state.voided ??= []).push({ id: `v${state.next++}`, cancelledAt: new Date("2026-12-18T10:00:00Z"), ...data }); },
+      findMany: async ({ where }) => (state.voided ?? []).filter((v) => v.orderId === where.orderId),
     },
     shopSetting: { findUnique: async () => state.setting ?? null },
     containerFreight: {
@@ -248,5 +252,18 @@ describe("freight", () => {
       expect(await addContainerFreight(db, "s", bad, actor)).toMatchObject({ ok: false, error: "bad_request" });
     }
     expect(db.state.freight).toHaveLength(0);
+  });
+});
+
+describe("cancelled container allocations are remembered", () => {
+  it("records an allocation taken back, and shows it on the order's stock", async () => {
+    const db = memoryDb({ stock: [stockRow()], lines: [line()] });
+    await give(db, { qty: 2 });
+    await removeContainerAllocation(db, { shop: "s", orderId: "O1", allocationId: db.state.allocations[0].id });
+    expect(db.state.voided).toHaveLength(1);
+    expect(db.state.voided[0]).toMatchObject({ orderId: "O1", lineId: "L1", qty: 2, containerNo: "1234", itemVendor: "Vendor A", productCode: "BED-1", reason: "taken_back" });
+    const shown = await getOrderContainerStock(db, "s", "O1");
+    expect(shown.allocations).toEqual([]);
+    expect(shown.cancelled).toEqual([expect.objectContaining({ qty: 2, containerNo: "1234", brand: "Vendor A", reason: "taken_back" })]);
   });
 });

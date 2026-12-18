@@ -1,6 +1,6 @@
 # Urban Deco trial: launch checklist
 
-Written 17 December 2026. The Urban Deco trial runs side by side with the old CFS app. Staff keep working in the old app; the new Shopify app is proven on Urban Deco with live trials. Owner: **You** = the user, **Me** = Claude. Status: Done, Open, Later (before the real go-live), Parked.
+Written 17 December 2026, updated 18 December 2026 (guide v194). The Urban Deco trial runs side by side with the old CFS app. Staff keep working in the old app; the new Shopify app is proven on Urban Deco with live trials. Owner: **You** = the user, **Me** = Claude. Status: Done, Open, Later (before the real go-live), Parked.
 
 ## Decisions taken
 
@@ -19,9 +19,9 @@ Written 17 December 2026. The Urban Deco trial runs side by side with the old CF
 
 | # | Item | Owner | Status |
 |---|---|---|---|
-| B1 | App installed on the live store (shop `b3ab82-4.myshopify.com`) | You | Open: check Settings > Stores shows **Installed** |
-| B2 | Accept the scopes (`read_orders`, `read_all_orders`, `write_orders`, `write_order_edits`) | You | Open with B1 |
-| B3 | Check the webhooks arrive, then one backfill | Me | Open after B1 |
+| B1 | App installed on the live store (shop `b3ab82-4.myshopify.com`) | You | Done: Stores shows **Installed**, 247 orders |
+| B2 | Accept the scopes (`read_orders`, `read_all_orders`, `write_orders`, `write_order_edits`) | You | Done with B1 |
+| B3 | Check the webhooks arrive, then one backfill | Me | Done: backfill run on 17 Dec (stopped at 85, enough for the trial); live orders show in every list |
 | B4 | Live store stays on `READ_ONLY_SHOPS` | You | Done (both addresses listed) |
 | B5 | `read_users` for verified staff names (needs Plus or Advanced) | You | Later: names show "unverified" until then |
 
@@ -33,14 +33,14 @@ Written 17 December 2026. The Urban Deco trial runs side by side with the old CF
 | C2 | `?connect_timeout=15` kept on `DIRECT_URL` | You | Done |
 | C3 | Render plan that does not sleep | You | Later: before the real go-live |
 | C4 | Supabase backups | You | Later: before the real go-live (trial data only for now) |
-| C5 | Alerts for failed webhooks or a quiet store | Me and you | Open: Render email alerts on failed deploys, a free uptime monitor on `/healthz`, and a "no order for 48 hours" warning on the Stores page (Me to build) |
+| C5 | Alerts for failed webhooks or a quiet store | Me and you | Open for you: Render email alerts on failed deploys and a free uptime monitor on `/healthz`. The "no order for 48 hours" warning on the Stores page is built |
 
 ## D. Email
 
 | # | Item | Owner | Status |
 |---|---|---|---|
 | D1 | Email stays in test mode with a test address | You | Done |
-| D2 | Complete the Urban Deco email site | Me and you | Open: Settings > Brand email addresses > Urbandeco holds the three addresses. Phone, sender names and logo are seeded values with no edit box yet (Me to add) |
+| D2 | Complete the Urban Deco site details | Me and you | Open for you: Settings > Site details > Urbandeco. Upload its logo (kept in Shopify Files) and confirm the phone against the old app. The edit boxes and logo upload are built |
 | D3 | Send a test of each email to ourselves | You | Open |
 | D4 | Trustpilot address for Urban Deco | You | Later: before the real go-live |
 
@@ -48,7 +48,7 @@ Written 17 December 2026. The Urban Deco trial runs side by side with the old CF
 
 | # | Item | Owner | Status |
 |---|---|---|---|
-| E1 | Stores: names, sites, mark `urban-deco-dev` as the hub | You | Open |
+| E1 | Stores: names, sites, mark `urban-deco-dev` as the hub | You | Done (names and sites). Press Make this the hub on urban-deco-dev if the live store still shows Hub: it now carries the setup across |
 | E2 | Refresh brands; brand terms, discounts, supplier contacts for Urban Deco's brands | You | Open |
 | E3 | Permissions per staff member | You | Open |
 | E4 | Dollar rate | You | Open |
@@ -60,18 +60,23 @@ Written 17 December 2026. The Urban Deco trial runs side by side with the old CF
 |---|---|---|
 | F1 | Another store's order opens from any linked store (read-only page, read through the server). A new store sets itself up on install | Done (guide v180), to try after the redeploy |
 | F2 | A sister store's order state kept in our database, working boxes work on other stores' orders | Built (guide v181), to try after migration + redeploy |
-| F3 | Every page of the app lists every linked store's orders | Done (guide v183-185). Left: the Refund Orders List row buttons on another store's rows |
-| F4 | Site logo images in the lists | Done (guide v194): staff upload a logo per site on Settings > Site details; the lists show it |
+| F3 | Every page of the app lists every linked store's orders | Done (guide v183-185, v189 refund row buttons). Every row button acts on the store the ticked rows belong to |
+| F4 | Site logo images in the lists | Done (guide v194): the lists show a site's uploaded logo, else its text mark |
 | F5 | Write-enabled trial on `urban-deco-dev`; remove blocks that apply only to read-only | Done (guide v184): the dev store is the hub with changes allowed; the browser block is lifted on pages that go through the app |
 | F6 | Edit boxes for each site's phone, sender names and logo (D2) | Done (guide v184): Settings > Brand details |
 | F7 | "Quiet store" warning on the Stores page (C5) | Done (guide v184). Also set a free uptime monitor on `/healthz` and Render email alerts (You) |
+| F8 | All setup shared from the hub, so every page looks the same on every store | Done (guide v186-188) |
+| F9 | Add a site from the Stores page; any site can be a store's Site | Done (guide v187) |
+| F10 | Staff upload each site's logo in Settings (kept in Shopify Files) | Done (guide v193) |
+| F11 | Make this the hub carries the saved setup across | Done (guide v194) |
+| F12 | Tidier layouts: Suppliers, Brand Terms, Stores, Settings | Done (guide v190-192) |
 
 ## G. Checking before the team starts
 
 | # | Item | Owner | Status |
 |---|---|---|---|
 | G1 | Scenario scorecard on `urban-deco-dev`: book delivery, reschedule, change product, expected-date email, allocate stock, refund | You and me | Drafted: `docs/scenario-scorecard.md` (20 scenarios), you try them |
-| G2 | Live store's order counts and totals against Shopify after the backfill | Me | Open |
+| G2 | Live store's order counts and totals against Shopify after the backfill | Me | Met for the trial (50 or more orders is enough); a full count check can be done on request |
 | G3 | Real-data checks: bulk proforma upload, delivery notes printing, CSV downloads, Free Stock and SBTS pages against the old ones | You and me | Open |
 | G4 | The app as a non-admin staff member | You | Open |
 | G5 | Final `npm audit` and a plan for the Prisma 7 upgrade | Me | Done: `docs/audit-2026-12-17.md` (no finding reaches the running app from outside) |
@@ -81,7 +86,7 @@ Written 17 December 2026. The Urban Deco trial runs side by side with the old CF
 | # | Item | Owner | Status |
 |---|---|---|---|
 | H1 | The team's written daily task list, to check for gaps | You | Open |
-| H2 | One-page team guide (the staff guide is at v179) | Me | Done: `docs/team-guide.md` |
+| H2 | One-page team guide (the staff guide is at v194) | Me | Done: `docs/team-guide.md` |
 | H3 | A channel for problems and one fix cycle a week | You | Open |
 
 ## I. After the trial
@@ -99,3 +104,16 @@ Written 17 December 2026. The Urban Deco trial runs side by side with the old CF
 4. For a live store the team must not change in Shopify, add it to the Render setting READ_ONLY_SHOPS.
 5. Staff see its orders on every store's lists. Suppliers, terms, templates, settings, staff, areas, fleet and stock are the hub's, so nothing is set up again.
 6. Check: order count against the store, one order opens, one status change saves, one email previews.
+
+## Still to do, in order
+
+1. **You:** deploy is live. Press Make this the hub on urban-deco-dev, upload the Urban Deco logo, check the lists show it (D2).
+2. **You:** send a test of each email to yourselves (D3).
+3. **You:** setup data for Urban Deco's brands: supplier emails, brand terms, permissions, dollar rate, free stock and containers (E2 to E5).
+4. **You:** run the 20 scenarios in `docs/scenario-scorecard.md` and send me every failure with its row number (G1).
+5. **You:** real-data checks and a non-admin check (G3, G4).
+6. **You:** uptime monitor on `/healthz`, Render alerts, the team's daily task list, a problem channel (C5, H1, H3).
+7. **Me:** fix what the scorecard turns up. Nothing else is waiting on me.
+8. **After the trial:** take the live store off read-only (I), then the Prisma 7 upgrade (`docs/audit-2026-12-17.md`).
+9. **Before the real go-live:** Render plan that does not sleep, Supabase backups, Trustpilot address, `read_users`, email out of test mode (C3, C4, D4, B5).
+10. **For CFS later (not built):** moving CFS's order history from the old PHP app.

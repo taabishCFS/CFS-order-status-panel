@@ -1,5 +1,5 @@
 // "Assigned By Container / Freestock" (legacy order page): where the stock given to the order came from.
-import type { GivenStock } from './stockAllocation';
+import type { CancelledStock, GivenStock } from './stockAllocation';
 
 export const ALLOCATED_FROM_STOCK = 43;
 // Status 63 (Allocated From Container Stock) is not used: assigning container stock by hand leaves the status alone.
@@ -16,10 +16,17 @@ export function describeAllocation(a: GivenStock, source: 'container' | 'free'):
   return [`${a.productCode} X ${a.qty} From Freestock${a.warehouseCode ? ` : ${a.warehouseCode}` : ''}`, `Order line #${a.lineId.split('/').pop()}`];
 }
 
+/** The text of a cancelled container allocation (the box draws it struck through). */
+export const describeCancelled = (c: CancelledStock): string[] => {
+  const where = c.warehouseCode ? ` (${c.warehouseCode})` : '';
+  return [`${c.productCode}${where} X ${c.qty}`, `Container : ${c.containerNo},`, `Vendor : ${c.brand}${c.expectedDate ? `, Date : ${c.expectedDate}` : ''}`];
+};
+
 /** Allocations to show. Like the legacy box there is no status rule: any stock given to the order shows, container first. */
-export function assignedBlocks(free: GivenStock[], container: GivenStock[]): { key: string; id: string; source: 'container' | 'free'; text: string[] }[] {
+export function assignedBlocks(free: GivenStock[], container: GivenStock[], cancelled: CancelledStock[] = []): { key: string; id: string; source: 'container' | 'free'; text: string[]; struck?: boolean }[] {
   return [
     ...container.map((a) => ({ key: `c-${a.id}`, id: a.id, source: 'container' as const, text: describeAllocation(a, 'container') })),
+    ...cancelled.map((c) => ({ key: `x-${c.id}`, id: c.id, source: 'container' as const, text: describeCancelled(c), struck: true })),
     ...free.map((a) => ({ key: `f-${a.id}`, id: a.id, source: 'free' as const, text: describeAllocation(a, 'free') })),
   ];
 }

@@ -45,11 +45,19 @@ const LABELS: Record<string, string> = {
   'supplier.chaseup': 'Supplier chase-up',
   'supplier.payment_advice': 'Supplier payment advice',
   'review.request': 'Review request',
+  'balance.reminder': 'Balance reminder',
+  'container.alert': 'Container alert',
+  manual: 'Email written by staff',
 };
 
 const STATUS_WORDS: Record<string, string> = { queued: 'Queued', sending: 'Sending', sent: 'Sent', failed: 'Failed', skipped: 'Skipped' };
 
-export const templateLabel = (key: string): string => LABELS[key] ?? key;
+/** The name staff see for a template key. A key with no name is made readable ("some.new_key" -> "Some new key") instead of shown raw. */
+export const templateLabel = (key: string): string => {
+  if (LABELS[key]) return LABELS[key];
+  const words = key.replace(/[._-]+/g, ' ').trim();
+  return words ? words[0].toUpperCase() + words.slice(1) : key;
+};
 
 export interface StatusEmailInput {
   lineIds: string[];

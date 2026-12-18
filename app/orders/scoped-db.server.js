@@ -6,7 +6,7 @@
 
 export const ORDER_MODELS = [
   "order", "orderLine", "lineSupplierInvoice", "linePayment", "payListLine", "lineConfiguration", "emailOutbox", "refundRequest", "orderOpen",
-  "deliveryNotePrint", "freeStockAllocation", "containerAllocation", "lineProcessed", "lineChase", "deliveryBooking", "deliveryHistory",
+  "deliveryNotePrint", "freeStockAllocation", "containerAllocation", "containerAllocationVoid", "lineProcessed", "lineChase", "deliveryBooking", "deliveryHistory",
   "lineReschedule", "minervaPayment", "lineReturnAction", "feedbackCall", "serviceIssue", "creditNote", "damageItem", "orderNote", "orderReview",
   "proformaFile", "proformaLink", "orderState",
   "shopVendor", // the brands each store's products carry: a brand list is every linked store's brands

@@ -747,3 +747,7 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Urban Deco logo (2026-12-18, guide v193):** public/brand/urbandeco.png served from Render; user sets it in Settings > Brand details.
 - **Site logo upload (2026-12-18, guide v193):** replaces the bundled-logo idea; api.site-logo.jsx, email/site-logo.server.js, ui/siteLogo.ts; kept in hub store's Shopify Files; Settings section renamed Site details. public/brand removed.
 - **Hub switch + logos in lists (2026-12-18, guide v194):** moveSharedSetup (shared-config.server.js, baseDb from db.server.js) called by api.stores on isHub; SiteMark/siteLogos.ts in OrdersByOrder/OrdersByBrand. F4 done.
+- **Checklist updated (2026-12-18).**
+- **Remaining-work list (2026-12-18):** docs/remaining-work.md, consolidated from every docs file.
+
+- **Login Activity, container void strikethrough, template names (2026-12-18, guide v195):** StaffLogin table (migration 20261237090000) recorded from recordStaff via whoami/permissions; api.login-activity (manage_permissions only), LoginActivityPage, CSV; ContainerAllocationVoid (migration 20261236090000) shown struck through in AssignedStockBox; templateLabel prettifies keys. Refund Transactions, Supplier Outstanding Summary and Container Stock reports NOT built yet.

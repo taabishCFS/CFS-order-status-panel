@@ -9,7 +9,7 @@ export const loader = async ({ request }) => {
   const staff = staffFromSession(session);
   let permissions = null;
   try {
-    await recordStaff(db, session.shop, staff);
+    await recordStaff(db, session.shop, staff, { request, store: session.shop });
     permissions = staff ? await permissionsFor(db, session.shop, staff) : null;
   } catch (error) {
     console.error("Staff record failed", error?.message ?? error);

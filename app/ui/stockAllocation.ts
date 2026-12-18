@@ -33,9 +33,13 @@ export interface GivenStock {
   warehouseCode: string;
 }
 
+/** A container allocation that was taken back or cancelled (shown struck through). */
+export interface CancelledStock { id: string; lineId: string; qty: number; brand: string; containerNo: string; expectedDate: string; productCode: string; warehouseCode: string; reason: string; cancelledAt: string }
+
 export interface OrderStock {
   allocations: GivenStock[];
   options: Record<string, StockOption[]>;
+  cancelled?: CancelledStock[];
 }
 
 const EXPLAIN: Record<string, string> = {
@@ -56,7 +60,7 @@ export async function loadOrderStock(orderNumber: string, fetchFn: typeof fetch 
   try {
     const res = await callBackendResult(`api/orders/${orderNumber}/${SUFFIX[kind]}`, undefined, fetchFn);
     const body = res.body as (Partial<OrderStock> & { error?: string }) | null;
-    return res.ok && Array.isArray(body?.allocations) && body?.options ? { ok: true, data: { allocations: body.allocations, options: body.options } } : { ok: false, message: explain(res.status, body) };
+    return res.ok && Array.isArray(body?.allocations) && body?.options ? { ok: true, data: { allocations: body.allocations, options: body.options, cancelled: Array.isArray(body.cancelled) ? body.cancelled : [] } } : { ok: false, message: explain(res.status, body) };
   } catch (e) {
     return failure(e);
   }

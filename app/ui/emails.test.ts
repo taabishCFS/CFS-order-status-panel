@@ -109,9 +109,11 @@ describe('describeEmail and templateLabel', () => {
     expect(describeEmail({ ...row, status: 'skipped', error: 'not_on_allowlist' })).toMatch(/test mode/i);
   });
 
-  it('falls back to the key for an unknown template', () => {
+  it('makes an unknown template key readable', () => {
     expect(templateLabel('status.3')).toBe('Order in progress');
-    expect(templateLabel('weird.key')).toBe('weird.key');
+    expect(templateLabel('balance.reminder')).toBe('Balance reminder');
+    expect(templateLabel('some.new_key')).toBe('Some new key');
+    expect(templateLabel('weird.key')).toBe('Weird key');
   });
 
   it('has a plain name for every supplier, delivery and bulk template, not the raw key', () => {

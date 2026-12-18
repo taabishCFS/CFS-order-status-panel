@@ -34,7 +34,7 @@ describe('givenToLine and countGiven', () => {
 describe('loadOrderStock', () => {
   it('returns the allocations and the options', async () => {
     const data = { allocations: [given()], options: { L1: [option] } };
-    expect(await loadOrderStock('1038', reply(200, data) as typeof fetch)).toEqual({ ok: true, data });
+    expect(await loadOrderStock('1038', reply(200, data) as typeof fetch)).toEqual({ ok: true, data: { ...data, cancelled: [] } });
   });
   it('turns a failure into a message', async () => {
     expect(await loadOrderStock('1038', reply(500, {}) as typeof fetch)).toEqual({ ok: false, message: 'The server answered with status 500.' });

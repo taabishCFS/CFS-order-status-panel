@@ -23,6 +23,14 @@ const shapeAllocation = (a, stock) => ({
 
 const shapeOption = (r) => ({ id: r.id, brand: r.itemVendor, containerNo: r.containerNo, expectedDate: ukDate(r.expectedDate), onWater: isOnWater(r), productName: r.productName, productCode: r.productCode, warehouseCode: containerCodeOf(r), qty: r.qty, cost: money(r.costMinor) });
 
+/** Remember an allocation that went back, so the order page can show it struck through. Never stops the stock going back. */
+async function recordVoid(tx, { shop, orderId, lineId, qty, stock, reason }) {
+  if (!tx.containerAllocationVoid) return;
+  await tx.containerAllocationVoid.create({
+    data: { shop, orderId, lineId, qty, containerNo: stock?.containerNo ?? "", itemVendor: stock?.itemVendor ?? "", productCode: stock?.productCode ?? "", warehouseCode: stock ? containerCodeOf(stock) : null, expectedDate: stock ? ukDate(stock.expectedDate) : null, reason },
+  });
+}
+
 const sameCode = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
 
 /**
@@ -30,9 +38,10 @@ const sameCode = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? 
  * Returns { allocations: [...], options: { [lineId]: [stock with qty left and the line's SKU as its product code] } }.
  */
 export async function getOrderContainerStock(db, shop, orderId) {
-  const [lines, allocations] = await Promise.all([
+  const [lines, allocations, voided] = await Promise.all([
     db.orderLine.findMany({ where: { shop, orderId, quantity: { gt: 0 } }, select: { lineId: true, sku: true, vendor: true } }),
     db.containerAllocation.findMany({ where: { shop, orderId }, include: { containerStock: true }, orderBy: { createdAt: "asc" } }),
+    db.containerAllocationVoid?.findMany({ where: { shop, orderId }, orderBy: { cancelledAt: "asc" } }) ?? [],
   ]);
   const skus = [...new Set(lines.map((l) => (l.sku ?? "").trim()).filter(Boolean))];
   const stock = skus.length
@@ -44,7 +53,8 @@ export async function getOrderContainerStock(db, shop, orderId) {
     const matches = stock.filter((s) => sameCode(s.productCode, line.sku)).map(shapeOption);
     if (matches.length) options[line.lineId] = matches;
   }
-  return { allocations: allocations.map((a) => shapeAllocation(a, a.containerStock)), options };
+  const cancelled = voided.map((v) => ({ id: v.id, lineId: v.lineId, qty: v.qty, brand: v.itemVendor, containerNo: v.containerNo, expectedDate: v.expectedDate ?? "", productCode: v.productCode, warehouseCode: v.warehouseCode ?? "", reason: v.reason, cancelledAt: v.cancelledAt.toISOString() }));
+  return { allocations: allocations.map((a) => shapeAllocation(a, a.containerStock)), options, cancelled };
 }
 
 /**
@@ -85,7 +95,8 @@ export async function removeContainerAllocation(db, { shop, orderId, allocationI
     if (!found) return { ok: false, error: "not_found" };
     const gone = await tx.containerAllocation.deleteMany({ where: { id: found.id } });
     if (gone.count === 0) return { ok: false, error: "not_found" };
-    await tx.containerStock.update({ where: { id: found.containerStockId }, data: { qty: { increment: found.qty } } });
+    const stock = await tx.containerStock.update({ where: { id: found.containerStockId }, data: { qty: { increment: found.qty } } });
+    await recordVoid(tx, { shop, orderId, lineId: found.lineId, qty: found.qty, stock, reason: "taken_back" });
     return { ok: true };
   });
 }
@@ -120,7 +131,8 @@ export async function releaseExcessContainerAllocations(db, { shop, orderId }) {
       const back = Math.min(a.qty, excess);
       if (back === a.qty) await tx.containerAllocation.deleteMany({ where: { id: a.id } });
       else await tx.containerAllocation.update({ where: { id: a.id }, data: { qty: { decrement: back } } });
-      await tx.containerStock.update({ where: { id: a.containerStockId }, data: { qty: { increment: back } } });
+      const stock = await tx.containerStock.update({ where: { id: a.containerStockId }, data: { qty: { increment: back } } });
+      await recordVoid(tx, { shop, orderId, lineId: a.lineId, qty: back, stock, reason: "cancelled" });
       given.set(a.lineId, given.get(a.lineId) - back);
       returned += back;
     }

@@ -1,5 +1,6 @@
 // Which staff may do the restricted actions. The old system asked for a password; here each person has a tick-list instead.
 // Until someone has been given "manage_permissions" nobody is restricted (so nothing breaks before the list is set up).
+import { recordLogin } from "./login-activity.server.js";
 
 export const PERMISSIONS = [
   { key: "delivery_charges", label: "Change delivery and service charges", detail: "The Delivery & services box on an order." },
@@ -29,8 +30,9 @@ const STORED_KEYS = [...PERMISSION_KEYS, SUPER_ADMIN];
 const isManagerKeys = (keys) => (keys ?? []).includes(MANAGE) || (keys ?? []).includes(SUPER_ADMIN);
 
 /** Remember a verified staff member (name and last seen) so they can be listed on the permissions page. Returns their stored record. */
-export async function recordStaff(db, shop, staff) {
+export async function recordStaff(db, shop, staff, visit = null) {
   if (!staff?.id || !staff?.name) return null;
+  if (visit?.request) await recordLogin(db, { shop, store: visit.store ?? shop, staff, request: visit.request });
   return db.staffMember.upsert({
     where: { shop_staffId: { shop, staffId: staff.id } },
     create: { shop, staffId: staff.id, name: staff.name, lastSeenAt: new Date() },

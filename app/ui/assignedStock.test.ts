@@ -22,6 +22,8 @@ describe('assigned stock box', () => {
     const cont = { ...base, id: 'c1', containerNo: '31', expectedDate: '07/12/2026' };
     expect(assignedBlocks([base, other], [cont]).map((b) => b.key)).toEqual(['c-c1', 'f-a1', 'f-a2']);
     expect(assignedBlocks([], [])).toEqual([]);
+    const cancelled = [{ id: 'v1', lineId: 'L', qty: 2, brand: 'HUMZ', containerNo: '12', expectedDate: '', productCode: 'X', warehouseCode: '', reason: 'cancelled', cancelledAt: '' }];
+    expect(assignedBlocks([], [], cancelled)).toEqual([expect.objectContaining({ key: 'x-v1', struck: true, text: ['X X 2', 'Container : 12,', 'Vendor : HUMZ'] })]);
   });
 });
 

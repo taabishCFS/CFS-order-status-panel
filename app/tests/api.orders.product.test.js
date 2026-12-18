@@ -8,6 +8,7 @@ vi.mock("../orders/lead-time.server", () => ({ setLeadTimeDates: (...a) => svc.l
 vi.mock("../orders/add-configured.server", () => ({ quoteNewLine: (...a) => svc.quote(...a), recordOptions: (...a) => svc.record(...a), optionsText: (opts) => opts.map((o) => `${o.group}: ${o.label}`).join(", ") }));
 vi.mock("../configurator/client.server", () => ({ callConfigurator: async () => ({}), ConfiguratorError: class extends Error {} }));
 
+vi.mock("../db.server", () => ({ default: {} })); // nothing here should reach the real database
 vi.mock("../staff/permissions.server", () => ({ refusal: async () => null }));
 
 const route = await import("../routes/api.orders.$id.product.jsx");

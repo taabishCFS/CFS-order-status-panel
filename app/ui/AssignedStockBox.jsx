@@ -22,7 +22,7 @@ export default function AssignedStockBox({ id, verified }) {
     const [free, container] = await Promise.all([loadOrderStock(id, fetch, 'free'), loadOrderStock(id, fetch, 'container')]);
     if (!free.ok && !container.ok) { setFailed(true); return; }
     setFailed(false);
-    setStock({ free: free.ok ? free.data.allocations : [], container: container.ok ? container.data.allocations : [] });
+    setStock({ free: free.ok ? free.data.allocations : [], container: container.ok ? container.data.allocations : [], cancelled: container.ok ? container.data.cancelled ?? [] : [] });
   }, [id]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
@@ -39,7 +39,7 @@ export default function AssignedStockBox({ id, verified }) {
     if (!res.ok) setError(res.message);
   }
 
-  const blocks = stock ? assignedBlocks(stock.free, stock.container) : [];
+  const blocks = stock ? assignedBlocks(stock.free, stock.container, stock.cancelled) : [];
   if (blocks.length === 0 && !failed) return null;
   return (
     <s-section heading="Assigned By Container / Freestock">
@@ -49,7 +49,7 @@ export default function AssignedStockBox({ id, verified }) {
       {blocks.length > 0 && (
         <div className="cfs-assigned">
           {blocks.map((b, i) => (
-            <div key={b.key} style={{ marginBottom: 10 }}>
+            <div key={b.key} style={{ marginBottom: 10, ...(b.struck ? { textDecoration: 'line-through', opacity: 0.7 } : null) }}>
               {b.source === 'free' && blocks[i - 1]?.source !== 'free' && <div style={{ fontWeight: 400, overflow: 'hidden', whiteSpace: 'nowrap' }}>====================================</div>}
               {b.text.map((t, k) => (
                 <div key={k} style={k > 0 && b.source === 'free' ? { fontWeight: 400, fontSize: 12 } : undefined}>

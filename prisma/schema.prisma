@@ -450,6 +450,40 @@ model ContainerAllocation {
   @@index([containerStockId])
 }
 
+// Admin Login Activity: one row per time a staff member opens the app. `shop` is the hub's (the log is shared); `store` is the store they signed in to.
+model StaffLogin {
+  id         String   @id @default(cuid())
+  shop       String
+  store      String
+  staffId    String
+  staffName  String
+  ip         String?
+  device     String?
+  loggedInAt DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  @@index([shop, loggedInAt])
+  @@index([shop, staffId, lastSeenAt])
+}
+
+// A container allocation that was taken back or cancelled, kept so the order page shows it struck through. Not used to count stock.
+model ContainerAllocationVoid {
+  id            String   @id @default(cuid())
+  shop          String
+  orderId       String
+  lineId        String
+  qty           Int
+  containerNo   String
+  itemVendor    String
+  productCode   String
+  warehouseCode String?
+  expectedDate  String?
+  reason        String // taken_back | cancelled
+  cancelledAt   DateTime @default(now())
+
+  @@index([shop, orderId])
+}
+
 // Freight paid for one container from one vendor. Several entries for the same container add up.
 model ContainerFreight {
   id           String   @id @default(cuid())
