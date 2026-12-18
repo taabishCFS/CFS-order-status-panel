@@ -744,3 +744,4 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Brand Terms + Stores layout (2026-12-17, guide v191).**
 - **G5, H2 and scorecard (2026-12-17):** docs/audit-2026-12-17.md (no force fix; Prisma 7 later), docs/team-guide.md, docs/scenario-scorecard.md.
 - **Settings layout (2026-12-17, guide v192).**
+- **Urban Deco logo (2026-12-18, guide v193):** public/brand/urbandeco.png served from Render; user sets it in Settings > Brand details.
