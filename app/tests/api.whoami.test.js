@@ -18,7 +18,7 @@ describe("GET /api/whoami", () => {
     });
     const res = await loader({ request: req });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ shop: "s.myshopify.com", staff: { id: "9", name: "Sam Patel", source: "verified" }, permissions: { restricted: false, keys: ["refunds"], canManage: true } });
+    expect(await res.json()).toEqual({ shop: "s.myshopify.com", staff: { id: "9", name: "Sam Patel", email: "s@x.com", source: "verified" }, permissions: { restricted: false, keys: ["refunds"], canManage: true } });
   });
 
   it("returns staff null for an offline session", async () => {

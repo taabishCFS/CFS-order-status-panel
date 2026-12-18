@@ -23,6 +23,10 @@ export function pastDeliveryTime(orderedAt, days, expectedDate) {
   return expectedDate > limit.toISOString().slice(0, 10);
 }
 
+/** Delayed: status Delayed, past the quoted delivery time + 5 days, or staff chose a 50% / 75% refund condition (the items are late whatever the quoted time). */
+export const isDelayedItem = ({ statusId, orderedAt, leadDays, expectedDate, refundCondition }) =>
+  statusId === DELAYED_STATUS || pastDeliveryTime(orderedAt, leadDays, expectedDate) || (Boolean(refundCondition) && Boolean(expectedDate));
+
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const ukDay = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 const approx = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { timeZone: "UTC", month: "short", day: "2-digit", year: "numeric" }).replace(/^(\d+) (\w+) (\d+)$/, "$2 $1 $3");
@@ -127,8 +131,8 @@ export async function expectedUpdate(db, { shop, orderId, request, actor, config
       name: line.title,
       options: line.variantTitle && line.variantTitle !== "Default Title" ? line.variantTitle : "",
       qty: line.quantity,
-      // Staff who picked a refund condition mean the items are late; a product with no delivery time on it cannot be judged by date, so it counts then.
-      delayed: g.statusId === DELAYED_STATUS || pastDeliveryTime(line.orderCreatedAt, leadDays[g.id], g.expectedDate) || (refundCondition && leadDays[g.id] === undefined && Boolean(g.expectedDate)),
+      // Staff who picked a 50% or 75% refund condition mean the items are late, whatever the product's quoted delivery time says.
+      delayed: isDelayedItem({ statusId: g.statusId, orderedAt: line.orderCreatedAt, leadDays: leadDays[g.id], expectedDate: g.expectedDate, refundCondition }),
       eta: future ? `Approximate : ${approx(g.expectedDate)}` : g.statusId ? labelFor(g.statusId) : "",
     };
   });

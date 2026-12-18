@@ -53,7 +53,7 @@ export default function OrdersByOrder() {
   const go = (extra = {}) => setApplied((a) => ({ ...a, ...draft, page: 1, all: false, ...extra }));
   const goPage = (page) => setApplied((a) => ({ ...a, page, all: false }));
   const rows = data?.rows ?? [];
-  const mine = rows.filter((r) => !r.viewOnly); // only this store's orders can be ticked
+  const mine = rows; // every order can be ticked; the server acts on the store that owns it and refuses a mix of stores
   const allPicked = mine.length > 0 && mine.every((r) => picked.has(r.orderId));
 
   const toggle = (id) => setPicked((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
@@ -152,7 +152,7 @@ export default function OrdersByOrder() {
               const statuses = r.lineStatuses.filter((id) => id != null);
               return (
                 <s-table-row key={r.orderId}>
-                  <s-table-cell>{r.viewOnly ? null : <s-checkbox label={`Select ${r.name}`} labelAccessibilityVisibility="exclusive" checked={picked.has(r.orderId)} onChange={() => toggle(r.orderId)} />}</s-table-cell>
+                  <s-table-cell><s-checkbox label={`Select ${r.name}`} labelAccessibilityVisibility="exclusive" checked={picked.has(r.orderId)} onChange={() => toggle(r.orderId)} /></s-table-cell>
                   <s-table-cell>
                     <s-stack direction="block">
                       <s-text tone={tone}><span style={toneStyle(tone)}>{formatDate(r.createdAt)}</span></s-text>
@@ -181,7 +181,7 @@ export default function OrdersByOrder() {
                     </s-stack>
                   </s-table-cell>
                   <s-table-cell>
-                    {r.viewOnly ? null : <LegacyButton tone="grey" onClick={() => toggleOpen(r)}>{open.some((x) => x.orderId === r.orderId) ? 'Hide' : 'Lines'}</LegacyButton>}
+                    <LegacyButton tone="grey" onClick={() => toggleOpen(r)}>{open.some((x) => x.orderId === r.orderId) ? 'Hide' : 'Lines'}</LegacyButton>
                   </s-table-cell>
                 </s-table-row>
               );

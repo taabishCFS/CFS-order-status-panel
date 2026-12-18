@@ -541,12 +541,15 @@ model StaffMember {
   staffId    String
   name       String
   keys       String[] @default([])
+  email      String? // lower case; ties the ids one person has on different stores to one row
+  aliases    String[] @default([]) // the same person's Shopify user ids on other stores
   lastSeenAt DateTime @default(now())
   updatedBy  String?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
   @@unique([shop, staffId])
+  @@index([shop, email])
 }
 
 // How to order from one brand's supplier: where the order form goes, who is copied, and whether staff order by hand (no email).

@@ -755,3 +755,6 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Three reports + phone layout (2026-12-18, guide v196):** refund-report.server.js (/refund-transactions), supplier-outstanding.server.js (/supplier-outstanding, reuses pay-supplier rowsFor), container-stock-report.server.js (/container-stock-report, read only); all linked in Downloads. Phone: minmax(min(100%,Npx),1fr) in 15 pages, MOBILE_CSS in _staff.jsx. Not verified on a real phone.
 
 - **Paging on long lists (2026-12-18, guide v197):** ui/usePaged.jsx (usePaged + PageBar, 20 per page) on Permissions, Fleet tables, Payment History, Minerva and the three new reports; Brand Terms PAGE_SIZE 50 -> 20.
+- **Phone layout confirmed (2026-12-18):** user checked it on the phone view after the v196 deploy; works.
+
+- **Scenario test fixes (2026-12-18, guide v198):** viewOnly gating removed from OrdersByOrder/OrdersByBrand ticks and Lines; StaffMember.email + aliases (migration 20261238090000) merge one person across stores (recordStaff/mergeStaff/rowFor, staffFromSession returns email); isDelayedItem makes a 50/75% refund condition force the refund email. docs/scenario-scorecard.md rows 1-5, 18 updated.

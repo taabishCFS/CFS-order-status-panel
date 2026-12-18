@@ -11,11 +11,11 @@ const online = (user = {}) => ({
 
 describe("staffFromSession", () => {
   it("returns the verified staff member as First Last", () => {
-    expect(staffFromSession(online())).toEqual({ id: "123456", name: "Sam Patel", source: "verified" });
+    expect(staffFromSession(online())).toEqual({ id: "123456", name: "Sam Patel", email: "sam@example.com", source: "verified" });
   });
 
   it("falls back to the email when there is no name", () => {
-    expect(staffFromSession(online({ first_name: null, last_name: "" }))).toEqual({ id: "123456", name: "sam@example.com", source: "verified" });
+    expect(staffFromSession(online({ first_name: null, last_name: "" }))).toEqual({ id: "123456", name: "sam@example.com", email: "sam@example.com", source: "verified" });
   });
 
   it("uses one name part when only one is present", () => {

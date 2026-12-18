@@ -4,11 +4,11 @@ Run each scenario in the new app on **urban-deco-dev** (the hub), and again on o
 
 | # | Scenario | Steps | Expected | Store | Result | Notes |
 |---|---|---|---|---|---|---|
-| 1 | Orders from both stores in one list | Open Orders on the dev store, then on the live store | Same total and same orders on both; UDUK marks and arrows on Urban Deco rows | both | | |
-| 2 | Open an order from the other store | On the dev store open an Urban Deco order | Full order page, banner "belongs to Urban Deco" | dev | | |
-| 3 | Note saves and is shared | Add a note on the live store; open the order on the dev store | Same note both sides; Shopify timeline unchanged | both | | |
-| 4 | Change status | Change the status of one line, save, reload | Status saved; list shows it | both | | |
-| 5 | Expected date and email | Set an expected date, send the update email | Date saved; email goes to the test address with the right brand name and logo | dev | | |
+| 1 | Orders from both stores in one list | Open Orders on the dev store, then on the live store | Same total and same orders on both; UDUK marks and arrows on Urban Deco rows | both | F, fixed, retest | 18 Dec: both lists show the Urban Deco orders with the UDUK logo and the same data. On the dev store the Urban Deco rows had no tick box and no Lines button (only the dev store's own order #1052 had them). Fixed in v198: every row can be ticked and opened. Retest after deploy. |
+| 2 | Open an order from the other store | On the dev store open an Urban Deco order | Full order page, banner "belongs to Urban Deco" | dev | P | 18 Dec: UD3304 opened on the dev store. Full order page with the banner "This order belongs to Urban Deco". |
+| 3 | Note saves and is shared | Add a note on the live store; open the order on the dev store | Same note both sides; Shopify timeline unchanged | both | P | 18 Dec: note typed on the live store showed in the Activity log on the dev store, with the same author and time. |
+| 4 | Change status | Change the status of one line, save, reload | Status saved; list shows it | both | P | 18 Dec: a status change made on the live store showed on the dev store too (Order in Progress). |
+| 5 | Expected date and email | Set an expected date, send the update email | Date saved; email goes to the test address with the right brand name and logo | dev | F, fixed, retest | 18 Dec: expected date saved (31 Dec 2026, then 5 Jan 2027) and both dates are in Expected/Delivery History: P. The email did not use the 50% refund template after choosing "50% Refund": F. Fixed in v198: choosing a 50% or 75% refund condition now treats the dated items as delayed, so the refund email shows. A refund email that was already sent on that order still falls back to the normal one (the old app did the same). Retest after deploy. |
 | 6 | Book delivery | Open Delivery Booking, book an order with a van and date | Order moves to Delivery Booked; confirmation email to the test address | dev | | |
 | 7 | Reschedule | Reschedule the booked order | New date saved; new-date email to the test address | dev | | |
 | 8 | Process Order | Press Process Order on an Urban Deco order | Supplier form emailed to the test address, lines move to Order in Progress; "ordered by hand" brands get no email | dev | | |
@@ -21,8 +21,14 @@ Run each scenario in the new app on **urban-deco-dev** (the hub), and again on o
 | 15 | Print documents | Print invoice, delivery note, label for an Urban Deco order | Brand name, address and logo correct | dev | | |
 | 16 | Downloads | Download Order Reports and one CSV | Rows include both stores; totals match the lists | dev | | |
 | 17 | Bulk proforma | Upload a proforma against orders of one store | Linked to the right orders | dev | | |
-| 18 | Non-admin staff | Sign in as a non-admin staff member | Sees only what their permissions allow | both | | |
+| 18 | Non-admin staff | Sign in as a non-admin staff member | Sees only what their permissions allow | both | - | 18 Dec: Permissions listed Taabish Shaikh twice (once per store, because Shopify gives one person a different user id on each store). Fixed in v198: one row per email address; an existing pair is joined the next time both have opened the app. Still to try: a non-admin staff member. |
 | 19 | Live store untouched | After all the above, check the live Shopify admin | No tags, notes or metafields from the app; orders unchanged | live | | |
 | 20 | New store adapts | Install the app on a spare test store | Row on Stores, brands read, orders copied, shows in the lists | spare | | |
 
 Sign-off: all rows P, with the date and the person who tried them.
+
+## Progress log
+
+| Date | Who | Rows tried | Result |
+|---|---|---|---|
+| 18 Dec 2026 | Taabish | 1, 2, 3, 4, 5 | 2, 3, 4 pass. 1 and 5 had a fault each, fixed in v198, to be retried. 6 to 20 not tried yet. |

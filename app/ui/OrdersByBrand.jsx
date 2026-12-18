@@ -74,7 +74,7 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
     setFound(next?.lineId ?? null);
     if (next) document.getElementById(`line-${next.lineId}`)?.scrollIntoView({ block: 'center' });
   }
-  const mine = rows.filter((r) => !r.viewOnly); // only this store's lines can be ticked
+  const mine = rows; // every line can be ticked; the server acts on the store that owns it and refuses a mix of stores
   const allPicked = mine.length > 0 && mine.every((r) => picked.has(r.lineId));
   const summary = data?.summary ?? { lines: 0, orders: 0, units: 0 };
   const orderNames = useMemo(() => new Map((data?.rows ?? []).map((r) => [r.orderId, r.orderName])), [data]);
@@ -265,7 +265,7 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
               return (
                 <tr key={r.lineId} id={`line-${r.lineId}`} style={found === r.lineId ? { background: '#fff6c2' } : undefined}>
                   <td className="ctr">
-                    {!r.viewOnly && <input type="checkbox" aria-label={`Select ${r.product}`} checked={picked.has(r.lineId)} onChange={() => setPicked(toggleOne(picked, r.lineId))} />}
+                    <input type="checkbox" aria-label={`Select ${r.product}`} checked={picked.has(r.lineId)} onChange={() => setPicked(toggleOne(picked, r.lineId))} />
                     <div>{r.lineId.split('/').pop()}</div>
                   </td>
                   <td className="ctr"><SiteMark code={r.site} logos={logos} /></td>

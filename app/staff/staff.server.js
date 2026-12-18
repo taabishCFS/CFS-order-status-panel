@@ -6,5 +6,5 @@ export function staffFromSession(session) {
   const full = [user.first_name, user.last_name].filter((p) => p && p.trim()).join(" ").trim();
   const name = full || user.email || "";
   if (!name) return null;
-  return { id: String(user.id), name, source: "verified" };
+  return { id: String(user.id), name, email: user.email ? String(user.email).toLowerCase() : null, source: "verified" };
 }

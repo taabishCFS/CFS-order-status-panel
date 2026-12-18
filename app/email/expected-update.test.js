@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chooseCase, pastDeliveryTime, readExpectedUpdate, updateBody } from "./expected-update.server.js";
+import { chooseCase, isDelayedItem, pastDeliveryTime, readExpectedUpdate, updateBody } from "./expected-update.server.js";
 
 const items = (...delayed) => delayed.map((d) => ({ name: "Sofa", options: "", qty: 1, delayed: d, eta: "Approximate : Dec 20 2026" }));
 const pick = (over) => chooseCase({ condition: "", items: items(false), fullyPaid: true, refundAlreadyOffered: false, ...over });
@@ -16,6 +16,15 @@ describe("chooseCase", () => {
     expect(pick({ items: items(true, true) })).toBe("refund");
     expect(pick({ items: items(true, false) })).toBe("part");
     expect(pick({ items: items(true, false), condition: "OKForPartDelivery" })).toBe("normal");
+  });
+});
+
+describe("isDelayedItem", () => {
+  const base = { statusId: 3, orderedAt: "2026-12-16T07:00:00Z", leadDays: 56, expectedDate: "2027-01-05", refundCondition: false };
+  it("is not late inside the quoted delivery time", () => expect(isDelayedItem(base)).toBe(false));
+  it("is late when staff chose a refund condition, even inside the quoted time", () => {
+    expect(isDelayedItem({ ...base, refundCondition: true })).toBe(true);
+    expect(isDelayedItem({ ...base, refundCondition: true, expectedDate: null })).toBe(false);
   });
 });
 

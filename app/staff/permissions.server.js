@@ -33,11 +33,43 @@ const isManagerKeys = (keys) => (keys ?? []).includes(MANAGE) || (keys ?? []).in
 export async function recordStaff(db, shop, staff, visit = null) {
   if (!staff?.id || !staff?.name) return null;
   if (visit?.request) await recordLogin(db, { shop, store: visit.store ?? shop, staff, request: visit.request });
-  return db.staffMember.upsert({
-    where: { shop_staffId: { shop, staffId: staff.id } },
-    create: { shop, staffId: staff.id, name: staff.name, lastSeenAt: new Date() },
-    update: { name: staff.name, lastSeenAt: new Date() },
+  const email = staff.email ? String(staff.email).toLowerCase() : null;
+  const byId = await rowFor(db, shop, staff.id);
+  const byEmail = email ? await db.staffMember.findFirst({ where: { shop, email } }) : null;
+  let target = byId ?? byEmail;
+  if (byId && byEmail && byId.staffId !== byEmail.staffId) target = await mergeStaff(db, shop, byEmail, byId);
+  if (!target) {
+    if (!email) {
+      return db.staffMember.upsert({
+        where: { shop_staffId: { shop, staffId: staff.id } },
+        create: { shop, staffId: staff.id, name: staff.name, lastSeenAt: new Date() },
+        update: { name: staff.name, lastSeenAt: new Date() },
+      });
+    }
+    return db.staffMember.create({ data: { shop, staffId: staff.id, name: staff.name, email, lastSeenAt: new Date() } });
+  }
+  const aliases = new Set(target.aliases ?? []);
+  if (target.staffId !== staff.id) aliases.add(staff.id);
+  return db.staffMember.update({
+    where: { shop_staffId: { shop, staffId: target.staffId } },
+    data: { name: staff.name, lastSeenAt: new Date(), ...(email ? { email } : {}), ...(aliases.size !== (target.aliases ?? []).length ? { aliases: [...aliases] } : {}) },
   });
+}
+
+/** The row for this Shopify user id: its own, or one it is an alias of (the same person on another store). */
+async function rowFor(db, shop, id) {
+  return (await db.staffMember.findFirst({ where: { shop, staffId: id } })) ?? (await db.staffMember.findFirst({ where: { shop, aliases: { has: id } } }));
+}
+
+/** Two rows for one person: keep the one with more permissions (the older on a tie), join their permissions and ids, delete the other. */
+async function mergeStaff(db, shop, older, newer) {
+  const keep = (newer.keys ?? []).length > (older.keys ?? []).length ? newer : older;
+  const drop = keep === older ? newer : older;
+  const keys = [...new Set([...(keep.keys ?? []), ...(drop.keys ?? [])])];
+  const aliases = [...new Set([...(keep.aliases ?? []), ...(drop.aliases ?? []), drop.staffId])].filter((a) => a !== keep.staffId);
+  await db.staffMember.delete({ where: { shop_staffId: { shop, staffId: drop.staffId } } });
+  await db.staffMember.update({ where: { shop_staffId: { shop, staffId: keep.staffId } }, data: { keys, aliases } });
+  return { ...keep, keys, aliases };
 }
 
 /** Has anyone been given "manage_permissions"? Before that, nobody is restricted. */
@@ -53,7 +85,7 @@ export async function permissionsFor(db, shop, staff) {
   if (!staff?.id) return { restricted: false, keys: [], canManage: false };
   const restricted = await isRestricted(db, shop);
   if (!restricted) return { restricted: false, keys: [...PERMISSION_KEYS], canManage: true };
-  const row = await db.staffMember.findFirst({ where: { shop, staffId: staff.id }, select: { keys: true } });
+  const row = await rowFor(db, shop, staff.id);
   if ((row?.keys ?? []).includes(SUPER_ADMIN)) return { restricted: true, keys: [...PERMISSION_KEYS], canManage: true, superAdmin: true };
   const keys = (row?.keys ?? []).filter((k) => PERMISSION_KEYS.includes(k));
   return { restricted: true, keys, canManage: keys.includes(MANAGE) };

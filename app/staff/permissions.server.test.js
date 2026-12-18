@@ -9,7 +9,10 @@ function memoryDb(rows = []) {
     state,
     staffMember: {
       count: async ({ where }) => state.rows.filter((r) => r.shop === where.shop && matchKeys(r, where)).length,
-      findFirst: async ({ where }) => state.rows.find((r) => r.shop === where.shop && r.staffId === where.staffId) ?? null,
+      findFirst: async ({ where }) =>
+        state.rows.find((r) => r.shop === where.shop && (where.staffId !== undefined ? r.staffId === where.staffId : where.email !== undefined ? r.email === where.email : where.aliases ? (r.aliases ?? []).includes(where.aliases.has) : false)) ?? null,
+      create: async ({ data }) => { const row = { keys: [], aliases: [], ...data }; state.rows.push(row); return row; },
+      delete: async ({ where }) => { state.rows.splice(state.rows.findIndex((r) => r.shop === where.shop_staffId.shop && r.staffId === where.shop_staffId.staffId), 1); },
       findMany: async ({ where }) => state.rows.filter((r) => r.shop === where.shop),
       upsert: async ({ where, create, update }) => {
         const found = state.rows.find((r) => r.shop === where.shop_staffId.shop && r.staffId === where.shop_staffId.staffId);
@@ -91,6 +94,21 @@ describe("recordStaff and listStaff", () => {
     expect(db.state.rows[0]).toMatchObject({ staffId: "1", name: "Samuel", keys: [] });
     expect(await recordStaff(db, "s", null)).toBeNull();
     expect(await recordStaff(db, "s", { id: "3", name: "" })).toBeNull();
+  });
+  it("keeps one row for a person who signs in from two stores (same email, different ids)", async () => {
+    const db = memoryDb();
+    await recordStaff(db, "s", { id: "10", name: "Taabish", email: "t@x.com" });
+    await recordStaff(db, "s", { id: "99", name: "Taabish", email: "t@x.com" });
+    expect(db.state.rows).toHaveLength(1);
+    expect(db.state.rows[0]).toMatchObject({ staffId: "10", aliases: ["99"], email: "t@x.com" });
+    await db.staffMember.update({ where: { shop_staffId: { shop: "s", staffId: "10" } }, data: { keys: [SUPER_ADMIN] } });
+    expect((await permissionsFor(db, "s", { id: "99", name: "Taabish" })).keys).toEqual(PERMISSION_KEYS);
+  });
+  it("joins two existing rows of one person, keeping the permissions", async () => {
+    const db = memoryDb([{ ...row({ id: "10", name: "T" }, [SUPER_ADMIN]), email: "t@x.com" }, row({ id: "99", name: "T" }, [])]);
+    await recordStaff(db, "s", { id: "99", name: "T", email: "t@x.com" });
+    expect(db.state.rows).toHaveLength(1);
+    expect(db.state.rows[0]).toMatchObject({ staffId: "10", aliases: ["99"], keys: [SUPER_ADMIN] });
   });
   it("lists people with their permissions and last seen time", async () => {
     const db = memoryDb([row(sam, ["refunds", "junk"])]);
