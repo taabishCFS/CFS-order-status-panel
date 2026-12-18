@@ -21,7 +21,7 @@ const CSS = `
 export function stockButtonsWanted({ line, statusId, stock }) {
   const free = stock.free.options[line.id] ?? [];
   const container = stock.container.options[line.id] ?? [];
-  const which = stockButtonFor(statusId, free.length, container.length, countGiven(stock.free.allocations, line.id), countGiven(stock.container.allocations, line.id), String(line.vendor ?? '').trim().toLowerCase() === 'humz');
+  const which = stockButtonFor(statusId, free.length, container.length, countGiven(stock.free.allocations, line.id), countGiven(stock.container.allocations, line.id), (stock.container.containerBrands ?? ['humz', 'urban deco']).includes(String(line.vendor ?? '').trim().toLowerCase()));
   const covered = countGiven(stock.free.allocations, line.id) + countGiven(stock.container.allocations, line.id) >= line.quantity;
   return { free: which === 'free' && !covered, container: which === 'container' && !covered };
 }

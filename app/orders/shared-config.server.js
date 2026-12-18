@@ -5,7 +5,7 @@
 // permissions, delivery areas, drivers, vans and slots, free stock and container stock, callers, Minerva and supplier collections.
 export const SHARED_MODELS = [
   "supplierContact", "brandTerms", "brandDiscount", "emailSite", "emailTemplate", "emailTemplateVersion", "shopSetting", "staffMember",
-  "area", "driver", "van", "deliverySlot", "freeStock", "containerStock", "containerFreight", "feedbackCaller", "minervaBrand", "supplierCollection", "staffLogin",
+  "area", "driver", "van", "deliverySlot", "freeStock", "containerStock", "containerFreight", "feedbackCaller", "minervaBrand", "supplierCollection", "staffLogin", "brandStock",
 ];
 const TTL_MS = 30 * 1000;
 
@@ -50,7 +50,7 @@ const UNIQUE = {
   supplierContact: [["brand"]], brandTerms: [["brand"]], brandDiscount: [["brand"]], emailSite: [["code"]], emailTemplate: [["key"]],
   emailTemplateVersion: [["key", "version"]], shopSetting: [[]], staffMember: [["staffId"]], area: [["name"], ["seq"]], driver: [["name"]],
   van: [["name"]], deliverySlot: [["label"]], freeStock: null, containerStock: null, containerFreight: null, feedbackCaller: [["name"]],
-  minervaBrand: [["brand"]], supplierCollection: [["brand", "vanId", "date"]], staffLogin: null,
+  minervaBrand: [["brand"]], supplierCollection: [["brand", "vanId", "date"]], staffLogin: null, brandStock: [["brand"]],
 };
 const tuple = (row, cols) => JSON.stringify(cols.map((c) => row[c]));
 

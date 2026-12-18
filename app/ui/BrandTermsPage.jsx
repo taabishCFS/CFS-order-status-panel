@@ -3,11 +3,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStaff } from './useStaff';
 import Pager from './Pager.jsx';
 import { rangeText } from './orderList';
-import { TERMS_OPTIONS, loadBrandTerms, saveBrandDiscounts, saveBrandTerms, termsFromValue } from './brandTerms';
+import { STOCK_OPTIONS, TERMS_OPTIONS, loadBrandTerms, saveBrandDiscounts, saveBrandStock, saveBrandTerms, termsFromValue } from './brandTerms';
 import { MAX_IMPORT_BYTES, PAGE_SIZE, filterBrands, importBrandTerms, importSummary, pageOf, parseBrandTermsCsv } from './brandTermsImport';
 import { loadReportLink } from './reports';
 
-const ROW = { display: 'grid', gridTemplateColumns: '1.4fr 1fr 1fr 1fr 1.3fr', gap: 12, alignItems: 'center', padding: '10px 14px' };
+const ROW = { display: 'grid', gridTemplateColumns: '1.4fr 1fr 1fr 1fr 1.3fr 1.3fr', gap: 12, alignItems: 'center', padding: '10px 14px' };
 
 // Brand terms: for each brand, is the supplier paid on credit or pro-forma? The payment reports use this.
 // Thousands of brands are expected, so there is a spreadsheet import, a download that doubles as the sample, a search and pages.
@@ -36,6 +36,22 @@ export default function BrandTermsPage() {
     if (res.ok) {
       setBrands((all) => all.map((b) => (b.brand === row.brand ? { ...b, terms } : b)));
       setNotice({ tone: 'success', text: `${row.brand}: ${terms === 'credit' ? 'Credit' : terms === 'proforma' ? 'Pro-forma' : 'Not set'}.` });
+    } else {
+      setNotice({ tone: 'critical', text: res.message });
+      load();
+    }
+  }
+
+  // Where this brand's stock comes from: free stock, or containers (Humz and Urban Deco by default). Used by the Allocate buttons and the automatic jobs.
+  async function changeStock(row, value) {
+    const stock = value === 'container' ? 'container' : 'free';
+    if (stock === row.stock) return;
+    setBusy(row.brand);
+    const res = await saveBrandStock(row.brand, stock);
+    setBusy(null);
+    if (res.ok) {
+      setBrands((all) => all.map((b) => (b.brand === row.brand ? { ...b, stock } : b)));
+      setNotice({ tone: 'success', text: `${row.brand}: stock comes from ${stock === 'container' ? 'containers' : 'free stock'}.` });
     } else {
       setNotice({ tone: 'critical', text: res.message });
       load();
@@ -144,9 +160,9 @@ export default function BrandTermsPage() {
           {brands && brands.length > 0 && shown.length === 0 && <s-text>No brand matches that search.</s-text>}
           {view.items.length > 0 && (
             <div style={{ border: '1px solid #dcdcdc', borderRadius: 8, overflowX: 'auto' }}>
-              <div style={{ minWidth: 760 }}>
+              <div style={{ minWidth: 900 }}>
                 <div style={{ ...ROW, background: '#f6f6f7', fontWeight: 600, fontSize: 13 }}>
-                  <span>Brand</span><span>Regular %</span><span>Pre-payment %</span><span>Collection %</span><span>Terms</span>
+                  <span>Brand</span><span>Regular %</span><span>Pre-payment %</span><span>Collection %</span><span>Terms</span><span>Stock from</span>
                 </div>
                 {view.items.map((row) => (
                   <div key={row.brand} style={{ ...ROW, borderTop: '1px solid #ececec' }}>
@@ -170,6 +186,15 @@ export default function BrandTermsPage() {
                       onChange={(e) => change(row, e.currentTarget.value)}
                     >
                       {TERMS_OPTIONS.map((o) => <s-option key={o.value} value={o.value}>{o.label}</s-option>)}
+                    </s-select>
+                    <s-select
+                      label={`Stock from for ${row.brand}`}
+                      labelAccessibilityVisibility="exclusive"
+                      value={row.stock}
+                      disabled={!staff || busy === row.brand || undefined}
+                      onChange={(e) => changeStock(row, e.currentTarget.value)}
+                    >
+                      {STOCK_OPTIONS.map((o) => <s-option key={o.value} value={o.value}>{o.label}</s-option>)}
                     </s-select>
                   </div>
                 ))}

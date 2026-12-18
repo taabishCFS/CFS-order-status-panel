@@ -1,6 +1,6 @@
 // The two automatic stock jobs, as plain rules (copied from cronAllocateFreeStockOrders.php and cronAllocateContainerOrders.php).
 // Nothing here touches a database: each function takes what was read and says what to give and which status to set.
-import { isHumz } from "./stock-brand.js";
+import { isContainerBrand } from "./stock-brand.js";
 
 export const ST = { PAYMENT: 1, IN_PROGRESS: 3, ALLOCATED: 43, PART: 5, CONTAINER: 40, DUE_IN_STOCK: 57 };
 
@@ -29,8 +29,8 @@ export function baseEligible(line, orderName) {
   if (/^r/i.test(orderNoOf(orderName))) return false;
   return line.quantity > 0;
 }
-export const freeLineEligible = (line, orderName) => baseEligible(line, orderName) && !isHumz(line.vendor) && FREE_ELIGIBLE.includes(line.lineStatusId);
-export const containerLineEligible = (line, orderName) => baseEligible(line, orderName) && isHumz(line.vendor) && !String(line.sku).includes("/") && CONTAINER_ELIGIBLE.includes(line.lineStatusId);
+export const freeLineEligible = (line, orderName, brands) => baseEligible(line, orderName) && !isContainerBrand(line.vendor, brands) && FREE_ELIGIBLE.includes(line.lineStatusId);
+export const containerLineEligible = (line, orderName, brands) => baseEligible(line, orderName) && isContainerBrand(line.vendor, brands) && !String(line.sku).includes("/") && CONTAINER_ELIGIBLE.includes(line.lineStatusId);
 
 /** "FSS1575" must not match inside "FSS15756": the warehouse code has to stand alone in the title. */
 export function whsInText(text, code) {

@@ -762,3 +762,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Refund offer for every site (2026-12-18, guide v199):** updateBody `offer` flag; a chosen 50/75% condition adds the offer paragraphs for non-CFS sites too (old app: CFS only, always 75%).
 
 - **All sites use the Choice refund wording (2026-12-18, guide v199, replaces the condition-only rule):** updateBody always includes the offer paragraphs; percent 50 when condition 50percRefund else 75.
+
+- **Stock from per brand (2026-12-18, guide v200):** stock-brand.js (defaults Humz + Urban Deco, containerBrandSet/isContainerBrand), stock-brand.server.js, BrandStock table (migration 20261239090000, shared), Brand terms "Stock from" column + saveBrandStock, container-allocation/auto-allocate/LineStockButtons use it; container payload carries containerBrands.

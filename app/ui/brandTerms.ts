@@ -9,6 +9,7 @@ export interface BrandTermsRow {
   regular: string; // supplier discounts as percent text, empty when none
   prepayment: string;
   collection: string;
+  stock: 'container' | 'free'; // where the brand's stock comes from (Humz and Urban Deco are container brands unless set otherwise)
 }
 
 export const TERMS_OPTIONS: { value: string; label: string }[] = [
@@ -38,6 +39,21 @@ export async function loadBrandTerms(fetchFn: typeof fetch = fetch): Promise<{ o
 export async function saveBrandTerms(brand: string, terms: Terms, fetchFn: typeof fetch = fetch): Promise<{ ok: true } | { ok: false; message: string }> {
   try {
     const res = await callBackendResult('/api/brand-terms', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ brand, terms }) }, fetchFn);
+    const body = res.body as { error?: string } | null;
+    return res.ok ? { ok: true } : { ok: false, message: explain(res.status, body) };
+  } catch (e) {
+    return failure(e);
+  }
+}
+
+export const STOCK_OPTIONS: { value: 'container' | 'free'; label: string }[] = [
+  { value: 'free', label: 'Free stock' },
+  { value: 'container', label: 'Container stock' },
+];
+
+export async function saveBrandStock(brand: string, stock: 'container' | 'free' | null, fetchFn: typeof fetch = fetch): Promise<{ ok: true } | { ok: false; message: string }> {
+  try {
+    const res = await callBackendResult('/api/brand-terms', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ brand, stock }) }, fetchFn);
     const body = res.body as { error?: string } | null;
     return res.ok ? { ok: true } : { ok: false, message: explain(res.status, body) };
   } catch (e) {

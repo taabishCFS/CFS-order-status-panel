@@ -1,7 +1,8 @@
 // Giving container stock to an order line, and taking it back. Only this file changes ContainerStock.qty for an order.
 // The vendor is shown as `brand` so the order screen can list free stock and container stock the same way.
 // Like the legacy system: matched by product code (the line's SKU), the line's status is not changed.
-import { isHumz } from "./stock-brand.js";
+import { isContainerBrand } from "./stock-brand.js";
+import { containerBrandsOf } from "./stock-brand.server.js";
 import { containerCodeOf, isOnWater, ukDate } from "./container-stock-rules.js";
 
 const money = (minor) => (minor == null ? "" : (minor / 100).toFixed(2));
@@ -38,10 +39,11 @@ const sameCode = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? 
  * Returns { allocations: [...], options: { [lineId]: [stock with qty left and the line's SKU as its product code] } }.
  */
 export async function getOrderContainerStock(db, shop, orderId) {
-  const [lines, allocations, voided] = await Promise.all([
+  const [lines, allocations, voided, brands] = await Promise.all([
     db.orderLine.findMany({ where: { shop, orderId, quantity: { gt: 0 } }, select: { lineId: true, sku: true, vendor: true } }),
     db.containerAllocation.findMany({ where: { shop, orderId }, include: { containerStock: true }, orderBy: { createdAt: "asc" } }),
     db.containerAllocationVoid?.findMany({ where: { shop, orderId }, orderBy: { cancelledAt: "asc" } }) ?? [],
+    containerBrandsOf(db, shop),
   ]);
   const skus = [...new Set(lines.map((l) => (l.sku ?? "").trim()).filter(Boolean))];
   const stock = skus.length
@@ -49,12 +51,12 @@ export async function getOrderContainerStock(db, shop, orderId) {
     : [];
   const options = {};
   for (const line of lines) {
-    if (!isHumz(line.vendor)) continue; // only HUMZ is in containers
+    if (!isContainerBrand(line.vendor, brands)) continue; // only container brands (Humz, Urban Deco, or as set on Brand terms) are in containers
     const matches = stock.filter((s) => sameCode(s.productCode, line.sku)).map(shapeOption);
     if (matches.length) options[line.lineId] = matches;
   }
   const cancelled = voided.map((v) => ({ id: v.id, lineId: v.lineId, qty: v.qty, brand: v.itemVendor, containerNo: v.containerNo, expectedDate: v.expectedDate ?? "", productCode: v.productCode, warehouseCode: v.warehouseCode ?? "", reason: v.reason, cancelledAt: v.cancelledAt.toISOString() }));
-  return { allocations: allocations.map((a) => shapeAllocation(a, a.containerStock)), options, cancelled };
+  return { allocations: allocations.map((a) => shapeAllocation(a, a.containerStock)), options, cancelled, containerBrands: [...brands] };
 }
 
 /**

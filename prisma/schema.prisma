@@ -466,6 +466,17 @@ model StaffLogin {
   @@index([shop, staffId, lastSeenAt])
 }
 
+// Which brands get their stock from containers ("container") and which from free stock ("free"); a brand with no row uses the default (Humz and Urban Deco: containers).
+model BrandStock {
+  shop          String
+  brand         String
+  source        String
+  updatedByName String?
+  updatedAt     DateTime @updatedAt
+
+  @@id([shop, brand])
+}
+
 // A container allocation that was taken back or cancelled, kept so the order page shows it struck through. Not used to count stock.
 model ContainerAllocationVoid {
   id            String   @id @default(cuid())

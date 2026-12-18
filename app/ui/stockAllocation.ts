@@ -40,6 +40,7 @@ export interface OrderStock {
   allocations: GivenStock[];
   options: Record<string, StockOption[]>;
   cancelled?: CancelledStock[];
+  containerBrands?: string[]; // container stock only: the brands (lower case) whose stock comes from containers
 }
 
 const EXPLAIN: Record<string, string> = {
@@ -60,7 +61,7 @@ export async function loadOrderStock(orderNumber: string, fetchFn: typeof fetch 
   try {
     const res = await callBackendResult(`api/orders/${orderNumber}/${SUFFIX[kind]}`, undefined, fetchFn);
     const body = res.body as (Partial<OrderStock> & { error?: string }) | null;
-    return res.ok && Array.isArray(body?.allocations) && body?.options ? { ok: true, data: { allocations: body.allocations, options: body.options, cancelled: Array.isArray(body.cancelled) ? body.cancelled : [] } } : { ok: false, message: explain(res.status, body) };
+    return res.ok && Array.isArray(body?.allocations) && body?.options ? { ok: true, data: { allocations: body.allocations, options: body.options, cancelled: Array.isArray(body.cancelled) ? body.cancelled : [], containerBrands: Array.isArray(body.containerBrands) ? body.containerBrands : undefined } } : { ok: false, message: explain(res.status, body) };
   } catch (e) {
     return failure(e);
   }

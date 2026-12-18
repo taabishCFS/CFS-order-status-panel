@@ -10,6 +10,7 @@ import { fetchOrder } from "./fetch-order.server";
 import { mapOrder } from "./map-order";
 import { upsertOrder } from "./mirror.server";
 import { allocateStock } from "./free-stock-allocation.server.js";
+import { containerBrandsOf } from "./stock-brand.server.js";
 import { allocateContainerStock } from "./container-allocation.server.js";
 import { warehouseCodeOf } from "./free-stock-rules.js";
 import { AUTO_ACTOR_CONTAINER, AUTO_ACTOR_FREE, containerLineEligible, freeLineEligible, isPastOrToday, planContainerLine, planFreeStock, CONTAINER_ELIGIBLE, FREE_ELIGIBLE, FIRST_STATUS } from "./auto-allocate-rules.js";
@@ -74,7 +75,8 @@ export async function runFreeStockJob(db, { shop, graphql, dryRun = false, order
   const out = { job: "free stock", looked: 0, allocated: 0, partial: 0, done: 0, nostock: 0, errors: [], lines: [] };
   const lines = await db.orderLine.findMany({ where: { shop, quantity: { gt: 0 }, lineStatusId: { in: FREE_ELIGIBLE }, sku: { not: null }, ...(orderIds ? { orderId: { in: orderIds } } : {}) }, take: LINE_LIMIT });
   const orders = await nameMap(db, shop, [...new Set(lines.map((l) => l.orderId))]);
-  const todo = lines.filter((l) => orders.has(l.orderId) && freeLineEligible(l, orders.get(l.orderId).name))
+  const brands = await containerBrandsOf(db, shop);
+  const todo = lines.filter((l) => orders.has(l.orderId) && freeLineEligible(l, orders.get(l.orderId).name, brands))
     .sort((a, b) => new Date(orders.get(b.orderId).createdAt) - new Date(orders.get(a.orderId).createdAt));
   out.looked = todo.length;
   if (!todo.length) return out;
@@ -113,7 +115,8 @@ export async function runContainerJob(db, { shop, graphql, now = new Date(), dry
   const today = todayUk(now);
   const lines = await db.orderLine.findMany({ where: { shop, quantity: { gt: 0 }, lineStatusId: { in: CONTAINER_ELIGIBLE }, sku: { not: null }, ...(orderIds ? { orderId: { in: orderIds } } : {}) }, take: LINE_LIMIT });
   const orders = await nameMap(db, shop, [...new Set(lines.map((l) => l.orderId))]);
-  const todo = lines.filter((l) => orders.has(l.orderId) && containerLineEligible(l, orders.get(l.orderId).name))
+  const brands = await containerBrandsOf(db, shop);
+  const todo = lines.filter((l) => orders.has(l.orderId) && containerLineEligible(l, orders.get(l.orderId).name, brands))
     .sort((a, b) => new Date(orders.get(b.orderId).createdAt) - new Date(orders.get(a.orderId).createdAt));
   out.looked = todo.length;
   if (!todo.length) return out;

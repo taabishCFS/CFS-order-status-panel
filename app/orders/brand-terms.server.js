@@ -1,5 +1,6 @@
 // Credit or pro-forma terms per brand (how the brand's supplier is paid). Read by the payment reports.
 import { listBrands } from "./list-query.server.js";
+import { containerBrandSet } from "./stock-brand.js";
 import { hundredthsToText, percentToHundredths } from "./supplier-discount.js";
 
 export const TERMS = ["credit", "proforma"];
@@ -10,14 +11,29 @@ const MAX_BRAND = 200;
  * The three discounts are percentages as text ("5.5"), empty when there is none.
  */
 export async function listBrandTerms(db, shop) {
-  const [brands, saved, discounts] = await Promise.all([listBrands(db, shop), db.brandTerms.findMany({ where: { shop } }), db.brandDiscount.findMany({ where: { shop } })]);
+  const [brands, saved, discounts, stockRows] = await Promise.all([listBrands(db, shop), db.brandTerms.findMany({ where: { shop } }), db.brandDiscount.findMany({ where: { shop } }), db.brandStock ? db.brandStock.findMany({ where: { shop } }) : []]);
+  const containerBrands = containerBrandSet(stockRows);
   const byBrand = new Map(saved.map((s) => [s.brand, s.terms]));
   const discOf = new Map(discounts.map((d) => [d.brand, d]));
-  const names = [...new Set([...brands, ...byBrand.keys(), ...discOf.keys()])].sort((a, b) => a.localeCompare(b));
+  const names = [...new Set([...brands, ...byBrand.keys(), ...discOf.keys(), ...stockRows.map((r) => r.brand)])].sort((a, b) => a.localeCompare(b));
   return names.map((brand) => {
     const d = discOf.get(brand);
-    return { brand, terms: byBrand.get(brand) ?? null, regular: hundredthsToText(d?.regularHundredths ?? 0), prepayment: hundredthsToText(d?.prepaymentHundredths ?? 0), collection: hundredthsToText(d?.collectionHundredths ?? 0) };
+    return { brand, terms: byBrand.get(brand) ?? null, regular: hundredthsToText(d?.regularHundredths ?? 0), prepayment: hundredthsToText(d?.prepaymentHundredths ?? 0), collection: hundredthsToText(d?.collectionHundredths ?? 0), stock: containerBrands.has(brand.trim().toLowerCase()) ? "container" : "free" };
   });
+}
+
+/** Where a brand's stock comes from: "container" or "free". source null goes back to the default (Humz and Urban Deco: container). */
+export async function saveBrandStock(db, shop, { brand, source }, staff) {
+  const name = typeof brand === "string" ? brand.trim() : "";
+  if (!name || name.length > MAX_BRAND) return { ok: false, error: "bad_request" };
+  if (source !== null && source !== "container" && source !== "free") return { ok: false, error: "bad_request" };
+  if (source === null) {
+    await db.brandStock.deleteMany({ where: { shop, brand: name } });
+    return { ok: true };
+  }
+  const data = { source, updatedByName: staff?.name ?? null };
+  await db.brandStock.upsert({ where: { shop_brand: { shop, brand: name } }, create: { shop, brand: name, ...data }, update: data });
+  return { ok: true };
 }
 
 /** Set a brand's three supplier discounts (percent text, empty = none). Returns { ok: true } or { ok: false, error }. */

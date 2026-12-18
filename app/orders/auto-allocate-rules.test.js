@@ -8,6 +8,7 @@ describe("who the jobs look at", () => {
   it("free stock job: not HUMZ, listed statuses only, needs a product code, no insurance, no return orders", () => {
     expect(freeLineEligible(line(), "#1001")).toBe(true);
     expect(freeLineEligible(line({ vendor: "HUMZ" }), "#1001")).toBe(false);
+    expect(freeLineEligible(line({ vendor: "Urban Deco" }), "#1001")).toBe(false);
     expect(freeLineEligible(line({ lineStatusId: 4 }), "#1001")).toBe(false); // In Stock was removed from the old list
     for (const s of [1, 3, 51, 12, 57, 10, 35, 16, 43, 5]) expect(freeLineEligible(line({ lineStatusId: s }), "#1001")).toBe(true);
     expect(freeLineEligible(line({ sku: " " }), "#1001")).toBe(false);
@@ -16,7 +17,9 @@ describe("who the jobs look at", () => {
   });
   it("container job: HUMZ only, statuses 1 and 3 only, no slash in the code", () => {
     expect(containerLineEligible(line({ vendor: "HUMZ" }), "#1")).toBe(true);
+    expect(containerLineEligible(line({ vendor: "Urban Deco" }), "#1")).toBe(true);
     expect(containerLineEligible(line({ vendor: "Actona" }), "#1")).toBe(false);
+    expect(containerLineEligible(line({ vendor: "Actona" }), "#1", new Set(["actona"]))).toBe(true);
     expect(containerLineEligible(line({ vendor: "HUMZ", lineStatusId: 43 }), "#1")).toBe(false);
     expect(containerLineEligible(line({ vendor: "HUMZ", sku: "A/B" }), "#1")).toBe(false);
   });
