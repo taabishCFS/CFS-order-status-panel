@@ -1,6 +1,7 @@
-import db from "../db.server";
+import db, { baseDb } from "../db.server";
+import { moveSharedSetup } from "../orders/shared-config.server";
 import { permShop } from "../staff/home-shop";
-import { addSite, listSites, listStores, saveStore } from "../settings/store-setup.server";
+import { addSite, hubShop, listSites, listStores, saveStore } from "../settings/store-setup.server";
 import { ensureSeeded } from "../email/seed/index.server";
 import { authenticate } from "../shopify.server";
 import { refusal } from "../staff/permissions.server";
@@ -32,6 +33,16 @@ export const action = async ({ request }) => {
     const added = await addSite(db, session.shop, body.addSite);
     return added.ok ? json(cors, { ok: true, stores: await listStores(db), sites: (await listSites(db, session.shop)).map((s) => s.code), code: added.code }) : json(cors, { error: added.error, message: added.message }, 400);
   }
+  const oldHub = body?.isHub ? await hubShop(db) : null;
   const done = await saveStore(db, { shop: body?.shop, name: body?.name, siteCode: body?.siteCode, isHub: body?.isHub, linked: body?.linked });
+  if (done.ok && oldHub && typeof body?.shop === "string" && oldHub !== body.shop.toLowerCase()) {
+    let setup = null;
+    try {
+      setup = await moveSharedSetup(baseDb, oldHub, body.shop.toLowerCase());
+    } catch (error) {
+      console.error("Moving the setup to the new hub failed", error?.message ?? error);
+    }
+    return json(cors, { ok: true, setup, stores: await listStores(db), sites: (await listSites(db, session.shop)).map((s) => s.code) });
+  }
   return done.ok ? json(cors, { ok: true, stores: await listStores(db), sites: (await listSites(db, session.shop)).map((s) => s.code) }) : json(cors, { error: done.error, message: done.message }, 400);
 };

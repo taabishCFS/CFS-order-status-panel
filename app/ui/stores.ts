@@ -30,11 +30,11 @@ export async function addSiteRow(site: { code: string; name: string; domain: str
   }
 }
 
-export async function saveStoreRow(change: { shop: string; name?: string; siteCode?: string; isHub?: boolean; linked?: boolean }, fetchFn: typeof fetch = fetch): Promise<{ ok: true; stores: StoreRow[] } | { ok: false; message: string }> {
+export async function saveStoreRow(change: { shop: string; name?: string; siteCode?: string; isHub?: boolean; linked?: boolean }, fetchFn: typeof fetch = fetch): Promise<{ ok: true; stores: StoreRow[]; setup?: { moved: number; kept: number } | null } | { ok: false; message: string }> {
   try {
     const res = await callBackendResult('/api/stores', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(change) }, fetchFn);
     const b = res.body as Body;
-    return res.ok && Array.isArray(b?.stores) ? { ok: true, stores: b.stores } : { ok: false, message: explain(res.status, b) };
+    return res.ok && Array.isArray(b?.stores) ? { ok: true, stores: b.stores, setup: (b as { setup?: { moved: number; kept: number } | null }).setup } : { ok: false, message: explain(res.status, b) };
   } catch (e) {
     return failure(e);
   }

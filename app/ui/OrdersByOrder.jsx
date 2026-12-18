@@ -12,7 +12,8 @@ import EmptyState from './EmptyState.jsx';
 import ProcessOrderButton from './ProcessOrderButton.jsx';
 import { formatDate, formatMoney, gatewayLabel, payTypeLabel, rangeText, statusTone } from './orderList';
 import { toneStyle } from './toneStyle';
-import { siteBadge } from './brandRow';
+import SiteMark from './SiteMark.jsx';
+import { useSiteLogos } from './siteLogos';
 import { orderLabel } from './orderLabel';
 import { orderPath } from './orderLink';
 
@@ -22,6 +23,7 @@ const PAY_TONE = { paid: 'success', partial: 'warning', awaiting: 'neutral', fai
 
 // By Order: one row per order, 50 per page. Filters run on the backend, so they cover every order, not only the ones loaded.
 export default function OrdersByOrder() {
+  const logos = useSiteLogos();
   const [applied, setApplied] = useState({ page: 1, all: false, brand: '', from: '', to: '', q: '', archived: false });
   const [draft, setDraft] = useState({ brand: '', from: '', to: '', q: '' });
   const [brands, setBrands] = useState([]);
@@ -157,7 +159,7 @@ export default function OrdersByOrder() {
                       <s-text color="subdued">{r.name}</s-text>
                     </s-stack>
                   </s-table-cell>
-                  <s-table-cell>{(() => { const b = siteBadge(r.site); return <span style={b.style}>{b.text}</span>; })()}</s-table-cell>
+                  <s-table-cell><SiteMark code={r.site} logos={logos} /></s-table-cell>
                   <s-table-cell>{r.viewOnly ? <><s-link href={orderPath(r.orderId, r.shop)}><s-text tone={tone}><span style={toneStyle(tone)}>{orderLabel(r.site, r.name)}</span></s-text></s-link><OrderTab gid={r.orderId} /></> : <><s-link href={orderUrl(r.orderId)}><s-text tone={tone}><span style={toneStyle(tone)}>{orderLabel(r.site, r.name)}</span></s-text></s-link><OrderTab gid={r.orderId} /></>}</s-table-cell>
                   <s-table-cell>
                     <s-text tone={tone}><span style={toneStyle(tone)}>{r.customerName ?? r.email ?? 'Guest'}</span></s-text>

@@ -44,3 +44,43 @@ export function sharedConfig(prisma) {
   const hook = { async $allOperations({ args, query }) { return query(await toHub(prisma, args, cache)); } };
   return prisma.$extends({ query: Object.fromEntries(SHARED_MODELS.map((m) => [m, hook])) });
 }
+
+// The columns that make a row of each shared table unique within a shop (any one set clashing is a clash). null: no unique key, every row moves.
+const UNIQUE = {
+  supplierContact: [["brand"]], brandTerms: [["brand"]], brandDiscount: [["brand"]], emailSite: [["code"]], emailTemplate: [["key"]],
+  emailTemplateVersion: [["key", "version"]], shopSetting: [[]], staffMember: [["staffId"]], area: [["name"], ["seq"]], driver: [["name"]],
+  van: [["name"]], deliverySlot: [["label"]], freeStock: null, containerStock: null, containerFreight: null, feedbackCaller: [["name"]],
+  minervaBrand: [["brand"]], supplierCollection: [["brand", "vanId", "date"]],
+};
+const tuple = (row, cols) => JSON.stringify(cols.map((c) => row[c]));
+
+/**
+ * Moves the team's setup from the old hub to the new one when the hub changes, so nothing looks missing. A row whose key already exists on the
+ * new hub is left where it is and the new hub's row is kept (nothing is overwritten or deleted). `base` must be the plain client, not the one
+ * from sharedConfig (that one would turn these shops back into the hub). Returns { moved, kept }.
+ */
+export async function moveSharedSetup(base, from, to) {
+  let moved = 0;
+  let kept = 0;
+  if (!from || !to || from === to) return { moved, kept };
+  for (const model of SHARED_MODELS) {
+    const sets = UNIQUE[model];
+    const table = base[model];
+    if (!table) continue;
+    if (sets === null) { moved += (await table.updateMany({ where: { shop: from }, data: { shop: to } })).count; continue; }
+    const [mine, theirs] = await Promise.all([table.findMany({ where: { shop: from } }), table.findMany({ where: { shop: to } })]);
+    const taken = sets.map((cols) => new Set(theirs.map((r) => tuple(r, cols))));
+    for (const row of mine) {
+      if (sets.some((cols, i) => taken[i].has(tuple(row, cols)))) { kept += 1; continue; }
+      try {
+        const where = { shop: from, ...Object.fromEntries(sets[0].map((c) => [c, row[c]])) };
+        moved += (await table.updateMany({ where, data: { shop: to } })).count;
+        sets.forEach((cols, i) => taken[i].add(tuple(row, cols)));
+      } catch (error) {
+        if (error?.code !== "P2002") throw error;
+        kept += 1;
+      }
+    }
+  }
+  return { moved, kept };
+}

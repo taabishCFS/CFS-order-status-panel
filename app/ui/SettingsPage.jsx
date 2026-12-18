@@ -6,6 +6,7 @@ import { fetchNewestOrders } from './testFetch';
 import { loadDollarRate, rateText, saveDollarRate } from './settings';
 import { loadBrandEmails, saveBrandEmail } from './brandEmails';
 import { uploadSiteLogo } from './siteLogo';
+import { forgetLogos } from './siteLogos';
 import { loadNotifyEmails, saveNotifyEmails } from './notifyEmails';
 import { loadTrustpilotAddresses, saveTrustpilotAddress } from './trustpilotAddresses';
 import { copyBrandsFromHub, copyBrandsText, copyPermissionsFromHub, copyPermissionsText, loadStoreSetup, refreshBrands, saveDefaultSite } from './storeSetup';
@@ -123,6 +124,7 @@ export default function SettingsPage() {
     const r = await saveBrandEmail(code, field, brandDrafts[k] ?? '');
     setBrandBusy(null);
     if (!r.ok) { setBrandNotice({ tone: 'critical', text: r.message }); return; }
+    if (field === 'logoUrl') forgetLogos();
     setBrands((list) => list.map((x) => (x.code === code ? { ...x, [field]: r.address } : x)));
     setBrandDrafts((d) => ({ ...d, [k]: r.address }));
     setBrandNotice({ tone: 'success', text: `Saved for ${code}.` });
@@ -139,6 +141,7 @@ export default function SettingsPage() {
     setBrandBusy(null);
     try { input.value = ''; } catch { /* the input may be gone */ }
     if (!r.ok) { setBrandNotice({ tone: 'critical', text: r.message }); return; }
+    forgetLogos();
     setBrands((list) => list.map((x) => (x.code === code ? { ...x, logoUrl: r.url } : x)));
     setBrandDrafts((d) => ({ ...d, [`${code}|logoUrl`]: r.url }));
     setBrandNotice({ tone: 'success', text: `Logo saved for ${code}. It is kept in Shopify Files.` });

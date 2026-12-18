@@ -36,7 +36,7 @@ export default function StoresPage() {
     setBusy(null);
     if (!r.ok) { setNotice({ tone: 'critical', text: r.message }); return false; }
     take(r.stores);
-    setNotice({ tone: 'success', text: done });
+    setNotice({ tone: 'success', text: typeof done === 'function' ? done(r) : done });
     return true;
   }
 
@@ -93,7 +93,7 @@ export default function StoresPage() {
                   <s-option value="">Not set</s-option>
                   {sites.map((c) => <s-option key={c} value={c}>{c}</s-option>)}
                 </s-select>
-                {!s.isHub && <LegacyButton tone="navy" onClick={() => save(s.shop, 'hub', { isHub: true }, `${s.name} is now the hub. The previous hub, if any, is a sister store.`)} disabled={!canWrite || undefined} loading={busy === `${s.shop}|hub` || undefined}>Make this the hub</LegacyButton>}
+                {!s.isHub && <LegacyButton tone="navy" onClick={() => save(s.shop, 'hub', { isHub: true }, (r) => `${s.name} is now the hub. The previous hub, if any, is a sister store.${r.setup ? ` ${r.setup.moved} saved setup record${r.setup.moved === 1 ? '' : 's'} moved across${r.setup.kept ? `; ${r.setup.kept} already existed here and were kept` : ''}.` : ''}`)} disabled={!canWrite || undefined} loading={busy === `${s.shop}|hub` || undefined}>Make this the hub</LegacyButton>}
                 {!s.isHub && removing !== s.shop && <LegacyButton tone="red" onClick={() => setRemoving(s.shop)} disabled={!canWrite || undefined}>Remove</LegacyButton>}
               </div>
               {removing === s.shop && (

@@ -13,7 +13,9 @@ import EmptyState from './EmptyState.jsx';
 import ProcessOrderButton from './ProcessOrderButton.jsx';
 import { formatDate, formatMoney, lineTitle, matchesFind, stockBadge, toggleAll, toggleOne } from './orderList';
 import { RED } from './toneStyle';
-import { siteBadge, statusColour } from './brandRow';
+import { statusColour } from './brandRow';
+import SiteMark from './SiteMark.jsx';
+import { useSiteLogos } from './siteLogos';
 import { orderLabel } from './orderLabel';
 import { orderPath } from './orderLink';
 
@@ -22,6 +24,7 @@ const dmy = (d) => (d ? d.split('-').reverse().join('/') : '');
 
 // Orders by Brand: one row per order line. Filters run on the backend, so they cover every order.
 export default function OrdersByBrand({ initialStatusId = null, title = null }) {
+  const logos = useSiteLogos();
   const [applied, setApplied] = useState({ brand: '', statusId: initialStatusId, from: '', to: '', insurance: false, page: 1, all: true });
   const [draft, setDraft] = useState({ brand: '', statusId: initialStatusId === null ? '' : String(initialStatusId), from: '', to: '' });
   const [brands, setBrands] = useState([]);
@@ -257,7 +260,6 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
           </thead>
           <tbody>
             {rows.map((r) => {
-              const site = siteBadge(r.site);
               const stock = stockBadge(r);
               const status = r.lineStatusId != null ? labelFor(r.lineStatusId) : 'Not set';
               return (
@@ -266,7 +268,7 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
                     {!r.viewOnly && <input type="checkbox" aria-label={`Select ${r.product}`} checked={picked.has(r.lineId)} onChange={() => setPicked(toggleOne(picked, r.lineId))} />}
                     <div>{r.lineId.split('/').pop()}</div>
                   </td>
-                  <td className="ctr">{site && <span style={site.style}>{site.text}</span>}</td>
+                  <td className="ctr"><SiteMark code={r.site} logos={logos} /></td>
                   <td>{r.viewOnly ? <><s-link href={orderPath(r.orderId, r.shop)}>{orderLabel(r.site, r.orderName)}</s-link><OrderTab gid={r.orderId} /></> : <><s-link href={orderUrl(r.orderId)}>{r.partlyPaid ? <span style={RED}>{orderLabel(r.site, r.orderName)}</span> : orderLabel(r.site, r.orderName)}</s-link><OrderTab gid={r.orderId} /></>}</td>
                   <td className="ctr">{r.brand === 'Unmapped' ? <s-badge tone="warning">No vendor</s-badge> : r.brand}</td>
                   <td>{r.product}{r.variantTitle && r.variantTitle !== 'Default Title' && <div className="small">{r.variantTitle}</div>}</td>
