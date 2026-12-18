@@ -5,6 +5,8 @@ import Pager from './Pager.jsx';
 import { formatDate, formatMoney, gatewayLabel, rangeText } from './orderList';
 import { claimOptions, exportChoice, loadRefundExportLink, loadRefundList, recordRefunded, refundAction, refundedText, sortLink, titleFor, uploadRefundAttachment } from './refundList';
 import { REASON_OPTIONS, reasonLabel } from './refunds';
+import { installStoreFetch } from './storeFetch';
+import { getShop } from './orderLink';
 
 const EMPTY_ADD = { reason: '', type: '', orderName: '', amount: '', transactionId: '', notes: '' };
 const numericId = (gid) => gid.split('/').pop();
@@ -89,7 +91,12 @@ export default function RefundsPage() {
     let text = done(res.body);
     let tone = 'success';
     if (history) {
-      const rec = await recordRefunded(history(res.body), staff);
+      // An order of another store keeps its history in this app; route the write through that store, like the order page does.
+      const req = history(res.body);
+      const other = req.orderShop && String(req.orderShop).toLowerCase() !== String(getShop()).toLowerCase() ? req.orderShop : null;
+      const undo = other ? installStoreFetch(other) : null;
+      let rec;
+      try { rec = await recordRefunded(req, staff); } finally { undo?.(); }
       if (!rec.ok) { tone = 'warning'; text += ` The history entry on the order was not recorded: ${rec.message}`; }
     }
     setNotice({ tone, text, row });

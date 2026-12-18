@@ -114,7 +114,8 @@ export async function markRefunded(db, { shop, id, transactionId, actor, now = n
   if (!r || r.status === "cancelled") return { ok: false, code: "no_request" };
   if (r.status === "done" && r.transactionId) return { ok: false, code: "already_refunded" };
   await db.refundRequest.update({ where: { id }, data: { status: "done", transactionId: txn, refundedAt: now, refundedByName: actor.name } });
-  return { ok: true, request: { id: r.id, orderId: r.orderId, orderName: r.orderName, amountMinor: r.amountMinor, reason: r.reason, transactionId: txn } };
+  const order = await db.order.findFirst({ where: { shop, orderId: r.orderId }, select: { shop: true } });
+  return { ok: true, request: { id: r.id, orderId: r.orderId, orderShop: order?.shop ?? null, orderName: r.orderName, amountMinor: r.amountMinor, reason: r.reason, transactionId: txn } };
 }
 
 /** Claimable? on a refunded damaged or defect request. An empty value clears it. */
@@ -150,7 +151,7 @@ export async function addManualRefund(db, { shop, input, actor, now = new Date()
       transactionId: txn || null, refundedAt: txn ? now : null, refundedByName: txn ? actor.name : null,
     },
   });
-  return { ok: true, request: { id: created.id, orderId: order.orderId, orderName: order.name, amountMinor: input.amountMinor, reason: input.reason } };
+  return { ok: true, request: { id: created.id, orderId: order.orderId, orderShop: order.shop ?? null, orderName: order.name, amountMinor: input.amountMinor, reason: input.reason } };
 }
 
 const exportShape = (r, o) => ({
