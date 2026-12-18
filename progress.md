@@ -766,3 +766,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Stock from per brand (2026-12-18, guide v200):** stock-brand.js (defaults Humz + Urban Deco, containerBrandSet/isContainerBrand), stock-brand.server.js, BrandStock table (migration 20261239090000, shared), Brand terms "Stock from" column + saveBrandStock, container-allocation/auto-allocate/LineStockButtons use it; container payload carries containerBrands.
 
 - **Refund history on other-store orders (2026-12-18, guide v201):** refund-list.server.js returns orderShop; RefundsPage routes recordRefunded through installStoreFetch(orderShop) for a foreign order. Scorecard rows 9, 11, 12, 13 updated.
+
+- **Clear mixed-stores message (2026-12-18, guide v202):** listApi.ts `call` shows the server's message before the bare error code; test added. Scorecard row 12 refusal seen.

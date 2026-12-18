@@ -66,4 +66,10 @@ describe('loadExportLink', () => {
     const res = await loadExportLink(2, {}, asFetch(reply(403, { error: 'staff_not_verified' })));
     expect(res).toEqual({ ok: false, message: 'Only a verified staff member can download exports.' });
   });
+
+  it('shows the server\'s own message for a refusal instead of the bare code', async () => {
+    const msg = 'The ticked rows belong to different stores. Tick the rows of one store at a time.';
+    const res = await archiveOrders(['a', 'b'], true, asFetch(reply(409, { error: 'mixed_stores', message: msg })));
+    expect(res).toEqual({ ok: false, message: msg });
+  });
 });

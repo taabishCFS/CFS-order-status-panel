@@ -106,8 +106,10 @@ async function call<T>(path: string, init: RequestInit | undefined, fetchFn: typ
   try {
     const res = await callBackendResult(path, init, fetchFn);
     if (res.ok) return { ok: true, ...(res.body as T) } as Result<T>;
-    const code = (res.body as { error?: string } | null)?.error;
-    return { ok: false, message: (code && (explain[code] ?? code)) || `The server answered with status ${res.status}` };
+    const body = res.body as { error?: string; message?: string } | null;
+    const code = body?.error;
+    // A written explanation wins over the bare code (for example mixed_stores: "Tick the rows of one store at a time.").
+    return { ok: false, message: (code && explain[code]) || body?.message || code || `The server answered with status ${res.status}` };
   } catch (e) {
     return { ok: false, message: e instanceof Error ? e.message : String(e) };
   }
