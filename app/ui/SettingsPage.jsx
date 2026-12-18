@@ -5,6 +5,7 @@ import { isReadOnly } from '../../extensions/cfs-order-status/src/readOnly';
 import { fetchNewestOrders } from './testFetch';
 import { loadDollarRate, rateText, saveDollarRate } from './settings';
 import { loadBrandEmails, saveBrandEmail } from './brandEmails';
+import { uploadSiteLogo } from './siteLogo';
 import { loadNotifyEmails, saveNotifyEmails } from './notifyEmails';
 import { loadTrustpilotAddresses, saveTrustpilotAddress } from './trustpilotAddresses';
 import { copyBrandsFromHub, copyBrandsText, copyPermissionsFromHub, copyPermissionsText, loadStoreSetup, refreshBrands, saveDefaultSite } from './storeSetup';
@@ -28,7 +29,7 @@ function AddressRow({ label, value, placeholder, onInput, onSave, disabled, load
   );
 }
 
-const BRAND_FIELDS = [['serviceEmail', 'Customer service email'], ['deliveriesEmail', 'Deliveries email'], ['accountsEmail', 'Accounts email'], ['phone', 'Phone number'], ['fromName', 'Sender name (customer service emails)'], ['deliveriesFromName', 'Sender name (delivery emails)'], ['logoUrl', 'Logo address (https://…)']];
+const BRAND_FIELDS = [['serviceEmail', 'Customer service email'], ['deliveriesEmail', 'Deliveries email'], ['accountsEmail', 'Accounts email'], ['phone', 'Phone number'], ['fromName', 'Sender name (customer service emails)'], ['deliveriesFromName', 'Sender name (delivery emails)'], ['logoUrl', 'Logo address (filled in when you upload; you can also paste one)']];
 
 // Settings: the four screens that change how the app behaves, as cards (the same ones the Dashboard lists under Settings).
 export default function SettingsPage() {
@@ -125,6 +126,22 @@ export default function SettingsPage() {
     setBrands((list) => list.map((x) => (x.code === code ? { ...x, [field]: r.address } : x)));
     setBrandDrafts((d) => ({ ...d, [k]: r.address }));
     setBrandNotice({ tone: 'success', text: `Saved for ${code}.` });
+  }
+
+  async function uploadLogo(code, event) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    const k = `${code}|logo`;
+    setBrandBusy(k);
+    setBrandNotice(null);
+    const r = await uploadSiteLogo(code, file);
+    setBrandBusy(null);
+    try { input.value = ''; } catch { /* the input may be gone */ }
+    if (!r.ok) { setBrandNotice({ tone: 'critical', text: r.message }); return; }
+    setBrands((list) => list.map((x) => (x.code === code ? { ...x, logoUrl: r.url } : x)));
+    setBrandDrafts((d) => ({ ...d, [`${code}|logoUrl`]: r.url }));
+    setBrandNotice({ tone: 'success', text: `Logo saved for ${code}. It is kept in Shopify Files.` });
   }
 
   async function saveMail(key) {
@@ -241,9 +258,9 @@ export default function SettingsPage() {
           ))}
         </s-stack>
       </s-section>
-      <s-section heading="Brand details (emails, invoices, delivery page)">
+      <s-section heading="Site details (emails, invoices, delivery page)">
         <s-stack gap="base">
-          <s-text>What each brand shows to customers: its three email addresses, phone number, the sender names on emails, and the logo. They appear in emails, invoices and the delivery confirm page, and customer service is where customers' replies go. Set these for each store's site (for example Urbandeco) before its emails are used.</s-text>
+          <s-text>Each site is a shop front (UD, CFS, TFS…) that sells all the supplier brands. This is what its customers see: three email addresses, phone number, the sender names on emails, and the logo. Upload the logo here: it is kept in Shopify Files (Content > Files) and used in emails, invoices and the delivery confirm page. Customer service is where customers' replies go. Set these for each site before its emails are used.</s-text>
           {brandNotice && <s-banner tone={brandNotice.tone}>{brandNotice.text}</s-banner>}
           {brands === null && !brandNotice && <s-text color="subdued">Loading the brands…</s-text>}
           <div style={GRID}>
@@ -251,6 +268,15 @@ export default function SettingsPage() {
             <details key={b.code} style={{ border: '1px solid #dcdcdc', borderRadius: 8, padding: '10px 14px' }}>
               <summary style={{ cursor: 'pointer', fontWeight: 600 }}>{b.name} ({b.code})</summary>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                <div style={{ width: 180, height: 56, border: '1px dashed #c9c9c9', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#fff' }}>
+                  {b.logoUrl ? <img src={b.logoUrl} alt={`${b.name} logo`} style={{ maxWidth: 170, maxHeight: 48, objectFit: 'contain' }} /> : <span style={{ color: '#8a8a8a', fontSize: 12 }}>No logo yet</span>}
+                </div>
+                <label style={{ display: 'inline-block' }}>
+                  <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={!canWrite || brandBusy === `${b.code}|logo`} onChange={(e) => uploadLogo(b.code, e)} />
+                </label>
+                {brandBusy === `${b.code}|logo` && <s-text color="subdued">Uploading…</s-text>}
+              </div>
               {BRAND_FIELDS.map(([field, label]) => {
                 const k = `${b.code}|${field}`;
                 return (
