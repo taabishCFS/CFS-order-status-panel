@@ -10,14 +10,19 @@ export const ACTIVE = ["new", "open", "pending"];
 /** The mailboxes and departments a shop starts with (the team's own addresses). Staff are added to departments on the settings page. */
 export const DEFAULT_MAILBOXES = [
   { address: "customerservice@cfsonline.co.uk", name: "Customer service", queue: "support", defaultDepartment: null },
-  { address: "deliveries@cfsonline.co.uk", name: "Deliveries", queue: "support", defaultDepartment: "Delivery" },
-  { address: "hello@cfsonline.co.uk", name: "Sales enquiries", queue: "sales", defaultDepartment: "Sales" },
+  { address: "deliveries@cfsonline.co.uk", name: "Deliveries", queue: "support", defaultDepartment: null },
+  { address: "hello@cfsonline.co.uk", name: "Sales enquiries", queue: "sales", defaultDepartment: null },
+  { address: "accounts@cfsonline.co.uk", name: "Accounts", queue: "support", defaultDepartment: null },
 ];
 export const DEFAULT_DEPARTMENTS = [
   { name: "Delivery", queue: "support", keywords: ["deliver", "delivery", "courier", "driver", "arrive", "arrival", "tracking", "slot", "when will", "where is my", "late"] },
-  { name: "Refund", queue: "support", keywords: ["refund", "money back", "reimburse", "return", "chargeback"] },
-  { name: "Cancellation", queue: "support", keywords: ["cancel", "cancellation", "change my mind", "no longer want"] },
-  { name: "Sales", queue: "sales", keywords: [] },
+  { name: "Refund", queue: "support", keywords: ["refund", "money back", "reimburse", "chargeback"] },
+  { name: "Returns", queue: "support", keywords: ["return", "send it back", "collect it", "change of mind", "changed my mind", "wrong item", "wrong product"] },
+  { name: "Damages and service issues", queue: "support", keywords: ["damage", "damaged", "broken", "defect", "faulty", "fault", "scratch", "missing part", "missing parts", "fitting", "fittings", "screws", "not as described", "service issue"] },
+  { name: "Accounts", queue: "support", keywords: ["invoice", "receipt", "vat", "statement", "payment", "paid", "balance", "card", "bank transfer", "finance"] },
+  { name: "Trade", queue: "support", keywords: ["trade", "trade account", "wholesale", "bulk order", "business account", "designer"] },
+  { name: "Cancellation", queue: "support", keywords: ["cancel", "cancellation", "no longer want"] },
+  { name: "Sales", queue: "sales", keywords: ["price", "in stock", "availability", "quote", "enquiry", "interested", "do you have", "can you supply"] },
 ];
 
 export const isStatus = (s) => STATUSES.includes(s);
@@ -106,4 +111,37 @@ export function blockingRule(rules, { from, subject }) {
     if (r.kind === "subject" && subj.includes(p)) return r;
   }
   return null;
+}
+
+export const OVERDUE_HOURS = 24;
+
+/** True when a customer has waited longer than `hours` for an answer on a ticket that still needs someone. */
+export function isOverdue(t, now = Date.now(), hours = OVERDUE_HOURS) {
+  if (!ACTIVE.includes(t.status) || !t.lastCustomerAt) return false;
+  const customer = new Date(t.lastCustomerAt).getTime();
+  if (t.lastStaffAt && new Date(t.lastStaffAt).getTime() >= customer) return false;
+  return now - customer > hours * 3600 * 1000;
+}
+
+const POSTCODE = /\b([A-Z]{1,2}\d[A-Z\d]?)\s?(\d[A-Z]{2})\b/gi;
+/** UK postcodes written in a text, in a plain form with no space (SW1A1AA), each once. */
+export function postcodesIn(text) {
+  return [...new Set([...String(text ?? "").matchAll(POSTCODE)].map((m) => `${m[1]}${m[2]}`.toUpperCase()))];
+}
+export const plainPostcode = (p) => String(p ?? "").replace(/\s+/g, "").toUpperCase();
+
+const FREE_MAIL = new Set(["gmail.com", "googlemail.com", "yahoo.com", "yahoo.co.uk", "hotmail.com", "hotmail.co.uk", "outlook.com", "live.com", "live.co.uk", "icloud.com", "aol.com", "msn.com", "btinternet.com", "sky.com", "talktalk.net", "virginmedia.com", "me.com", "protonmail.com"]);
+/** True when the sender is one of our suppliers: the exact address of a supplier contact, or a business domain a supplier uses. contacts = [{ email, cc }]. */
+export function isSupplierSender(address, contacts) {
+  const a = String(address ?? "").trim().toLowerCase();
+  const domain = a.split("@")[1];
+  if (!domain) return false;
+  for (const c of contacts ?? []) {
+    for (const e of `${c.email ?? ""},${c.cc ?? ""}`.split(/[,;\s]+/).map((x) => x.trim().toLowerCase()).filter(Boolean)) {
+      if (e === a) return true;
+      const d = e.split("@")[1];
+      if (d && d === domain && !FREE_MAIL.has(d)) return true;
+    }
+  }
+  return false;
 }

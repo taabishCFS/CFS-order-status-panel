@@ -5,9 +5,13 @@ import { useStaff } from './useStaff';
 import { StatusBadge } from './SupportTicketsPage.jsx';
 import { STATUS_LABEL, changeTicket, loadTicket, when } from './support';
 
-const KIND = { created: 'Created', assigned: 'Owner', status: 'Status', department: 'Department', note: 'Note added', linked: 'Order linked', unlinked: 'Order unlinked', reopened: 'Reopened', merged: 'Merged' };
+const KIND = { created: 'Created', assigned: 'Owner', status: 'Status', department: 'Query type', note: 'Note added', linked: 'Order linked', unlinked: 'Order unlinked', reopened: 'Reopened', merged: 'Merged', priority: 'Priority' };
+const PIPELINE = ['new', 'open', 'pending', 'resolved', 'closed'];
+const LABEL = { color: '#52606d', fontSize: 13 };
+const FIELD = { display: 'grid', gridTemplateColumns: '130px minmax(0, 1fr)', gap: 10, alignItems: 'center', padding: '6px 0', fontSize: 14 };
+const Field = ({ label, children }) => <div style={FIELD}><span style={LABEL}>{label}</span><span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{children}</span></div>;
 
-// One ticket: the conversation, who owns it, its status and department, the orders it is about, internal notes and the history.
+// One ticket, laid out like the old help desk: the ticket's details on the left, the conversation on the right.
 export default function SupportTicketPage({ id }) {
   const staff = useStaff();
   const [data, setData] = useState(null);
@@ -17,6 +21,7 @@ export default function SupportTicketPage({ id }) {
   const [note, setNote] = useState('');
   const [orderName, setOrderName] = useState('');
   const [mergeInto, setMergeInto] = useState('');
+  const [tab, setTab] = useState('replies');
 
   const load = useCallback(async () => {
     const r = await loadTicket(id);
@@ -37,6 +42,7 @@ export default function SupportTicketPage({ id }) {
 
   const t = data?.ticket;
   const verified = Boolean(staff);
+  const replies = data ? data.messages.filter((m) => m.direction !== 'note') : [];
   return (
     <s-page inlineSize="large" heading={t ? `Ticket #${t.number}` : 'Ticket'}>
       <s-button slot="secondary-actions" href="/support">All tickets</s-button>
@@ -44,82 +50,128 @@ export default function SupportTicketPage({ id }) {
       {notice && <s-banner tone={notice.tone} dismissible onDismiss={() => setNotice(null)}>{notice.text}</s-banner>}
       {!verified && staff !== undefined && <s-banner tone="warning">Shopify did not say who is signed in, so changes are switched off.</s-banner>}
       {t?.mergedInto && <s-banner tone="info">This ticket was merged into <s-link href={`/support/${t.mergedInto.id}`}>ticket #{t.mergedInto.number}</s-link>. Its messages are there now.</s-banner>}
+      {t?.overdue && <s-banner tone="critical">The customer has waited more than 24 hours for an answer.</s-banner>}
       {t && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 16, alignItems: 'start' }}>
-          <div style={{ display: 'grid', gap: 16, gridColumn: 'span 2', minWidth: 0 }}>
-            <s-section heading={t.subject}>
-              <s-stack gap="base">
-                <s-text color="subdued">{t.customerName ? `${t.customerName} · ` : ''}{t.customerEmail} · to {t.mailbox?.name ?? 'a mailbox'}{t.mailbox ? ` (${t.mailbox.address})` : ''}</s-text>
-                {data.messages.map((m) => (
-                  <div key={m.id} style={{ border: '1px solid #dcdcdc', borderLeft: `4px solid ${m.direction === 'in' ? '#175cd3' : m.direction === 'out' ? '#067647' : '#b54708'}`, borderRadius: 6, padding: '10px 14px', background: m.direction === 'note' ? '#fffaeb' : '#fff' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, color: '#52606d', flexWrap: 'wrap' }}>
-                      <strong style={{ color: '#1c2430' }}>{m.direction === 'in' ? (m.authorName || m.fromAddr || 'Customer') : m.direction === 'out' ? `Reply by ${m.authorName || 'the team'}` : `Internal note by ${m.authorName || 'staff'}`}</strong>
-                      <span>{when(m.sentAt)}</span>
-                    </div>
-                    <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', marginTop: 6, fontSize: 14 }}>{m.bodyText}</div>
+        <>
+          <s-section>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                <LegacyButton tone="navy" onClick={() => act('take', { action: 'take' })} loading={busy === 'take' || undefined} disabled={!verified || undefined}>Take it</LegacyButton>
+                <LegacyButton tone="grey" disabled>Reply (comes with the mailbox)</LegacyButton>
+                <LegacyButton tone="grey" disabled>Create supplier ticket (soon)</LegacyButton>
+                <LegacyButton tone="grey" disabled>Create replacement order (soon)</LegacyButton>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap' }} role="group" aria-label="Status">
+                {PIPELINE.map((s) => (
+                  <button key={s} type="button" disabled={!verified || busy === 'status'} onClick={() => s !== t.status && act('status', { action: 'status', status: s })}
+                    style={{ cursor: verified ? 'pointer' : 'default', border: '1px solid #c9ced6', borderLeft: s === 'new' ? '1px solid #c9ced6' : 'none', padding: '6px 14px', fontSize: 13, fontWeight: 600, color: t.status === s ? '#fff' : '#2f3b4a', background: t.status === s ? '#714b67' : '#fff' }}>
+                    {STATUS_LABEL[s]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </s-section>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', gap: 16, alignItems: 'start' }}>
+            <div style={{ display: 'grid', gap: 16, minWidth: 0 }}>
+              <s-section heading={t.subject}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', columnGap: 28 }}>
+                  <div>
+                    <Field label="Ticket"><strong>#{t.number}</strong> <StatusBadge status={t.status} /></Field>
+                    <Field label="Customer">{t.customerName || '-'}</Field>
+                    <Field label="Email">{t.customerEmail}</Field>
+                    <Field label="Date">{when(t.createdAt)}</Field>
+                    <Field label="Orders">
+                      {data.orders.length === 0 ? <span style={LABEL}>None linked yet</span> : data.orders.map((o) => (
+                        <span key={o.orderId} style={{ display: 'inline-flex', gap: 4, alignItems: 'center', marginRight: 10 }}>
+                          <s-link href={orderPath(o.orderId, o.orderShop)}>{o.orderName}</s-link>
+                          <button type="button" title="Remove this link" aria-label={`Unlink ${o.orderName}`} disabled={!verified} onClick={() => act(`un-${o.orderId}`, { action: 'unlink', orderId: o.orderId })} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#98a2b3' }}>×</button>
+                        </span>
+                      ))}
+                    </Field>
+                    <Field label="Brands">{t.brands.length ? t.brands.join(', ') : <span style={LABEL}>from the linked orders</span>}</Field>
+                  </div>
+                  <div>
+                    <Field label="Query type">
+                      <s-select label="Query type" labelAccessibilityVisibility="exclusive" value={t.department ?? ''} disabled={!verified || busy === 'department' || undefined} onChange={(e) => act('department', { action: 'department', department: e.currentTarget.value })}>
+                        <s-option value="">Unsorted</s-option>
+                        {data.departments.map((d) => <s-option key={d.name} value={d.name}>{d.name}</s-option>)}
+                      </s-select>
+                    </Field>
+                    <Field label="Mailbox">{t.mailbox ? `${t.mailbox.name} (${t.mailbox.address})` : '-'}{t.queue === 'sales' ? ' · sales' : ''}</Field>
+                    <Field label="Assigned to">
+                      <s-select label="Assigned to" labelAccessibilityVisibility="exclusive" value={t.ownerId ?? ''} disabled={!verified || busy === 'owner' || undefined} onChange={(e) => act('owner', { action: 'owner', staffId: e.currentTarget.value })}>
+                        <s-option value="">Nobody</s-option>
+                        {data.staff.map((s) => <s-option key={s.staffId} value={s.staffId}>{s.name}</s-option>)}
+                      </s-select>
+                      {t.ownerId && <div style={{ ...LABEL, fontSize: 12 }}>{t.assignedBy === 'manual' ? 'Assigned by hand' : 'Assigned automatically'}</div>}
+                    </Field>
+                    <Field label="Priority">
+                      <label style={{ marginRight: 14 }}><input type="radio" name="priority" checked={t.priority === 'normal'} disabled={!verified} onChange={() => act('priority', { action: 'priority', priority: 'normal' })} /> Normal</label>
+                      <label><input type="radio" name="priority" checked={t.priority === 'high'} disabled={!verified} onChange={() => act('priority', { action: 'priority', priority: 'high' })} /> High</label>
+                    </Field>
+                    <Field label="Link an order">
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <s-text-field label="Link an order" labelAccessibilityVisibility="exclusive" placeholder="UD3304 or 1052" value={orderName} onInput={(e) => setOrderName(e.currentTarget.value)} />
+                        <LegacyButton tone="navy" onClick={() => act('link', { action: 'link', orderName }, () => setOrderName(''))} loading={busy === 'link' || undefined} disabled={!verified || !orderName.trim() || undefined}>Link</LegacyButton>
+                      </div>
+                    </Field>
+                  </div>
+                </div>
+              </s-section>
+              <s-section>
+                <div style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
+                  {[['replies', 'Ticket replies'], ['history', 'Open history']].map(([k, label]) => (
+                    <button key={k} type="button" onClick={() => setTab(k)} style={{ cursor: 'pointer', border: '1px solid #c9ced6', borderRadius: 6, padding: '5px 12px', fontSize: 13, fontWeight: 600, color: tab === k ? '#fff' : '#2f3b4a', background: tab === k ? '#2f4560' : '#fff' }}>{label}</button>
+                  ))}
+                </div>
+                {tab === 'replies' && (replies.length === 0 ? <s-text color="subdued">No messages yet.</s-text> : (
+                  <div style={{ display: 'grid', gap: 6 }}>
+                    {replies.map((m) => (
+                      <div key={m.id} style={{ display: 'grid', gridTemplateColumns: '130px 1fr', gap: 10, fontSize: 13, borderTop: '1px solid #ececec', paddingTop: 6 }}>
+                        <span style={LABEL}>{when(m.sentAt)}</span>
+                        <span style={{ overflowWrap: 'anywhere' }}><strong>{m.direction === 'in' ? 'Customer' : m.authorName || 'Team'}:</strong> {m.bodyText.slice(0, 160)}{m.bodyText.length > 160 ? '…' : ''}</span>
+                      </div>
+                    ))}
                   </div>
                 ))}
-              </s-stack>
-            </s-section>
-            <s-section heading="Internal note">
-              <s-stack gap="base">
-                <s-text color="subdued">Only the team sees this. Replying to the customer from the app comes later; for now reply from the mailbox.</s-text>
-                <s-text-area label="Note" labelAccessibilityVisibility="exclusive" rows="3" value={note} onInput={(e) => setNote(e.currentTarget.value)} />
-                <div><LegacyButton tone="navy" onClick={() => act('note', { action: 'note', text: note }, () => setNote(''))} loading={busy === 'note' || undefined} disabled={!verified || !note.trim() || undefined}>Add note</LegacyButton></div>
-              </s-stack>
-            </s-section>
-          </div>
-          <div style={{ display: 'grid', gap: 16, minWidth: 0 }}>
-            <s-section heading="Handling">
-              <s-stack gap="base">
-                <div><StatusBadge status={t.status} /></div>
-                <s-select label="Status" value={t.status} disabled={!verified || busy === 'status' || undefined} onChange={(e) => act('status', { action: 'status', status: e.currentTarget.value })}>
-                  {Object.entries(STATUS_LABEL).map(([k, v]) => <s-option key={k} value={k}>{v}</s-option>)}
-                </s-select>
-                <s-select label="Department" value={t.department ?? ''} disabled={!verified || busy === 'department' || undefined} onChange={(e) => act('department', { action: 'department', department: e.currentTarget.value })}>
-                  <s-option value="">Unsorted</s-option>
-                  {data.departments.map((d) => <s-option key={d.name} value={d.name}>{d.name}</s-option>)}
-                </s-select>
-                <s-select label="Owner" value={t.ownerId ?? ''} disabled={!verified || busy === 'owner' || undefined} onChange={(e) => act('owner', { action: 'owner', staffId: e.currentTarget.value })}>
-                  <s-option value="">Nobody</s-option>
-                  {data.staff.map((s) => <s-option key={s.staffId} value={s.staffId}>{s.name}</s-option>)}
-                </s-select>
-                <div><LegacyButton tone="navy" onClick={() => act('take', { action: 'take' })} loading={busy === 'take' || undefined} disabled={!verified || undefined}>Take it</LegacyButton></div>
-              </s-stack>
-            </s-section>
-            <s-section heading="Orders">
-              <s-stack gap="base">
-                {data.orders.length === 0 && <s-text color="subdued">No order is linked yet.</s-text>}
-                {data.orders.map((o) => (
-                  <div key={o.orderId} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
-                    <span><s-link href={orderPath(o.orderId, o.orderShop)}>{o.orderName}</s-link> <span style={{ color: '#52606d', fontSize: 12 }}>{o.matchedBy === 'number' ? 'found in the email' : o.matchedBy === 'email' ? 'same email address' : 'added by hand'}</span></span>
-                    <LegacyButton tone="grey" onClick={() => act(`un-${o.orderId}`, { action: 'unlink', orderId: o.orderId })} loading={busy === `un-${o.orderId}` || undefined} disabled={!verified || undefined}>Remove</LegacyButton>
+                {tab === 'history' && (
+                  <div style={{ display: 'grid', gap: 6 }}>
+                    {data.events.map((e) => (
+                      <div key={e.id} style={{ fontSize: 13 }}><strong>{KIND[e.kind] ?? e.kind}</strong>{e.detail ? `: ${e.detail}` : ''}<div style={LABEL}>{e.actorName}, {when(e.at)}</div></div>
+                    ))}
                   </div>
-                ))}
-                <s-text-field label="Link an order" placeholder="Order number, for example UD3304 or 1052" value={orderName} onInput={(e) => setOrderName(e.currentTarget.value)} />
-                <div><LegacyButton tone="navy" onClick={() => act('link', { action: 'link', orderName }, () => setOrderName(''))} loading={busy === 'link' || undefined} disabled={!verified || !orderName.trim() || undefined}>Link order</LegacyButton></div>
-              </s-stack>
-            </s-section>
-            {!t.mergedInto && (
-              <s-section heading="Merge">
+                )}
+              </s-section>
+              {!t.mergedInto && (
+                <s-section heading="Merge">
+                  <s-stack gap="base">
+                    <s-text color="subdued">The same customer wrote twice? Move this ticket's messages and orders into another ticket. This one is then closed and hidden from the lists.</s-text>
+                    <s-text-field label="Merge into ticket number" placeholder="For example 12" value={mergeInto} onInput={(e) => setMergeInto(e.currentTarget.value)} />
+                    <div><LegacyButton tone="navy" onClick={() => act('merge', { action: 'merge', into: mergeInto }, () => { window.location.href = '/support'; })} loading={busy === 'merge' || undefined} disabled={!verified || !mergeInto.trim() || undefined}>Merge</LegacyButton></div>
+                  </s-stack>
+                </s-section>
+              )}
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <s-section heading="Conversation">
                 <s-stack gap="base">
-                  <s-text color="subdued">The same customer wrote twice? Move this ticket's messages and orders into another ticket. This one is then closed and hidden from the lists.</s-text>
-                  <s-text-field label="Merge into ticket number" placeholder="For example 12" value={mergeInto} onInput={(e) => setMergeInto(e.currentTarget.value)} />
-                  <div><LegacyButton tone="navy" onClick={() => act('merge', { action: 'merge', into: mergeInto }, () => { window.location.href = `/support`; })} loading={busy === 'merge' || undefined} disabled={!verified || !mergeInto.trim() || undefined}>Merge</LegacyButton></div>
+                  {data.messages.map((m) => (
+                    <div key={m.id} style={{ border: '1px solid #dcdcdc', borderLeft: `4px solid ${m.direction === 'in' ? '#175cd3' : m.direction === 'out' ? '#067647' : '#b54708'}`, borderRadius: 6, padding: '10px 14px', background: m.direction === 'note' ? '#fffaeb' : '#fff' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, color: '#52606d', flexWrap: 'wrap' }}>
+                        <strong style={{ color: '#1c2430' }}>{m.direction === 'in' ? (m.authorName || m.fromAddr || 'Customer') : m.direction === 'out' ? `Reply by ${m.authorName || 'the team'}` : `Internal note by ${m.authorName || 'staff'}`}</strong>
+                        <span>{when(m.sentAt)}</span>
+                      </div>
+                      <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', marginTop: 6, fontSize: 14 }}>{m.bodyText}</div>
+                    </div>
+                  ))}
+                  <s-text color="subdued">Only the team sees a note. Replying to the customer from here comes when the mailbox is connected; until then reply from the mailbox.</s-text>
+                  <s-text-area label="Log note" rows="3" value={note} onInput={(e) => setNote(e.currentTarget.value)} />
+                  <div><LegacyButton tone="navy" onClick={() => act('note', { action: 'note', text: note }, () => setNote(''))} loading={busy === 'note' || undefined} disabled={!verified || !note.trim() || undefined}>Log note</LegacyButton></div>
                 </s-stack>
               </s-section>
-            )}
-            <s-section heading="History">
-              <s-stack gap="small">
-                {data.events.map((e) => (
-                  <div key={e.id} style={{ fontSize: 13 }}>
-                    <strong>{KIND[e.kind] ?? e.kind}</strong>{e.detail ? `: ${e.detail}` : ''}<div style={{ color: '#52606d' }}>{e.actorName}, {when(e.at)}</div>
-                  </div>
-                ))}
-              </s-stack>
-            </s-section>
+            </div>
           </div>
-        </div>
+        </>
       )}
     </s-page>
   );

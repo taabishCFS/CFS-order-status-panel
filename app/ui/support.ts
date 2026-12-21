@@ -7,16 +7,18 @@ export const STATUS_TONE: Record<Status, string> = { new: '#b42318', open: '#175
 export const TABS: { key: string; label: string }[] = [
   { key: 'active', label: 'To do' }, { key: 'mine', label: 'Mine' }, { key: 'unassigned', label: 'Unassigned' }, { key: 'new', label: 'New' }, { key: 'open', label: 'Open' },
   { key: 'pending', label: 'Pending' }, { key: 'resolved', label: 'Resolved' }, { key: 'closed', label: 'Closed' }, { key: 'all', label: 'All' },
+  { key: 'review', label: 'Review (unsorted)' }, { key: 'flagged', label: 'Flagged (over 24 h)' },
 ];
 
 export interface TicketRow {
   id: string; number: number; subject: string; customerEmail: string; customerName: string; queue: 'support' | 'sales'; department: string | null;
   ownerId: string | null; ownerName: string | null; status: Status; lastMessageAt: string; lastCustomerAt: string | null; lastStaffAt: string | null; createdAt: string; waiting: boolean;
+  priority: 'normal' | 'high'; assignedBy: 'auto' | 'manual'; brands: string[]; overdue: boolean;
 }
 export interface Person { staffId: string; name: string }
 export interface DepartmentRef { name: string; queue: string }
 export interface TicketList {
-  rows: TicketRow[]; total: number; page: number; pageCount: number; ps: number; counts: Record<string, number>; departments: DepartmentRef[]; staff: Person[];
+  rows: TicketRow[]; total: number; page: number; pageCount: number; ps: number; counts: Record<string, number>; departments: DepartmentRef[]; staff: Person[]; brands: string[]; manager: boolean;
 }
 export interface TicketMessage { id: string; direction: 'in' | 'out' | 'note'; fromAddr: string; toAddr: string; authorName: string | null; bodyText: string; sentAt: string }
 export interface TicketOrder { orderId: string; orderShop: string; orderName: string; matchedBy: string }
@@ -24,12 +26,12 @@ export interface TicketEvent { id: string; at: string; actorName: string; kind: 
 export interface TicketDetail {
   ticket: TicketRow & { mailbox: { address: string; name: string } | null; mergedInto: { id: string; number: number } | null }; messages: TicketMessage[]; orders: TicketOrder[]; events: TicketEvent[]; departments: DepartmentRef[]; staff: Person[];
 }
-export interface TicketQuery { tab: string; queue: string; department: string; owner: string; q: string; page: number; ps: number }
+export interface TicketQuery { tab: string; queue: string; department: string; brand: string; owner: string; q: string; page: number; ps: number }
 export interface MailboxRow { id: string; address: string; name: string; queue: string; defaultDepartment: string | null; connection: string; active: boolean; lastPolledAt: string | null }
 export interface DepartmentRow { id: string; name: string; queue: string; keywords: string[]; staffIds: string[]; active: boolean }
 export interface RuleRow { id: string; kind: 'sender' | 'subject'; pattern: string; note: string }
-export interface SupportSettings { mailboxes: MailboxRow[]; departments: DepartmentRow[]; staff: Person[]; rules: RuleRow[] }
-export interface OrderTicket { id: string; number: number; subject: string; status: Status; department: string | null; ownerName: string | null }
+export interface SupportSettings { mailboxes: MailboxRow[]; departments: DepartmentRow[]; staff: Person[]; rules: RuleRow[]; alertTo: string }
+export interface OrderTicket { id: string; number: number; subject: string; status: Status; department: string | null; ownerName: string | null; priority: string; overdue: boolean; messages: { id: string; direction: 'in' | 'out' | 'note'; authorName: string | null; fromAddr: string; bodyText: string; sentAt: string }[] }
 
 const EXPLAIN: Record<string, string> = {
   staff_not_verified: 'Only a verified staff member can do this.',
@@ -45,6 +47,7 @@ const EXPLAIN: Record<string, string> = {
   same_ticket: 'A ticket cannot be merged into itself.',
   already_merged: 'One of the tickets is already merged into another.',
   no_rule: 'That rule no longer exists.',
+  forbidden: 'Only a manager can see this tab.',
 };
 const say = (status: number, body: { error?: string; message?: string } | null) =>
   (body?.error === 'no_permission' && body.message) || (body?.error && EXPLAIN[body.error]) || `The server answered with status ${status}.`;
@@ -70,6 +73,7 @@ export function ticketQueryString(q: TicketQuery): string {
   p.set('tab', q.tab);
   if (q.queue) p.set('queue', q.queue);
   if (q.department) p.set('department', q.department);
+  if (q.brand) p.set('brand', q.brand);
   if (q.owner) p.set('owner', q.owner);
   if (q.q.trim()) p.set('q', q.q.trim());
   p.set('ps', String(q.ps));
@@ -84,9 +88,11 @@ export const loadOrderTickets = (orderNumber: string, fetchFn: typeof fetch = fe
 
 export type TicketChange =
   | { action: 'status'; status: Status } | { action: 'department'; department: string } | { action: 'owner'; staffId: string } | { action: 'take' }
-  | { action: 'note'; text: string } | { action: 'link'; orderName: string } | { action: 'unlink'; orderId: string } | { action: 'merge'; into: string };
+  | { action: 'note'; text: string } | { action: 'link'; orderName: string } | { action: 'unlink'; orderId: string } | { action: 'merge'; into: string } | { action: 'priority'; priority: 'normal' | 'high' };
 export const changeTicket = (id: string, change: TicketChange, fetchFn: typeof fetch = fetch) => post(`/api/support-tickets/${encodeURIComponent(id)}`, change, fetchFn);
 export const createTicket = (t: { mailboxId: string; customerEmail: string; customerName: string; subject: string; bodyText: string }, fetchFn: typeof fetch = fetch) => post('/api/support-tickets', t, fetchFn);
+export const bulkAssign = (ids: string[], staffId: string, fetchFn: typeof fetch = fetch) => post('/api/support-tickets', { bulkAssign: { ids, staffId } }, fetchFn);
+export const saveTicketAlert = (alertTo: string, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { alertTo }, fetchFn);
 export const addDepartment = (d: { name: string; queue: string }, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { newDepartment: d }, fetchFn);
 export const addMailbox = (m: { address: string; name: string; queue: string; defaultDepartment: string }, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { newMailbox: m }, fetchFn);
 export const saveDepartment = (d: { id: string; name?: string; keywords: string; staffIds: string[]; active: boolean }, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { department: d }, fetchFn);

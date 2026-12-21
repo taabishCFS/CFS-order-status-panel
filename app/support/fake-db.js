@@ -9,6 +9,8 @@ function match(row, where = {}) {
       if ("in" in cond) return cond.in.includes(v);
       if ("not" in cond) return cond.not === null ? v !== null && v !== undefined : v !== cond.not;
       if ("gte" in cond || "lte" in cond) return (!("gte" in cond) || v >= cond.gte) && (!("lte" in cond) || v <= cond.lte);
+      if ("has" in cond) return Array.isArray(v) && v.includes(cond.has);
+      if ("lt" in cond) return v < cond.lt;
       if ("contains" in cond) return ci(v).includes(ci(cond.contains));
       if ("equals" in cond) return cond.mode === "insensitive" ? ci(v) === ci(cond.equals) : v === cond.equals;
       return true;
@@ -44,11 +46,13 @@ export function fakeSupportDb(seed = {}) {
   return {
     supportMailbox: table([], { connection: "none", active: true, defaultDepartment: null }),
     supportDepartment: table([], { keywords: [], staffIds: [], active: true, queue: "support" }),
-    supportTicket: table([], { status: "new", customerName: "", ownerId: null, ownerName: null, lastCustomerAt: null, lastStaffAt: null, resolvedAt: null, createdAt: new Date() }, "number"),
+    supportTicket: table([], { priority: "normal", assignedBy: "auto", brands: [], mergedIntoId: null, status: "new", customerName: "", ownerId: null, ownerName: null, lastCustomerAt: null, lastStaffAt: null, resolvedAt: null, createdAt: new Date() }, "number"),
     supportMessage: table([], { externalId: null }),
     supportTicketOrder: table([]),
     supportEvent: table([], { detail: "" }),
     supportRule: table([], { note: "" }),
+    supplierContact: table(seed.suppliers ?? []),
+    shopSetting: table(seed.settings ?? []),
     order: table(seed.orders ?? []),
     staffMember: table(seed.staff ?? []),
   };

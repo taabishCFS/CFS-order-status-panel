@@ -34,7 +34,11 @@ Legend: **DONE** = finished (with the guide version); **OPEN** = still to do. Ma
 | B9 | **DONE (v207)** Order Reports CSV shows `CFS1052` for dev-store orders | Same as the lists; live orders already read `UD3304` |
 | B10 | **DONE (v203-v206)** Support tickets panel: list, ticket page, auto-assign to fewest tickets, manual assign, sender rules, website form entry, reports | Needs migrations 20261240090000 and 20261241090000 and `SUPPORT_INTAKE_TOKEN` on Render |
 | B11 | **DONE (v208)** Support extras: add mailboxes and departments, rename a department, merge tickets, ticket changes in the order's Activity log | Needs migration 20261242090000 |
-| B12 | OPEN Support mailbox connection, replying from the app, importing old emails | Blocked on how each address reaches the team |
+| B13 | **DONE (v209)** Support: query types, review tab, supplier mail skipped, postcode narrowing, brand filter, tick and assign, Flagged tab, daily overdue email, new ticket page, tickets at the end of the order page | Needs migration 20261243090000 and a timer on `/api/cron/support-overdue` |
+| B14 | OPEN Support: Create supplier ticket (pop-up with template and the brand's supplier address; linked ticket so the supplier's reply is tracked) | Needs the mailbox connection to receive replies |
+| B15 | OPEN Support: Create replacement order (RCFS) from a ticket and the order page; same lines as the old page, original's ticket trail carried across, Service Issue Report row and supplier email | Old code read: `replacementProduct_a.php` |
+| B16 | OPEN Support: reply from the ticket and the order page, with the trail in the mailbox, per-staff signature and common reply templates | Needs the mailbox connection and the signature and replies from the admin head |
+| B12 | OPEN Support mailbox connection, replying from the app, importing old emails | Blocked on questions 12 and 17 in `questions-for-admin-head.pdf` (21 Dec) |
 
 ## C. Blocked on a staff answer or sample (from `questions-for-admin-head`)
 

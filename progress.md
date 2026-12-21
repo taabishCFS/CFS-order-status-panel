@@ -788,3 +788,9 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Order Reports CSV order number (2026-12-18, guide v207):** csvOrderNo in order-reports.server.js adds the site code to a bare number. B9 marked DONE. B4 (order page gap) waiting on a screenshot to see which gap.
 
 - **Support extras (2026-12-18, guide v208):** addMailbox/addDepartment, department rename cascades, merge action (SupportTicket.mergedIntoId, migration 20261242090000, thread follows the merge), ticket events in listActivity (4th arg supportShop). B11 marked DONE.
+
+- **Questions for the admin head (2026-12-21):** questions 12 to 24 for the support panel (mailboxes, volume, old mail, departments, never-a-ticket list, replies, response time, permissions, retention, website forms, old help desk) and 25 to 27 for the later customer returns page added to docs/questions-for-admin-head.md; PDF rebuilt.
+
+- **Admin head answers (2026-12-21):** support: old mail yes (unresolved only), reply from the app with the trail in the mailbox, our permission plan, keep closed tickets, ignore the old website forms, no old Help Desk import; returns page: photos yes, refunds by staff in the app. Recorded in questions-answered.md; open list now 12 to 18 (support) and 19 (returns); PDFs rebuilt.
+
+- **Support tickets round 2 (2026-12-21, guide v209):** migration 20261243090000 (priority, assignedBy, brands, ShopSetting.ticketAlertTo); accounts@ mailbox and new departments; supplier-sender skip; review and flagged tabs; email+postcode matching; bulkAssign; overdue digest + /api/cron/support-overdue; Odoo-style ticket page; OrderTicketsBox moved under the Activity log with the conversation. Not built yet: supplier ticket (B14), replacement order RCFS (B15), reply/mailbox (B12, B16).

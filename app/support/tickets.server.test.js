@@ -19,10 +19,10 @@ beforeEach(async () => {
 });
 
 describe("support tickets", () => {
-  it("starts a shop with the three mailboxes and four departments, once", async () => {
+  it("starts a shop with the four mailboxes and the departments, once", async () => {
     await ensureDefaults(db, SHOP);
-    expect(db.supportMailbox.rows.map((m) => m.address)).toEqual(["customerservice@cfsonline.co.uk", "deliveries@cfsonline.co.uk", "hello@cfsonline.co.uk"]);
-    expect(db.supportDepartment.rows.map((d) => d.name)).toEqual(["Delivery", "Refund", "Cancellation", "Sales"]);
+    expect(db.supportMailbox.rows.map((m) => m.address)).toEqual(["customerservice@cfsonline.co.uk", "deliveries@cfsonline.co.uk", "hello@cfsonline.co.uk", "accounts@cfsonline.co.uk"]);
+    expect(db.supportDepartment.rows.map((d) => d.name)).toEqual(["Delivery", "Refund", "Returns", "Damages and service issues", "Accounts", "Trade", "Cancellation", "Sales"]);
   });
 
   it("turns a first email into a New ticket, sorted by keywords and linked to the order in it", async () => {
@@ -33,7 +33,9 @@ describe("support tickets", () => {
     expect(db.supportTicketOrder.rows.map((o) => [o.orderName, o.matchedBy])).toEqual([["#1052", "number"]]);
   });
 
-  it("uses the mailbox's own department: deliveries is Delivery, hello is Sales in the sales queue", async () => {
+  it("uses the mailbox's own department when one is set, and the mailbox's queue", async () => {
+    await saveMailbox(db, SHOP, { id: box("deliveries@cfsonline.co.uk").id, name: "Deliveries", defaultDepartment: "Delivery", active: true });
+    await saveMailbox(db, SHOP, { id: box("hello@cfsonline.co.uk").id, name: "Sales enquiries", defaultDepartment: "Sales", active: true });
     await ingestMessage(db, SHOP, mail({ mailboxId: box("deliveries@cfsonline.co.uk").id, threadKey: "d1", externalId: "d1", subject: "Hi", bodyText: "refund please" }));
     await ingestMessage(db, SHOP, mail({ mailboxId: box("hello@cfsonline.co.uk").id, threadKey: "h1", externalId: "h1", subject: "Do you have a sofa", bodyText: "price?" }));
     expect(db.supportTicket.rows.map((t) => [t.department, t.queue])).toEqual([["Delivery", "support"], ["Sales", "sales"]]);
@@ -163,17 +165,18 @@ describe("support tickets", () => {
   });
 
   it("adds a mailbox and a department, refusing duplicates and bad input", async () => {
-    expect(await addDepartment(db, SHOP, { name: " Returns ", queue: "support" })).toEqual({ ok: true });
-    expect(await addDepartment(db, SHOP, { name: "Returns" })).toEqual({ ok: false, error: "name_taken" });
+    expect(await addDepartment(db, SHOP, { name: " Warranty ", queue: "support" })).toEqual({ ok: true });
+    expect(await addDepartment(db, SHOP, { name: "Warranty" })).toEqual({ ok: false, error: "name_taken" });
     expect(await addDepartment(db, SHOP, { name: "  " })).toEqual({ ok: false, error: "bad_request" });
-    expect(await addMailbox(db, SHOP, { address: "Returns@CFSonline.co.uk", name: "", queue: "support", defaultDepartment: "Returns" })).toEqual({ ok: true });
-    expect(db.supportMailbox.rows.at(-1)).toMatchObject({ address: "returns@cfsonline.co.uk", name: "returns@cfsonline.co.uk", defaultDepartment: "Returns" });
+    expect(await addMailbox(db, SHOP, { address: "Returns@CFSonline.co.uk", name: "", queue: "support", defaultDepartment: "Warranty" })).toEqual({ ok: true });
+    expect(db.supportMailbox.rows.at(-1)).toMatchObject({ address: "returns@cfsonline.co.uk", name: "returns@cfsonline.co.uk", defaultDepartment: "Warranty" });
     expect(await addMailbox(db, SHOP, { address: "returns@cfsonline.co.uk" })).toEqual({ ok: false, error: "name_taken" });
     expect(await addMailbox(db, SHOP, { address: "nope" })).toEqual({ ok: false, error: "bad_email" });
     expect(await addMailbox(db, SHOP, { address: "a@b.co", defaultDepartment: "Nothing" })).toEqual({ ok: false, error: "no_department" });
   });
 
   it("renaming a department renames it on its tickets and the mailboxes that default to it", async () => {
+    await saveMailbox(db, SHOP, { id: box("deliveries@cfsonline.co.uk").id, name: "Deliveries", defaultDepartment: "Delivery", active: true });
     await ingestMessage(db, SHOP, mail({ threadKey: "d", externalId: "d", subject: "Where is my delivery", bodyText: "delivery date" }));
     const d = db.supportDepartment.rows.find((x) => x.name === "Delivery");
     expect(await saveDepartment(db, SHOP, { id: d.id, name: "Deliveries", keywords: "delivery", staffIds: [], active: true })).toEqual({ ok: true });

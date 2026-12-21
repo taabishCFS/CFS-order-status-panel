@@ -518,6 +518,8 @@ model ShopSetting {
   balanceCopyTo    String?
   // While testing: every supplier email (Process Order, Chase-up) goes to these addresses instead of the supplier's own. Empty = real suppliers.
   supplierTestTo   String?
+  // Who is emailed the daily list of staff with support tickets unanswered for more than 24 hours.
+  ticketAlertTo    String?
   updatedById   String?
   updatedByName String?
   updatedAt     DateTime @updatedAt
@@ -1022,6 +1024,9 @@ model SupportTicket {
   lastStaffAt     DateTime?
   resolvedAt      DateTime?
   mergedIntoId    String?
+  priority        String    @default("normal")
+  assignedBy      String    @default("auto")
+  brands          String[]  @default([])
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 

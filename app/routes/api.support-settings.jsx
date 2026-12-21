@@ -3,7 +3,8 @@ import { permShop } from "../staff/home-shop";
 import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 import { authenticate } from "../shopify.server";
-import { addDepartment, addMailbox, addRule, getSupportSettings, removeRule, saveDepartment, saveMailbox } from "../support/tickets.server";
+import { parseEmailList } from "../settings/notify-emails.server";
+import { addDepartment, addMailbox, addRule, getSupportSettings, removeRule, saveDepartment, saveMailbox, saveTicketAlert } from "../support/tickets.server";
 
 const json = (cors, body, status = 200) => cors(Response.json(body, { status }));
 
@@ -26,6 +27,7 @@ export const action = async ({ request }) => {
     : body?.mailbox ? await saveMailbox(db, session.shop, body.mailbox)
     : body?.newDepartment ? await addDepartment(db, session.shop, body.newDepartment)
     : body?.newMailbox ? await addMailbox(db, session.shop, body.newMailbox)
+    : typeof body?.alertTo === "string" ? await saveTicketAlert(db, session.shop, body.alertTo, staff, parseEmailList)
     : body?.rule ? await addRule(db, session.shop, body.rule, staff)
     : body?.removeRule ? await removeRule(db, session.shop, body.removeRule)
     : { ok: false, error: "bad_request" };

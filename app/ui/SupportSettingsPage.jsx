@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import LegacyButton from './LegacyButton.jsx';
 import { useStaff } from './useStaff';
-import { addDepartment, addMailbox, addRule, loadSupportSettings, removeRule, saveDepartment, saveMailbox, when } from './support';
+import { addDepartment, addMailbox, addRule, loadSupportSettings, removeRule, saveDepartment, saveMailbox, saveTicketAlert, when } from './support';
 
 // Support settings: which mailboxes the team reads, and for each department the staff who work it and the words that sort mail into it.
 export default function SupportSettingsPage() {
@@ -13,11 +13,12 @@ export default function SupportSettingsPage() {
   const [edits, setEdits] = useState({});
   const [rule, setRule] = useState({ kind: 'sender', pattern: '', note: '' });
   const [newBox, setNewBox] = useState({ address: '', name: '', queue: 'support', defaultDepartment: '' });
+  const [alertTo, setAlertTo] = useState(null);
   const [newDept, setNewDept] = useState({ name: '', queue: 'support' });
 
   const load = useCallback(async () => {
     const r = await loadSupportSettings();
-    if (r.ok) { setData(r.data); setError(null); setEdits({}); } else setError(r.message);
+    if (r.ok) { setData(r.data); setError(null); setEdits({}); setAlertTo((cur) => (cur === null ? r.data.alertTo ?? '' : cur)); } else setError(r.message);
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -55,9 +56,16 @@ export default function SupportSettingsPage() {
       <s-button slot="secondary-actions" href="/support">Support tickets</s-button>
       {error && <s-banner tone="critical" heading="Could not load the settings">{error}</s-banner>}
       {notice && <s-banner tone={notice.tone} dismissible onDismiss={() => setNotice(null)}>{notice.text}</s-banner>}
+      <s-section heading="Unanswered tickets">
+        <s-stack gap="base">
+          <s-text>A ticket nobody has answered for more than 24 hours is flagged in red, and appears in the Flagged tab (managers only). Every day the admin addresses below get one email listing each staff member and their tickets unanswered for more than 24 hours. Separate addresses with commas.</s-text>
+          <s-text-field label="Send the daily list to" value={alertTo ?? ''} onInput={(e) => setAlertTo(e.currentTarget.value)} />
+          <div><LegacyButton tone="navy" onClick={() => run('alert', () => saveTicketAlert(alertTo ?? ''), 'Saved.')} loading={busy === 'alert' || undefined} disabled={!verified || undefined}>Save</LegacyButton></div>
+        </s-stack>
+      </s-section>
       <s-section heading="Mailboxes">
         <s-stack gap="base">
-          <s-text>The addresses the team reads. A mailbox with a default department puts every ticket from it in that department. Connecting a mailbox so its mail arrives by itself comes next; until then tickets are logged by hand.</s-text>
+          <s-text>The addresses the team reads. Customers can write to any address about anything, so leave the default department on “Sort by the words in the email” unless a mailbox is only for one topic. A mailbox with a default department puts every ticket from it in that department. Connecting a mailbox so its mail arrives by itself comes next; until then tickets are logged by hand.</s-text>
           {(data?.mailboxes ?? []).map((m) => {
             const e = box(m);
             return (

@@ -15,7 +15,8 @@ Answers are in `docs/questions-answered.md` (original numbers 16 to 23). They re
 - **Replying:** staff can reply inside the app; a reply sent from Gmail is tracked on the ticket too.
 - **Not tickets:** supplier emails, carrier emails, newsletters, marketing and our own order emails.
 - **Website forms:** still used; their requests come into the same panel.
-- Still open: how many emails arrive a day, and whether old emails in the inbox are brought in at the start.
+- Old mail (21 December): yes, bring it in when the mailbox is connected, but only unresolved mail becomes tickets. Replies are sent from the app and the trail stays in the mailbox. Closed tickets are kept. Website forms: the old ones are ignored; forms come from the new Shopify store site.
+- Still open: how many emails arrive a day.
 - **Mailboxes (18 December):** customerservice@ (support, sorted by keywords), deliveries@ (all Delivery), hello@ (sales enquiries, own queue). How each address reaches us (own Gmail login, forwarded into one Gmail, or hosted elsewhere) is still to be found out; the panel was built first and `ingestMessage` in `app/support/tickets.server.js` is the one entry point a connector will call.
 
 ## 1. Why and what

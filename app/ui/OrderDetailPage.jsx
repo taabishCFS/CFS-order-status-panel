@@ -350,7 +350,6 @@ export default function OrderDetailPage({ id, store = null, storeName = null }) 
       <div className="cfs-cols cfs-cols2">
         <Column>
           <InternalNotesSection id={id} verified={verified} />
-          <OrderTicketsBox id={id} />
           <EmailComposer id={id} verified={verified} canSend emails={emails} {...at("composer")} />
           <EmailsSection emails={emails} canRetry={Boolean(verified)} />
           <DamageSection id={id} lines={lines} verified={verified} />
@@ -407,6 +406,7 @@ export default function OrderDetailPage({ id, store = null, storeName = null }) 
         </s-stack>
         </>}
       </s-section>
+        <OrderTicketsBox id={id} />
         </Column>
       </div>
     </s-page>

@@ -22,7 +22,7 @@ describe("website form entry", () => {
   it("turns a form into a ticket in the chosen mailbox, with the order and phone in the text, linked to the order", async () => {
     const r = await intakeForm(db, SHOP, { email: "Sam@X.com", name: "Sam", subject: "Return", message: "I want to return it", orderNumber: "UD3304", phone: "0700", mailbox: "hello@cfsonline.co.uk" });
     expect(r).toMatchObject({ ok: true, created: true });
-    expect(db.supportTicket.rows[0]).toMatchObject({ customerEmail: "sam@x.com", subject: "Return", queue: "sales", department: "Sales" });
+    expect(db.supportTicket.rows[0]).toMatchObject({ customerEmail: "sam@x.com", subject: "Return", queue: "sales", department: "Returns" });
     expect(db.supportMessage.rows[0].bodyText).toContain("Order number: UD3304");
     expect(db.supportMessage.rows[0].bodyText).toContain("Sent from the website form.");
     expect(db.supportTicketOrder.rows.map((o) => o.orderName)).toEqual(["UD3304"]);
