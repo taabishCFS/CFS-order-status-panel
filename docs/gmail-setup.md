@@ -6,7 +6,7 @@ What the app does once connected:
 - Every few minutes (GitHub timer `.github/workflows/support-mail.yml`, or **Check mail now** on Support settings) it reads each connected mailbox for mail that arrived **after** the connection. Old mail is not imported.
 - A customer's mail becomes a ticket (sorted, order-matched and assigned as built before). Mail from suppliers, newsletters, automatic replies and our own addresses is not a ticket.
 - When someone answers a customer **from Gmail**, that reply is read back into the ticket (it shows in the conversation and the ticket becomes Pending). A mail we send first never opens a ticket.
-- A supplier's reply whose subject contains "[Supplier ticket #n]" joins that supplier ticket.
+- A supplier's reply whose subject contains "[Supplier ticket #n]" joins that supplier ticket. Other supplier mail that names one of our order numbers also becomes a supplier ticket; stock sheets and price lists are skipped.
 - Replying from the app is the next step (the permission `gmail.send` is already asked for, so you will not have to approve again).
 
 ## One-time setup (about 15 minutes, a Workspace admin does it: hello@cfsonline.co.uk showed "Admin console")

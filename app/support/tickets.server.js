@@ -93,6 +93,7 @@ export async function syncBrands(db, shop, ticketId) {
  */
 export async function ingestMessage(db, shop, input) {
   const direction = input.direction === "out" ? "out" : "in";
+  let supplierMail = false;
   const mailbox = await db.supportMailbox.findFirst({ where: { shop, id: input.mailboxId } });
   if (!mailbox) return { ok: false, error: "no_mailbox" };
   const threadKey = clip(input.threadKey, 200).trim();
@@ -105,13 +106,20 @@ export async function ingestMessage(db, shop, input) {
     // A supplier's answer to one of our supplier tickets (its number is in the subject) joins that ticket; any other supplier mail is not a ticket.
     const ref = /supplier ticket #(\d+)/i.exec(String(input.subject ?? ""));
     const mine = ref ? await db.supportTicket.findFirst({ where: { shop, number: Number(ref[1]), kind: "supplier" } }) : null;
-    if (!mine) return { ok: true, skipped: "supplier_sender" };
+    if (!mine) {
+      // Any other mail from a supplier is only a ticket when it is about one of our orders (it names an order number) or continues a thread we already have;
+      // stock sheets, price lists and offers are not tickets. It is kept as a supplier ticket, under Supplier tickets.
+      const known = await db.supportTicket.findFirst({ where: { shop, mailboxId: mailbox.id, threadKey }, select: { id: true } });
+      if (!known && !orderNumbersIn(`${input.subject ?? ""}\n${input.bodyText ?? ""}`).length) return { ok: true, skipped: "supplier_sender" };
+      supplierMail = true;
+    } else {
     const at = input.sentAt ? new Date(input.sentAt) : new Date();
     if (input.externalId && (await db.supportMessage.findFirst({ where: { shop, ticketId: mine.id, externalId: input.externalId }, select: { id: true } }))) return { ok: true, ticketId: mine.id, created: false, duplicate: true };
     await db.supportMessage.create({ data: { shop, ticketId: mine.id, externalId: input.externalId ?? null, direction: "in", fromAddr: customer, toAddr: emailOf(input.to), authorName: clip(input.fromName, 120) || null, bodyText: clip(input.bodyText, MAX_TEXT), sentAt: at } });
     await db.supportTicket.update({ where: { id: mine.id }, data: { lastMessageAt: at, lastCustomerAt: at, status: mine.status === "closed" ? "closed" : "open", resolvedAt: null } });
     await event(db, shop, mine.id, "Supplier", "reopened", "the supplier replied");
     return { ok: true, ticketId: mine.id, created: false };
+    }
   }
   if (direction === "in" && !input.ignoreRules) {
     const rule = blockingRule(await db.supportRule.findMany({ where: { shop } }), { from: customer, subject: input.subject });
@@ -134,18 +142,18 @@ export async function ingestMessage(db, shop, input) {
   }
 
   if (!ticket) {
-    const departments = await db.supportDepartment.findMany({ where: { shop, active: true } });
+    const departments = supplierMail ? [] : await db.supportDepartment.findMany({ where: { shop, active: true } });
     const named = mailbox.defaultDepartment ? departments.find((d) => d.name === mailbox.defaultDepartment) : null;
-    const department = named?.name ?? mailbox.defaultDepartment ?? classifyDepartment(subject, bodyText, departments) ?? null;
+    const department = supplierMail ? null : named?.name ?? mailbox.defaultDepartment ?? classifyDepartment(subject, bodyText, departments) ?? null;
     const dept = departments.find((d) => d.name === department);
     // The department's own people when it has any ticked; otherwise everyone on the staff list. Whoever has the fewest tickets still to do gets it.
     const team = await departmentStaff(db, shop, dept);
-    const owner = pickOwner(team.length ? team : await listPeople(db, shop), await workload(db, shop));
+    const owner = supplierMail ? null : pickOwner(team.length ? team : await listPeople(db, shop), await workload(db, shop));
     ticket = await db.supportTicket.create({
       data: {
         shop, mailboxId: mailbox.id, threadKey, subject, customerEmail: customer, customerName: clip(input.fromName, 120), queue: mailbox.queue, department,
         ownerId: owner?.staffId ?? null, ownerName: owner?.name ?? null, status: "new", firstMessageAt: sentAt, lastMessageAt: sentAt,
-        lastCustomerAt: direction === "in" ? sentAt : null, lastStaffAt: direction === "out" ? sentAt : null,
+        lastCustomerAt: direction === "in" ? sentAt : null, lastStaffAt: direction === "out" ? sentAt : null, kind: supplierMail ? "supplier" : "customer",
       },
     });
     created = true;
@@ -176,7 +184,7 @@ export async function ingestMessage(db, shop, input) {
     await db.supportTicket.update({ where: { id: ticket.id }, data: patch });
   }
 
-  if (direction === "in") await linkOrders(db, shop, ticket.id, await matchOrders(db, shop, { text: `${subject}\n${bodyText}`, email: customer }));
+  if (direction === "in") await linkOrders(db, shop, ticket.id, await matchOrders(db, shop, { text: `${subject}\n${bodyText}`, email: ticket.kind === "supplier" ? "" : customer }));
   return { ok: true, ticketId: ticket.id, created };
 }
 

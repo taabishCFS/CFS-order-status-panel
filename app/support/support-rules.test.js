@@ -7,6 +7,7 @@ describe("support rules", () => {
       { prefix: "UD", digits: "3304" }, { prefix: null, digits: "1052" }, { prefix: "CFS", digits: "1038" },
     ]);
     expect(orderNumbersIn("call me on 07700 900123, ref 12")).toEqual([]);
+    expect(orderNumbersIn("Delivery: Order no 1052 / order number: 2200 / Order 3301 / order #4400").map((n) => n.digits)).toEqual(["1052", "2200", "3301", "4400"]);
   });
   it("sorts by keywords, the subject counting double, and says null when nothing matches", () => {
     const depts = [{ name: "Delivery", keywords: ["delivery", "arrive"] }, { name: "Refund", keywords: ["refund"] }, { name: "Old", keywords: ["refund"], active: false }];

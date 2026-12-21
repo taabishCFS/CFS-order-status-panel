@@ -51,7 +51,8 @@ export function classifyDepartment(subject, body, departments) {
 }
 
 // A site prefix and digits (UD3304, CFS1052) or a hash and digits (#1052).
-const ORDER_TOKEN = /(?:\b(UD|CFS|TFS|FURN|MM)\s?#?(\d{3,7})\b)|(?:#\s?(\d{3,7})\b)/gi;
+// UD3304, CFS 1052, #1052, and how customers write it in words: "order 1052", "order no 1052", "order number: 1052".
+const ORDER_TOKEN = /(?:\b(UD|CFS|TFS|FURN|MM)\s?#?(\d{3,7})\b)|(?:#\s?(\d{3,7})\b)|(?:\border\s*(?:no\.?|number|num\.?|ref(?:erence)?)?\s*[:#]?\s*(\d{3,7})\b)/gi;
 
 /** Order numbers written in a text: [{ prefix: "UD" | null, digits: "3304" }], each once, in order of appearance. */
 export function orderNumbersIn(text) {
@@ -59,7 +60,7 @@ export function orderNumbersIn(text) {
   const out = [];
   for (const m of String(text ?? "").matchAll(ORDER_TOKEN)) {
     const prefix = m[1] ? m[1].toUpperCase() : null;
-    const digits = m[2] ?? m[3];
+    const digits = m[2] ?? m[3] ?? m[4];
     const key = `${prefix ?? ""}${digits}`;
     if (seen.has(key)) continue;
     seen.add(key);

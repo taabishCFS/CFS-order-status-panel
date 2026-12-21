@@ -67,4 +67,21 @@ describe("supplier tickets", () => {
     expect((await overdueTickets(db, SHOP, Date.parse("2026-12-20T00:00:00Z"))).some((t) => t.id === res.id)).toBe(false);
     expect(await ingestMessage(db, SHOP, { mailboxId: box.id, threadKey: "y", externalId: "r2", direction: "in", from: "orders@humz.co.uk", to: box.address, subject: "Price list", bodyText: "x" })).toEqual({ ok: true, skipped: "supplier_sender" });
   });
+
+  it("keeps supplier mail that names one of our orders as a supplier ticket, and skips stock sheets", async () => {
+    db.order.rows.push({ orderId: "gid://shopify/Order/9", shop: SHOP, name: "#2200", site: "CFS", email: "orders@humz.co.uk", brands: ["Humz"], createdAt: new Date("2026-12-16") });
+    const box = db.supportMailbox.rows[0];
+    const mail = (o) => ({ mailboxId: box.id, direction: "in", from: "orders@humz.co.uk", fromName: "Humz", to: box.address, sentAt: "2026-12-11T09:00:00Z", ...o });
+    const hit = await ingestMessage(db, SHOP, mail({ threadKey: "s1", externalId: "s1", subject: "Delivery: Order no 2200", bodyText: "We can send on Friday" }));
+    expect(hit).toMatchObject({ ok: true, created: true });
+    const t = db.supportTicket.rows.find((x) => x.id === hit.ticketId);
+    expect(t).toMatchObject({ kind: "supplier", ownerId: null, department: null, customerEmail: "orders@humz.co.uk" });
+    expect(db.supportTicketOrder.rows.some((r) => r.ticketId === t.id && r.orderName === "#2200")).toBe(true);
+    const more = await ingestMessage(db, SHOP, mail({ threadKey: "s1", externalId: "s2", subject: "Re: Delivery: Order no 2200", bodyText: "Confirmed" }));
+    expect(more).toMatchObject({ ok: true, ticketId: t.id, created: false });
+    expect(await ingestMessage(db, SHOP, mail({ threadKey: "s3", externalId: "s3", subject: "Stock sheet January", bodyText: "attached" }))).toEqual({ ok: true, skipped: "supplier_sender" });
+    const list = await listTickets(db, SHOP, parseTicketParams(new URLSearchParams("tab=supplier")), actor, { manager: true });
+    expect(list.rows.map((r) => r.id)).toContain(t.id);
+  });
 });
+
