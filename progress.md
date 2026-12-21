@@ -814,3 +814,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Supplier mail kept when about an order (2026-12-22, guide v217):** ingestMessage: supplier sender with an order number or an existing thread becomes a kind=supplier ticket (no owner, no department, no email-based order matching); orderNumbersIn also reads 'order no 1052' / 'order number: 1052'. Found because the user's test sender ffos.taabish@gmail.com is saved as a supplier email on 7 brands.
 
 - **Refresh reads mail (2026-12-22, guide v218):** POST /api/support-tickets {checkMail:true} polls the connected mailboxes; Refresh button spins and reports. DB check: all four mailboxes connected, lastPolledAt still the connect time and no lastError = no poll had run yet (timer not run, Check mail now not pressed or old deploy).
+
+- **Gmail 403 (2026-12-22):** all four mailboxes answered 403 on read; error text now includes Google's reason. Most likely the Gmail API is not enabled in the Google Cloud project (Odoo CFS).

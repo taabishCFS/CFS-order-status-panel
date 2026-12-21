@@ -79,7 +79,11 @@ export async function disconnect(db, mailboxId) {
 
 const api = async (token, path, fetchFn) => {
   const res = await fetchFn(`https://gmail.googleapis.com/gmail/v1/users/me/${path}`, { headers: { authorization: `Bearer ${token}` } });
-  if (!res.ok) throw new Error(`Gmail answered ${res.status}`);
+  if (!res.ok) {
+    const why = (await res.json().catch(() => ({})))?.error;
+    const reason = why?.message ? `${why.message}`.replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim().slice(0, 220) : "";
+    throw new Error(`Gmail answered ${res.status}${reason ? `: ${reason}` : ""}${why?.status === "PERMISSION_DENIED" && /not been used|disabled/i.test(why?.message ?? "") ? " (turn on the Gmail API in the Google Cloud project)" : ""}`);
+  }
   return res.json();
 };
 
