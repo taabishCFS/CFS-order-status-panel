@@ -35,7 +35,6 @@ The old site runs many jobs on a timer. We read the files (see `docs/cron-audit.
 
 The panel is built and working with tickets logged by hand. The two answers below decide how real customer email reaches it.
 
-12. **How does each support address reach your team today?** For `customerservice@cfsonline.co.uk`, `deliveries@cfsonline.co.uk`, `hello@cfsonline.co.uk` and `accounts@cfsonline.co.uk`, please tell us for each one: (a) it is its own Gmail login, (b) it is forwarded into another inbox (which one), or (c) the mail is hosted somewhere else (cPanel, Microsoft, the web host, another provider). If you read it in a mail program or webmail, name it. You said you will get access to the mailboxes: please tell us when, and who will give it to us.
 13. **Signature and common replies:** (a) the signature that goes at the end of your emails today (text or a screenshot), with each staff member's own name and email; (b) the 5 to 10 replies you send most often, so they can become ready-made reply templates.
 
 ### Later, when the live CFS Shopify store is built: customer returns page

@@ -1,0 +1,134 @@
+// Reads the support mailboxes from Gmail (one Google sign-in per mailbox) and puts the mail into the ticket system.
+// The refresh token is stored encrypted with MAIL_TOKEN_KEY (64 hex characters); nothing else about the Google account is kept.
+import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { toIngest } from "./gmail-parse.js";
+import { ingestMessage } from "./tickets.server.js";
+
+export const SCOPES = ["openid", "email", "https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/gmail.send"];
+const OVERLAP_MS = 10 * 60 * 1000;
+const MAX_PAGES = 5;
+
+export const gmailConfig = (env = process.env) => {
+  const key = String(env.MAIL_TOKEN_KEY ?? "");
+  const appUrl = String(env.SHOPIFY_APP_URL ?? "").replace(/\/$/, "");
+  const ok = env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && /^[0-9a-f]{64}$/i.test(key) && appUrl && env.SHOPIFY_API_SECRET;
+  return { ok: Boolean(ok), clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET, key, appUrl, signKey: env.SHOPIFY_API_SECRET, redirectUri: `${appUrl}/api/gmail/callback` };
+};
+
+export function encrypt(text, keyHex) {
+  const iv = randomBytes(12);
+  const c = createCipheriv("aes-256-gcm", Buffer.from(keyHex, "hex"), iv);
+  const data = Buffer.concat([c.update(String(text), "utf8"), c.final()]);
+  return [iv, c.getAuthTag(), data].map((b) => b.toString("base64")).join(".");
+}
+export function decrypt(text, keyHex) {
+  const [iv, tag, data] = String(text).split(".").map((s) => Buffer.from(s, "base64"));
+  const d = createDecipheriv("aes-256-gcm", Buffer.from(keyHex, "hex"), iv);
+  d.setAuthTag(tag);
+  return Buffer.concat([d.update(data), d.final()]).toString("utf8");
+}
+
+const sign = (body, key) => createHmac("sha256", key).update(body).digest("base64url");
+/** A signed, short-lived value carried through Google's sign-in so the callback knows which mailbox it is for. */
+export function makeState(payload, key, now = Date.now()) {
+  const body = Buffer.from(JSON.stringify({ ...payload, exp: now + 10 * 60 * 1000 })).toString("base64url");
+  return `${body}.${sign(body, key)}`;
+}
+export function readState(state, key, now = Date.now()) {
+  const [body, mac] = String(state ?? "").split(".");
+  if (!body || !mac) return null;
+  const a = Buffer.from(mac); const b = Buffer.from(sign(body, key));
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  try { const p = JSON.parse(Buffer.from(body, "base64url").toString("utf8")); return p.exp > now ? p : null; } catch { return null; }
+}
+
+export function authUrl(cfg, mailbox, state) {
+  const q = new URLSearchParams({ client_id: cfg.clientId, redirect_uri: cfg.redirectUri, response_type: "code", scope: SCOPES.join(" "), access_type: "offline", prompt: "consent", login_hint: mailbox.address, state });
+  return `https://accounts.google.com/o/oauth2/v2/auth?${q}`;
+}
+
+const tokenCall = async (cfg, params, fetchFn) => {
+  const res = await fetchFn("https://oauth2.googleapis.com/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: cfg.clientId, client_secret: cfg.clientSecret, ...params }) });
+  const body = await res.json().catch(() => ({}));
+  return res.ok ? { ok: true, body } : { ok: false, error: body.error ?? `status ${res.status}`, message: body.error_description };
+};
+
+/** Finishes the sign-in: swaps the code for a refresh token, checks the Google account IS the mailbox, and stores the token encrypted. */
+export async function completeConnect(db, cfg, { code, state }, { fetchFn = fetch, now = new Date() } = {}) {
+  const st = readState(state, cfg.signKey, now.getTime());
+  if (!st) return { ok: false, error: "bad_state" };
+  const mailbox = await db.supportMailbox.findFirst({ where: { id: st.mailboxId, shop: st.shop } });
+  if (!mailbox) return { ok: false, error: "no_mailbox" };
+  const t = await tokenCall(cfg, { code, grant_type: "authorization_code", redirect_uri: cfg.redirectUri }, fetchFn);
+  if (!t.ok) return { ok: false, error: "google", message: t.message ?? t.error };
+  if (!t.body.refresh_token) return { ok: false, error: "no_refresh_token" };
+  const who = await (await fetchFn("https://openidconnect.googleapis.com/v1/userinfo", { headers: { authorization: `Bearer ${t.body.access_token}` } })).json().catch(() => ({}));
+  if (String(who.email ?? "").toLowerCase() !== mailbox.address.toLowerCase()) return { ok: false, error: "wrong_account", message: `You signed in as ${who.email ?? "another account"}, but this mailbox is ${mailbox.address}.` };
+  const enc = encrypt(t.body.refresh_token, cfg.key);
+  await db.supportMailboxAuth.upsert({ where: { mailboxId: mailbox.id }, create: { mailboxId: mailbox.id, shop: mailbox.shop, refreshTokenEnc: enc, connectedByName: st.by ?? null, lastError: null }, update: { refreshTokenEnc: enc, connectedByName: st.by ?? null, connectedAt: now, lastError: null } });
+  // Only mail that arrives from now on is read.
+  await db.supportMailbox.update({ where: { id: mailbox.id }, data: { connection: "gmail", lastPolledAt: now } });
+  return { ok: true, address: mailbox.address };
+}
+
+export async function disconnect(db, mailboxId) {
+  await db.supportMailboxAuth.deleteMany({ where: { mailboxId } });
+  await db.supportMailbox.update({ where: { id: mailboxId }, data: { connection: "none" } });
+  return { ok: true };
+}
+
+const api = async (token, path, fetchFn) => {
+  const res = await fetchFn(`https://gmail.googleapis.com/gmail/v1/users/me/${path}`, { headers: { authorization: `Bearer ${token}` } });
+  if (!res.ok) throw new Error(`Gmail answered ${res.status}`);
+  return res.json();
+};
+
+/**
+ * Reads the new mail of one connected mailbox and files it. Returns { ok: true, read, created, skipped } or { ok: false, error }.
+ * Mail already taken in is ignored (same Gmail message id), so the overlap with the last run is safe.
+ */
+export async function pollMailbox(db, cfg, mailbox, { fetchFn = fetch, now = new Date() } = {}) {
+  const auth = await db.supportMailboxAuth.findFirst({ where: { mailboxId: mailbox.id } });
+  if (!auth) return { ok: false, error: "not_connected" };
+  const fail = async (error, message) => {
+    await db.supportMailboxAuth.update({ where: { mailboxId: mailbox.id }, data: { lastError: String(message ?? error).slice(0, 300) } });
+    if (error === "invalid_grant") await db.supportMailbox.update({ where: { id: mailbox.id }, data: { connection: "gmail_error" } });
+    return { ok: false, error, message };
+  };
+  let token;
+  try { token = await tokenCall(cfg, { refresh_token: decrypt(auth.refreshTokenEnc, cfg.key), grant_type: "refresh_token" }, fetchFn); } catch (e) { return fail("token", e.message); }
+  if (!token.ok) return fail(token.error, token.message);
+  const since = Math.floor(((mailbox.lastPolledAt ? new Date(mailbox.lastPolledAt).getTime() : now.getTime()) - OVERLAP_MS) / 1000);
+  const result = { ok: true, read: 0, created: 0, skipped: 0 };
+  try {
+    const ids = [];
+    let page = null;
+    for (let i = 0; i < MAX_PAGES; i += 1) {
+      const q = new URLSearchParams({ q: `after:${since} -in:spam -in:trash`, maxResults: "100", ...(page ? { pageToken: page } : {}) });
+      const list = await api(token.body.access_token, `messages?${q}`, fetchFn);
+      ids.push(...(list.messages ?? []).map((m) => m.id));
+      page = list.nextPageToken;
+      if (!page) break;
+    }
+    for (const id of ids.reverse()) { // oldest first, so a thread's first mail makes the ticket
+      const msg = await api(token.body.access_token, `messages/${id}?format=full`, fetchFn);
+      const input = toIngest(msg, mailbox);
+      result.read += 1;
+      if (input.skip) { result.skipped += 1; continue; }
+      const r = await ingestMessage(db, mailbox.shop, input);
+      if (r.ok && r.created) result.created += 1;
+      else if (!r.ok || r.skipped || r.duplicate) result.skipped += 1;
+    }
+  } catch (e) { return fail("gmail", e.message); }
+  await db.supportMailbox.update({ where: { id: mailbox.id }, data: { lastPolledAt: now } });
+  await db.supportMailboxAuth.update({ where: { mailboxId: mailbox.id }, data: { lastError: null } });
+  return result;
+}
+
+/** Reads every connected, active mailbox of the shop. */
+export async function pollShop(db, cfg, shop, opts = {}) {
+  const boxes = await db.supportMailbox.findMany({ where: { shop, connection: "gmail", active: true } });
+  const out = [];
+  for (const m of boxes) out.push({ address: m.address, ...(await pollMailbox(db, cfg, m, opts)) });
+  return out;
+}

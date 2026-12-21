@@ -125,6 +125,8 @@ export async function ingestMessage(db, shop, input) {
   let created = false;
   // Mail on a thread that was merged into another ticket joins that ticket.
   if (ticket?.mergedIntoId) ticket = (await db.supportTicket.findFirst({ where: { shop, id: ticket.mergedIntoId } })) ?? ticket;
+  // Mail we sent from the mailbox itself (read back from Gmail) only joins a ticket that already exists; it never opens one.
+  if (!ticket && input.attachOnly) return { ok: true, skipped: "no_ticket" };
 
   if (ticket && input.externalId) {
     const same = await db.supportMessage.findFirst({ where: { shop, ticketId: ticket.id, externalId: input.externalId }, select: { id: true } });

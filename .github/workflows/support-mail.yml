@@ -1,0 +1,28 @@
+# Reads the connected support mailboxes (Gmail) and turns new mail into tickets, by calling the app's protected route every 5 minutes.
+# Needs the same two repository settings as auto-allocate.yml: secret CRON_SECRET and variable APP_URL.
+# GitHub may start a scheduled run a few minutes late; the "Check mail now" button on Support settings reads a mailbox straight away.
+name: Support mail
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the support mail route
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          if [ -z "$CRON_SECRET" ] || [ -z "$APP_URL" ]; then echo "CRON_SECRET or APP_URL is not set"; exit 1; fi
+          for i in 1 2; do
+            if curl -fsS --max-time 240 -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/support-mail" -o result.json; then
+              cat result.json; echo; exit 0
+            fi
+            echo "Attempt $i failed"; sleep 20
+          done
+          exit 1

@@ -990,6 +990,16 @@ model SupportMailbox {
   @@unique([shop, address])
 }
 
+// The Google sign-in of a connected mailbox: the refresh token is stored encrypted (MAIL_TOKEN_KEY); the mailbox is read with it.
+model SupportMailboxAuth {
+  mailboxId       String   @id
+  shop            String
+  refreshTokenEnc String
+  connectedByName String?
+  connectedAt     DateTime @default(now())
+  lastError       String?
+}
+
 // A department tickets are sorted into. Keywords (lower case) are matched in the subject and text; staffIds are the people who work it.
 model SupportDepartment {
   id       String   @id @default(cuid())

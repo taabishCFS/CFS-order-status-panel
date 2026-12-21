@@ -40,7 +40,7 @@ Legend: **DONE** = finished (with the guide version); **OPEN** = still to do. Ma
 | B17 | OPEN Replacement order: email the supplier the replacement order form like the old page (today staff use Process Order on the new order) | |
 | B18 | OPEN Replacement order for orders of the other linked stores (read-only today) | |
 | B16 | OPEN Support: reply from the ticket and the order page, with the trail in the mailbox, per-staff signature and common reply templates | Needs the mailbox connection and the signature and replies from the admin head |
-| B12 | OPEN Support mailbox connection, replying from the app, importing old emails | Blocked on questions 12 and 17 in `questions-for-admin-head.pdf` (21 Dec) |
+| B12 | **PART DONE (v215)** Support mailbox connection by Gmail (read new mail, staff replies sent from Gmail read back). Still to build: replying from the app (B16) and importing unresolved old mail | Needs the Google setup in `docs/gmail-setup.md` (Workspace, Internal app) and the 3 Render values. Question 12 answered: four Workspace Gmail accounts |
 
 ## C. Blocked on a staff answer or sample (from `questions-for-admin-head`)
 

@@ -4,6 +4,7 @@ import { refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 import { authenticate } from "../shopify.server";
 import { parseEmailList } from "../settings/notify-emails.server";
+import { disconnect, gmailConfig, pollMailbox } from "../support/gmail.server";
 import { addDepartment, addMailbox, addRule, getSupportSettings, removeRule, saveDepartment, saveMailbox, saveTicketAlert } from "../support/tickets.server";
 
 const json = (cors, body, status = 200) => cors(Response.json(body, { status }));
@@ -23,6 +24,15 @@ export const action = async ({ request }) => {
   { const no = await refusal(db, permShop(session), staff, "support_manage"); if (no) return json(cors, no, 403); }
   let body;
   try { body = await request.json(); } catch { return json(cors, { error: "bad_request" }, 400); }
+  if (body?.gmailDisconnect) { await disconnect(db, String(body.gmailDisconnect)); return json(cors, { ok: true }); }
+  if (body?.gmailCheck) {
+    const cfg = gmailConfig();
+    if (!cfg.ok) return json(cors, { error: "gmail_not_configured" }, 503);
+    const box = await db.supportMailbox.findFirst({ where: { id: String(body.gmailCheck), shop: session.shop, connection: "gmail" } });
+    if (!box) return json(cors, { error: "not_connected" }, 400);
+    const r = await pollMailbox(db, cfg, box);
+    return r.ok ? json(cors, { ok: true, read: r.read, created: r.created }) : json(cors, { error: r.error, message: r.message }, 502);
+  }
   const res = body?.department ? await saveDepartment(db, session.shop, body.department)
     : body?.mailbox ? await saveMailbox(db, session.shop, body.mailbox)
     : body?.newDepartment ? await addDepartment(db, session.shop, body.newDepartment)

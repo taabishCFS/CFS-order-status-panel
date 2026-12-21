@@ -49,6 +49,10 @@ const EXPLAIN: Record<string, string> = {
   already_merged: 'One of the tickets is already merged into another.',
   no_rule: 'That rule no longer exists.',
   forbidden: 'Only a manager can see this tab.',
+  gmail_not_configured: 'Gmail is not set up on the server yet (see docs/gmail-setup.md).',
+  not_connected: 'That mailbox is not connected.',
+  invalid_grant: 'Google no longer accepts the saved sign-in. Press Reconnect Gmail.',
+  gmail: 'Gmail did not answer. Try again in a minute.',
 };
 const say = (status: number, body: { error?: string; message?: string } | null) =>
   (body?.error === 'no_permission' && body.message) || (body?.error && EXPLAIN[body.error]) || `The server answered with status ${status}.`;
@@ -152,3 +156,7 @@ export function reportCsv(r: SupportReport): string {
 export interface SupplierDraft { ticket: { id: string; number: number; subject: string }; brands: { brand: string; email: string; cc: string; subject: string; bodyText: string }[] }
 export const loadSupplierDraft = (id: string, fetchFn: typeof fetch = fetch) => get<SupplierDraft>(`/api/support-tickets/${encodeURIComponent(id)}?supplier=1`, (b) => Array.isArray(b.brands), fetchFn);
 export const createSupplierTicket = (id: string, s: { brand: string; to: string; cc: string; subject: string; bodyText: string }, fetchFn: typeof fetch = fetch) => post(`/api/support-tickets/${encodeURIComponent(id)}`, { supplierTicket: s }, fetchFn).then((r) => (!r.ok && r.message === EXPLAIN.bad_email ? { ok: false as const, message: 'Enter a valid supplier email address.' } : r));
+
+export const gmailConnectUrl = (mailboxId: string, fetchFn: typeof fetch = fetch) => get<{ url: string }>(`/api/gmail/connect?mailbox=${encodeURIComponent(mailboxId)}`, (b) => typeof b.url === 'string', fetchFn);
+export const gmailDisconnect = (id: string, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { gmailDisconnect: id }, fetchFn);
+export const gmailCheck = (id: string, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { gmailCheck: id }, fetchFn);

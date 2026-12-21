@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import LegacyButton from './LegacyButton.jsx';
 import { useStaff } from './useStaff';
-import { addDepartment, addMailbox, addRule, loadSupportSettings, removeRule, saveDepartment, saveMailbox, saveTicketAlert, when } from './support';
+import { addDepartment, addMailbox, addRule, gmailCheck, gmailConnectUrl, gmailDisconnect, loadSupportSettings, removeRule, saveDepartment, saveMailbox, saveTicketAlert, when } from './support';
 
 // Support settings: which mailboxes the team reads, and for each department the staff who work it and the words that sort mail into it.
 export default function SupportSettingsPage() {
@@ -27,6 +27,17 @@ export default function SupportSettingsPage() {
   const box = (m) => ({ name: m.name, defaultDepartment: m.defaultDepartment ?? '', active: m.active, ...(edits[m.id] ?? {}) });
   const setBox = (m, patch) => setEdits((e) => ({ ...e, [m.id]: { ...box(m), ...patch } }));
 
+  // Google's sign-in cannot be shown inside Shopify's frame, so it opens in a new tab (opened first, so the browser allows it).
+  async function connectGmail(m) {
+    const tab = window.open('', '_blank');
+    setBusy(`gmail-${m.id}`);
+    setNotes((n) => ({ ...n, [m.id]: null }));
+    const r = await gmailConnectUrl(m.id);
+    setBusy(null);
+    if (!r.ok) { tab?.close(); setNotes((n) => ({ ...n, [m.id]: { tone: 'critical', text: r.message } })); return; }
+    if (tab) tab.location.href = r.data.url;
+    else setNotes((n) => ({ ...n, [m.id]: { tone: 'warning', text: 'Your browser blocked the new tab. Allow pop-ups for this page and press the button again.' } }));
+  }
   // `where` is the box the answer appears in (defaults to the button's own key).
   async function run(key, call, text, where = key) {
     setBusy(key);
@@ -68,12 +79,12 @@ export default function SupportSettingsPage() {
       </s-section>
       <s-section heading="Mailboxes">
         <s-stack gap="base">
-          <s-text>The addresses the team reads. Customers can write to any address about anything, so leave the default department on “Sort by the words in the email” unless a mailbox is only for one topic. A mailbox with a default department puts every ticket from it in that department. Connecting a mailbox so its mail arrives by itself comes next; until then tickets are logged by hand.</s-text>
+          <s-text>The addresses the team reads. Customers can write to any address about anything, so leave the default department on “Sort by the words in the email” unless a mailbox is only for one topic. A mailbox with a default department puts every ticket from it in that department. Press Connect Gmail on each mailbox (signed in to that mailbox's Gmail) so its new mail arrives as tickets by itself; old mail is not imported.</s-text>
           {(data?.mailboxes ?? []).map((m) => {
             const e = box(m);
             return (
               <div key={m.id} style={{ border: '1px solid #dcdcdc', borderRadius: 8, padding: 14, display: 'grid', gap: 10 }}>
-                <div><strong>{m.address}</strong> <span style={{ color: '#52606d' }}>· {m.queue === 'sales' ? 'sales enquiries' : 'support'} · {m.connection === 'none' ? 'not connected' : `connected (${m.connection})`}{m.lastPolledAt ? ` · last read ${when(m.lastPolledAt)}` : ''}</span></div>
+                <div><strong>{m.address}</strong> <span style={{ color: '#52606d' }}>· {m.queue === 'sales' ? 'sales enquiries' : 'support'} · {m.connection === 'none' ? 'not connected' : m.connection === 'gmail' ? 'Gmail connected' : m.connection === 'gmail_error' ? 'Gmail sign-in no longer works: reconnect' : `connected (${m.connection})`}{m.lastPolledAt ? ` · last read ${when(m.lastPolledAt)}` : ''}</span></div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 12 }}>
                   <s-text-field label="Name" value={e.name} onInput={(ev) => setBox(m, { name: ev.currentTarget.value })} />
                   <s-select label="Default department" value={e.defaultDepartment} onChange={(ev) => setBox(m, { defaultDepartment: ev.currentTarget.value })}>
@@ -84,7 +95,11 @@ export default function SupportSettingsPage() {
                     <s-option value="yes">Yes</s-option><s-option value="no">No</s-option>
                   </s-select>
                 </div>
-                <div><LegacyButton tone="navy" onClick={() => run(m.id, () => saveMailbox({ id: m.id, ...e }), `${m.address} saved.`)} loading={busy === m.id || undefined} disabled={!verified || undefined}>Save mailbox</LegacyButton></div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><LegacyButton tone="navy" onClick={() => run(m.id, () => saveMailbox({ id: m.id, ...e }), `${m.address} saved.`)} loading={busy === m.id || undefined} disabled={!verified || undefined}>Save mailbox</LegacyButton>
+                  <LegacyButton tone="green" onClick={() => connectGmail(m)} loading={busy === `gmail-${m.id}` || undefined} disabled={!verified || undefined}>{m.connection === 'none' ? 'Connect Gmail' : 'Reconnect Gmail'}</LegacyButton>
+                  {m.connection === 'gmail' && <LegacyButton tone="grey" onClick={() => run(`chk-${m.id}`, () => gmailCheck(m.id), 'Mail checked.', m.id)} loading={busy === `chk-${m.id}` || undefined} disabled={!verified || undefined}>Check mail now</LegacyButton>}
+                  {m.connection !== 'none' && <LegacyButton tone="grey" onClick={() => run(`off-${m.id}`, () => gmailDisconnect(m.id), `${m.address} disconnected.`, m.id)} loading={busy === `off-${m.id}` || undefined} disabled={!verified || undefined}>Disconnect</LegacyButton>}
+                </div>
                 <Note at={m.id} />
               </div>
             );
