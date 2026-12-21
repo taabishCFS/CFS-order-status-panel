@@ -8,7 +8,7 @@ export default function SupportSettingsPage() {
   const staff = useStaff();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
-  const [notice, setNotice] = useState(null);
+  const [notes, setNotes] = useState({}); // the answer to a save, shown inside the box that was saved
   const [busy, setBusy] = useState(null);
   const [edits, setEdits] = useState({});
   const [rule, setRule] = useState({ kind: 'sender', pattern: '', note: '' });
@@ -27,14 +27,17 @@ export default function SupportSettingsPage() {
   const box = (m) => ({ name: m.name, defaultDepartment: m.defaultDepartment ?? '', active: m.active, ...(edits[m.id] ?? {}) });
   const setBox = (m, patch) => setEdits((e) => ({ ...e, [m.id]: { ...box(m), ...patch } }));
 
-  async function run(key, call, text) {
+  // `where` is the box the answer appears in (defaults to the button's own key).
+  async function run(key, call, text, where = key) {
     setBusy(key);
+    setNotes((n) => ({ ...n, [where]: null }));
     const res = await call();
     setBusy(null);
-    if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
-    setNotice({ tone: 'success', text });
+    if (!res.ok) { setNotes((n) => ({ ...n, [where]: { tone: 'critical', text: res.message } })); return; }
     await load();
+    setNotes((n) => ({ ...n, [where]: { tone: 'success', text } }));
   }
+  const Note = ({ at }) => (notes[at] ? <s-banner tone={notes[at].tone} dismissible onDismiss={() => setNotes((n) => ({ ...n, [at]: null }))}>{notes[at].text}</s-banner> : null);
 
   async function newRule() {
     await run('rule', () => addRule(rule), 'Rule added.');
@@ -55,12 +58,12 @@ export default function SupportSettingsPage() {
     <s-page inlineSize="large" heading="Support settings">
       <s-button slot="secondary-actions" href="/support">Support tickets</s-button>
       {error && <s-banner tone="critical" heading="Could not load the settings">{error}</s-banner>}
-      {notice && <s-banner tone={notice.tone} dismissible onDismiss={() => setNotice(null)}>{notice.text}</s-banner>}
       <s-section heading="Unanswered tickets">
         <s-stack gap="base">
           <s-text>A ticket nobody has answered for more than 24 hours is flagged in red, and appears in the Flagged tab (managers only). Every day the admin addresses below get one email listing each staff member and their tickets unanswered for more than 24 hours. Separate addresses with commas.</s-text>
           <s-text-field label="Send the daily list to" value={alertTo ?? ''} onInput={(e) => setAlertTo(e.currentTarget.value)} />
           <div><LegacyButton tone="navy" onClick={() => run('alert', () => saveTicketAlert(alertTo ?? ''), 'Saved.')} loading={busy === 'alert' || undefined} disabled={!verified || undefined}>Save</LegacyButton></div>
+          <Note at="alert" />
         </s-stack>
       </s-section>
       <s-section heading="Mailboxes">
@@ -82,6 +85,7 @@ export default function SupportSettingsPage() {
                   </s-select>
                 </div>
                 <div><LegacyButton tone="navy" onClick={() => run(m.id, () => saveMailbox({ id: m.id, ...e }), `${m.address} saved.`)} loading={busy === m.id || undefined} disabled={!verified || undefined}>Save mailbox</LegacyButton></div>
+                <Note at={m.id} />
               </div>
             );
           })}
@@ -99,6 +103,7 @@ export default function SupportSettingsPage() {
               </s-select>
             </div>
             <div><LegacyButton tone="navy" onClick={createBox} loading={busy === 'newbox' || undefined} disabled={!verified || !newBox.address.trim() || undefined}>Add mailbox</LegacyButton></div>
+            <Note at="newbox" />
           </div>
         </s-stack>
       </s-section>
@@ -113,11 +118,12 @@ export default function SupportSettingsPage() {
             <s-text-field label="Note (optional)" value={rule.note} onInput={(e) => setRule((r) => ({ ...r, note: e.currentTarget.value }))} />
           </div>
           <div><LegacyButton tone="navy" onClick={newRule} loading={busy === 'rule' || undefined} disabled={!verified || !rule.pattern.trim() || undefined}>Add rule</LegacyButton></div>
+          <Note at="rule" />
           {(data?.rules ?? []).length === 0 && <s-text color="subdued">No rules yet.</s-text>}
           {(data?.rules ?? []).map((r) => (
             <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', borderTop: '1px solid #ececec', paddingTop: 8 }}>
               <span><strong>{r.kind === 'sender' ? 'Sender' : 'Subject'}</strong> {r.pattern}{r.note ? <span style={{ color: '#52606d' }}> · {r.note}</span> : null}</span>
-              <LegacyButton tone="grey" onClick={() => run(`rm-${r.id}`, () => removeRule(r.id), 'Rule removed.')} loading={busy === `rm-${r.id}` || undefined} disabled={!verified || undefined}>Remove</LegacyButton>
+              <LegacyButton tone="grey" onClick={() => run(`rm-${r.id}`, () => removeRule(r.id), 'Rule removed.', 'rule')} loading={busy === `rm-${r.id}` || undefined} disabled={!verified || undefined}>Remove</LegacyButton>
             </div>
           ))}
         </s-stack>
@@ -148,6 +154,7 @@ export default function SupportSettingsPage() {
                   <input type="checkbox" checked={e.active} onChange={(ev) => setDep(d, { active: ev.target.checked })} /> In use
                 </label>
                 <div><LegacyButton tone="navy" onClick={() => run(d.id, () => saveDepartment({ id: d.id, ...e }), `${d.name} saved.`)} loading={busy === d.id || undefined} disabled={!verified || undefined}>Save department</LegacyButton></div>
+                <Note at={d.id} />
               </div>
             );
           })}
@@ -160,6 +167,7 @@ export default function SupportSettingsPage() {
               </s-select>
             </div>
             <div><LegacyButton tone="navy" onClick={createDept} loading={busy === 'newdept' || undefined} disabled={!verified || !newDept.name.trim() || undefined}>Add department</LegacyButton></div>
+            <Note at="newdept" />
           </div>
         </s-stack>
       </s-section>

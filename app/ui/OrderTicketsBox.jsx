@@ -4,15 +4,18 @@ import { loadOrderTickets, when } from './support';
 
 const KIND = { in: '#175cd3', out: '#067647', note: '#b54708' };
 
-// The support tickets about this order, with their conversation, at the end of the order page so any staff member can read the whole history. Shows nothing when there are none.
+// The support tickets about this order, with their conversation, at the end of the order page so any staff member can read the whole history.
 export default function OrderTicketsBox({ id }) {
-  const [tickets, setTickets] = useState([]);
+  const [tickets, setTickets] = useState(null);
+  const [failed, setFailed] = useState(null);
   useEffect(() => {
     let live = true;
-    loadOrderTickets(id).then((r) => { if (live && r.ok) setTickets(r.data.tickets); });
+    loadOrderTickets(id).then((r) => { if (!live) return; if (r.ok) setTickets(r.data.tickets); else setFailed(r.message); });
     return () => { live = false; };
   }, [id]);
-  if (tickets.length === 0) return null;
+  if (failed) return <s-section heading="Support tickets"><s-banner tone="warning">Could not load the support tickets: {failed}</s-banner></s-section>;
+  if (tickets === null) return <s-section heading="Support tickets"><s-text color="subdued">Loading...</s-text></s-section>;
+  if (tickets.length === 0) return <s-section heading="Support tickets (0)"><s-text color="subdued">No support tickets about this order yet. Tickets appear here when a customer writes about it, or when staff link it to a ticket.</s-text></s-section>;
   return (
     <s-section heading={`Support tickets (${tickets.length})`}>
       <s-stack gap="base">
