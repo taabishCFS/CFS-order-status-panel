@@ -1,0 +1,28 @@
+# Queues the daily email to the admins listing each staff member and their support tickets unanswered for more than 24 hours.
+# Needs the same two repository settings as auto-allocate.yml: secret CRON_SECRET and variable APP_URL.
+# The admin addresses are typed on Support settings (Unanswered tickets). GitHub schedules are in UTC: 09:00 UTC is 09:00 UK in winter and 10:00 in summer.
+name: Support overdue tickets
+
+on:
+  schedule:
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+
+jobs:
+  overdue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the support overdue route
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          if [ -z "$CRON_SECRET" ] || [ -z "$APP_URL" ]; then echo "CRON_SECRET or APP_URL is not set"; exit 1; fi
+          for i in 1 2; do
+            if curl -fsS --max-time 120 -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/support-overdue" -o result.json; then
+              cat result.json; echo; exit 0
+            fi
+            echo "Attempt $i failed"; sleep 20
+          done
+          exit 1

@@ -796,3 +796,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Support tickets round 2 (2026-12-21, guide v209):** migration 20261243090000 (priority, assignedBy, brands, ShopSetting.ticketAlertTo); accounts@ mailbox and new departments; supplier-sender skip; review and flagged tabs; email+postcode matching; bulkAssign; overdue digest + /api/cron/support-overdue; Odoo-style ticket page; OrderTicketsBox moved under the Activity log with the conversation. Not built yet: supplier ticket (B14), replacement order RCFS (B15), reply/mailbox (B12, B16).
 
 - **Support settings messages (2026-12-21, guide v210):** each save answers inside its own box; order page Support tickets box always visible. The live tickets list showed 500 right after the v209 deploy; the real database (migrated) and listTickets work from here, so it was most likely the deploy still starting.
+
+- **Create a ticket from the order page + overdue timer (2026-12-21, guide v211):** OrderTicketsBox NewTicket form (createTicket then link); .github/workflows/support-overdue.yml (GitHub timer, 09:00 UTC, same CRON_SECRET/APP_URL as auto-allocate).

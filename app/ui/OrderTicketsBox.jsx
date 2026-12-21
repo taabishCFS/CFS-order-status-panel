@@ -1,21 +1,67 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import LegacyButton from './LegacyButton.jsx';
 import { StatusBadge } from './SupportTicketsPage.jsx';
-import { loadOrderTickets, when } from './support';
+import { useStaff } from './useStaff';
+import { changeTicket, createTicket, loadOrderTickets, loadSupportSettings, when } from './support';
 
 const KIND = { in: '#175cd3', out: '#067647', note: '#b54708' };
 
 // The support tickets about this order, with their conversation, at the end of the order page so any staff member can read the whole history.
-export default function OrderTicketsBox({ id }) {
+// The "Create a ticket" button and form: a ticket for a call or a message that did not arrive by email, linked to this order.
+function NewTicket({ orderName, email, customerName, onCreated }) {
+  const staff = useStaff();
+  const [open, setOpen] = useState(false);
+  const [mailboxes, setMailboxes] = useState([]);
+  const [form, setForm] = useState({ mailboxId: '', customerEmail: email ?? '', customerName: customerName ?? '', subject: `Order ${orderName}`, bodyText: '' });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  useEffect(() => { if (open && mailboxes.length === 0) loadSupportSettings().then((r) => { if (r.ok) setMailboxes(r.data.mailboxes.filter((m) => m.active)); }); }, [open, mailboxes.length]);
+  useEffect(() => { setForm((f) => ({ ...f, customerEmail: f.customerEmail || email || '', customerName: f.customerName || customerName || '' })); }, [email, customerName]);
+
+  async function save() {
+    setBusy(true);
+    setError(null);
+    const made = await createTicket(form);
+    if (!made.ok) { setBusy(false); setError(made.message); return; }
+    const linked = await changeTicket(made.body.ticketId, { action: 'link', orderName });
+    setBusy(false);
+    if (!linked.ok) { setError(`The ticket was created but could not be linked to this order: ${linked.message}`); return; }
+    setOpen(false);
+    onCreated();
+  }
+
+  return (
+    <div style={{ display: 'grid', gap: 10 }}>
+      <div><LegacyButton tone="green" onClick={() => setOpen((v) => !v)} disabled={!staff || undefined}>{open ? 'Cancel' : 'Create a ticket'}</LegacyButton></div>
+      {open && (
+        <div style={{ border: '1px solid #dcdcdc', borderRadius: 8, padding: 14, display: 'grid', gap: 12 }}>
+          <s-text color="subdued">The ticket is linked to order {orderName}. Use it for a phone call or anything that did not arrive by email.</s-text>
+          <s-select label="Mailbox" value={form.mailboxId} onChange={(e) => setForm((f) => ({ ...f, mailboxId: e.currentTarget.value }))}>
+            <s-option value="">Choose a mailbox</s-option>
+            {mailboxes.map((m) => <s-option key={m.id} value={m.id}>{m.name} ({m.address})</s-option>)}
+          </s-select>
+          <s-text-field label="Customer email" value={form.customerEmail} onInput={(e) => setForm((f) => ({ ...f, customerEmail: e.currentTarget.value }))} />
+          <s-text-field label="Customer name" value={form.customerName} onInput={(e) => setForm((f) => ({ ...f, customerName: e.currentTarget.value }))} />
+          <s-text-field label="Subject" value={form.subject} onInput={(e) => setForm((f) => ({ ...f, subject: e.currentTarget.value }))} />
+          <s-text-area label="What they said" rows="4" value={form.bodyText} onInput={(e) => setForm((f) => ({ ...f, bodyText: e.currentTarget.value }))} />
+          {error && <s-banner tone="critical">{error}</s-banner>}
+          <div><LegacyButton tone="navy" onClick={save} loading={busy || undefined} disabled={!form.mailboxId || !form.bodyText.trim() || undefined}>Save ticket</LegacyButton></div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// The support tickets about this order, with their conversation, at the end of the order page so any staff member can read the whole history.
+export default function OrderTicketsBox({ id, orderName, email, customerName }) {
   const [tickets, setTickets] = useState(null);
   const [failed, setFailed] = useState(null);
-  useEffect(() => {
-    let live = true;
-    loadOrderTickets(id).then((r) => { if (!live) return; if (r.ok) setTickets(r.data.tickets); else setFailed(r.message); });
-    return () => { live = false; };
-  }, [id]);
+  const load = useCallback(() => loadOrderTickets(id).then((r) => { if (r.ok) { setTickets(r.data.tickets); setFailed(null); } else setFailed(r.message); }), [id]);
+  useEffect(() => { load(); }, [load]);
+  const add = <NewTicket orderName={orderName} email={email} customerName={customerName} onCreated={load} />;
   if (failed) return <s-section heading="Support tickets"><s-banner tone="warning">Could not load the support tickets: {failed}</s-banner></s-section>;
   if (tickets === null) return <s-section heading="Support tickets"><s-text color="subdued">Loading...</s-text></s-section>;
-  if (tickets.length === 0) return <s-section heading="Support tickets (0)"><s-text color="subdued">No support tickets about this order yet. Tickets appear here when a customer writes about it, or when staff link it to a ticket.</s-text></s-section>;
+  if (tickets.length === 0) return <s-section heading="Support tickets (0)"><s-stack gap="base"><s-text color="subdued">No support tickets about this order yet.</s-text>{add}</s-stack></s-section>;
   return (
     <s-section heading={`Support tickets (${tickets.length})`}>
       <s-stack gap="base">
@@ -37,6 +83,7 @@ export default function OrderTicketsBox({ id }) {
             <div><s-link href={`/support/${t.id}`}>Open the ticket to answer it</s-link></div>
           </div>
         ))}
+        {add}
       </s-stack>
     </s-section>
   );
