@@ -21,6 +21,8 @@ export default function SupportSettingsPage() {
     if (r.ok) { setData(r.data); setError(null); setEdits({}); setAlertTo((cur) => (cur === null ? r.data.alertTo ?? '' : cur)); } else setError(r.message);
   }, []);
   useEffect(() => { load(); }, [load]);
+  // Connecting Gmail happens in another tab: when the person comes back to this one, read the mailboxes again so they show as connected.
+  useEffect(() => { const again = () => { if (document.visibilityState === 'visible') load(); }; document.addEventListener('visibilitychange', again); window.addEventListener('focus', again); return () => { document.removeEventListener('visibilitychange', again); window.removeEventListener('focus', again); }; }, [load]);
 
   const dep = (d) => ({ name: d.name, keywords: d.keywords.join(', '), staffIds: d.staffIds, active: d.active, ...(edits[d.id] ?? {}) });
   const setDep = (d, patch) => setEdits((e) => ({ ...e, [d.id]: { ...dep(d), ...patch } }));
