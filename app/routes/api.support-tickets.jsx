@@ -5,7 +5,7 @@ import { can, refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 import { authenticate } from "../shopify.server";
 import { gmailConfig, pollShop } from "../support/gmail.server";
-import { bulkAssign, createManualTicket, listTickets, parseTicketParams } from "../support/tickets.server";
+import { bulkAssign, bulkNotTicket, createManualTicket, listTickets, parseTicketParams } from "../support/tickets.server";
 
 const json = (cors, body, status = 200) => cors(Response.json(body, { status }));
 
@@ -33,6 +33,10 @@ export const action = async ({ request }) => {
     if (!cfg.ok) return json(cors, { ok: true, configured: false, read: 0, created: 0, problems: [] });
     const results = await pollShop(await scopedDb(db, session.shop), cfg, session.shop);
     return json(cors, { ok: true, configured: true, mailboxes: results.length, read: results.reduce((n, r) => n + (r.read ?? 0), 0), created: results.reduce((n, r) => n + (r.created ?? 0), 0), problems: results.filter((r) => !r.ok).map((r) => `${r.address}: ${r.message ?? r.error}`) });
+  }
+  if (body?.notTicket) {
+    const done = await bulkNotTicket(await scopedDb(db, session.shop), session.shop, body.notTicket.ids, staff);
+    return done.ok ? json(cors, done) : json(cors, { error: done.error }, 400);
   }
   if (body?.bulkAssign) {
     const done = await bulkAssign(await scopedDb(db, session.shop), session.shop, body.bulkAssign.ids, body.bulkAssign.staffId, staff);

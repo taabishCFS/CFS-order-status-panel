@@ -3,7 +3,7 @@ import LegacyButton from './LegacyButton.jsx';
 import Pager from './Pager.jsx';
 import { rangeText } from './orderList';
 import { useStaff } from './useStaff';
-import { STATUS_LABEL, STATUS_TONE, TABS, ago, bulkAssign, changeTicket, checkMail, createTicket, isLate, loadSupportSettings, loadTickets } from './support';
+import { STATUS_LABEL, STATUS_TONE, TABS, ago, bulkAssign, bulkNotTicket, changeTicket, checkMail, createTicket, isLate, loadSupportSettings, loadTickets } from './support';
 
 const ROW = { display: 'grid', gridTemplateColumns: '0.3fr 0.5fr 2.4fr 1.4fr 1.2fr 1.1fr 0.9fr 0.9fr', gap: 12, alignItems: 'center', padding: '10px 14px', fontSize: 14 };
 const EMPTY_FORM = { mailboxId: '', customerEmail: '', customerName: '', subject: '', bodyText: '' };
@@ -68,6 +68,16 @@ export default function SupportTicketsPage() {
     setBusy(null);
     if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
     setNotice({ tone: 'success', text: `${res.body.changed} ticket${res.body.changed === 1 ? '' : 's'} given to ${assignTo ? data.staff.find((s) => s.staffId === assignTo)?.name ?? 'that person' : 'nobody'}.` });
+    load();
+  }
+
+  // Tickets that are not customers (stock lists, supplier mail): block their senders from now on and close what they sent.
+  async function notTickets() {
+    setBusy('not');
+    const res = await bulkNotTicket(ticked);
+    setBusy(null);
+    if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
+    setNotice({ tone: 'success', text: `${res.body.closed} ticket${res.body.closed === 1 ? '' : 's'} closed and ${res.body.senders} sender${res.body.senders === 1 ? '' : 's'} blocked. Their mail will no longer become tickets. You can undo a block under Support settings.` });
     load();
   }
 
@@ -154,6 +164,7 @@ export default function SupportTicketsPage() {
               </s-select>
               <LegacyButton tone="navy" onClick={assignTicked} loading={busy === 'bulk' || undefined} disabled={!staff || undefined}>Assign ticked</LegacyButton>
               <LegacyButton tone="grey" onClick={() => setTicked([])}>Clear ticks</LegacyButton>
+              <LegacyButton tone="grey" onClick={notTickets} loading={busy === 'not' || undefined} disabled={!staff || undefined}>Not a ticket: block sender</LegacyButton>
             </div>
           )}
           {data && data.rows.length > 0 && (

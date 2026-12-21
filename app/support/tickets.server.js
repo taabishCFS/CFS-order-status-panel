@@ -1,6 +1,6 @@
 // The support tickets panel's database work: reading mail into tickets, finding the orders they are about, the ticket list and the changes
 // staff make (status, department, owner, notes). `db` is the app's client; pass scopedDb() when order reads should cover every linked store.
-import { ACTIVE, DEFAULT_DEPARTMENTS, DEFAULT_MAILBOXES, STATUSES, blockingRule, classifyDepartment, cleanRulePattern, isAutoSender, isOverdue, isSupplierSender, plainPostcode, postcodesIn, isStatus, orderNumbersIn, pickOwner, statusAfterCustomerMessage } from "./support-rules.js";
+import { ACTIVE, DEFAULT_DEPARTMENTS, DEFAULT_MAILBOXES, STATUSES, blockingRule, classifyDepartment, cleanRulePattern, isAutoSender, isOverdue, isBrandSender, isNotCustomerSubject, isSupplierSender, plainPostcode, senderRulePattern, postcodesIn, isStatus, orderNumbersIn, pickOwner, statusAfterCustomerMessage } from "./support-rules.js";
 
 const MAX_TEXT = 20000;
 const MAX_SUBJECT = 300;
@@ -102,7 +102,8 @@ export async function ingestMessage(db, shop, input) {
   const own = (await db.supportMailbox.findMany({ where: { shop }, select: { address: true } })).map((m) => m.address);
   if (direction === "in" && isAutoSender(customer, own)) return { ok: true, skipped: "automatic_sender" };
   if (direction === "in" && input.isBulk) return { ok: true, skipped: "bulk_mail" };
-  if (direction === "in" && isSupplierSender(customer, await db.supplierContact.findMany({ where: { shop }, select: { email: true, cc: true } }))) {
+  const suppliers = direction === "in" ? await db.supplierContact.findMany({ where: { shop }, select: { brand: true, email: true, cc: true } }) : [];
+  if (direction === "in" && (isSupplierSender(customer, suppliers) || isBrandSender(input.fromName, customer, suppliers))) {
     // A supplier's answer to one of our supplier tickets (its number is in the subject) joins that ticket; any other supplier mail is not a ticket.
     const ref = /supplier ticket #(\d+)/i.exec(String(input.subject ?? ""));
     const mine = ref ? await db.supportTicket.findFirst({ where: { shop, number: Number(ref[1]), kind: "supplier" } }) : null;
@@ -110,7 +111,7 @@ export async function ingestMessage(db, shop, input) {
       // Any other mail from a supplier is only a ticket when it is about one of our orders (it names an order number) or continues a thread we already have;
       // stock sheets, price lists and offers are not tickets. It is kept as a supplier ticket, under Supplier tickets.
       const known = await db.supportTicket.findFirst({ where: { shop, mailboxId: mailbox.id, threadKey }, select: { id: true } });
-      if (!known && !orderNumbersIn(`${input.subject ?? ""}\n${input.bodyText ?? ""}`).length) return { ok: true, skipped: "supplier_sender" };
+      if (!known && !(await matchOrders(db, shop, { text: `${input.subject ?? ""}\n${input.bodyText ?? ""}`, email: "" })).length) return { ok: true, skipped: "supplier_sender" };
       supplierMail = true;
     } else {
     const at = input.sentAt ? new Date(input.sentAt) : new Date();
@@ -121,6 +122,7 @@ export async function ingestMessage(db, shop, input) {
     return { ok: true, ticketId: mine.id, created: false };
     }
   }
+  if (direction === "in" && isNotCustomerSubject(input.subject)) return { ok: true, skipped: "not_customer_mail" };
   if (direction === "in" && !input.ignoreRules) {
     const rule = blockingRule(await db.supportRule.findMany({ where: { shop } }), { from: customer, subject: input.subject });
     if (rule) return { ok: true, skipped: "blocked_by_rule" };
@@ -454,6 +456,21 @@ export async function changeTicket(db, shop, id, change, actor) {
       if (done.count) { await event(db, shop, id, who, "unlinked", String(change.orderId ?? "").split("/").pop()); await syncBrands(db, shop, id); }
       return { ok: true };
     }
+    case "notTicket": {
+      // This sender never writes to us as a customer: block it from now on and close its tickets that nobody has answered.
+      const pattern = senderRulePattern(t.customerEmail);
+      if (!pattern) return { ok: false, error: "bad_request" };
+      const added = await addRule(db, shop, { kind: "sender", pattern, note: `Not a ticket (ticket #${t.number})` }, actor);
+      if (!added.ok) return added;
+      const mine = await db.supportTicket.findMany({ where: { shop, status: { in: ["new", "open", "pending"] }, mergedIntoId: null, kind: { not: "supplier" } }, select: { id: true, customerEmail: true, lastStaffAt: true } });
+      const hit = mine.filter((x) => !x.lastStaffAt && (pattern.includes("@") ? x.customerEmail === pattern : x.customerEmail.endsWith(`@${pattern}`) || x.customerEmail.endsWith(`.${pattern}`)));
+      if (!hit.some((x) => x.id === id)) hit.push({ id });
+      for (const x of hit) {
+        await db.supportTicket.update({ where: { id: x.id }, data: { status: "closed", resolvedAt: new Date() } });
+        await event(db, shop, x.id, who, "status", `closed: ${pattern} is never a ticket`);
+      }
+      return { ok: true, closed: hit.length, pattern };
+    }
     case "merge": {
       const number = Number(String(change.into ?? "").replace(/^#/, ""));
       if (!Number.isInteger(number) || number < 1) return { ok: false, error: "bad_request" };
@@ -576,6 +593,19 @@ export async function removeRule(db, shop, id) {
 
 const BULK_LIMIT = 100;
 /** Gives several tickets to one person (or to nobody when staffId is empty). Returns { ok: true, changed }. */
+/** Marks every ticked ticket's sender as "never a ticket" (see changeTicket notTicket). Returns { ok, closed, senders }. */
+export async function bulkNotTicket(db, shop, ids, actor) {
+  const list = [...new Set(Array.isArray(ids) ? ids.map(String) : [])].slice(0, 100);
+  if (!list.length) return { ok: false, error: "bad_request" };
+  let closed = 0;
+  const senders = new Set();
+  for (const id of list) {
+    const r = await changeTicket(db, shop, id, { action: "notTicket" }, actor);
+    if (r.ok) { closed += r.closed; senders.add(r.pattern); }
+  }
+  return { ok: true, closed, senders: senders.size };
+}
+
 export async function bulkAssign(db, shop, ids, staffId, actor) {
   const list = [...new Set((Array.isArray(ids) ? ids : []).map(String))].slice(0, BULK_LIMIT);
   if (!list.length) return { ok: false, error: "bad_request" };

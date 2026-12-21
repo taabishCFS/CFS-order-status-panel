@@ -108,14 +108,17 @@ export async function pollMailbox(db, cfg, mailbox, { fetchFn = fetch, now = new
     const ids = [];
     let page = null;
     for (let i = 0; i < MAX_PAGES; i += 1) {
-      const q = new URLSearchParams({ q: `after:${since} -in:spam -in:trash`, maxResults: "100", ...(page ? { pageToken: page } : {}) });
+      const q = new URLSearchParams({ q: `after:${since} -in:spam -in:trash -category:promotions -category:social -category:forums`, maxResults: "100", ...(page ? { pageToken: page } : {}) });
       const list = await api(token.body.access_token, `messages?${q}`, fetchFn);
       ids.push(...(list.messages ?? []).map((m) => m.id));
       page = list.nextPageToken;
       if (!page) break;
     }
-    for (const id of ids.reverse()) { // oldest first, so a thread's first mail makes the ticket
-      const msg = await api(token.body.access_token, `messages/${id}?format=full`, fetchFn);
+    // Fetch the messages 10 at a time (the slow part), then file them one by one, oldest first, so a thread's first mail makes the ticket.
+    const order = ids.reverse();
+    const full = [];
+    for (let i = 0; i < order.length; i += 10) full.push(...(await Promise.all(order.slice(i, i + 10).map((id) => api(token.body.access_token, `messages/${id}?format=full`, fetchFn)))));
+    for (const msg of full) {
       const input = toIngest(msg, mailbox);
       result.read += 1;
       if (input.skip) { result.skipped += 1; continue; }
@@ -132,7 +135,5 @@ export async function pollMailbox(db, cfg, mailbox, { fetchFn = fetch, now = new
 /** Reads every connected, active mailbox of the shop. */
 export async function pollShop(db, cfg, shop, opts = {}) {
   const boxes = await db.supportMailbox.findMany({ where: { shop, connection: "gmail", active: true } });
-  const out = [];
-  for (const m of boxes) out.push({ address: m.address, ...(await pollMailbox(db, cfg, m, opts)) });
-  return out;
+  return Promise.all(boxes.map(async (m) => ({ address: m.address, ...(await pollMailbox(db, cfg, m, opts)) })));
 }

@@ -85,3 +85,34 @@ describe("supplier tickets", () => {
   });
 });
 
+
+import { isBrandSender, isNotCustomerSubject, senderRulePattern } from "./support-rules.js";
+import { bulkNotTicket } from "./tickets.server.js";
+
+describe("mail that is not a customer", () => {
+  it("knows stock lists and supplier brands by subject, name and domain", () => {
+    expect(isNotCustomerSubject("Stock List Export (inc. 0)")).toBe(true);
+    expect(isNotCustomerSubject("Kyoto Stock List 21.12.26")).toBe(true);
+    expect(isNotCustomerSubject("Where is my order 1052")).toBe(false);
+    const brands = [{ brand: "Maze Rattan" }, { brand: "Furniture To Go" }, { brand: "Hum" }];
+    expect(isBrandSender("Maze Rattan", "stocklist@mazerattan.com", brands)).toBe(true);
+    expect(isBrandSender("Furniture To Go - Customer Service Team", "info@furniture-to-go.co.uk", brands)).toBe(true);
+    expect(isBrandSender("Sam Lee", "sam@gmail.com", brands)).toBe(false);
+    expect(isBrandSender("Hum Bug", "hum@hum.co.uk", brands)).toBe(false);
+    expect(senderRulePattern("x@mazerattan.com")).toBe("mazerattan.com");
+    expect(senderRulePattern("x@gmail.com")).toBe("x@gmail.com");
+  });
+  it("skips stock lists and brand senders at intake, and blocks a sender with Not a ticket", async () => {
+    db.supplierContact.rows.push({ shop: SHOP, brand: "Maze Rattan", email: "orders@mazerattan.com", cc: "" });
+    const box = db.supportMailbox.rows[0];
+    const mail = (o) => ({ mailboxId: box.id, direction: "in", to: box.address, sentAt: "2026-12-11T09:00:00Z", ...o });
+    expect(await ingestMessage(db, SHOP, mail({ threadKey: "a", externalId: "a", from: "sam@x.com", subject: "Stock List Export", bodyText: "x" }))).toEqual({ ok: true, skipped: "not_customer_mail" });
+    expect(await ingestMessage(db, SHOP, mail({ threadKey: "b", externalId: "b", from: "stocklist@mazerattan.com", fromName: "Maze Rattan", subject: "Order breakdown", bodyText: "see attached" }))).toEqual({ ok: true, skipped: "supplier_sender" });
+    const a = await ingestMessage(db, SHOP, mail({ threadKey: "c", externalId: "c", from: "news@shop.com", subject: "Spring offers", bodyText: "x" }));
+    const b = await ingestMessage(db, SHOP, mail({ threadKey: "d", externalId: "d", from: "deals@shop.com", subject: "More offers", bodyText: "y" }));
+    expect(await bulkNotTicket(db, SHOP, [a.ticketId], actor)).toEqual({ ok: true, closed: 2, senders: 1 });
+    expect(db.supportTicket.rows.find((t) => t.id === b.ticketId).status).toBe("closed");
+    expect(db.supportRule.rows[0]).toMatchObject({ kind: "sender", pattern: "shop.com" });
+    expect(await ingestMessage(db, SHOP, mail({ threadKey: "e", externalId: "e", from: "x@shop.com", subject: "Again", bodyText: "z" }))).toEqual({ ok: true, skipped: "blocked_by_rule" });
+  });
+});

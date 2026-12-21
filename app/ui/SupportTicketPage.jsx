@@ -63,6 +63,7 @@ export default function SupportTicketPage({ id }) {
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 <LegacyButton tone="navy" onClick={() => act('take', { action: 'take' })} loading={busy === 'take' || undefined} disabled={!verified || undefined}>Take it</LegacyButton>
                 <LegacyButton tone="grey" disabled>Reply (comes with the mailbox)</LegacyButton>
+                {t.kind !== 'supplier' && <LegacyButton tone="grey" onClick={() => act('not', { action: 'notTicket' }, () => { window.location.href = '/support'; })} loading={busy === 'not' || undefined} disabled={!verified || undefined}>Not a ticket: block sender</LegacyButton>}
                 {t.kind !== 'supplier' && <LegacyButton tone="navy" onClick={() => setSupplierOpen((v) => !v)} disabled={!verified || undefined}>Create supplier ticket</LegacyButton>}
                 {t.kind !== 'supplier' && <LegacyButton tone="navy" onClick={() => { setReplaceOpen((v) => !v); setReplaceOrder(data.orders[0]?.orderId.split('/').pop() ?? ''); }} disabled={!verified || undefined}>Create replacement order</LegacyButton>}
               </div>

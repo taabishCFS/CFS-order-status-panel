@@ -93,9 +93,10 @@ export const loadOrderTickets = (orderNumber: string, fetchFn: typeof fetch = fe
 
 export type TicketChange =
   | { action: 'status'; status: Status } | { action: 'department'; department: string } | { action: 'owner'; staffId: string } | { action: 'take' }
-  | { action: 'note'; text: string } | { action: 'link'; orderName: string } | { action: 'unlink'; orderId: string } | { action: 'merge'; into: string } | { action: 'priority'; priority: 'normal' | 'high' };
+  | { action: 'note'; text: string } | { action: 'link'; orderName: string } | { action: 'unlink'; orderId: string } | { action: 'merge'; into: string } | { action: 'priority'; priority: 'normal' | 'high' } | { action: 'notTicket' };
 export const changeTicket = (id: string, change: TicketChange, fetchFn: typeof fetch = fetch) => post(`/api/support-tickets/${encodeURIComponent(id)}`, change, fetchFn);
 export const createTicket = (t: { mailboxId: string; customerEmail: string; customerName: string; subject: string; bodyText: string }, fetchFn: typeof fetch = fetch) => post('/api/support-tickets', t, fetchFn);
+export const bulkNotTicket = (ids: string[], fetchFn: typeof fetch = fetch) => post('/api/support-tickets', { notTicket: { ids } }, fetchFn);
 export const checkMail = (fetchFn: typeof fetch = fetch) => post('/api/support-tickets', { checkMail: true }, fetchFn);
 export const bulkAssign = (ids: string[], staffId: string, fetchFn: typeof fetch = fetch) => post('/api/support-tickets', { bulkAssign: { ids, staffId } }, fetchFn);
 export const saveTicketAlert = (alertTo: string, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { alertTo }, fetchFn);

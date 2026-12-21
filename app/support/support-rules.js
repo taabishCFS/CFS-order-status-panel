@@ -146,3 +146,34 @@ export function isSupplierSender(address, contacts) {
   }
   return false;
 }
+
+/** Subjects of mail that is never a customer ticket, whoever sends it: stock lists, price lists, catalogues and the like. */
+export const NOT_CUSTOMER_SUBJECT = /\bstock[\s_-]*list|\bstock[\s_-]*(export|sheet|report|update)\b|\bprice[\s_-]*list|\bnew arrivals?\b|\bcatalogu?e\b|\b(clearance|availability)\s+(list|sheet|report)\b/i;
+export const isNotCustomerSubject = (subject) => NOT_CUSTOMER_SUBJECT.test(String(subject ?? ""));
+
+const squash = (t) => String(t ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+/**
+ * True when the sender's display name or domain is one of our supplier brands ("Maze Rattan" <stocklist@mazerattan.com>, "Furniture To Go - Customer
+ * Service Team"). brands = [{ brand }]. Short brand names (under 5 letters) are only matched against the domain's own name.
+ */
+export function isBrandSender(fromName, address, brands) {
+  const domain = String(address ?? "").toLowerCase().split("@")[1] ?? "";
+  if (!domain || FREE_MAIL.has(domain)) return false;
+  const label = squash(domain.split(".").slice(0, -1).join("."));
+  const name = squash(fromName);
+  for (const b of brands ?? []) {
+    const brand = squash(b.brand);
+    if (brand.length < 4 || brand === "unmapped") continue;
+    if (label === brand || (brand.length >= 5 && label.includes(brand))) return true;
+    if (brand.length >= 5 && name.includes(brand)) return true;
+  }
+  return false;
+}
+
+/** What "never a ticket from this sender" blocks: the whole domain of a business, or just the address of a free-mail sender. */
+export function senderRulePattern(address) {
+  const a = String(address ?? "").trim().toLowerCase();
+  const domain = a.split("@")[1];
+  if (!domain) return null;
+  return FREE_MAIL.has(domain) ? a : domain;
+}

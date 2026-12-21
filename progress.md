@@ -816,3 +816,7 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Refresh reads mail (2026-12-22, guide v218):** POST /api/support-tickets {checkMail:true} polls the connected mailboxes; Refresh button spins and reports. DB check: all four mailboxes connected, lastPolledAt still the connect time and no lastError = no poll had run yet (timer not run, Check mail now not pressed or old deploy).
 
 - **Gmail 403 (2026-12-22):** all four mailboxes answered 403 on read; error text now includes Google's reason. Most likely the Gmail API is not enabled in the Google Cloud project (Odoo CFS).
+
+- **Faster mail reading (2026-12-22):** mailboxes polled in parallel, messages fetched 10 at a time, promotions/social/forums excluded in the Gmail query.
+
+- **Ticket link fix + not-a-ticket (2026-12-22):** route renamed _staff.support._index.jsx (it was the parent of support.$id with no Outlet, so a ticket click only scrolled the list to the top). Stock-list subjects and supplier-brand senders skipped; 'Not a ticket: block sender' button (list bulk + ticket page) adds a sender rule and closes its tickets.
