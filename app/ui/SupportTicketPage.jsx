@@ -2,10 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import LegacyButton from './LegacyButton.jsx';
 import { orderPath } from './orderLink';
 import { useStaff } from './useStaff';
+import SupplierTicketForm from './SupplierTicketForm.jsx';
 import { StatusBadge } from './SupportTicketsPage.jsx';
 import { STATUS_LABEL, changeTicket, loadTicket, when } from './support';
 
-const KIND = { created: 'Created', assigned: 'Owner', status: 'Status', department: 'Query type', note: 'Note added', linked: 'Order linked', unlinked: 'Order unlinked', reopened: 'Reopened', merged: 'Merged', priority: 'Priority' };
+const KIND = { created: 'Created', assigned: 'Owner', status: 'Status', department: 'Query type', note: 'Note added', linked: 'Order linked', unlinked: 'Order unlinked', reopened: 'Reopened', merged: 'Merged', priority: 'Priority', supplier: 'Supplier ticket' };
 const PIPELINE = ['new', 'open', 'pending', 'resolved', 'closed'];
 const LABEL = { color: '#52606d', fontSize: 13 };
 const FIELD = { display: 'grid', gridTemplateColumns: '130px minmax(0, 1fr)', gap: 10, alignItems: 'center', padding: '6px 0', fontSize: 14 };
@@ -22,6 +23,7 @@ export default function SupportTicketPage({ id }) {
   const [orderName, setOrderName] = useState('');
   const [mergeInto, setMergeInto] = useState('');
   const [tab, setTab] = useState('replies');
+  const [supplierOpen, setSupplierOpen] = useState(false);
 
   const load = useCallback(async () => {
     const r = await loadTicket(id);
@@ -58,7 +60,7 @@ export default function SupportTicketPage({ id }) {
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 <LegacyButton tone="navy" onClick={() => act('take', { action: 'take' })} loading={busy === 'take' || undefined} disabled={!verified || undefined}>Take it</LegacyButton>
                 <LegacyButton tone="grey" disabled>Reply (comes with the mailbox)</LegacyButton>
-                <LegacyButton tone="grey" disabled>Create supplier ticket (soon)</LegacyButton>
+                {t.kind !== 'supplier' && <LegacyButton tone="navy" onClick={() => setSupplierOpen((v) => !v)} disabled={!verified || undefined}>Create supplier ticket</LegacyButton>}
                 <LegacyButton tone="grey" disabled>Create replacement order (soon)</LegacyButton>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap' }} role="group" aria-label="Status">
@@ -71,6 +73,13 @@ export default function SupportTicketPage({ id }) {
               </div>
             </div>
           </s-section>
+          {supplierOpen && <SupplierTicketForm ticketId={id} verified={verified} onCancel={() => setSupplierOpen(false)} onCreated={(r) => { setSupplierOpen(false); setNotice({ tone: r.sent ? 'success' : 'warning', text: r.sent ? `Supplier ticket #${r.number} created and the email queued.` : `Supplier ticket #${r.number} created. Email is off, so nothing was sent.` }); load(); }} />}
+          {t.kind === 'supplier' && data.related.parent && <s-banner tone="info">Supplier ticket raised from <s-link href={`/support/${data.related.parent.id}`}>ticket #{data.related.parent.number}</s-link>. The supplier's replies appear in the conversation once the mailbox is connected.</s-banner>}
+          {data.related.suppliers.length > 0 && (
+            <s-section heading="Supplier tickets">
+              {data.related.suppliers.map((c) => <div key={c.id} style={{ fontSize: 14 }}><s-link href={`/support/${c.id}`}>#{c.number} {c.subject}</s-link> <StatusBadge status={c.status} /> {c.brand}</div>)}
+            </s-section>
+          )}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', gap: 16, alignItems: 'start' }}>
             <div style={{ display: 'grid', gap: 16, minWidth: 0 }}>
               <s-section heading={t.subject}>

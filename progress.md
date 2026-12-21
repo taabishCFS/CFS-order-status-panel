@@ -798,3 +798,9 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Support settings messages (2026-12-21, guide v210):** each save answers inside its own box; order page Support tickets box always visible. The live tickets list showed 500 right after the v209 deploy; the real database (migrated) and listTickets work from here, so it was most likely the deploy still starting.
 
 - **Create a ticket from the order page + overdue timer (2026-12-21, guide v211):** OrderTicketsBox NewTicket form (createTicket then link); .github/workflows/support-overdue.yml (GitHub timer, 09:00 UTC, same CRON_SECRET/APP_URL as auto-allocate).
+
+- **Order page layout (2026-12-21, guide v212):** the 8 top boxes sit in one CSS-columns block (.cfs-flow, two balanced columns) instead of two fixed columns; Status box below. B4 marked DONE, not seen live.
+
+- **Order page layout reverted (2026-12-21):** the v212 change (balanced columns) was undone at the user's request; the top boxes are back in the two fixed columns like the old page. B4 dropped. Guide row v212 removed.
+
+- **Supplier ticket (2026-12-22, guide v213):** migration 20261244090000 (SupportTicket.kind, parentId); supplierTicketDraft/createSupplierTicket in tickets.server.js; GET ?supplier=1 and POST {supplierTicket} on api.support-tickets.$id; SupplierTicketForm.jsx on ticket page and order-page box; supplier tickets excluded from customer lists/counts/overdue, own tab; supplier reply with [Supplier ticket #n] in subject joins it in ingestMessage. Test: tickets.supplier.test.js.

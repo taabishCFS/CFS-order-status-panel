@@ -26,7 +26,7 @@ Legend: **DONE** = finished (with the guide version); **OPEN** = still to do. Ma
 | B1 | **DONE (v195)** Strikethrough for cancelled container allocations in the Assigned By box | Cancelled ones now show struck through |
 | B2 | **DONE (v195)** Admin Login Activity page | Settings, managers only, with CSV |
 | B3 | **DONE (v195)** Emails list shows template names | Readable names instead of raw keys |
-| B4 | OPEN Order page left column has empty space | Layout only |
+| B4 | DROPPED (21 Dec) Order page left column has empty space | The order page layout stays exactly like the old page; do not change it unless the user asks |
 | B5 | OPEN Auto-allocation: check the clearance brand name and lines with no status | Needs real data to confirm |
 | B6 | PARKED Import SO & Expected Dates (bulk) | Parked by choice. Build only if staff still need it |
 | B7 | **DONE (v196)** Refund Transactions, Supplier Outstanding Summary, Container Stock reports | In Downloads |
@@ -35,7 +35,7 @@ Legend: **DONE** = finished (with the guide version); **OPEN** = still to do. Ma
 | B10 | **DONE (v203-v206)** Support tickets panel: list, ticket page, auto-assign to fewest tickets, manual assign, sender rules, website form entry, reports | Needs migrations 20261240090000 and 20261241090000 and `SUPPORT_INTAKE_TOKEN` on Render |
 | B11 | **DONE (v208)** Support extras: add mailboxes and departments, rename a department, merge tickets, ticket changes in the order's Activity log | Needs migration 20261242090000 |
 | B13 | **DONE (v209)** Support: query types, review tab, supplier mail skipped, postcode narrowing, brand filter, tick and assign, Flagged tab, daily overdue email, new ticket page, tickets at the end of the order page | Needs migration 20261243090000 and a timer on `/api/cron/support-overdue` |
-| B14 | OPEN Support: Create supplier ticket (pop-up with template and the brand's supplier address; linked ticket so the supplier's reply is tracked) | Needs the mailbox connection to receive replies |
+| B14 | **DONE (v213)** Support: Create supplier ticket (form with template and the brand's supplier address; linked ticket; own tab; email queued) | The supplier's reply joins the ticket only once the mailbox is connected (B12). Form opens inline, not as a pop-up |
 | B15 | OPEN Support: Create replacement order (RCFS) from a ticket and the order page; same lines as the old page, original's ticket trail carried across, Service Issue Report row and supplier email | Old code read: `replacementProduct_a.php` |
 | B16 | OPEN Support: reply from the ticket and the order page, with the trail in the mailbox, per-staff signature and common reply templates | Needs the mailbox connection and the signature and replies from the admin head |
 | B12 | OPEN Support mailbox connection, replying from the app, importing old emails | Blocked on questions 12 and 17 in `questions-for-admin-head.pdf` (21 Dec) |

@@ -46,7 +46,7 @@ export function fakeSupportDb(seed = {}) {
   return {
     supportMailbox: table([], { connection: "none", active: true, defaultDepartment: null }),
     supportDepartment: table([], { keywords: [], staffIds: [], active: true, queue: "support" }),
-    supportTicket: table([], { priority: "normal", assignedBy: "auto", brands: [], mergedIntoId: null, status: "new", customerName: "", ownerId: null, ownerName: null, lastCustomerAt: null, lastStaffAt: null, resolvedAt: null, createdAt: new Date() }, "number"),
+    supportTicket: table([], { priority: "normal", assignedBy: "auto", brands: [], mergedIntoId: null, kind: "customer", parentId: null, status: "new", customerName: "", ownerId: null, ownerName: null, lastCustomerAt: null, lastStaffAt: null, resolvedAt: null, createdAt: new Date() }, "number"),
     supportMessage: table([], { externalId: null }),
     supportTicketOrder: table([]),
     supportEvent: table([], { detail: "" }),
@@ -54,6 +54,7 @@ export function fakeSupportDb(seed = {}) {
     supplierContact: table(seed.suppliers ?? []),
     shopSetting: table(seed.settings ?? []),
     order: table(seed.orders ?? []),
+    orderLine: table(seed.lines ?? []),
     staffMember: table(seed.staff ?? []),
   };
 }

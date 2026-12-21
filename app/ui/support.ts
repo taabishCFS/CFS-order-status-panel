@@ -7,13 +7,13 @@ export const STATUS_TONE: Record<Status, string> = { new: '#b42318', open: '#175
 export const TABS: { key: string; label: string }[] = [
   { key: 'active', label: 'To do' }, { key: 'mine', label: 'Mine' }, { key: 'unassigned', label: 'Unassigned' }, { key: 'new', label: 'New' }, { key: 'open', label: 'Open' },
   { key: 'pending', label: 'Pending' }, { key: 'resolved', label: 'Resolved' }, { key: 'closed', label: 'Closed' }, { key: 'all', label: 'All' },
-  { key: 'review', label: 'Review (unsorted)' }, { key: 'flagged', label: 'Flagged (over 24 h)' },
+  { key: 'review', label: 'Review (unsorted)' }, { key: 'flagged', label: 'Flagged (over 24 h)' }, { key: 'supplier', label: 'Supplier tickets' },
 ];
 
 export interface TicketRow {
   id: string; number: number; subject: string; customerEmail: string; customerName: string; queue: 'support' | 'sales'; department: string | null;
   ownerId: string | null; ownerName: string | null; status: Status; lastMessageAt: string; lastCustomerAt: string | null; lastStaffAt: string | null; createdAt: string; waiting: boolean;
-  priority: 'normal' | 'high'; assignedBy: 'auto' | 'manual'; brands: string[]; overdue: boolean;
+  priority: 'normal' | 'high'; assignedBy: 'auto' | 'manual'; brands: string[]; overdue: boolean; kind: 'customer' | 'supplier'; parentId: string | null;
 }
 export interface Person { staffId: string; name: string }
 export interface DepartmentRef { name: string; queue: string }
@@ -25,13 +25,14 @@ export interface TicketOrder { orderId: string; orderShop: string; orderName: st
 export interface TicketEvent { id: string; at: string; actorName: string; kind: string; detail: string }
 export interface TicketDetail {
   ticket: TicketRow & { mailbox: { address: string; name: string } | null; mergedInto: { id: string; number: number } | null }; messages: TicketMessage[]; orders: TicketOrder[]; events: TicketEvent[]; departments: DepartmentRef[]; staff: Person[];
+  related: { parent: { id: string; number: number; subject: string } | null; suppliers: { id: string; number: number; subject: string; status: Status; brand: string }[] };
 }
 export interface TicketQuery { tab: string; queue: string; department: string; brand: string; owner: string; q: string; page: number; ps: number }
 export interface MailboxRow { id: string; address: string; name: string; queue: string; defaultDepartment: string | null; connection: string; active: boolean; lastPolledAt: string | null }
 export interface DepartmentRow { id: string; name: string; queue: string; keywords: string[]; staffIds: string[]; active: boolean }
 export interface RuleRow { id: string; kind: 'sender' | 'subject'; pattern: string; note: string }
 export interface SupportSettings { mailboxes: MailboxRow[]; departments: DepartmentRow[]; staff: Person[]; rules: RuleRow[]; alertTo: string }
-export interface OrderTicket { id: string; number: number; subject: string; status: Status; department: string | null; ownerName: string | null; priority: string; overdue: boolean; messages: { id: string; direction: 'in' | 'out' | 'note'; authorName: string | null; fromAddr: string; bodyText: string; sentAt: string }[] }
+export interface OrderTicket { kind: 'customer' | 'supplier'; id: string; number: number; subject: string; status: Status; department: string | null; ownerName: string | null; priority: string; overdue: boolean; messages: { id: string; direction: 'in' | 'out' | 'note'; authorName: string | null; fromAddr: string; bodyText: string; sentAt: string }[] }
 
 const EXPLAIN: Record<string, string> = {
   staff_not_verified: 'Only a verified staff member can do this.',
@@ -147,3 +148,7 @@ export function reportCsv(r: SupportReport): string {
     '', 'By person', head.map(quote).join(','), ...r.byPerson.map(line), '', 'By day', 'Day,Tickets', ...r.byDay.map((d) => `${quote(d.day)},${d.created}`),
   ].join('\r\n');
 }
+
+export interface SupplierDraft { ticket: { id: string; number: number; subject: string }; brands: { brand: string; email: string; cc: string; subject: string; bodyText: string }[] }
+export const loadSupplierDraft = (id: string, fetchFn: typeof fetch = fetch) => get<SupplierDraft>(`/api/support-tickets/${encodeURIComponent(id)}?supplier=1`, (b) => Array.isArray(b.brands), fetchFn);
+export const createSupplierTicket = (id: string, s: { brand: string; to: string; cc: string; subject: string; bodyText: string }, fetchFn: typeof fetch = fetch) => post(`/api/support-tickets/${encodeURIComponent(id)}`, { supplierTicket: s }, fetchFn).then((r) => (!r.ok && r.message === EXPLAIN.bad_email ? { ok: false as const, message: 'Enter a valid supplier email address.' } : r));

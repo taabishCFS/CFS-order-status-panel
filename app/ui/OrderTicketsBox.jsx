@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import LegacyButton from './LegacyButton.jsx';
+import SupplierTicketForm from './SupplierTicketForm.jsx';
 import { StatusBadge } from './SupportTicketsPage.jsx';
 import { useStaff } from './useStaff';
 import { changeTicket, createTicket, loadOrderTickets, loadSupportSettings, when } from './support';
@@ -54,6 +55,8 @@ function NewTicket({ orderName, email, customerName, onCreated }) {
 
 // The support tickets about this order, with their conversation, at the end of the order page so any staff member can read the whole history.
 export default function OrderTicketsBox({ id, orderName, email, customerName }) {
+  const staff = useStaff();
+  const [supplierFor, setSupplierFor] = useState(null);
   const [tickets, setTickets] = useState(null);
   const [failed, setFailed] = useState(null);
   const load = useCallback(() => loadOrderTickets(id).then((r) => { if (r.ok) { setTickets(r.data.tickets); setFailed(null); } else setFailed(r.message); }), [id]);
@@ -69,6 +72,7 @@ export default function OrderTicketsBox({ id, orderName, email, customerName }) 
           <div key={t.id} style={{ border: '1px solid #dcdcdc', borderRadius: 8, padding: 12, display: 'grid', gap: 8 }}>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
               <s-link href={`/support/${t.id}`}><strong>#{t.number} {t.subject}</strong></s-link>
+              {t.kind === 'supplier' && <span style={{ fontSize: 12, fontWeight: 700, color: '#714b67' }}>SUPPLIER</span>}
               <StatusBadge status={t.status} />
               {t.priority === 'high' && <span style={{ color: '#b42318', fontSize: 12, fontWeight: 700 }}>HIGH</span>}
               {t.overdue && <span style={{ color: '#b42318', fontSize: 12, fontWeight: 700 }}>Over 24 h</span>}
@@ -80,7 +84,11 @@ export default function OrderTicketsBox({ id, orderName, email, customerName }) 
                 <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{m.bodyText}</div>
               </div>
             ))}
-            <div><s-link href={`/support/${t.id}`}>Open the ticket to answer it</s-link></div>
+            <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
+              <s-link href={`/support/${t.id}`}>Open the ticket to answer it</s-link>
+              {t.kind !== 'supplier' && <LegacyButton tone="navy" onClick={() => setSupplierFor(supplierFor === t.id ? null : t.id)} disabled={!staff || undefined}>Create supplier ticket</LegacyButton>}
+            </div>
+            {supplierFor === t.id && <SupplierTicketForm ticketId={t.id} verified={Boolean(staff)} onCancel={() => setSupplierFor(null)} onCreated={() => { setSupplierFor(null); load(); }} />}
           </div>
         ))}
         {add}

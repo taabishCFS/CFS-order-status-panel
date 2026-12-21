@@ -101,7 +101,18 @@ export async function ingestMessage(db, shop, input) {
   const own = (await db.supportMailbox.findMany({ where: { shop }, select: { address: true } })).map((m) => m.address);
   if (direction === "in" && isAutoSender(customer, own)) return { ok: true, skipped: "automatic_sender" };
   if (direction === "in" && input.isBulk) return { ok: true, skipped: "bulk_mail" };
-  if (direction === "in" && isSupplierSender(customer, await db.supplierContact.findMany({ where: { shop }, select: { email: true, cc: true } }))) return { ok: true, skipped: "supplier_sender" };
+  if (direction === "in" && isSupplierSender(customer, await db.supplierContact.findMany({ where: { shop }, select: { email: true, cc: true } }))) {
+    // A supplier's answer to one of our supplier tickets (its number is in the subject) joins that ticket; any other supplier mail is not a ticket.
+    const ref = /supplier ticket #(\d+)/i.exec(String(input.subject ?? ""));
+    const mine = ref ? await db.supportTicket.findFirst({ where: { shop, number: Number(ref[1]), kind: "supplier" } }) : null;
+    if (!mine) return { ok: true, skipped: "supplier_sender" };
+    const at = input.sentAt ? new Date(input.sentAt) : new Date();
+    if (input.externalId && (await db.supportMessage.findFirst({ where: { shop, ticketId: mine.id, externalId: input.externalId }, select: { id: true } }))) return { ok: true, ticketId: mine.id, created: false, duplicate: true };
+    await db.supportMessage.create({ data: { shop, ticketId: mine.id, externalId: input.externalId ?? null, direction: "in", fromAddr: customer, toAddr: emailOf(input.to), authorName: clip(input.fromName, 120) || null, bodyText: clip(input.bodyText, MAX_TEXT), sentAt: at } });
+    await db.supportTicket.update({ where: { id: mine.id }, data: { lastMessageAt: at, lastCustomerAt: at, status: mine.status === "closed" ? "closed" : "open", resolvedAt: null } });
+    await event(db, shop, mine.id, "Supplier", "reopened", "the supplier replied");
+    return { ok: true, ticketId: mine.id, created: false };
+  }
   if (direction === "in" && !input.ignoreRules) {
     const rule = blockingRule(await db.supportRule.findMany({ where: { shop } }), { from: customer, subject: input.subject });
     if (rule) return { ok: true, skipped: "blocked_by_rule" };
@@ -183,9 +194,10 @@ export const PAGE_SIZE = 20;
 
 /** The filter for the ticket list from { tab, queue, department, owner, q, staffId }. tab: a status, "active" (the default), "all", "mine" or "unassigned". */
 export function ticketWhere(shop, p) {
-  const where = { shop, mergedIntoId: null };
+  const where = { shop, mergedIntoId: null, kind: p.tab === "supplier" ? "supplier" : { not: "supplier" } };
   const tab = p.tab ?? "active";
-  if (TABS[tab]) where.status = { in: TABS[tab] };
+  if (tab === "supplier") where.status = { in: ["new", "open", "pending", "resolved"] };
+  else if (TABS[tab]) where.status = { in: TABS[tab] };
   else if (tab === "active") where.status = { in: ACTIVE };
   else if (tab === "mine") { where.ownerId = p.staffId ?? "none"; where.status = { in: ACTIVE }; }
   else if (tab === "unassigned") { where.ownerId = null; where.status = { in: ACTIVE }; }
@@ -211,7 +223,7 @@ export function parseTicketParams(sp) {
   const ps = [20, 50, 100].includes(Number(sp.get("ps"))) ? Number(sp.get("ps")) : PAGE_SIZE;
   const tab = sp.get("tab") ?? "active";
   return {
-    tab: [...STATUSES, "active", "all", "mine", "unassigned", "review", "flagged"].includes(tab) ? tab : "active",
+    tab: [...STATUSES, "active", "all", "mine", "unassigned", "review", "flagged", "supplier"].includes(tab) ? tab : "active",
     queue: ["support", "sales"].includes(sp.get("queue") ?? "") ? sp.get("queue") : "",
     department: (sp.get("department") ?? "").slice(0, 80), brand: (sp.get("brand") ?? "").slice(0, 80), owner: (sp.get("owner") ?? "").slice(0, 80), q: (sp.get("q") ?? "").slice(0, 100), page, ps,
   };
@@ -220,7 +232,7 @@ export function parseTicketParams(sp) {
 const rowOf = (t) => ({
   id: t.id, number: t.number, subject: t.subject, customerEmail: t.customerEmail, customerName: t.customerName, queue: t.queue, department: t.department,
   ownerId: t.ownerId, ownerName: t.ownerName, status: t.status, lastMessageAt: t.lastMessageAt, lastCustomerAt: t.lastCustomerAt, lastStaffAt: t.lastStaffAt, createdAt: t.createdAt,
-  priority: t.priority ?? "normal", assignedBy: t.assignedBy ?? "auto", brands: t.brands ?? [], overdue: isOverdue(t),
+  priority: t.priority ?? "normal", assignedBy: t.assignedBy ?? "auto", brands: t.brands ?? [], overdue: t.kind === "supplier" ? false : isOverdue(t), kind: t.kind ?? "customer", parentId: t.parentId ?? null,
   waiting: Boolean(t.lastCustomerAt && (!t.lastStaffAt || t.lastCustomerAt > t.lastStaffAt) && ACTIVE.includes(t.status)),
 });
 
@@ -228,7 +240,7 @@ const rowOf = (t) => ({
 /** Tickets waiting more than 24 hours for an answer: [{ id, number, subject, ownerId, ownerName, customerEmail, lastCustomerAt }], oldest first. */
 export async function overdueTickets(db, shop, now = Date.now()) {
   const cutoff = new Date(now - 24 * 3600 * 1000);
-  const rows = await db.supportTicket.findMany({ where: { shop, mergedIntoId: null, status: { in: ACTIVE }, lastCustomerAt: { lt: cutoff } }, orderBy: { lastCustomerAt: "asc" }, take: 500 });
+  const rows = await db.supportTicket.findMany({ where: { shop, mergedIntoId: null, kind: { not: "supplier" }, status: { in: ACTIVE }, lastCustomerAt: { lt: cutoff } }, orderBy: { lastCustomerAt: "asc" }, take: 500 });
   return rows.filter((t) => isOverdue(t, now));
 }
 
@@ -241,7 +253,7 @@ export async function listTickets(db, shop, params, staff, { manager = false } =
   const pageCount = Math.max(1, Math.ceil(total / params.ps));
   const page = Math.min(params.page, pageCount);
   const found = await db.supportTicket.findMany({ where, orderBy: [{ lastMessageAt: "desc" }, { number: "desc" }], skip: (page - 1) * params.ps, take: params.ps });
-  const base = { shop, ...(params.queue ? { queue: params.queue } : {}) };
+  const base = { shop, kind: { not: "supplier" }, ...(params.queue ? { queue: params.queue } : {}) };
   const byStatus = await db.supportTicket.groupBy({ by: ["status"], where: base, _count: { _all: true } });
   const count = (s) => byStatus.find((g) => g.status === s)?._count._all ?? 0;
   const counts = { all: byStatus.reduce((n, g) => n + g._count._all, 0), active: ACTIVE.reduce((n, s) => n + count(s), 0) };
@@ -250,7 +262,8 @@ export async function listTickets(db, shop, params, staff, { manager = false } =
   counts.unassigned = await db.supportTicket.count({ where: { ...base, ownerId: null, status: { in: ACTIVE } } });
   counts.review = await db.supportTicket.count({ where: { ...base, mergedIntoId: null, department: null, status: { in: ACTIVE } } });
   counts.flagged = late.length;
-  const [departments, members, withBrands] = await Promise.all([db.supportDepartment.findMany({ where: { shop, active: true }, orderBy: { name: "asc" } }), listPeople(db, shop), db.supportTicket.findMany({ where: { shop, mergedIntoId: null }, select: { brands: true }, take: 2000 })]);
+  counts.supplier = await db.supportTicket.count({ where: { shop, kind: "supplier", status: { in: ["new", "open", "pending", "resolved"] } } });
+  const [departments, members, withBrands] = await Promise.all([db.supportDepartment.findMany({ where: { shop, active: true }, orderBy: { name: "asc" } }), listPeople(db, shop), db.supportTicket.findMany({ where: { shop, mergedIntoId: null, kind: { not: "supplier" } }, select: { brands: true }, take: 2000 })]);
   const brands = [...new Set(withBrands.flatMap((t) => t.brands ?? []))].sort((a, b) => a.localeCompare(b));
   return { rows: found.map(rowOf), total, page, pageCount, ps: params.ps, counts, departments: departments.map((d) => ({ name: d.name, queue: d.queue })), staff: members, brands, manager };
 }
@@ -272,7 +285,10 @@ export async function getTicket(db, shop, id) {
     listPeople(db, shop),
   ]);
   const into = t.mergedIntoId ? await db.supportTicket.findFirst({ where: { shop, id: t.mergedIntoId } }) : null;
+  const parent = t.parentId ? await db.supportTicket.findFirst({ where: { shop, id: t.parentId } }) : null;
+  const children = t.kind === "supplier" ? [] : await db.supportTicket.findMany({ where: { shop, parentId: t.id }, orderBy: { number: "asc" } });
   return {
+    related: { parent: parent ? { id: parent.id, number: parent.number, subject: parent.subject } : null, suppliers: children.map((c) => ({ id: c.id, number: c.number, subject: c.subject, status: c.status, brand: c.customerName })) },
     ticket: { ...rowOf(t), mailbox: mailbox ? { address: mailbox.address, name: mailbox.name } : null, mergedInto: into ? { id: into.id, number: into.number } : null },
     messages: messages.map((m) => ({ id: m.id, direction: m.direction, fromAddr: m.fromAddr, toAddr: m.toAddr, authorName: m.authorName, bodyText: m.bodyText, sentAt: m.sentAt })),
     orders: orders.map((o) => ({ orderId: o.orderId, orderShop: o.orderShop, orderName: o.orderName, matchedBy: o.matchedBy })),
@@ -283,13 +299,83 @@ export async function getTicket(db, shop, id) {
 }
 
 /** Tickets linked to one order: [{ id, number, subject, status, department, ownerName }], newest first. */
+const escHtml = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** What the Create supplier ticket form starts with: the brands on the ticket's orders with their supplier address, and a template message. */
+export async function supplierTicketDraft(db, shop, ticketId, actor) {
+  const t = await db.supportTicket.findFirst({ where: { shop, id: ticketId } });
+  if (!t || t.kind === "supplier") return null;
+  const orders = await db.supportTicketOrder.findMany({ where: { shop, ticketId } });
+  const orderIds = orders.map((o) => o.orderId);
+  const lines = orderIds.length && db.orderLine ? await db.orderLine.findMany({ where: { shop, orderId: { in: orderIds } } }) : [];
+  const names = new Map(orders.map((o) => [o.orderId, o.orderName]));
+  const found = [...new Set([...(t.brands ?? []), ...lines.map((l) => l.vendor).filter(Boolean)])].sort((a, b) => a.localeCompare(b));
+  const contacts = found.length ? await db.supplierContact.findMany({ where: { shop, brand: { in: found } } }) : [];
+  const brands = found.map((brand) => {
+    const c = contacts.find((x) => x.brand === brand);
+    const mine = lines.filter((l) => l.vendor === brand);
+    const items = mine.map((l) => `- ${l.quantity} x ${l.title}${l.variantTitle ? ` (${l.variantTitle})` : ""}, order ${names.get(l.orderId) ?? ""}`).join("\n");
+    const orderNames = [...new Set(mine.map((l) => names.get(l.orderId)).filter(Boolean))];
+    const body = `Hello,\n\nWe have a customer query about ${orderNames.length ? `order ${orderNames.join(", ")}` : "an order"}:\n${items || "- (add the item)"}\n\nThe customer wrote: ${clip(t.subject, 120)}\n\nPlease can you look into this and let us know what you can do, and how soon.\n\nKind regards\n${actor?.name ?? "Customer Service"}\nCustomer Service CFS UK`;
+    return { brand, email: c?.email ?? "", cc: c?.cc ?? "", subject: `${orderNames.length ? `Order ${orderNames.join(", ")}` : "Customer query"} - ${brand}`, bodyText: body };
+  });
+  return { ticket: { id: t.id, number: t.number, subject: t.subject }, brands };
+}
+
+/**
+ * Raises a ticket to a supplier from a customer ticket: a second ticket (kind "supplier") linked to the first and to the same orders, whose
+ * subject carries "[Supplier ticket #N]" so the supplier's reply, when the mailbox reads it, lands on it. The message is queued as an email
+ * when email is on; otherwise it is only recorded. input = { brand, to, subject, bodyText }.
+ */
+export async function createSupplierTicket(db, enqueue, { shop, config, parentId, input, actor }) {
+  const parent = await db.supportTicket.findFirst({ where: { shop, id: parentId } });
+  if (!parent || parent.kind === "supplier") return { ok: false, error: "no_ticket" };
+  const to = emailOf(input?.to);
+  const subject = clip(input?.subject, MAX_SUBJECT).trim();
+  const bodyText = clip(input?.bodyText, MAX_TEXT).trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return { ok: false, error: "bad_email" };
+  if (!subject || !bodyText) return { ok: false, error: "bad_request" };
+  const brand = clip(input?.brand, 120).trim();
+  const now = new Date();
+  const ticket = await db.supportTicket.create({
+    data: {
+      shop, mailboxId: parent.mailboxId, threadKey: `supplier-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, subject, customerEmail: to, customerName: brand,
+      queue: parent.queue, department: parent.department, ownerId: actor?.id ?? null, ownerName: actor?.name ?? null, assignedBy: "manual", status: "pending",
+      firstMessageAt: now, lastMessageAt: now, lastStaffAt: now, brands: brand ? [brand] : [], kind: "supplier", parentId: parent.id,
+    },
+  });
+  const tagged = `[Supplier ticket #${ticket.number}] ${subject}`;
+  await db.supportTicket.update({ where: { id: ticket.id }, data: { subject: tagged } });
+  await db.supportMessage.create({ data: { shop, ticketId: ticket.id, direction: "out", fromAddr: "", toAddr: to, authorName: actor?.name ?? null, bodyText, sentAt: now } });
+  for (const o of await db.supportTicketOrder.findMany({ where: { shop, ticketId: parent.id } })) {
+    await db.supportTicketOrder.create({ data: { shop, ticketId: ticket.id, orderId: o.orderId, orderShop: o.orderShop, orderName: o.orderName, matchedBy: "supplier ticket" } });
+  }
+  const mailbox = await db.supportMailbox.findFirst({ where: { shop, id: parent.mailboxId }, select: { address: true } });
+  let sent = false;
+  if (config?.enabled && config.fromAddress) {
+    const html = `<p>${escHtml(bodyText).replace(/\n/g, "<br>")}</p>`;
+    const cc = emailOf(input?.cc);
+    const drafts = [to, ...(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cc) && cc !== to ? [cc] : [])].map((recipient) => ({
+      shop, orderId: `support-supplier-${ticket.number}`, orderName: `Supplier ticket #${ticket.number}`, templateKey: "support.supplier", templateVersion: 0, kind: "support_supplier", recipient,
+      from: `Customer Service CFS UK <${config.fromAddress}>`, replyTo: mailbox?.address ?? null, subject: tagged, html, status: "queued", actorId: actor?.id ?? null, actorName: actor?.name ?? null,
+      dedupeKey: `support-supplier:${ticket.number}:${recipient.toLowerCase()}`,
+    }));
+    await enqueue(db, drafts);
+    sent = true;
+  }
+  await event(db, shop, ticket.id, actor?.name, "created", `supplier ticket for ${brand || to}, raised from ticket #${parent.number}${sent ? "" : " (email is off: not sent)"}`);
+  await event(db, shop, parent.id, actor?.name, "supplier", `supplier ticket #${ticket.number} to ${brand || to}`);
+  await syncBrands(db, shop, parent.id);
+  return { ok: true, id: ticket.id, number: ticket.number, sent };
+}
+
 export async function ticketsForOrder(db, shop, orderId) {
   const links = await db.supportTicketOrder.findMany({ where: { shop, orderId }, select: { ticketId: true } });
   if (!links.length) return [];
   const rows = await db.supportTicket.findMany({ where: { shop, id: { in: links.map((l) => l.ticketId) } }, orderBy: { lastMessageAt: "desc" } });
   const messages = await db.supportMessage.findMany({ where: { shop, ticketId: { in: rows.map((t) => t.id) } }, orderBy: { sentAt: "asc" }, take: 200 });
   return rows.map((t) => ({
-    id: t.id, number: t.number, subject: t.subject, status: t.status, department: t.department, ownerName: t.ownerName, priority: t.priority ?? "normal", overdue: isOverdue(t),
+    id: t.id, number: t.number, subject: t.subject, status: t.status, department: t.department, ownerName: t.ownerName, priority: t.priority ?? "normal", overdue: t.kind === "supplier" ? false : isOverdue(t), kind: t.kind ?? "customer",
     messages: messages.filter((m) => m.ticketId === t.id).slice(-15).map((m) => ({ id: m.id, direction: m.direction, authorName: m.authorName, fromAddr: m.fromAddr, bodyText: m.bodyText, sentAt: m.sentAt })),
   }));
 }

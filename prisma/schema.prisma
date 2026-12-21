@@ -1027,6 +1027,8 @@ model SupportTicket {
   priority        String    @default("normal")
   assignedBy      String    @default("auto")
   brands          String[]  @default([])
+  kind            String    @default("customer") // customer | supplier (a ticket to a supplier about a customer ticket)
+  parentId        String? // for a supplier ticket: the customer ticket it was raised from
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
