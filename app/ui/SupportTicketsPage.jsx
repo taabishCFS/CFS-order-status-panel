@@ -3,7 +3,7 @@ import LegacyButton from './LegacyButton.jsx';
 import Pager from './Pager.jsx';
 import { rangeText } from './orderList';
 import { useStaff } from './useStaff';
-import { STATUS_LABEL, STATUS_TONE, TABS, ago, bulkAssign, changeTicket, createTicket, isLate, loadSupportSettings, loadTickets } from './support';
+import { STATUS_LABEL, STATUS_TONE, TABS, ago, bulkAssign, changeTicket, checkMail, createTicket, isLate, loadSupportSettings, loadTickets } from './support';
 
 const ROW = { display: 'grid', gridTemplateColumns: '0.3fr 0.5fr 2.4fr 1.4fr 1.2fr 1.1fr 0.9fr 0.9fr', gap: 12, alignItems: 'center', padding: '10px 14px', fontSize: 14 };
 const EMPTY_FORM = { mailboxId: '', customerEmail: '', customerName: '', subject: '', bodyText: '' };
@@ -37,6 +37,20 @@ export default function SupportTicketsPage() {
 
   const counts = data?.counts ?? {};
   const set = (patch) => setApplied((a) => ({ ...a, ...patch, page: 1 }));
+
+  // Refresh: read the connected mailboxes now, then reload the list, and say what happened.
+  async function refresh() {
+    setBusy('refresh');
+    setNotice(null);
+    const res = await checkMail();
+    await load();
+    setBusy(null);
+    if (!res.ok) { setNotice({ tone: 'warning', text: `The list was refreshed, but the mailboxes could not be read: ${res.message}` }); return; }
+    const b = res.body;
+    if (!b.configured) setNotice({ tone: 'info', text: 'List refreshed. Gmail is not set up on the server yet, so no mail was read.' });
+    else if (b.problems.length) setNotice({ tone: 'warning', text: `List refreshed. Problems reading mail: ${b.problems.join('; ')}` });
+    else setNotice({ tone: 'success', text: `Refreshed. ${b.mailboxes} mailbox${b.mailboxes === 1 ? '' : 'es'} checked: ${b.read} message${b.read === 1 ? '' : 's'} read, ${b.created} new ticket${b.created === 1 ? '' : 's'}.` });
+  }
 
   // Give a ticket to someone (or to nobody) straight from the list.
   async function assign(row, staffId) {
@@ -106,7 +120,7 @@ export default function SupportTicketsPage() {
             <LegacyButton tone="navy" onClick={() => set({ q: search })}>Search</LegacyButton>
             <LegacyButton tone="grey" onClick={() => { setSearch(''); setApplied(FIRST); }}>Clear</LegacyButton>
             <LegacyButton tone="green" onClick={() => setAdding((v) => !v)} disabled={!staff || undefined}>{adding ? 'Cancel' : 'Log a ticket'}</LegacyButton>
-            <LegacyButton tone="grey" onClick={load}>Refresh</LegacyButton>
+            <LegacyButton tone="grey" onClick={refresh} loading={busy === 'refresh' || undefined}>Refresh</LegacyButton>
           </s-stack>
           {adding && (
             <div style={{ border: '1px solid #dcdcdc', borderRadius: 8, padding: 14, display: 'grid', gap: 12 }}>

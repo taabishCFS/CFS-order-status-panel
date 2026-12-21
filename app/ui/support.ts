@@ -96,6 +96,7 @@ export type TicketChange =
   | { action: 'note'; text: string } | { action: 'link'; orderName: string } | { action: 'unlink'; orderId: string } | { action: 'merge'; into: string } | { action: 'priority'; priority: 'normal' | 'high' };
 export const changeTicket = (id: string, change: TicketChange, fetchFn: typeof fetch = fetch) => post(`/api/support-tickets/${encodeURIComponent(id)}`, change, fetchFn);
 export const createTicket = (t: { mailboxId: string; customerEmail: string; customerName: string; subject: string; bodyText: string }, fetchFn: typeof fetch = fetch) => post('/api/support-tickets', t, fetchFn);
+export const checkMail = (fetchFn: typeof fetch = fetch) => post('/api/support-tickets', { checkMail: true }, fetchFn);
 export const bulkAssign = (ids: string[], staffId: string, fetchFn: typeof fetch = fetch) => post('/api/support-tickets', { bulkAssign: { ids, staffId } }, fetchFn);
 export const saveTicketAlert = (alertTo: string, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { alertTo }, fetchFn);
 export const addDepartment = (d: { name: string; queue: string }, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { newDepartment: d }, fetchFn);

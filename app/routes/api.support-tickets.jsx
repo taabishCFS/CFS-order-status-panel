@@ -4,6 +4,7 @@ import { permShop } from "../staff/home-shop";
 import { can, refusal } from "../staff/permissions.server";
 import { staffFromSession } from "../staff/staff.server";
 import { authenticate } from "../shopify.server";
+import { gmailConfig, pollShop } from "../support/gmail.server";
 import { bulkAssign, createManualTicket, listTickets, parseTicketParams } from "../support/tickets.server";
 
 const json = (cors, body, status = 200) => cors(Response.json(body, { status }));
@@ -26,6 +27,13 @@ export const action = async ({ request }) => {
   { const no = await refusal(db, permShop(session), staff, "support_reply"); if (no) return json(cors, no, 403); }
   let body;
   try { body = await request.json(); } catch { return json(cors, { error: "bad_request" }, 400); }
+  if (body?.checkMail) {
+    // Refresh on the tickets page: read the connected mailboxes now instead of waiting for the timer.
+    const cfg = gmailConfig();
+    if (!cfg.ok) return json(cors, { ok: true, configured: false, read: 0, created: 0, problems: [] });
+    const results = await pollShop(await scopedDb(db, session.shop), cfg, session.shop);
+    return json(cors, { ok: true, configured: true, mailboxes: results.length, read: results.reduce((n, r) => n + (r.read ?? 0), 0), created: results.reduce((n, r) => n + (r.created ?? 0), 0), problems: results.filter((r) => !r.ok).map((r) => `${r.address}: ${r.message ?? r.error}`) });
+  }
   if (body?.bulkAssign) {
     const done = await bulkAssign(await scopedDb(db, session.shop), session.shop, body.bulkAssign.ids, body.bulkAssign.staffId, staff);
     return done.ok ? json(cors, done) : json(cors, { error: done.error }, 400);
