@@ -36,7 +36,9 @@ Legend: **DONE** = finished (with the guide version); **OPEN** = still to do. Ma
 | B11 | **DONE (v208)** Support extras: add mailboxes and departments, rename a department, merge tickets, ticket changes in the order's Activity log | Needs migration 20261242090000 |
 | B13 | **DONE (v209)** Support: query types, review tab, supplier mail skipped, postcode narrowing, brand filter, tick and assign, Flagged tab, daily overdue email, new ticket page, tickets at the end of the order page | Needs migration 20261243090000 and a timer on `/api/cron/support-overdue` |
 | B14 | **DONE (v213)** Support: Create supplier ticket (form with template and the brand's supplier address; linked ticket; own tab; email queued) | The supplier's reply joins the ticket only once the mailbox is connected (B12). Form opens inline, not as a pop-up |
-| B15 | OPEN Support: Create replacement order (RCFS) from a ticket and the order page; same lines as the old page, original's ticket trail carried across, Service Issue Report row and supplier email | Old code read: `replacementProduct_a.php` |
+| B15 | **DONE (v214), to try on a real order** Support: Create replacement order (RCFS) from a ticket and the order page; no-charge order, R-name, statuses, Service Issue rows, ticket trail | Decided 22 Dec: real Shopify order with the next Shopify number, shown as R + original; customer owes nothing |
+| B17 | OPEN Replacement order: email the supplier the replacement order form like the old page (today staff use Process Order on the new order) | |
+| B18 | OPEN Replacement order for orders of the other linked stores (read-only today) | |
 | B16 | OPEN Support: reply from the ticket and the order page, with the trail in the mailbox, per-staff signature and common reply templates | Needs the mailbox connection and the signature and replies from the admin head |
 | B12 | OPEN Support mailbox connection, replying from the app, importing old emails | Blocked on questions 12 and 17 in `questions-for-admin-head.pdf` (21 Dec) |
 

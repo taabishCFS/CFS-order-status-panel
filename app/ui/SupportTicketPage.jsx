@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import LegacyButton from './LegacyButton.jsx';
 import { orderPath } from './orderLink';
 import { useStaff } from './useStaff';
+import ReplacementOrderForm from './ReplacementOrderForm.jsx';
 import SupplierTicketForm from './SupplierTicketForm.jsx';
 import { StatusBadge } from './SupportTicketsPage.jsx';
 import { STATUS_LABEL, changeTicket, loadTicket, when } from './support';
@@ -24,6 +25,8 @@ export default function SupportTicketPage({ id }) {
   const [mergeInto, setMergeInto] = useState('');
   const [tab, setTab] = useState('replies');
   const [supplierOpen, setSupplierOpen] = useState(false);
+  const [replaceOpen, setReplaceOpen] = useState(false);
+  const [replaceOrder, setReplaceOrder] = useState('');
 
   const load = useCallback(async () => {
     const r = await loadTicket(id);
@@ -61,7 +64,7 @@ export default function SupportTicketPage({ id }) {
                 <LegacyButton tone="navy" onClick={() => act('take', { action: 'take' })} loading={busy === 'take' || undefined} disabled={!verified || undefined}>Take it</LegacyButton>
                 <LegacyButton tone="grey" disabled>Reply (comes with the mailbox)</LegacyButton>
                 {t.kind !== 'supplier' && <LegacyButton tone="navy" onClick={() => setSupplierOpen((v) => !v)} disabled={!verified || undefined}>Create supplier ticket</LegacyButton>}
-                <LegacyButton tone="grey" disabled>Create replacement order (soon)</LegacyButton>
+                {t.kind !== 'supplier' && <LegacyButton tone="navy" onClick={() => { setReplaceOpen((v) => !v); setReplaceOrder(data.orders[0]?.orderId.split('/').pop() ?? ''); }} disabled={!verified || undefined}>Create replacement order</LegacyButton>}
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap' }} role="group" aria-label="Status">
                 {PIPELINE.map((s) => (
@@ -73,6 +76,17 @@ export default function SupportTicketPage({ id }) {
               </div>
             </div>
           </s-section>
+          {replaceOpen && (
+            <div style={{ display: 'grid', gap: 10 }}>
+              {data.orders.length === 0 && <s-banner tone="warning">Link the order to this ticket first (Link an order, below), then create the replacement.</s-banner>}
+              {data.orders.length > 1 && (
+                <s-select label="Replace items of which order?" value={replaceOrder} onChange={(e) => setReplaceOrder(e.currentTarget.value)}>
+                  {data.orders.map((o) => <s-option key={o.orderId} value={o.orderId.split('/').pop()}>{o.orderName}</s-option>)}
+                </s-select>
+              )}
+              {replaceOrder && <ReplacementOrderForm key={replaceOrder} orderNumber={replaceOrder} ticketId={id} verified={verified} onCancel={() => setReplaceOpen(false)} onCreated={(r) => { setReplaceOpen(false); setNotice({ tone: r.warnings.length ? 'warning' : 'success', text: `Replacement order ${r.name} created with ${r.issues} Service Issue row${r.issues === 1 ? '' : 's'}.${r.warnings.map((w) => ` ${w}`).join('')}` }); load(); }} />}
+            </div>
+          )}
           {supplierOpen && <SupplierTicketForm ticketId={id} verified={verified} onCancel={() => setSupplierOpen(false)} onCreated={(r) => { setSupplierOpen(false); setNotice({ tone: r.sent ? 'success' : 'warning', text: r.sent ? `Supplier ticket #${r.number} created and the email queued.` : `Supplier ticket #${r.number} created. Email is off, so nothing was sent.` }); load(); }} />}
           {t.kind === 'supplier' && data.related.parent && <s-banner tone="info">Supplier ticket raised from <s-link href={`/support/${data.related.parent.id}`}>ticket #{data.related.parent.number}</s-link>. The supplier's replies appear in the conversation once the mailbox is connected.</s-banner>}
           {data.related.suppliers.length > 0 && (

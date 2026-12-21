@@ -46,7 +46,8 @@ export function mapOrder(shop, o) {
   const order = {
     shop,
     orderId: o.id,
-    name: o.name,
+    // A replacement order (made from an order's page) is tagged replacement-name:RCFS1052 and shows under that name, like the old system.
+    name: tagValue(tags, "replacement-name") ?? o.name,
     createdAt,
     cancelledAt: o.cancelledAt ? new Date(o.cancelledAt) : null,
     shopifyUpdatedAt: new Date(o.updatedAt),

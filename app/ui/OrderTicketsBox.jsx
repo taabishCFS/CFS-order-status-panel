@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import LegacyButton from './LegacyButton.jsx';
+import ReplacementOrderForm from './ReplacementOrderForm.jsx';
 import SupplierTicketForm from './SupplierTicketForm.jsx';
 import { StatusBadge } from './SupportTicketsPage.jsx';
 import { useStaff } from './useStaff';
@@ -56,12 +57,23 @@ function NewTicket({ orderName, email, customerName, onCreated }) {
 // The support tickets about this order, with their conversation, at the end of the order page so any staff member can read the whole history.
 export default function OrderTicketsBox({ id, orderName, email, customerName }) {
   const staff = useStaff();
+  const [replacing, setReplacing] = useState(false);
+  const [made, setMade] = useState(null);
   const [supplierFor, setSupplierFor] = useState(null);
   const [tickets, setTickets] = useState(null);
   const [failed, setFailed] = useState(null);
   const load = useCallback(() => loadOrderTickets(id).then((r) => { if (r.ok) { setTickets(r.data.tickets); setFailed(null); } else setFailed(r.message); }), [id]);
   useEffect(() => { load(); }, [load]);
-  const add = <NewTicket orderName={orderName} email={email} customerName={customerName} onCreated={load} />;
+  const add = (
+    <div style={{ display: 'grid', gap: 10 }}>
+      <div style={{ display: 'grid', gap: 10 }}>
+        <NewTicket orderName={orderName} email={email} customerName={customerName} onCreated={load} />
+        <div><LegacyButton tone="navy" onClick={() => setReplacing((v) => !v)} disabled={!staff || undefined}>{replacing ? 'Cancel replacement' : 'Create replacement order'}</LegacyButton></div>
+      </div>
+      {made && <s-banner tone={made.warnings.length ? 'warning' : 'success'} dismissible onDismiss={() => setMade(null)}>Replacement order {made.name} created with {made.issues} Service Issue row{made.issues === 1 ? '' : 's'}.{made.warnings.map((w) => ` ${w}`).join('')}</s-banner>}
+      {replacing && <ReplacementOrderForm orderNumber={id} verified={Boolean(staff)} onCancel={() => setReplacing(false)} onCreated={(r) => { setReplacing(false); setMade(r); load(); }} />}
+    </div>
+  );
   if (failed) return <s-section heading="Support tickets"><s-banner tone="warning">Could not load the support tickets: {failed}</s-banner></s-section>;
   if (tickets === null) return <s-section heading="Support tickets"><s-text color="subdued">Loading...</s-text></s-section>;
   if (tickets.length === 0) return <s-section heading="Support tickets (0)"><s-stack gap="base"><s-text color="subdued">No support tickets about this order yet.</s-text>{add}</s-stack></s-section>;
