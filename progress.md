@@ -820,3 +820,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Faster mail reading (2026-12-22):** mailboxes polled in parallel, messages fetched 10 at a time, promotions/social/forums excluded in the Gmail query.
 
 - **Ticket link fix + not-a-ticket (2026-12-22):** route renamed _staff.support._index.jsx (it was the parent of support.$id with no Outlet, so a ticket click only scrolled the list to the top). Stock-list subjects and supplier-brand senders skipped; 'Not a ticket: block sender' button (list bulk + ticket page) adds a sender rule and closes its tickets.
+
+- **People pills (2026-12-23, guide v220):** listTickets returns `people` [{staffId,name,open,flagged}] + Unassigned; pills on Support tickets filter by owner; Flagged tab shows flagged counts. DB: ShopSetting.ticketAlertTo is null, so the daily overdue digest has no recipient yet.

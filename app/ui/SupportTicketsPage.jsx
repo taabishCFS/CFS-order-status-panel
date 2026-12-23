@@ -108,6 +108,21 @@ export default function SupportTicketsPage() {
               </button>
             ))}
           </div>
+          {data?.people?.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+              <span style={{ fontSize: 13, color: '#52606d' }}>{applied.tab === 'flagged' ? 'Flagged by person:' : 'Open tickets by person:'}</span>
+              {data.people.map((p) => {
+                const n = applied.tab === 'flagged' ? p.flagged : p.open;
+                const key = p.staffId ?? 'none';
+                const on = applied.owner === key;
+                return (
+                  <button key={key} type="button" onClick={() => set({ owner: on ? '' : key })} style={{ cursor: 'pointer', border: '1px solid #c9ced6', borderRadius: 999, padding: '4px 12px', fontSize: 13, fontWeight: 600, color: on ? '#fff' : n ? '#2f3b4a' : '#8a94a0', background: on ? '#2f4560' : '#fff' }}>
+                    {p.name} <span style={{ opacity: 0.8 }}>{n}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 12, alignItems: 'end' }}>
             <s-select label="Queue" value={applied.queue} onChange={(e) => set({ queue: e.currentTarget.value })}>
               <s-option value="">Support and sales</s-option><s-option value="support">Support</s-option><s-option value="sales">Sales enquiries</s-option>

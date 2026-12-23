@@ -116,3 +116,11 @@ describe("mail that is not a customer", () => {
     expect(await ingestMessage(db, SHOP, mail({ threadKey: "e", externalId: "e", from: "x@shop.com", subject: "Again", bodyText: "z" }))).toEqual({ ok: true, skipped: "blocked_by_rule" });
   });
 });
+
+describe("tickets per person", () => {
+  it("counts open tickets and flagged tickets for each person, with an Unassigned pill", async () => {
+    const r = await listTickets(db, SHOP, parseTicketParams(new URLSearchParams("")), actor, { manager: true });
+    expect(r.people.at(-1)).toMatchObject({ staffId: null, name: "Unassigned" });
+    expect(r.people.every((p) => Number.isInteger(p.open) && Number.isInteger(p.flagged))).toBe(true);
+  });
+});

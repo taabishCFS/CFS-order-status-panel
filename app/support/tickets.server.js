@@ -277,7 +277,13 @@ export async function listTickets(db, shop, params, staff, { manager = false } =
   counts.supplier = await db.supportTicket.count({ where: { shop, kind: "supplier", status: { in: ["new", "open", "pending", "resolved"] } } });
   const [departments, members, withBrands] = await Promise.all([db.supportDepartment.findMany({ where: { shop, active: true }, orderBy: { name: "asc" } }), listPeople(db, shop), db.supportTicket.findMany({ where: { shop, mergedIntoId: null, kind: { not: "supplier" } }, select: { brands: true }, take: 2000 })]);
   const brands = [...new Set(withBrands.flatMap((t) => t.brands ?? []))].sort((a, b) => a.localeCompare(b));
-  return { rows: found.map(rowOf), total, page, pageCount, ps: params.ps, counts, departments: departments.map((d) => ({ name: d.name, queue: d.queue })), staff: members, brands, manager };
+  // Tickets per person: still open (every tab) and flagged (managers only). ownerId null = nobody.
+  const openBy = await db.supportTicket.groupBy({ by: ["ownerId"], where: { ...base, mergedIntoId: null, status: { in: ACTIVE } }, _count: { _all: true } });
+  const lateBy = new Map();
+  for (const t of late) lateBy.set(t.ownerId ?? null, (lateBy.get(t.ownerId ?? null) ?? 0) + 1);
+  const people = members.map((m) => ({ staffId: m.staffId, name: m.name, open: openBy.find((g) => g.ownerId === m.staffId)?._count._all ?? 0, flagged: lateBy.get(m.staffId) ?? 0 }));
+  people.push({ staffId: null, name: "Unassigned", open: openBy.find((g) => g.ownerId == null)?._count._all ?? 0, flagged: lateBy.get(null) ?? 0 });
+  return { rows: found.map(rowOf), total, page, pageCount, ps: params.ps, counts, people, departments: departments.map((d) => ({ name: d.name, queue: d.queue })), staff: members, brands, manager };
 }
 
 export async function listPeople(db, shop) {
