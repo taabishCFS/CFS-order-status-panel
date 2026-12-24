@@ -39,7 +39,6 @@ export default function LoginActivityPage() {
 
   return (
     <s-page inlineSize="large" heading="Admin Login Activity">
-      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       {error && <s-banner tone="critical" heading="Could not load the login activity">{error}</s-banner>}
       <s-section>
         <s-stack gap="base">

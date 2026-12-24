@@ -57,6 +57,7 @@ Legend: **DONE** = finished (with the guide version); **OPEN** = still to do. Ma
 | C8 | Which statuses send an email automatically, and who may send bulk email | Q18, Q23 |
 | C9 | Revolut: whether still used; Online Order / Store Order list: what it is for | Staff |
 | C10 | Real VAT rule on configuration price-difference lines | Accounts team |
+| C11 | **OPEN, parked 24 Dec** Furdeco and FedEx tracking: a Furdeco delivery tracking page (consignment, stage, route and drop, ETA, hourly updates, Cancel booking), a FedEx tracking page, and a tracking panel on the order page (Tracking No., Furdeco stages, Track / Refresh, Weight & Details, Book with Furdeco, Cancel Furdeco booking, depot email, activity log). Our Tracking section only saves a courier number and emails it; the old code we hold has only the manual TNT number | The new PHP code for these pages and the Furdeco API details (docs, keys go only in Render's Environment tab); a FedEx tracking screenshot and FedEx API keys; where consignment numbers come from |
 
 ## D. Bigger projects, not started
 

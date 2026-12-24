@@ -52,7 +52,6 @@ export default function DamageItemsPage() {
 
   return (
     <s-page inlineSize="large" heading="Damage Item(s)">
-      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="primary-action" loading={(loading && busy === 'refresh') || undefined} onClick={async () => { setBusy('refresh'); try { await load(); } finally { setBusy(null); } }}>Refresh</s-button>
       {error && <s-banner tone="critical" heading="Could not load the list">{error}</s-banner>}
       {notice && <s-banner tone={notice.tone} dismissible onDismiss={() => setNotice(null)}>{notice.text}</s-banner>}

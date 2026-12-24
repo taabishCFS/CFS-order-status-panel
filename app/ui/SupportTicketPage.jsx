@@ -62,7 +62,6 @@ export default function SupportTicketPage({ id }) {
   const replies = data ? data.messages.filter((m) => m.direction !== 'note') : [];
   return (
     <s-page inlineSize="large" heading={t ? `Ticket #${t.number}` : 'Ticket'}>
-      <s-button slot="secondary-actions" href="/support">All tickets</s-button>
       {error && <s-banner tone="critical" heading="Could not load the ticket">{error}</s-banner>}
       {notice && <s-banner tone={notice.tone} dismissible onDismiss={() => setNotice(null)}>{notice.text}</s-banner>}
       {!verified && staff !== undefined && <s-banner tone="warning">Shopify did not say who is signed in, so changes are switched off.</s-banner>}

@@ -30,7 +30,6 @@ export default function PermissionsPage() {
   const me = data?.me;
   return (
     <s-page inlineSize="large" heading="Permissions">
-      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       {error && <s-banner tone="critical" heading="Could not load permissions">{error}</s-banner>}
       {notice && <s-banner tone={notice.tone} dismissible onDismiss={() => setNotice(null)}>{notice.text}</s-banner>}
       {me && !me.restricted && <s-banner tone="warning" heading="Nobody is restricted yet">Everyone can do everything. Tick Manage permissions for the people who should run this page; from then on each person can only do what is ticked for them. Tick it for yourself first.</s-banner>}

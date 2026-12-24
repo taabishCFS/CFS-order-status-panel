@@ -9,7 +9,7 @@ const ORDER = ['Orders', 'Stock', 'Delivery', 'Accounts', 'Downloads', 'Support'
 const GROUPS = ORDER.map((h) => DASHBOARD_GROUPS.find((g) => g.heading === h)).filter(Boolean);
 
 const CSS = `
-.cfs-menu { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; padding: 6px 12px; background: #fff; border-bottom: 1px solid #dde3ea; font-size: 14px; }
+.cfs-menu { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; padding: 6px 12px; background: #fff; border-bottom: 1px solid #dde3ea; font-size: 14px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
 .cfs-menu a, .cfs-menu button.cfs-top { font: inherit; font-weight: 600; color: #1f2933; text-decoration: none; background: none; border: 0; border-radius: 6px; padding: 8px 11px; cursor: pointer; }
 .cfs-menu a:hover, .cfs-menu button.cfs-top:hover, .cfs-menu .cfs-drop.open > button.cfs-top { background: #eef2f7; }
 .cfs-menu .cfs-drop { position: relative; }

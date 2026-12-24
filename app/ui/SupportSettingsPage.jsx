@@ -69,7 +69,6 @@ export default function SupportSettingsPage() {
   const verified = Boolean(staff);
   return (
     <s-page inlineSize="large" heading="Support settings">
-      <s-button slot="secondary-actions" href="/support">Support tickets</s-button>
       {error && <s-banner tone="critical" heading="Could not load the settings">{error}</s-banner>}
       <s-section heading="Unanswered tickets">
         <s-stack gap="base">

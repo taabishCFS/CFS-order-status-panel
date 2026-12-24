@@ -184,7 +184,6 @@ export default function ServiceIssuesPage({ byVendor, imagesOnly }) {
 
   return (
     <s-page inlineSize="large" heading={`Service Issue Report${byVendor ? ' By Vendor' : imagesOnly ? ' Images' : ''}`}>
-      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="primary-action" loading={(loading && busy === 'refresh') || undefined} onClick={async () => { setBusy('refresh'); try { await load(); } finally { setBusy(null); } }}>Refresh</s-button>
       {error && <s-banner tone="critical" heading="Could not load the list">{error}</s-banner>}
       {notice && (

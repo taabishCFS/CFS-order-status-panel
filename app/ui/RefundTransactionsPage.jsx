@@ -48,7 +48,6 @@ export default function RefundTransactionsPage() {
 
   return (
     <s-page inlineSize="large" heading="Refund Transactions">
-      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       {error && <s-banner tone="critical" heading="Could not load the report">{error}</s-banner>}
       {notice && <s-banner tone="warning" dismissible onDismiss={() => setNotice(null)}>{notice}</s-banner>}
       {data?.capped && <s-banner tone="warning">Only the newest 5,000 refunds in these dates are shown. Choose fewer dates.</s-banner>}

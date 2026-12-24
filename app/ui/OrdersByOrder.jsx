@@ -79,11 +79,7 @@ export default function OrdersByOrder() {
 
   return (
     <s-page heading="Orders" inlineSize="large">
-      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
-      <s-button slot="secondary-actions" href="/orders-by-brand">Orders by Brand</s-button>
-      <s-button slot="secondary-actions" href="/refunds">Refund Orders List</s-button>
       <s-button slot="secondary-actions" href="/reports">Reports</s-button>
-      <s-button slot="secondary-actions" href="/email-templates">Email templates</s-button>
       <s-button slot="secondary-actions" onClick={refreshOrderData} loading={refreshing || undefined}>Refresh order data</s-button>
       <s-button slot="primary-action" onClick={async () => { setRefreshClicked(true); try { await load(); } finally { setRefreshClicked(false); } }} loading={(loading && refreshClicked) || undefined}>Refresh</s-button>
 

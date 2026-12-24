@@ -56,8 +56,6 @@ export default function ServiceIssueOrdersPage() {
 
   return (
     <s-page inlineSize="large" heading="Service Issue Orders">
-      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
-      <s-button slot="secondary-actions" href="/service-issues">Service Issue Report</s-button>
       <s-button slot="primary-action" loading={(loading && busy === 'refresh') || undefined} onClick={async () => { setBusy('refresh'); try { await load(); } finally { setBusy(null); } }}>Refresh</s-button>
       {error && <s-banner tone="critical" heading="Could not load the list">{error}</s-banner>}
       {notice && (

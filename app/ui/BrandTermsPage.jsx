@@ -114,9 +114,7 @@ export default function BrandTermsPage() {
 
   return (
     <s-page inlineSize="large" heading="Brand terms">
-      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" href="/reports">Reports</s-button>
-      <s-button slot="secondary-actions" href="/">Orders</s-button>
 
       {error && <s-banner tone="critical" heading="Could not load the brands">{error}</s-banner>}
       {staff === null && <s-banner tone="warning">Changing brand terms needs a verified Shopify staff sign-in.</s-banner>}

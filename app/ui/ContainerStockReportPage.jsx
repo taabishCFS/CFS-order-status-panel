@@ -51,7 +51,6 @@ export default function ContainerStockReportPage() {
 
   return (
     <s-page inlineSize="large" heading="Container Stock Report">
-      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       {error && <s-banner tone="critical" heading="Could not load the report">{error}</s-banner>}
       {notice && <s-banner tone="warning" dismissible onDismiss={() => setNotice(null)}>{notice}</s-banner>}
       <s-section>

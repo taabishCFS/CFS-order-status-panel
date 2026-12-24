@@ -79,8 +79,6 @@ export default function SuppliersPage() {
   const view = pageOf(shown, page, PAGE_SIZE);
   return (
     <s-page inlineSize="large" heading="Suppliers">
-      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
-      <s-button slot="secondary-actions" href="/supplier-chaseup">Supplier Chaseup</s-button>
       {error && <s-banner tone="critical" heading="Could not load suppliers">{error}</s-banner>}
       {staff === null && <s-banner tone="warning">Changing suppliers needs a verified Shopify staff sign-in.</s-banner>}
       {notice && <s-banner tone={notice.tone} dismissible onDismiss={() => setNotice(null)}>{notice.text}</s-banner>}

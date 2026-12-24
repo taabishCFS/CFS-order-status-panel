@@ -55,7 +55,6 @@ export default function SupportReportsPage() {
   const s = data?.summary;
   return (
     <s-page inlineSize="large" heading="Support reports">
-      <s-button slot="secondary-actions" href="/support">Support tickets</s-button>
       {error && <s-banner tone="critical" heading="Could not load the report">{error}</s-banner>}
       <s-section>
         <s-stack gap="base">

@@ -140,11 +140,7 @@ export default function OrdersByBrand({ initialStatusId = null, title = null }) 
 
   return (
     <s-page inlineSize="large" heading={title ? `${title} : (${summary.lines})` : lineTitle(applied.brand, summary.lines)}>
-      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
-      <s-button slot="secondary-actions" href="/">By Order</s-button>
-      <s-button slot="secondary-actions" href="/refunds">Refund Orders List</s-button>
       <s-button slot="secondary-actions" href="/reports">Reports</s-button>
-      <s-button slot="secondary-actions" href="/email-templates">Email templates</s-button>
       <s-button slot="primary-action" onClick={async () => { setRefreshClicked(true); try { await load(); } finally { setRefreshClicked(false); } }} loading={(loading && refreshClicked) || undefined}>Refresh</s-button>
 
       {error && <s-banner tone="critical" heading="Could not load lines">{error}</s-banner>}

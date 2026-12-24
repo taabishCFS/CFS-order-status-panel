@@ -131,9 +131,6 @@ export default function ContainersPage() {
 
   return (
     <s-page heading="Container Items" inlineSize="large">
-      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
-      <s-button slot="secondary-actions" href="/stock">Stock</s-button>
-      <s-button slot="secondary-actions" href="/">Orders</s-button>
 
       {error && <s-banner tone="critical" heading="Could not load the containers">{error}</s-banner>}
       {staff === null && <s-banner tone="warning">Changing container stock needs a verified Shopify staff sign-in.</s-banner>}

@@ -101,7 +101,6 @@ export default function FeedbackCallingPage() {
 
   return (
     <s-page inlineSize="large" heading={`Feedback Calling${data ? ` : (${data.total})` : ''}`}>
-      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" onClick={() => setShowCallers((v) => !v)}>{showCallers ? 'Hide callers' : 'Callers'}</s-button>
       <s-button slot="primary-action" loading={(loading && busy === 'refresh') || undefined} onClick={async () => { setBusy('refresh'); try { await load(); } finally { setBusy(null); } }}>Refresh</s-button>
       {error && <s-banner tone="critical" heading="Could not load the list">{error}</s-banner>}

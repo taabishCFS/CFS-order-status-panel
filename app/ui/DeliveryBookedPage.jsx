@@ -121,8 +121,6 @@ export default function DeliveryBookedPage() {
 
   return (
     <s-page inlineSize="large" heading="Delivery Booked">
-      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
-      <s-button slot="secondary-actions" href="/book-delivery">Book Delivery</s-button>
       <s-button slot="primary-action" onClick={async () => { setRefreshClicked(true); try { await load(); } finally { setRefreshClicked(false); } }} loading={(loading && refreshClicked) || undefined}>Refresh</s-button>
       {error && <s-banner tone="critical" heading="Could not load the bookings">{error}</s-banner>}
       {staff === null && <s-banner tone="warning">Changing deliveries needs a verified Shopify staff sign-in.</s-banner>}

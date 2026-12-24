@@ -9,7 +9,6 @@ export default function PowerBiPage() {
 
   return (
     <s-page heading="Power BI Analytics" inlineSize="large">
-      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" href={report.url} target="_blank">Open in Power BI</s-button>
       <s-section>
         <s-select label="Report" value={report.name} onChange={(e) => setParams({ report: e.currentTarget.value }, { replace: true })}>

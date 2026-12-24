@@ -73,7 +73,6 @@ export default function CreditNotesPage() {
 
   return (
     <s-page inlineSize="large" heading="Credit Note">
-      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="primary-action" loading={(loading && busy === 'refresh') || undefined} onClick={async () => { setBusy('refresh'); try { await load(); } finally { setBusy(null); } }}>Refresh</s-button>
       {error && <s-banner tone="critical" heading="Could not load the list">{error}</s-banner>}
       {data?.costLookup === 'unavailable' && <s-banner tone="warning">Shopify could not be reached, so Unit Cost is blank. Press Refresh to try again.</s-banner>}

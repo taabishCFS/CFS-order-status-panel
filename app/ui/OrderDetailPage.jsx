@@ -141,7 +141,6 @@ export default function OrderDetailPage({ id, store = null, storeName = null }) 
     return (
       <s-page inlineSize="large" heading="Order">
         <s-link href="/">← Orders</s-link>
-        <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
         {notice && <s-banner tone={notice.tone} heading="Could not load this order">{notice.text}</s-banner>}
         {loading && <s-spinner accessibilityLabel="Loading order" />}
       </s-page>
@@ -220,8 +219,6 @@ export default function OrderDetailPage({ id, store = null, storeName = null }) 
   return (
     <s-page inlineSize="large">
       <style>{LAYOUT_CSS}</style>
-      <s-button slot="secondary-actions" href="/">Orders</s-button>
-      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       {!foreign && <s-button slot="secondary-actions" href={`shopify://admin/orders/${id}`}>Open in Shopify</s-button>}
       <s-button slot="primary-action" onClick={async () => { setRefreshClicked(true); try { await reload(); } finally { setRefreshClicked(false); } }} loading={(loading && refreshClicked) || undefined}>Refresh</s-button>
 

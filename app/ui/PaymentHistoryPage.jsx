@@ -47,8 +47,6 @@ export default function PaymentHistoryPage() {
 
   return (
     <s-page inlineSize="large" heading="Payment History">
-      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
-      <s-button slot="secondary-actions" href="/balance-pending">Balance Pending</s-button>
       <s-button slot="primary-action" onClick={() => { setPressed('refresh'); load(); }} loading={busy('refresh')}>Refresh</s-button>
       {error && <s-banner tone="critical" heading="Could not load the payments">{error}</s-banner>}
 

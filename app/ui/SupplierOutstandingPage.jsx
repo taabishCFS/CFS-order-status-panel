@@ -47,7 +47,6 @@ export default function SupplierOutstandingPage() {
 
   return (
     <s-page inlineSize="large" heading="Supplier Outstanding Summary">
-      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       {error && <s-banner tone="critical" heading="Could not load the report">{error}</s-banner>}
       {notice && <s-banner tone="warning" dismissible onDismiss={() => setNotice(null)}>{notice}</s-banner>}
       {data?.costLookup === 'unavailable' && <s-banner tone="warning">Shopify costs could not be read just now, so lines show no cost and are left out of the totals. Refresh in a moment.</s-banner>}

@@ -51,7 +51,6 @@ export default function ClearanceItemsPage() {
 
   return (
     <s-page inlineSize="large" heading={`Clearance Items : ${heading}`}>
-      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="primary-action" loading={(loading && busy === 'refresh') || undefined} onClick={async () => { setBusy('refresh'); try { await load(); } finally { setBusy(null); } }}>Refresh</s-button>
       {error && <s-banner tone="critical" heading="Could not load the list">{error}</s-banner>}
       {data?.capped && <s-banner tone="warning">Only the first 5,000 items are shown. Pick a brand or a status.</s-banner>}

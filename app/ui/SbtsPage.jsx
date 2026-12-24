@@ -97,9 +97,6 @@ export default function SbtsPage() {
 
   return (
     <s-page inlineSize="large" heading="SBTS/ Display Items">
-      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
-      <s-button slot="secondary-actions" href="/stock">Stock</s-button>
-      <s-button slot="secondary-actions" href="/">Orders</s-button>
 
       {error && <s-banner tone="critical" heading="Could not load the list">{error}</s-banner>}
       {staff === null && <s-banner tone="warning">Changing this list needs a verified Shopify staff sign-in.</s-banner>}

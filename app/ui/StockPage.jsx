@@ -167,8 +167,6 @@ export default function StockPage() {
 
   return (
     <s-page heading="Free Stock" inlineSize="large">
-      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
-      <s-button slot="secondary-actions" href="/">Orders</s-button>
 
       {error && <s-banner tone="critical" heading="Could not load the stock">{error}</s-banner>}
       {staff === null && <s-banner tone="warning">Changing stock needs a verified Shopify staff sign-in.</s-banner>}

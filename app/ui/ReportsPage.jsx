@@ -35,12 +35,7 @@ export default function ReportsPage() {
 
   return (
     <s-page inlineSize="large" heading={only ? only.title : 'Reports'}>
-      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       {only && <s-button slot="secondary-actions" href="/reports">All reports</s-button>}
-      <s-button slot="secondary-actions" href="/">Orders</s-button>
-      <s-button slot="secondary-actions" href="/orders-by-brand">Orders by Brand</s-button>
-      <s-button slot="secondary-actions" href="/refunds">Refund Orders List</s-button>
-      <s-button slot="secondary-actions" href="/brand-terms">Brand terms</s-button>
 
       {staff === null && <s-banner tone="warning">Downloading reports needs a verified Shopify staff sign-in.</s-banner>}
       {notice && (

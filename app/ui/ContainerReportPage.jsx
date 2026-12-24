@@ -48,7 +48,6 @@ export default function ContainerReportPage() {
 
   return (
     <s-page inlineSize="large" heading="Container by Vendor">
-      <s-button slot="secondary-actions" href="/containers">Container Items</s-button>
       <style>{CSS}</style>
       <div className="cfs-cr">
         <form className="cfs-cr-panel" onSubmit={download}>

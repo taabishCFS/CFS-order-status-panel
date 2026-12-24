@@ -44,7 +44,6 @@ export default function SupplierSalesPage() {
 
   return (
     <s-page inlineSize="large" heading="Supplier Sales Summary">
-      <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="primary-action" onClick={() => { setBusy('refresh'); load(); }} loading={busy === 'refresh' || undefined}>Refresh</s-button>
       {error && <s-banner tone="critical" heading="Could not load the report">{error}</s-banner>}
       {notice && <s-banner tone="warning" dismissible onDismiss={() => setNotice(null)}>{notice}</s-banner>}
