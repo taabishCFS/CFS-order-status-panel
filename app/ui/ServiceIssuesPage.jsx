@@ -82,7 +82,9 @@ const BLANK = () => ({ raisedDate: ukToday(), status: 'Open' });
 
 // Service Issue Report (old Order menu; also the old "Images" and "By Vendor" pages): the staff-kept log of service issues.
 // `byVendor` is the old Service Issue Report By Vendor page: the same list, read for the vendor view, without Add New.
-export default function ServiceIssuesPage({ byVendor }) {
+// `imagesOnly` is the old Service Issue Report Images page: the same list read-only with the pictures, no Vendor list or column.
+export default function ServiceIssuesPage({ byVendor, imagesOnly }) {
+  const readOnly = Boolean(byVendor || imagesOnly);
   const empty = { from: '', to: '', brand: '', takenBy: '', vendor: '', status: '', q: '', page: 1, all: false };
   const [query, setQuery] = useState(empty);
   const [draft, setDraft] = useState({ from: '', to: '', q: '' });
@@ -181,7 +183,7 @@ export default function ServiceIssuesPage({ byVendor }) {
   );
 
   return (
-    <s-page inlineSize="large" heading={`Service Issue Report${byVendor ? ' By Vendor' : ''}`}>
+    <s-page inlineSize="large" heading={`Service Issue Report${byVendor ? ' By Vendor' : imagesOnly ? ' Images' : ''}`}>
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="primary-action" loading={(loading && busy === 'refresh') || undefined} onClick={async () => { setBusy('refresh'); try { await load(); } finally { setBusy(null); } }}>Refresh</s-button>
       {error && <s-banner tone="critical" heading="Could not load the list">{error}</s-banner>}
@@ -257,7 +259,7 @@ export default function ServiceIssuesPage({ byVendor }) {
         <input type="search" placeholder="Search order no, brand, item..." aria-label="Search" value={draft.q} onChange={(e) => { const v = e.target.value; setDraft((d) => ({ ...d, q: v })); }} onKeyDown={(e) => { if (e.key === 'Enter') search(); }} />
         <LegacyButton tone="navy" onClick={search}>Search</LegacyButton>
         <span style={{ flex: '1 1 auto' }} />
-        {!byVendor && <LegacyButton tone="navy" onClick={() => setAdding((v) => !v)}>{adding ? 'Close Add New' : 'Add New'}</LegacyButton>}
+        {!readOnly && <LegacyButton tone="navy" onClick={() => setAdding((v) => !v)}>{adding ? 'Close Add New' : 'Add New'}</LegacyButton>}
         <LegacyButton tone="green" loading={busy === 'csv' || undefined} onClick={csv}>{picked.length ? `Download CSV (${picked.length} ticked)` : 'Download CSV'}</LegacyButton>
       </div>
 
@@ -275,7 +277,7 @@ export default function ServiceIssuesPage({ byVendor }) {
       </div>
 
       {data && rows.length === 0 ? (
-        <EmptyState title="No service issues" hint={byVendor ? 'Change the filters or press Reset.' : 'Press Add New to log one, or change the filters.'} />
+        <EmptyState title="No service issues" hint={readOnly ? 'Change the filters or press Reset.' : 'Press Add New to log one, or change the filters.'} />
       ) : (
         <div className="lr-wrap">
           <table className="lr-tbl">
@@ -292,17 +294,17 @@ export default function ServiceIssuesPage({ byVendor }) {
                 <tr key={r.id}>
                   <td className="lr-id">
                     <input type="checkbox" aria-label={`Tick issue ${r.id}`} checked={picked.includes(r.id)} onChange={() => toggle(r.id)} /><br />{r.id}
-                    {!byVendor && r.orderId && <><br /><s-link href={orderUrl(r.orderId)}>Order</s-link><OrderTab gid={r.orderId} /></>}
+                    {!readOnly && r.orderId && <><br /><s-link href={orderUrl(r.orderId)}>Order</s-link><OrderTab gid={r.orderId} /></>}
                   </td>
                   {COLUMNS.map(([field, heading, kind, width]) => (
-                    <td key={field} style={byVendor ? undefined : { padding: 6 }}>
-                      {byVendor ? <ReadCell row={r} field={field} kind={kind} /> : <Cell row={r} field={field} heading={heading} kind={kind} width={width} busy={busy} onSave={saveField} />}
+                    <td key={field} style={readOnly ? undefined : { padding: 6 }}>
+                      {readOnly ? <ReadCell row={r} field={field} kind={kind} /> : <Cell row={r} field={field} heading={heading} kind={kind} width={width} busy={busy} onSave={saveField} />}
                     </td>
                   ))}
                   {byVendor && <td>{r.vendor ? <span className="lr-pill vendor">{r.vendor}</span> : <span className="lr-none">—</span>}</td>}
                   <td>
                     <Thumbs photos={r.photos} />
-                    {!byVendor && <div style={{ marginTop: 6 }}><LegacyButton tone={photosFor === r.id ? 'navy' : 'grey'} onClick={() => { const open = photosFor !== r.id; setPhotosFor(open ? r.id : null); if (open) window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{`Photos (${r.photos.length})`}</LegacyButton></div>}
+                    {!readOnly && <div style={{ marginTop: 6 }}><LegacyButton tone={photosFor === r.id ? 'navy' : 'grey'} onClick={() => { const open = photosFor !== r.id; setPhotosFor(open ? r.id : null); if (open) window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{`Photos (${r.photos.length})`}</LegacyButton></div>}
                   </td>
                 </tr>
               ))}

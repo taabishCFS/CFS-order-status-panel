@@ -48,7 +48,7 @@ This guide shows you, step by step, how to use the new order screens in Shopify.
 | 49 | Payment History (every payment and refund taken, newest first, date filter) | Ready |
 | 50 | Returned Items (every cancelled item with its reason; mark what was done with the goods) | Ready |
 | 51 | Feedback Calling (completed orders to phone for a review: caller, call status, remarks, rating) | Ready |
-| 52 | Service Issue Report (staff log of service issues with photos; replaces the old Report, Images and By Vendor pages) | Ready |
+| 52 | Service Issue Report, Report Images and Report By Vendor (staff log of service issues with photos; the old Report, Images and By Vendor pages) | Ready |
 | 53 | Service Issue Orders (items of replacement and Service Issue orders with how long they took; the old Service Issue (Sameer)) | Ready |
 | 54 | Paypal Orders (PayPal orders in a date range grouped by status, with totals; any payment method) | Ready |
 | 55 | Clearance Ordered Items (ordered items with Clearance in the name, by brand / store orders and status, CSV with cost) | Ready |
@@ -168,7 +168,7 @@ Open **Feedback Calling** on the Dashboard (Orders group). It lists the orders w
 **Good to know:** the app keeps the completed day from now on. Orders completed before this page was added show **Not known** and appear whatever dates you pick (as on the old page) until the order next changes or **Refresh order data** is pressed on the Orders page.
 
 ### Service Issue Report
-Open **Service Issue Report** on the Dashboard (Orders group). It is the log of service issues that staff keep by hand, like the old Service Issue Report page. The old **Service Issue Report Images** page is part of this one page. The old **Service Issue Report By Vendor** page is **Service Issue Report By Vendor** on the Dashboard: the same list read-only (no Add New, no typing in the table), with a **Vendor** list at the top and a **Vendor** column.
+Open **Service Issue Report** on the Dashboard (Orders group). It is the log of service issues that staff keep by hand, like the old Service Issue Report page. The old **Service Issue Report Images** page is **Service Issue Report Images** on the Dashboard: the same list read-only with the photos as pictures (no Add New, no typing, no Vendor list). The old **Service Issue Report By Vendor** page is **Service Issue Report By Vendor** on the Dashboard: the same list read-only (no Add New, no typing in the table), with a **Vendor** list at the top and a **Vendor** column.
 
 Both pages now look like the old CFS pages: a title, a box with the record count and page buttons, a box with the search, **ADD NEW** and **DOWNLOAD CSV**, a box with the date range and the **Brand**, **User** and **Status** lists, then one wide table (scroll sideways for the later columns). The last column, **Images**, shows the photos as small pictures; click one to open it full size.
 
@@ -183,7 +183,7 @@ Both pages now look like the old CFS pages: a title, a box with the record count
 
 - The **tick box** at the start of each row, with the issue number under it, chooses rows for **Download CSV**: with some ticked it downloads only those, with none ticked it downloads everything that matches the filters.
 
-**Not copied:** the sort-by-column links. Issues cannot be deleted (the old page could not either). The old separate **Images** page is this page's Images column.
+**Not copied:** the sort-by-column links. Issues cannot be deleted (the old page could not either). 
 
 ### Service Issue Orders
 Open **Service Issue Orders** on the Dashboard (Orders group). It is the old **Service Issue (Sameer)** page: every item of a **replacement order** (number starting with R) or of an order with **Service Issue**, so you can see how long each one is taking.
@@ -1291,6 +1291,7 @@ These will be added to this guide as soon as they are built:
 | 24 Dec 2026 | 224 | **Save ticket button** on the ticket forms is no longer greyed out for a missing topic or photo: press it and it says what is missing (choose what it is about, or add a photo for damage, replacement and missing or wrong item). No migration |
 | 24 Dec 2026 | 225 | **Save ticket** on both ticket forms is only greyed out while it is saving. Pressing it now checks the mailbox, the message, the topic and (for damage, replacement, missing or wrong item) the photos, and says which one is missing. No migration |
 | 24 Dec 2026 | 226 | **Service Issue pages look like the old CFS pages**: Service Issue Report (title, count and pages, search with Add New and Download CSV, date and Brand/User/Status filters, one wide table with an Images column of small pictures), Service Issue Report By Vendor (read-only, Vendor list and column, pictures), and Service Issue Orders (grey title bar, tick boxes, coloured status labels, RESET >>). Tick rows to download only those. No migration |
+| 24 Dec 2026 | 227 | **Service Issue Report Images** is its own page again (Dashboard, Orders group), like the old menu's fourth Service Issue page: the list read-only with the photos as pictures. No migration |
 | 5 Dec 2026 | 99 | Stock rules from the admin head: only HUMZ items get the red container button; every other brand gets the green free stock button. The extra status "Allocated From Container Stock" (63) is not used (assigning by hand leaves the status alone). When an order or an item is cancelled, the quantity goes back to its container and the allocation is removed (checked each time Shopify tells us the order changed). All pages use the wide layout |
 | 4 Dec 2026 | 98 | Free Stock and Container Items now look like the old pages: a bar with the count, paging, Add New and Export, a filter bar (brand or vendor, stock pills with counts, search) and one table row per item with the old columns. Container Items has an **XLSX Sheet** link to the new **Container by Vendor** page: pick This Week, This Month, Last Month, Last 2 Months, Last 6 Months, This Year, Last Year or a Custom Range and press Download XLSX for the old spreadsheet (one sheet per vendor: stock in warehouse, on the water and in production, orders in the period by HUMZ, normal, UD and shop, ratio and CBM) |
 | 4 Dec 2026 | 97 | Orders and Orders by Brand: the filter area is now laid out like the old pages, one compact row of fields (brand, status, dates, GO, Export-2/Export-3), a tinted second row (By Order, Insurance, lines selected, Change status, Send Bulk Email, Process Order, Upload Proforma, Expected date) and a third row (line, order and unit counts, paging, Find in loaded lines). On Orders: Filter, Date, GO, Archived orders, count, orders selected, paging, search at the right |

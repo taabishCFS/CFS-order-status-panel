@@ -834,3 +834,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Save ticket still greyed (2026-12-24):** reproduced on the live page (v224 deployed, all fields filled, button disabled), cause not visible from outside the iframe. Button now disabled only while saving; Save checks mailbox/text/topic/photos and says which is missing; form inputs read the value before setForm.
 
 - **Service Issue pages in the legacy look (2026-12-24, guide v226):** new app/ui/LegacyReport.jsx (css, download icon, status pill colours); ServiceIssuesPage (native cells, Images column with thumbnails, read-only By Vendor with Vendor column), ServiceIssueOrdersPage (legacy columns, tick boxes); `ids` param on both lists and CSVs to download ticked rows only.
+
+- **Service Issue Report Images page (2026-12-24, guide v227):** route /service-issues-images (ServiceIssuesPage imagesOnly), Dashboard card, dashboard test updated.
