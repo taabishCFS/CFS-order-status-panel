@@ -18,8 +18,9 @@ const gql = async (query, { variables }) => {
   if (/ReplacementSource/.test(query)) return Response.json({ data: { order: { currencyCode: "GBP", email: "sam@x.com", phone: null, shippingAddress: { provinceCode: null }, billingAddress: null } } });
   return Response.json({ data: { orderCreate: { order: { id: "gid://shopify/Order/11", name: "#1053", lineItems: { nodes: [{ id: "gid://shopify/LineItem/91", sku: "T1", title: "Oval table", variant: null }] } }, userErrors: [] } } });
 };
-const deps = () => ({ load: async () => ({ state: { schemaVersion: 1, order: null, lines: {}, history: [] }, digest: null }), commit: async (id, cur, next) => { saved.push({ id, next }); return { ok: true }; }, sync: async () => {}, now: () => "2026-12-22T10:00:00Z", newId: (() => { let n = 0; return () => `e${++n}`; })() });
-const input = (o = {}) => ({ lineIds: ["L1"], quantities: { L1: 1 }, reason: "Leg snapped", type: "free", reasonType: "damaged", damagedBy: "supplier", expectedDate: "2027-01-10", ...o });
+const PHOTO = { resourceUrl: "https://shopify-staged-uploads.storage.googleapis.com/tmp/1/a.jpg", filename: "a.jpg" };
+const deps = () => ({ makeFiles: async (g, ps) => ps.map((p, i) => ({ fileId: `F${i}`, fileUrl: `https://cdn.shopify.com/${i}.jpg`, filename: p.filename })), load: async () => ({ state: { schemaVersion: 1, order: null, lines: {}, history: [] }, digest: null }), commit: async (id, cur, next) => { saved.push({ id, next }); return { ok: true }; }, sync: async () => {}, now: () => "2026-12-22T10:00:00Z", newId: (() => { let n = 0; return () => `e${++n}`; })() });
+const input = (o = {}) => ({ lineIds: ["L1"], quantities: { L1: 1 }, reason: "Leg snapped", type: "free", reasonType: "damaged", damagedBy: "supplier", expectedDate: "2027-01-10", photos: [PHOTO], ...o });
 const run = (o = {}, d = deps()) => createReplacement(db, { shop: SHOP, graphql: gql, orderId: OID, input: input(o), actor, deps: d });
 
 beforeEach(() => {
@@ -66,6 +67,8 @@ describe("replacement orders", () => {
   });
   it("refuses missing details, two brands, cancelled items and bad quantities, creating nothing", async () => {
     expect(await run({ reason: " " })).toEqual({ ok: false, error: "reason_needed" });
+    expect(await run({ photos: [] })).toEqual({ ok: false, error: "photos_needed" });
+    expect(await run({ photos: [{ resourceUrl: "https://evil.example/x.jpg" }] })).toEqual({ ok: false, error: "bad_photo" });
     expect(await run({ type: "" })).toEqual({ ok: false, error: "type_needed" });
     expect(await run({ expectedDate: "" })).toEqual({ ok: false, error: "expected_date_needed" });
     expect(await run({ lineIds: [] })).toEqual({ ok: false, error: "no_lines" });
@@ -81,4 +84,34 @@ describe("replacement orders", () => {
     expect(res.ok).toBe(true);
     expect(res.warnings).toHaveLength(2);
   });
+
+  it("keeps the photos under Damage Items and on the ticket, and emails the supplier the order form", async () => {
+    db.supportTicket.rows.push({ id: "T9", shop: SHOP, number: 5, kind: "customer" });
+    const sent = [];
+    const d = { ...deps(), emailSuppliers: async (_db, arg) => { sent.push(arg); return { ok: true, emails: 1, handOrdered: 0, noSupplier: [] }; } };
+    const res = await createReplacement(db, { shop: SHOP, graphql: gql, orderId: OID, input: input({ ticketId: "T9" }), actor, deps: d, email: { config: { enabled: true } } });
+    expect(res).toMatchObject({ ok: true, supplierEmail: { emails: 1 }, warnings: [] });
+    expect(db.damageItem.rows[0]).toMatchObject({ orderId: OID, lineId: "L1", fileId: "F0", qty: 1 });
+    expect(db.supportAttachment.rows[0]).toMatchObject({ ticketId: "T9", fileId: "F0" });
+    expect(sent[0]).toMatchObject({ shop: SHOP, request: { action: "order", orderIds: ["gid://shopify/Order/11"] } });
+    const off = await createReplacement(db, { shop: SHOP, graphql: gql, orderId: OID, input: input({ emailSupplier: false }), actor, deps: d, email: { config: { enabled: true } } });
+    expect(off.supplierEmail).toBeNull();
+    expect(sent).toHaveLength(1);
+  });
+  it("for a sister store's order, creates the new order in the hub and keeps the original's records there", async () => {
+    const sister = "ud.myshopify.com";
+    const sisterOrder = { ...orders[0], shop: sister };
+    db.order.rows.push(sisterOrder);
+    for (const l of [...lines]) db.orderLine.rows.push({ ...l, shop: sister });
+    const hubCalls = [];
+    const hubGql = async (q, o) => { hubCalls.push(q); return gql(q, o); };
+    const res = await createReplacement(db, { shop: sister, graphql: gql, orderId: OID, input: input(), actor, deps: deps(), target: { shop: SHOP, graphql: hubGql } });
+    expect(res).toMatchObject({ ok: true, name: "RCFS1052" });
+    expect(hubCalls.some((q) => /ReplacementCreate/.test(q))).toBe(true);
+    expect(calls.some((c) => /ReplacementCreate/.test(c.query))).toBe(true); // calls records both (the hub client forwards to gql)
+    expect(db.serviceIssue.rows[0].shop).toBe(SHOP);
+    expect(db.damageItem.rows[0].shop).toBe(sister);
+    expect(saved.find((s) => s.id === OID).next.lines.L1.statusId).toBe(6);
+  });
 });
+

@@ -53,6 +53,8 @@ export function fakeSupportDb(seed = {}) {
     supportTicketOrder: table([]),
     supportEvent: table([], { detail: "" }),
     supportRule: table([], { note: "" }),
+    supportAttachment: table([], { fileUrl: null, filename: "", addedBy: "" }),
+    damageItem: table([]),
     supportMailboxAuth: table([], { lastError: null }),
     supplierContact: table(seed.suppliers ?? []),
     shopSetting: table(seed.settings ?? []),

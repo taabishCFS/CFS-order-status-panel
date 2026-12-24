@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import LegacyButton from './LegacyButton.jsx';
+import PhotoPicker from './PhotoPicker.jsx';
+import { uploadPhotos } from './ticketPhotos';
 import { DAMAGED_BY, REASON_TYPES, TYPES, createReplacementOrder, loadReplacementDraft } from './replacement';
 
 // Create replacement order, like the old replacementProduct page: tick the items (one brand), the supplier expected date, the reason, the type and who damaged them.
@@ -9,6 +11,8 @@ export default function ReplacementOrderForm({ orderNumber, ticketId, verified, 
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [picked, setPicked] = useState({}); // lineId -> qty
+  const [photos, setPhotos] = useState([]);
+  const [emailSupplier, setEmailSupplier] = useState(true);
   const [form, setForm] = useState({ reason: '', type: '', reasonType: '', damagedBy: '', expectedDate: '' });
 
   useEffect(() => {
@@ -28,7 +32,9 @@ export default function ReplacementOrderForm({ orderNumber, ticketId, verified, 
   async function submit() {
     setBusy(true);
     setError(null);
-    const res = await createReplacementOrder(orderNumber, { lineIds: chosen.map((l) => l.lineId), quantities: picked, ...form, damagedBy: noDamager ? '' : form.damagedBy, ...(ticketId ? { ticketId } : {}) });
+    const up = await uploadPhotos(photos, `/api/orders/${orderNumber}/replacement`);
+    if (!up.ok) { setBusy(false); setError(up.message); return; }
+    const res = await createReplacementOrder(orderNumber, { lineIds: chosen.map((l) => l.lineId), quantities: picked, ...form, damagedBy: noDamager ? '' : form.damagedBy, photos: up.photos, emailSupplier, ...(ticketId ? { ticketId } : {}) });
     setBusy(false);
     if (!res.ok) { setError(res.message); return; }
     onCreated(res.data);
@@ -41,7 +47,7 @@ export default function ReplacementOrderForm({ orderNumber, ticketId, verified, 
       {draft && draft.lines.length === 0 && !error && <s-text color="subdued">No items on this order can be replaced.</s-text>}
       {draft && draft.lines.length > 0 && (
         <>
-          <s-text color="subdued">It creates a new order {draft.replacementName} for the same customer and address with the ticked items at no charge, sets the ticked items of this order to Completed and adds a Service Issue Report row for each. The customer is not emailed. Tick items of one brand only.</s-text>
+          <s-text color="subdued">It creates a new order {draft.replacementName} for the same customer and address with the ticked items at no charge, sets the ticked items of this order to Completed and adds a Service Issue Report row for each. The customer is not emailed; the supplier is emailed the order form unless you untick it below. Tick items of one brand only.</s-text>
           <div style={{ display: 'grid', gap: 6 }}>
             {draft.lines.map((l) => {
               const off = brand !== null && l.brand !== brand && !picked[l.lineId];
@@ -68,6 +74,8 @@ export default function ReplacementOrderForm({ orderNumber, ticketId, verified, 
             <s-option value="">Select reason</s-option>
             {REASON_TYPES.map((t) => <s-option key={t.value} value={t.value}>{t.label}</s-option>)}
           </s-select>
+          <PhotoPicker files={photos} onChange={setPhotos} required label="Photos of the damage or fault" />
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}><input type="checkbox" checked={emailSupplier} onChange={(e) => setEmailSupplier(e.target.checked)} />Email the supplier the order form for the replacement</label>
           {form.reasonType && !noDamager && (
             <s-select label="Damaged / error by" value={form.damagedBy} onChange={set('damagedBy')}>
               <s-option value="">Select</s-option>
@@ -78,7 +86,7 @@ export default function ReplacementOrderForm({ orderNumber, ticketId, verified, 
       )}
       {error && <s-banner tone="critical">{error}</s-banner>}
       <div style={{ display: 'flex', gap: 8 }}>
-        {draft && draft.lines.length > 0 && <LegacyButton tone="navy" onClick={submit} loading={busy || undefined} disabled={!verified || chosen.length === 0 || !form.expectedDate || !form.reason.trim() || !form.type || !form.reasonType || undefined}>Submit replacement order</LegacyButton>}
+        {draft && draft.lines.length > 0 && <LegacyButton tone="navy" onClick={submit} loading={busy || undefined} disabled={!verified || chosen.length === 0 || !form.expectedDate || !form.reason.trim() || !form.type || !form.reasonType || photos.length === 0 || undefined}>Submit replacement order</LegacyButton>}
         <LegacyButton tone="grey" onClick={onCancel}>Cancel</LegacyButton>
       </div>
     </div>

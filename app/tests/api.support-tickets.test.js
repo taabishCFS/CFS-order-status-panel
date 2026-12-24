@@ -5,7 +5,8 @@ let allowed = true;
 let svc;
 vi.mock("../staff/permissions.server", () => ({ can: async () => allowed, refusal: async () => (allowed ? null : { error: "no_permission", message: "You do not have the permission. Ask a manager." }) }));
 vi.mock("../shopify.server", () => ({ authenticate: { admin: (...a) => admin(...a) } }));
-vi.mock("../db.server", () => ({ default: { marker: "db" } }));
+vi.mock("../db.server", () => ({ default: { marker: "db", supportEvent: { create: async () => ({}) } } }));
+vi.mock("../support/ticket-photos.server", async (orig) => ({ ...(await orig()), ticketPhotos: async () => [] }));
 vi.mock("../orders/scoped-db.server", () => ({ scopedDb: async (d) => d }));
 vi.mock("../support/tickets.server", () => ({
   listTickets: (...a) => svc.list(...a),
@@ -69,4 +70,17 @@ describe("support tickets routes", () => {
     svc.change = vi.fn(async () => ({ ok: false, error: "no_ticket" }));
     expect((await one.action({ request: post({ action: "take" }), params: { id: "t1" } })).status).toBe(404);
   });
+
+  it("will not log a ticket about damage, a replacement or a missing item without photos, but a plain enquiry needs none", async () => {
+    const base = { mailboxId: "m1", customerEmail: "a@b.com", subject: "Broken leg", bodyText: "hi" };
+    for (const topic of ["damage", "replacement", "missing"]) {
+      const res = await list.action({ request: post({ ...base, topic }) });
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toBe("photos_needed");
+    }
+    expect(svc.create).not.toHaveBeenCalled();
+    expect((await list.action({ request: post({ ...base, topic: "delivery" }) })).status).toBe(200);
+    expect(svc.create).toHaveBeenCalledTimes(1);
+  });
 });
+

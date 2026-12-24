@@ -24,7 +24,7 @@ export interface TicketMessage { id: string; direction: 'in' | 'out' | 'note'; f
 export interface TicketOrder { orderId: string; orderShop: string; orderName: string; matchedBy: string }
 export interface TicketEvent { id: string; at: string; actorName: string; kind: string; detail: string }
 export interface TicketDetail {
-  ticket: TicketRow & { mailbox: { address: string; name: string } | null; mergedInto: { id: string; number: number } | null }; messages: TicketMessage[]; orders: TicketOrder[]; events: TicketEvent[]; departments: DepartmentRef[]; staff: Person[];
+  ticket: TicketRow & { mailbox: { address: string; name: string } | null; mergedInto: { id: string; number: number } | null }; messages: TicketMessage[]; orders: TicketOrder[]; events: TicketEvent[]; photos?: { id: string; url: string | null; filename: string; addedBy: string }[]; departments: DepartmentRef[]; staff: Person[];
   related: { parent: { id: string; number: number; subject: string } | null; suppliers: { id: string; number: number; subject: string; status: Status; brand: string }[] };
 }
 export interface TicketQuery { tab: string; queue: string; department: string; brand: string; owner: string; q: string; page: number; ps: number }
@@ -38,6 +38,9 @@ const EXPLAIN: Record<string, string> = {
   staff_not_verified: 'Only a verified staff member can do this.',
   bad_request: 'Some details are missing or not valid.',
   bad_email: 'Enter the customer\'s email address.',
+  photos_needed: 'Add at least one photo before saving this ticket.',
+  bad_photo: 'A photo was not uploaded properly. Add it again.',
+  too_many_photos: 'Add at most 8 photos.',
   no_mailbox: 'Choose a mailbox.',
   no_ticket: 'That ticket no longer exists.',
   no_order: 'No order with that number was found.',
@@ -95,7 +98,7 @@ export type TicketChange =
   | { action: 'status'; status: Status } | { action: 'department'; department: string } | { action: 'owner'; staffId: string } | { action: 'take' }
   | { action: 'note'; text: string } | { action: 'link'; orderName: string } | { action: 'unlink'; orderId: string } | { action: 'merge'; into: string } | { action: 'priority'; priority: 'normal' | 'high' } | { action: 'notTicket' };
 export const changeTicket = (id: string, change: TicketChange, fetchFn: typeof fetch = fetch) => post(`/api/support-tickets/${encodeURIComponent(id)}`, change, fetchFn);
-export const createTicket = (t: { mailboxId: string; customerEmail: string; customerName: string; subject: string; bodyText: string }, fetchFn: typeof fetch = fetch) => post('/api/support-tickets', t, fetchFn);
+export const createTicket = (t: { mailboxId: string; customerEmail: string; customerName: string; subject: string; bodyText: string; topic?: string; photos?: { resourceUrl: string; filename: string }[] }, fetchFn: typeof fetch = fetch) => post('/api/support-tickets', t, fetchFn);
 export const bulkNotTicket = (ids: string[], fetchFn: typeof fetch = fetch) => post('/api/support-tickets', { notTicket: { ids } }, fetchFn);
 export const checkMail = (fetchFn: typeof fetch = fetch) => post('/api/support-tickets', { checkMail: true }, fetchFn);
 export const bulkAssign = (ids: string[], staffId: string, fetchFn: typeof fetch = fetch) => post('/api/support-tickets', { bulkAssign: { ids, staffId } }, fetchFn);
@@ -157,8 +160,14 @@ export function reportCsv(r: SupportReport): string {
 
 export interface SupplierDraft { ticket: { id: string; number: number; subject: string }; brands: { brand: string; email: string; cc: string; subject: string; bodyText: string }[] }
 export const loadSupplierDraft = (id: string, fetchFn: typeof fetch = fetch) => get<SupplierDraft>(`/api/support-tickets/${encodeURIComponent(id)}?supplier=1`, (b) => Array.isArray(b.brands), fetchFn);
-export const createSupplierTicket = (id: string, s: { brand: string; to: string; cc: string; subject: string; bodyText: string }, fetchFn: typeof fetch = fetch) => post(`/api/support-tickets/${encodeURIComponent(id)}`, { supplierTicket: s }, fetchFn).then((r) => (!r.ok && r.message === EXPLAIN.bad_email ? { ok: false as const, message: 'Enter a valid supplier email address.' } : r));
+export const createSupplierTicket = (id: string, s: { brand: string; to: string; cc: string; subject: string; bodyText: string; photos?: { resourceUrl: string; filename: string }[] }, fetchFn: typeof fetch = fetch) => post(`/api/support-tickets/${encodeURIComponent(id)}`, { supplierTicket: s }, fetchFn).then((r) => (!r.ok && r.message === EXPLAIN.bad_email ? { ok: false as const, message: 'Enter a valid supplier email address.' } : r));
 
 export const gmailConnectUrl = (mailboxId: string, fetchFn: typeof fetch = fetch) => get<{ url: string }>(`/api/gmail/connect?mailbox=${encodeURIComponent(mailboxId)}`, (b) => typeof b.url === 'string', fetchFn);
 export const gmailDisconnect = (id: string, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { gmailDisconnect: id }, fetchFn);
 export const gmailCheck = (id: string, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { gmailCheck: id }, fetchFn);
+
+/** What a ticket logged by hand is about. Photos are needed for the first three. */
+export const TOPICS = [
+  { value: 'damage', label: 'Damaged or faulty item', photos: true }, { value: 'replacement', label: 'Replacement', photos: true }, { value: 'missing', label: 'Missing or wrong item', photos: true },
+  { value: 'delivery', label: 'Delivery', photos: false }, { value: 'payment', label: 'Payment or refund', photos: false }, { value: 'other', label: 'Other enquiry', photos: false },
+];

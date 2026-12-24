@@ -6,32 +6,45 @@ import { staffFromSession } from "../staff/staff.server";
 import { authenticate } from "../shopify.server";
 import { readMailConfig } from "../email/config.server";
 import { enqueueEmails } from "../email/outbox.server.js";
+import { makeFiles, readPhotos, saveAttachments, stageTicketPhoto, ticketPhotos, withPhotoLinks } from "../support/ticket-photos.server";
 import { changeTicket, createSupplierTicket, getTicket, supplierTicketDraft } from "../support/tickets.server";
 
 const json = (cors, body, status = 200) => cors(Response.json(body, { status }));
 
 // GET: one ticket with its conversation, orders and history. GET ?supplier=1: what the Create supplier ticket form starts with.
 export const loader = async ({ request, params }) => {
-  const { session, cors } = await authenticate.admin(request);
+  const { admin, session, cors } = await authenticate.admin(request);
   if (new URL(request.url).searchParams.get("supplier")) {
     const draft = await supplierTicketDraft(db, session.shop, params.id, staffFromSession(session));
     return draft ? json(cors, draft) : json(cors, { error: "no_ticket" }, 404);
   }
   const found = await getTicket(db, session.shop, params.id);
-  return found ? json(cors, found) : json(cors, { error: "no_ticket" }, 404);
+  return found ? json(cors, { ...found, photos: await ticketPhotos(db, admin?.graphql, session.shop, params.id) }) : json(cors, { error: "no_ticket" }, 404);
 };
 
 // POST { action: "status" | "department" | "owner" | "take" | "note" | "link" | "unlink", ... }: change the ticket.
 export const action = async ({ request, params }) => {
-  const { session, cors } = await authenticate.admin(request);
+  const { admin, session, cors } = await authenticate.admin(request);
   if (request.method !== "POST") return json(cors, { error: "method_not_allowed" }, 405);
   const staff = staffFromSession(session);
   if (!staff) return json(cors, { error: "staff_not_verified" }, 403);
   { const no = await refusal(db, permShop(session), staff, "support_reply"); if (no) return json(cors, no, 403); }
   let body;
   try { body = await request.json(); } catch { return json(cors, { error: "bad_request" }, 400); }
+  if (body?.stage) {
+    const done = await stageTicketPhoto(admin?.graphql, body.stage);
+    return done.ok ? json(cors, done) : json(cors, { error: done.error, message: done.message }, done.error === "shopify" ? 502 : 400);
+  }
   if (body?.supplierTicket) {
-    const made = await createSupplierTicket(await scopedDb(db, session.shop), enqueueEmails, { shop: session.shop, config: readMailConfig(process.env), parentId: params.id, input: body.supplierTicket, actor: staff });
+    // A supplier ticket needs photos (they are listed in the email to the supplier and kept on the ticket).
+    const photos = readPhotos(body.supplierTicket.photos, { required: true });
+    if (photos.error) return json(cors, { error: photos.error }, 400);
+    let files;
+    try { files = await makeFiles(admin?.graphql, photos.value, `Supplier ticket for ticket ${params.id}`); } catch (e) { return json(cors, { error: "shopify", message: e instanceof Error ? e.message : String(e) }, 502); }
+    const sdb = await scopedDb(db, session.shop);
+    const input = { ...body.supplierTicket, bodyText: withPhotoLinks(String(body.supplierTicket.bodyText ?? ""), files) };
+    const made = await createSupplierTicket(sdb, enqueueEmails, { shop: session.shop, config: readMailConfig(process.env), parentId: params.id, input, actor: staff });
+    if (made.ok) await saveAttachments(sdb, session.shop, made.id, files, staff);
     return made.ok ? json(cors, made) : json(cors, { error: made.error }, made.error === "no_ticket" ? 404 : 400);
   }
   const res = await changeTicket(await scopedDb(db, session.shop), session.shop, params.id, body ?? {}, staff);

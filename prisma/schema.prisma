@@ -1091,6 +1091,20 @@ model SupportEvent {
   @@index([shop, ticketId])
 }
 
+// A photo staff attached to a ticket (damage, fault, replacement). The file is kept in Shopify Files; fileUrl is filled in once Shopify has processed it.
+model SupportAttachment {
+  id        String   @id @default(cuid())
+  shop      String
+  ticketId  String
+  fileId    String
+  fileUrl   String?
+  filename  String   @default("")
+  addedBy   String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([shop, ticketId])
+}
+
 // A "never make a ticket from this" rule. kind "sender": an address (sam@x.com), a domain (x.com or @x.com). kind "subject": words in the subject.
 model SupportRule {
   id        String   @id @default(cuid())

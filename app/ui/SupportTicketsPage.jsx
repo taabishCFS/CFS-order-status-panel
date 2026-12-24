@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import TicketTopicPhotos, { needsPhotos } from './TicketTopicPhotos.jsx';
+import { uploadPhotos } from './ticketPhotos';
 import LegacyButton from './LegacyButton.jsx';
 import Pager from './Pager.jsx';
 import { rangeText } from './orderList';
@@ -6,7 +8,7 @@ import { useStaff } from './useStaff';
 import { STATUS_LABEL, STATUS_TONE, TABS, ago, bulkAssign, bulkNotTicket, changeTicket, checkMail, createTicket, isLate, loadSupportSettings, loadTickets } from './support';
 
 const ROW = { display: 'grid', gridTemplateColumns: '0.3fr 0.5fr 2.4fr 1.4fr 1.2fr 1.1fr 0.9fr 0.9fr', gap: 12, alignItems: 'center', padding: '10px 14px', fontSize: 14 };
-const EMPTY_FORM = { mailboxId: '', customerEmail: '', customerName: '', subject: '', bodyText: '' };
+const EMPTY_FORM = { mailboxId: '', customerEmail: '', customerName: '', subject: '', bodyText: '', topic: '' };
 const FIRST = { tab: 'active', queue: '', department: '', brand: '', owner: '', q: '', page: 1, ps: 20 };
 
 export const StatusBadge = ({ status }) => (
@@ -27,6 +29,7 @@ export default function SupportTicketsPage() {
   const [busy, setBusy] = useState(null);
   const [ticked, setTicked] = useState([]);
   const [assignTo, setAssignTo] = useState('');
+  const [photos, setPhotos] = useState([]);
 
   const load = useCallback(async () => {
     const r = await loadTickets(applied);
@@ -83,12 +86,15 @@ export default function SupportTicketsPage() {
 
   async function submit() {
     setBusy('add');
-    const res = await createTicket(form);
+    const up = await uploadPhotos(photos, '/api/support-tickets');
+    if (!up.ok) { setBusy(null); setNotice({ tone: 'critical', text: up.message }); return; }
+    const res = await createTicket({ ...form, photos: up.photos });
     setBusy(null);
     if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
     setNotice({ tone: 'success', text: 'Ticket logged.' });
     setAdding(false);
     setForm(EMPTY_FORM);
+    setPhotos([]);
     load();
   }
 
@@ -158,7 +164,8 @@ export default function SupportTicketsPage() {
               <s-text-field label="Customer name" value={form.customerName} onInput={(e) => setForm((f) => ({ ...f, customerName: e.currentTarget.value }))} />
               <s-text-field label="Subject" value={form.subject} onInput={(e) => setForm((f) => ({ ...f, subject: e.currentTarget.value }))} />
               <s-text-area label="What they said" rows="4" value={form.bodyText} onInput={(e) => setForm((f) => ({ ...f, bodyText: e.currentTarget.value }))} />
-              <div><LegacyButton tone="navy" onClick={submit} loading={busy === 'add' || undefined} disabled={!form.mailboxId || undefined}>Save ticket</LegacyButton></div>
+              <TicketTopicPhotos topic={form.topic} onTopic={(topic) => setForm((f) => ({ ...f, topic }))} files={photos} onFiles={setPhotos} />
+              <div><LegacyButton tone="navy" onClick={submit} loading={busy === 'add' || undefined} disabled={!form.mailboxId || !form.topic || (needsPhotos(form.topic) && photos.length === 0) || undefined}>Save ticket</LegacyButton></div>
             </div>
           )}
         </s-stack>

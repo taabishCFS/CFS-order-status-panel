@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import LegacyButton from './LegacyButton.jsx';
+import PhotoPicker from './PhotoPicker.jsx';
 import { createSupplierTicket, loadSupplierDraft } from './support';
+import { uploadPhotos } from './ticketPhotos';
 
 // The Create supplier ticket form: pick the brand, check the supplier's address and the message, send. The supplier ticket is linked to the customer ticket.
 export default function SupplierTicketForm({ ticketId, verified, onCreated, onCancel }) {
   const [draft, setDraft] = useState(null);
   const [form, setForm] = useState({ brand: '', to: '', cc: '', subject: '', bodyText: '' });
+  const [photos, setPhotos] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
@@ -30,7 +33,9 @@ export default function SupplierTicketForm({ ticketId, verified, onCreated, onCa
   async function send() {
     setBusy(true);
     setError(null);
-    const res = await createSupplierTicket(ticketId, form);
+    const up = await uploadPhotos(photos, `/api/support-tickets/${encodeURIComponent(ticketId)}`);
+    if (!up.ok) { setBusy(false); setError(up.message); return; }
+    const res = await createSupplierTicket(ticketId, { ...form, photos: up.photos });
     setBusy(false);
     if (!res.ok) { setError(res.message); return; }
     onCreated(res.body);
@@ -52,10 +57,11 @@ export default function SupplierTicketForm({ ticketId, verified, onCreated, onCa
           <s-text-field label="Copy to (optional)" value={form.cc} onInput={set('cc')} />
           <s-text-field label="Subject" value={form.subject} onInput={set('subject')} />
           <s-text-area label="Message" rows="9" value={form.bodyText} onInput={set('bodyText')} />
-          <s-text color="subdued">The subject gets "[Supplier ticket #n]" added, so the supplier's reply finds this ticket once the mailbox is connected. Until email is out of test mode, the message is only sent to the test allow-list.</s-text>
+          <PhotoPicker files={photos} onChange={setPhotos} required label="Photos for the supplier" />
+          <s-text color="subdued">The photo links are added to the email. The subject gets "[Supplier ticket #n]" added, so the supplier's reply finds this ticket once the mailbox is connected. Until email is out of test mode, the message is only sent to the test allow-list.</s-text>
           {error && <s-banner tone="critical">{error}</s-banner>}
           <div style={{ display: 'flex', gap: 8 }}>
-            <LegacyButton tone="navy" onClick={send} loading={busy || undefined} disabled={!verified || !form.to.trim() || !form.bodyText.trim() || undefined}>Send to supplier</LegacyButton>
+            <LegacyButton tone="navy" onClick={send} loading={busy || undefined} disabled={!verified || !form.to.trim() || !form.bodyText.trim() || photos.length === 0 || undefined}>Send to supplier</LegacyButton>
             <LegacyButton tone="grey" onClick={onCancel}>Cancel</LegacyButton>
           </div>
         </>

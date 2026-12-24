@@ -2,7 +2,7 @@ import { callBackendResult } from './backend';
 
 export interface ReplacementLine { lineId: string; title: string; variantTitle: string | null; sku: string | null; brand: string; quantity: number; statusId: number | null }
 export interface ReplacementDraft { order: { name: string; shop: string }; replacementName: string; lines: ReplacementLine[] }
-export interface ReplacementInput { lineIds: string[]; quantities: Record<string, number>; reason: string; type: string; reasonType: string; damagedBy: string; expectedDate: string; ticketId?: string }
+export interface ReplacementInput { lineIds: string[]; quantities: Record<string, number>; reason: string; type: string; reasonType: string; damagedBy: string; expectedDate: string; ticketId?: string; photos?: { resourceUrl: string; filename: string }[]; emailSupplier?: boolean }
 
 export const TYPES = [{ value: 'chargeable', label: 'Rechargeable' }, { value: 'free', label: 'Non-rechargeable' }];
 export const REASON_TYPES = [
@@ -22,7 +22,10 @@ const EXPLAIN: Record<string, string> = {
   more_than_one_brand: 'More than one brand replacement is not allowed. Tick the items of one brand.',
   bad_qty: 'A quantity is not valid.',
   no_order: 'That order was not found.',
-  other_store: 'Replacement orders can only be made for the orders of the store you are signed in to.',
+  other_store: 'Replacement orders can only be made when you are signed in to the main store.',
+  photos_needed: 'Add at least one photo of the damage.',
+  bad_photo: 'A photo was not uploaded properly. Add it again.',
+  too_many_photos: 'Add at most 8 photos.',
   bad_request: 'Some details are missing or not valid.',
 };
 const say = (status: number, body: { error?: string; message?: string } | null) =>
@@ -37,10 +40,10 @@ export async function loadReplacementDraft(orderNumber: string, fetchFn: typeof 
   } catch (e) { return failure(e); }
 }
 
-export async function createReplacementOrder(orderNumber: string, input: ReplacementInput, fetchFn: typeof fetch = fetch): Promise<{ ok: true; data: { orderId: string; name: string; issues: number; warnings: string[] } } | { ok: false; message: string }> {
+export async function createReplacementOrder(orderNumber: string, input: ReplacementInput, fetchFn: typeof fetch = fetch): Promise<{ ok: true; data: { orderId: string; name: string; issues: number; warnings: string[]; supplierEmails: number } } | { ok: false; message: string }> {
   try {
     const res = await callBackendResult(`/api/orders/${orderNumber}/replacement`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(input) }, fetchFn);
-    const b = res.body as { orderId?: string; name?: string; issues?: number; warnings?: string[]; error?: string; message?: string } | null;
-    return res.ok && b?.orderId ? { ok: true, data: { orderId: b.orderId, name: b.name ?? '', issues: b.issues ?? 0, warnings: b.warnings ?? [] } } : { ok: false, message: say(res.status, b) };
+    const b = res.body as { orderId?: string; name?: string; issues?: number; warnings?: string[]; supplierEmail?: { emails?: number } | null; error?: string; message?: string } | null;
+    return res.ok && b?.orderId ? { ok: true, data: { orderId: b.orderId, name: b.name ?? '', issues: b.issues ?? 0, warnings: b.warnings ?? [], supplierEmails: b.supplierEmail?.emails ?? 0 } } : { ok: false, message: say(res.status, b) };
   } catch (e) { return failure(e); }
 }

@@ -177,6 +177,15 @@ export default function SupportTicketPage({ id }) {
               )}
             </div>
             <div style={{ minWidth: 0 }}>
+              {data.photos?.length > 0 && (
+                <s-section heading={`Photos (${data.photos.length})`}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                    {data.photos.map((p) => (p.url
+                      ? <s-link key={p.id} href={p.url} target="_blank"><s-thumbnail src={p.url} alt={p.filename || 'Ticket photo'} size="large" /></s-link>
+                      : <s-text key={p.id} color="subdued">{p.filename || 'Photo'}: still processing at Shopify, reload in a minute</s-text>))}
+                  </div>
+                </s-section>
+              )}
               <s-section heading="Conversation">
                 <s-stack gap="base">
                   {data.messages.map((m) => (

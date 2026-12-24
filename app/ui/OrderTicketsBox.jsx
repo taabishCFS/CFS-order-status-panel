@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import LegacyButton from './LegacyButton.jsx';
 import ReplacementOrderForm from './ReplacementOrderForm.jsx';
 import SupplierTicketForm from './SupplierTicketForm.jsx';
+import TicketTopicPhotos, { needsPhotos } from './TicketTopicPhotos.jsx';
+import { uploadPhotos } from './ticketPhotos';
 import { StatusBadge } from './SupportTicketsPage.jsx';
 import { useStaff } from './useStaff';
 import { changeTicket, createTicket, loadOrderTickets, loadSupportSettings, when } from './support';
@@ -14,7 +16,8 @@ function NewTicket({ orderName, email, customerName, onCreated }) {
   const staff = useStaff();
   const [open, setOpen] = useState(false);
   const [mailboxes, setMailboxes] = useState([]);
-  const [form, setForm] = useState({ mailboxId: '', customerEmail: email ?? '', customerName: customerName ?? '', subject: `Order ${orderName}`, bodyText: '' });
+  const [form, setForm] = useState({ mailboxId: '', customerEmail: email ?? '', customerName: customerName ?? '', subject: `Order ${orderName}`, bodyText: '', topic: '' });
+  const [photos, setPhotos] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   useEffect(() => { if (open && mailboxes.length === 0) loadSupportSettings().then((r) => { if (r.ok) setMailboxes(r.data.mailboxes.filter((m) => m.active)); }); }, [open, mailboxes.length]);
@@ -23,12 +26,16 @@ function NewTicket({ orderName, email, customerName, onCreated }) {
   async function save() {
     setBusy(true);
     setError(null);
-    const made = await createTicket(form);
+    const up = await uploadPhotos(photos, '/api/support-tickets');
+    if (!up.ok) { setBusy(false); setError(up.message); return; }
+    const made = await createTicket({ ...form, photos: up.photos });
     if (!made.ok) { setBusy(false); setError(made.message); return; }
     const linked = await changeTicket(made.body.ticketId, { action: 'link', orderName });
     setBusy(false);
     if (!linked.ok) { setError(`The ticket was created but could not be linked to this order: ${linked.message}`); return; }
     setOpen(false);
+    setPhotos([]);
+    setForm((f) => ({ ...f, bodyText: '', topic: '' }));
     onCreated();
   }
 
@@ -46,8 +53,9 @@ function NewTicket({ orderName, email, customerName, onCreated }) {
           <s-text-field label="Customer name" value={form.customerName} onInput={(e) => setForm((f) => ({ ...f, customerName: e.currentTarget.value }))} />
           <s-text-field label="Subject" value={form.subject} onInput={(e) => setForm((f) => ({ ...f, subject: e.currentTarget.value }))} />
           <s-text-area label="What they said" rows="4" value={form.bodyText} onInput={(e) => setForm((f) => ({ ...f, bodyText: e.currentTarget.value }))} />
+          <TicketTopicPhotos topic={form.topic} onTopic={(topic) => setForm((f) => ({ ...f, topic }))} files={photos} onFiles={setPhotos} />
           {error && <s-banner tone="critical">{error}</s-banner>}
-          <div><LegacyButton tone="navy" onClick={save} loading={busy || undefined} disabled={!form.mailboxId || !form.bodyText.trim() || undefined}>Save ticket</LegacyButton></div>
+          <div><LegacyButton tone="navy" onClick={save} loading={busy || undefined} disabled={!form.mailboxId || !form.bodyText.trim() || !form.topic || (needsPhotos(form.topic) && photos.length === 0) || undefined}>Save ticket</LegacyButton></div>
         </div>
       )}
     </div>
@@ -70,7 +78,7 @@ export default function OrderTicketsBox({ id, orderName, email, customerName }) 
         <NewTicket orderName={orderName} email={email} customerName={customerName} onCreated={load} />
         <div><LegacyButton tone="navy" onClick={() => setReplacing((v) => !v)} disabled={!staff || undefined}>{replacing ? 'Cancel replacement' : 'Create replacement order'}</LegacyButton></div>
       </div>
-      {made && <s-banner tone={made.warnings.length ? 'warning' : 'success'} dismissible onDismiss={() => setMade(null)}>Replacement order {made.name} created with {made.issues} Service Issue row{made.issues === 1 ? '' : 's'}.{made.warnings.map((w) => ` ${w}`).join('')}</s-banner>}
+      {made && <s-banner tone={made.warnings.length ? 'warning' : 'success'} dismissible onDismiss={() => setMade(null)}>Replacement order {made.name} created with {made.issues} Service Issue row{made.issues === 1 ? '' : 's'}{made.supplierEmails ? ` and the supplier order form emailed` : ''}.{made.warnings.map((w) => ` ${w}`).join('')}</s-banner>}
       {replacing && <ReplacementOrderForm orderNumber={id} verified={Boolean(staff)} onCancel={() => setReplacing(false)} onCreated={(r) => { setReplacing(false); setMade(r); load(); }} />}
     </div>
   );
