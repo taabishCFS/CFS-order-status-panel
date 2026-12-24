@@ -7,7 +7,7 @@ import SupplierTicketForm from './SupplierTicketForm.jsx';
 import { StatusBadge } from './SupportTicketsPage.jsx';
 import { STATUS_LABEL, changeTicket, sendTicketReply, loadTicket, when } from './support';
 
-const KIND = { created: 'Created', assigned: 'Owner', status: 'Status', department: 'Query type', note: 'Note added', linked: 'Order linked', unlinked: 'Order unlinked', reopened: 'Reopened', merged: 'Merged', priority: 'Priority', supplier: 'Supplier ticket' };
+const KIND = { created: 'Created', assigned: 'Owner', status: 'Status', department: 'Query type', note: 'Note added', linked: 'Order linked', unlinked: 'Order unlinked', reopened: 'Reopened', merged: 'Merged', priority: 'Priority', supplier: 'Supplier ticket', opened: 'Opened' };
 const PIPELINE = ['new', 'open', 'pending', 'resolved', 'closed'];
 const LABEL = { color: '#52606d', fontSize: 13 };
 const FIELD = { display: 'grid', gridTemplateColumns: '130px minmax(0, 1fr)', gap: 10, alignItems: 'center', padding: '6px 0', fontSize: 14 };

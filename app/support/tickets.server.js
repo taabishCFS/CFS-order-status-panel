@@ -291,6 +291,16 @@ export async function listPeople(db, shop) {
 }
 
 /** One ticket with its conversation (oldest first), linked orders and history. null when it does not exist. */
+/** Notes in the history that this staff member opened the ticket. Once per person per UK day, so the history does not fill up. */
+export async function noteOpened(db, shop, ticketId, staff, now = new Date()) {
+  if (!staff?.name) return false;
+  const day = now.toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+  const recent = await db.supportEvent.findMany({ where: { shop, ticketId, kind: "opened", actorName: staff.name }, orderBy: { at: "desc" }, take: 1 });
+  if (recent[0] && new Date(recent[0].at).toLocaleDateString("en-CA", { timeZone: "Europe/London" }) === day) return false;
+  await db.supportEvent.create({ data: { shop, ticketId, at: now, actorName: staff.name, kind: "opened", detail: "" } });
+  return true;
+}
+
 export async function getTicket(db, shop, id) {
   const t = await db.supportTicket.findFirst({ where: { shop, id } });
   if (!t) return null;

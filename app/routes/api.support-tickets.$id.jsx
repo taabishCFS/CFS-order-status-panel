@@ -9,7 +9,7 @@ import { enqueueEmails } from "../email/outbox.server.js";
 import { makeFiles, readPhotos, saveAttachments, stageTicketPhoto, ticketPhotos, withPhotoLinks } from "../support/ticket-photos.server";
 import { gmailConfig } from "../support/gmail.server";
 import { sendReply } from "../support/reply.server";
-import { changeTicket, createSupplierTicket, getTicket, supplierTicketDraft } from "../support/tickets.server";
+import { changeTicket, createSupplierTicket, getTicket, noteOpened, supplierTicketDraft } from "../support/tickets.server";
 
 const json = (cors, body, status = 200) => cors(Response.json(body, { status }));
 
@@ -20,6 +20,9 @@ export const loader = async ({ request, params }) => {
     const draft = await supplierTicketDraft(db, session.shop, params.id, staffFromSession(session));
     return draft ? json(cors, draft) : json(cors, { error: "no_ticket" }, 404);
   }
+  // Opening a ticket is written into its history (who and when), once per person per day.
+  const exists = await db.supportTicket.findFirst({ where: { shop: session.shop, id: params.id }, select: { id: true } });
+  if (exists) await noteOpened(db, session.shop, params.id, staffFromSession(session));
   const found = await getTicket(db, session.shop, params.id);
   return found ? json(cors, { ...found, photos: await ticketPhotos(db, admin?.graphql, session.shop, params.id) }) : json(cors, { error: "no_ticket" }, 404);
 };

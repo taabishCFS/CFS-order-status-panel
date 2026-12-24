@@ -5,13 +5,14 @@ let allowed = true;
 let svc;
 vi.mock("../staff/permissions.server", () => ({ can: async () => allowed, refusal: async () => (allowed ? null : { error: "no_permission", message: "You do not have the permission. Ask a manager." }) }));
 vi.mock("../shopify.server", () => ({ authenticate: { admin: (...a) => admin(...a) } }));
-vi.mock("../db.server", () => ({ default: { marker: "db", supportEvent: { create: async () => ({}) } } }));
+vi.mock("../db.server", () => ({ default: { marker: "db", supportEvent: { create: async () => ({}) }, supportTicket: { findFirst: async () => ({ id: "T1" }) } } }));
 vi.mock("../support/ticket-photos.server", async (orig) => ({ ...(await orig()), ticketPhotos: async () => [] }));
 vi.mock("../orders/scoped-db.server", () => ({ scopedDb: async (d) => d }));
 vi.mock("../support/tickets.server", () => ({
   listTickets: (...a) => svc.list(...a),
   createManualTicket: (...a) => svc.create(...a),
   getTicket: (...a) => svc.get(...a),
+  noteOpened: async () => true,
   changeTicket: (...a) => svc.change(...a),
   parseTicketParams: (sp) => ({ tab: sp.get("tab") ?? "active" }),
 }));

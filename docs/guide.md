@@ -49,7 +49,7 @@ This guide shows you, step by step, how to use the new order screens in Shopify.
 | 50 | Returned Items (every cancelled item with its reason; mark what was done with the goods) | Ready |
 | 51 | Feedback Calling (completed orders to phone for a review: caller, call status, remarks, rating) | Ready |
 | 52 | Service Issue Report, Report Images and Report By Vendor (staff log of service issues with photos; the old Report, Images and By Vendor pages) | Ready |
-| 53 | Service Issue Orders (items of replacement and Service Issue orders with how long they took; the old Service Issue (Sameer)) | Ready |
+| 53 | Service Issue (Sameer), also called Service Issue Orders (items of replacement and Service Issue orders with how long they took; the old Service Issue (Sameer)) | Ready |
 | 54 | Paypal Orders (PayPal orders in a date range grouped by status, with totals; any payment method) | Ready |
 | 55 | Clearance Ordered Items (ordered items with Clearance in the name, by brand / store orders and status, CSV with cost) | Ready |
 | 56 | Credit Note (items owed a supplier credit note: amounts, pending total, mark received and used, CSV) | Ready |
@@ -185,8 +185,8 @@ Both pages now look like the old CFS pages: a title, a box with the record count
 
 **Not copied:** the sort-by-column links. Issues cannot be deleted (the old page could not either). 
 
-### Service Issue Orders
-Open **Service Issue Orders** on the Dashboard (Orders group). It is the old **Service Issue (Sameer)** page: every item of a **replacement order** (number starting with R) or of an order with **Service Issue**, so you can see how long each one is taking.
+### Service Issue (Sameer)
+Open **Service Issue (Sameer)** on the Dashboard (Orders group). It is the old **Service Issue (Sameer)** page: every item of a **replacement order** (number starting with R) or of an order with **Service Issue**, so you can see how long each one is taking.
 
 - The page looks like the old **Service Issue** page: a grey title bar with the record count, page buttons and a green download icon; the date range with **GO** and **Order Taken By** with **RESET >>** below it.
 - Columns: a tick box, **Date** (of the order), **Order No** (opens the order), **Order Taken By**, the item's **Status** (as a coloured label), **Sup. Expected Date**, **Completed Date** and **Process Duration** (days). Each row is one item of the order. The item name and the Service Remarks are no longer in the table (the old page did not show them); they are still in the CSV and on the order page.
@@ -1294,6 +1294,7 @@ These will be added to this guide as soon as they are built:
 | 24 Dec 2026 | 227 | **Service Issue Report Images** is its own page again (Dashboard, Orders group), like the old menu's fourth Service Issue page: the list read-only with the photos as pictures. No migration |
 | 24 Dec 2026 | 228 | **Menu bar on every page**, like the old CFS header: **Dashboard**, then **Orders, Stock, Delivery, Accounts, Downloads, Support, Settings** drop-downs listing the same screens as the Dashboard cards. Staff can move between pages without going back to the Dashboard. No migration |
 | 24 Dec 2026 | 229 | The menu bar now **replaces** the row of page-link buttons at the top right of every page (Dashboard, Orders by Brand, Refund Orders List and the like), so the same links are not shown twice; buttons that do something on the page (Refresh, Refresh order data, Add New and so on) stay. The menu bar uses the same plain font as the rest of the app. No migration |
+| 24 Dec 2026 | 230 | **Opened** line in a ticket's History: each time a staff member opens a ticket it is recorded with their name and the time (once per person per day). The **Service Issue Orders** page is now named **Service Issue (Sameer)**, as in the old menu. No migration |
 | 5 Dec 2026 | 99 | Stock rules from the admin head: only HUMZ items get the red container button; every other brand gets the green free stock button. The extra status "Allocated From Container Stock" (63) is not used (assigning by hand leaves the status alone). When an order or an item is cancelled, the quantity goes back to its container and the allocation is removed (checked each time Shopify tells us the order changed). All pages use the wide layout |
 | 4 Dec 2026 | 98 | Free Stock and Container Items now look like the old pages: a bar with the count, paging, Add New and Export, a filter bar (brand or vendor, stock pills with counts, search) and one table row per item with the old columns. Container Items has an **XLSX Sheet** link to the new **Container by Vendor** page: pick This Week, This Month, Last Month, Last 2 Months, Last 6 Months, This Year, Last Year or a Custom Range and press Download XLSX for the old spreadsheet (one sheet per vendor: stock in warehouse, on the water and in production, orders in the period by HUMZ, normal, UD and shop, ratio and CBM) |
 | 4 Dec 2026 | 97 | Orders and Orders by Brand: the filter area is now laid out like the old pages, one compact row of fields (brand, status, dates, GO, Export-2/Export-3), a tinted second row (By Order, Insurance, lines selected, Change status, Send Bulk Email, Process Order, Upload Proforma, Expected date) and a third row (line, order and unit counts, paging, Find in loaded lines). On Orders: Filter, Date, GO, Archived orders, count, orders selected, paging, search at the right |

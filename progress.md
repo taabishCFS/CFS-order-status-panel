@@ -842,3 +842,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Furdeco/FedEx tracking parked (2026-12-24):** added as C11 in docs/remaining-work.md; waiting for the new PHP code and the Furdeco API details.
 
 - **Menu replaces header link buttons (2026-12-24, guide v229):** removed 85 navigation-only secondary-action buttons (links to pages in the menu) across the staff pages; menu font set to sans-serif.
+
+- **Opened-by history + Sameer name (2026-12-24, guide v230):** noteOpened in tickets.server.js, called from the ticket GET; Service Issue Orders renamed Service Issue (Sameer) on the Dashboard card and page heading.

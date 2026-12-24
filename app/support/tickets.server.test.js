@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fakeSupportDb } from "./fake-db.js";
-import { addDepartment, addMailbox, addRule, changeTicket, createManualTicket, removeRule, ensureDefaults, getSupportSettings, getTicket, ingestMessage, listTickets, matchOrders, parseTicketParams, saveDepartment, saveMailbox, ticketsForOrder } from "./tickets.server.js";
+import { addDepartment, addMailbox, addRule, changeTicket, createManualTicket, removeRule, ensureDefaults, getSupportSettings, getTicket, ingestMessage, noteOpened, listTickets, matchOrders, parseTicketParams, saveDepartment, saveMailbox, ticketsForOrder } from "./tickets.server.js";
 
 const SHOP = "hub.myshopify.com";
 const orders = [
@@ -19,6 +19,17 @@ beforeEach(async () => {
 });
 
 describe("support tickets", () => {
+  it("notes who opened a ticket, once per person per day", async () => {
+    const r = await ingestMessage(db, SHOP, mail());
+    const now = new Date();
+    expect(await noteOpened(db, SHOP, r.ticketId, { name: "Ann" }, now)).toBe(true);
+    expect(await noteOpened(db, SHOP, r.ticketId, { name: "Ann" }, now)).toBe(false);
+    expect(await noteOpened(db, SHOP, r.ticketId, { name: "Bob" }, now)).toBe(true);
+    expect(await noteOpened(db, SHOP, r.ticketId, null)).toBe(false);
+    expect(await noteOpened(db, SHOP, r.ticketId, { name: "Ann" }, new Date(now.getTime() + 2 * 86400000))).toBe(true);
+    expect(db.supportEvent.rows.filter((e) => e.kind === "opened").map((e) => e.actorName)).toEqual(["Ann", "Bob", "Ann"]);
+  });
+
   it("starts a shop with the four mailboxes and the departments, once", async () => {
     await ensureDefaults(db, SHOP);
     expect(db.supportMailbox.rows.map((m) => m.address)).toEqual(["customerservice@cfsonline.co.uk", "deliveries@cfsonline.co.uk", "hello@cfsonline.co.uk", "accounts@cfsonline.co.uk"]);
