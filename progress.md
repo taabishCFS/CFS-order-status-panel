@@ -836,3 +836,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Service Issue pages in the legacy look (2026-12-24, guide v226):** new app/ui/LegacyReport.jsx (css, download icon, status pill colours); ServiceIssuesPage (native cells, Images column with thumbnails, read-only By Vendor with Vendor column), ServiceIssueOrdersPage (legacy columns, tick boxes); `ids` param on both lists and CSVs to download ticked rows only.
 
 - **Service Issue Report Images page (2026-12-24, guide v227):** route /service-issues-images (ServiceIssuesPage imagesOnly), Dashboard card, dashboard test updated.
+
+- **Menu bar on every staff page (2026-12-24, guide v228):** app/ui/StaffMenu.jsx, built from DASHBOARD_GROUPS, shown in _staff.jsx under the Shopify nav.

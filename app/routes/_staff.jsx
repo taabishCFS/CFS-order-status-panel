@@ -7,6 +7,7 @@ import { authenticate } from "../shopify.server";
 import { ensureStore, refreshVendorsIfStale } from "../settings/store-setup.server";
 import { isReadOnlyShop } from "../settings/read-only.server";
 import { setShop } from "../ui/orderLink";
+import StaffMenu from "../ui/StaffMenu.jsx";
 import { setReadOnly } from "../../extensions/cfs-order-status/src/readOnly";
 
 // The staff app's frame: signs the staff member in through Shopify, loads Polaris and App Bridge, and shows the page.
@@ -58,6 +59,7 @@ export default function StaffLayout() {
         <s-link href="/support">Support</s-link>
         <s-link href="/settings">Settings</s-link>
       </s-app-nav>
+      {ready ? <StaffMenu /> : null}
       {ready && readOnly ? <s-banner tone="warning">This is a read-only test store. You can look at everything, but nothing is sent to Shopify, so changes that need Shopify will not save.</s-banner> : null}
       {ready ? <Outlet /> : null}
     </AppProvider>
