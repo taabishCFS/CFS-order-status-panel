@@ -4,6 +4,7 @@ import OrderTab from './OrderTab.jsx';
 import { labelFor } from '../../extensions/cfs-order-status/src/statuses';
 import EmptyState from './EmptyState.jsx';
 import Pager from './Pager.jsx';
+import { DownloadIcon, ReportCss, pillColor } from './LegacyReport.jsx';
 import { formatDate, statusTone } from './orderList';
 import { loadServiceOrders, serviceOrdersLink } from './serviceIssueOrders';
 
@@ -21,6 +22,7 @@ export default function ServiceIssueOrdersPage() {
   const [link, setLink] = useState(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(null); // 'refresh' | 'csv'
+  const [picked, setPicked] = useState([]); // line ids of the ticked rows
 
   const latest = useRef(0);
   const load = useCallback(async () => {
@@ -29,7 +31,7 @@ export default function ServiceIssueOrdersPage() {
     const res = await loadServiceOrders(query);
     if (mine !== latest.current) return;
     setLoading(false);
-    if (res.ok) { setData(res.data); setError(null); } else setError(res.message);
+    if (res.ok) { setData(res.data); setError(null); setPicked([]); } else setError(res.message);
   }, [query]);
   useEffect(() => { load(); }, [load]);
 
@@ -40,7 +42,7 @@ export default function ServiceIssueOrdersPage() {
 
   async function csv() {
     setBusy('csv');
-    const res = await serviceOrdersLink(query);
+    const res = await serviceOrdersLink({ ...query, ids: picked });
     setBusy(null);
     if (!res.ok) { setLink(null); setNotice({ tone: 'critical', text: res.message }); return; }
     setLink(res.data);
@@ -49,9 +51,11 @@ export default function ServiceIssueOrdersPage() {
 
   const first = data && data.total > 0 ? (query.all ? 1 : (data.page - 1) * data.size + 1) : 0;
   const last = data ? (query.all ? rows.length : Math.min(data.page * data.size, data.total)) : 0;
+  const allPicked = rows.length > 0 && picked.length === rows.length;
+  const toggle = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
   return (
-    <s-page inlineSize="large" heading={`Service Issue Orders${data ? ` : (${data.total})` : ''}`}>
+    <s-page inlineSize="large" heading="Service Issue Orders">
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
       <s-button slot="secondary-actions" href="/service-issues">Service Issue Report</s-button>
       <s-button slot="primary-action" loading={(loading && busy === 'refresh') || undefined} onClick={async () => { setBusy('refresh'); try { await load(); } finally { setBusy(null); } }}>Refresh</s-button>
@@ -63,74 +67,61 @@ export default function ServiceIssueOrdersPage() {
         </s-banner>
       )}
 
-      <s-section>
-        <s-stack direction="block" gap="base">
-          <s-text color="subdued">Every item of a replacement order (number starting with R) or of an order with Service Issue. Process Duration is the days from the order to the day the item was Completed, Cancelled, Credit Note Received or Collection, or to today if it is still going.</s-text>
-          <s-stack direction="inline" gap="base" alignItems="end">
-            <s-search-field label="Order No." value={draft.q} onInput={(e) => setDraft({ ...draft, q: e.currentTarget.value })} onKeyDown={(e) => { if (e.key === 'Enter') search(); }} />
-            <s-date-field label="Sup. expected from" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.currentTarget.value })} />
-            <s-date-field label="To" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.currentTarget.value })} />
-            <LegacyButton tone="navy" onClick={search}>GO</LegacyButton>
-            <s-select label="Order Taken By" value={query.takenBy} onChange={(e) => change({ takenBy: e.currentTarget.value })}>
-              <s-option value="">-- All --</s-option>
-              {(data?.takers ?? []).map((t) => <s-option key={t} value={t}>{t.toUpperCase()}</s-option>)}
-            </s-select>
-            <LegacyButton tone="navy" onClick={reset}>Reset</LegacyButton>
-          </s-stack>
-          <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
-            <s-text>{data ? (data.total ? `${first} - ${last} Records Of ${data.total}` : '0 Records') : 'Loading...'}</s-text>
-            {data && data.pageCount > 1 && <Pager page={data.page} pageCount={data.pageCount} all={query.all} onPage={(p) => setQuery((q) => ({ ...q, page: p, all: false }))} onAll={() => setQuery((q) => ({ ...q, all: true }))} />}
-            <LegacyButton tone="navy" loading={busy === 'csv' || undefined} onClick={csv}>Download CSV</LegacyButton>
-          </s-stack>
-        </s-stack>
-      </s-section>
+      <ReportCss />
+      <div className="lr-title">
+        <h2>Service Issue</h2>
+        <span className="lr-count">{data ? (data.total ? `${first} - ${last} Records Of ${data.total}` : '0 Records') : 'Loading...'}</span>
+        <span className="lr-grow" />
+        {data && data.pageCount > 1 && <Pager page={data.page} pageCount={data.pageCount} all={query.all} onPage={(p) => setQuery((q) => ({ ...q, page: p, all: false }))} onAll={() => setQuery((q) => ({ ...q, all: true }))} />}
+        <span className="lr-grow" />
+        <DownloadIcon busy={busy === 'csv'} onClick={csv} label={picked.length ? `Download the ${picked.length} ticked` : 'Download all that match'} />
+      </div>
 
-      <s-section padding="none">
-        {data && rows.length === 0 ? (
-          <EmptyState title="No service issue items" hint="No replacement or Service Issue order matches. Change the filters or press Reset." />
-        ) : (
-          <s-table>
-            <s-table-header-row>
-              <s-table-header listSlot="primary">Order No</s-table-header>
-              <s-table-header>Date</s-table-header>
-              <s-table-header>Item</s-table-header>
-              <s-table-header>Order Taken By</s-table-header>
-              <s-table-header>Status</s-table-header>
-              <s-table-header>Sup. Expected Date</s-table-header>
-              <s-table-header>Completed Date</s-table-header>
-              <s-table-header format="numeric">Process Duration</s-table-header>
-              <s-table-header>Service Remarks</s-table-header>
-            </s-table-header-row>
-            <s-table-body>
+      <div className="lr-band">
+        <div className="lr-white">
+          <label className="lr-lab" htmlFor="si-from">Date</label>
+          <input id="si-from" type="date" aria-label="Sup. expected from" title="Sup. expected from" value={draft.from} onChange={(e) => { const v = e.target.value; setDraft((d) => ({ ...d, from: v })); }} />
+          <input type="date" aria-label="To" title="To" value={draft.to} onChange={(e) => { const v = e.target.value; setDraft((d) => ({ ...d, to: v })); }} />
+          <LegacyButton tone="navy" onClick={search}>GO</LegacyButton>
+          <input type="search" placeholder="Order no." aria-label="Order no." value={draft.q} onChange={(e) => { const v = e.target.value; setDraft((d) => ({ ...d, q: v })); }} onKeyDown={(e) => { if (e.key === 'Enter') search(); }} style={{ width: 160 }} />
+          <span className="lr-grow" style={{ flex: '1 1 auto' }} />
+          <label className="lr-lab" htmlFor="si-taker">Order Taken By</label>
+          <select id="si-taker" value={query.takenBy} onChange={(e) => change({ takenBy: e.target.value })}>
+            <option value="">-- All --</option>
+            {(data?.takers ?? []).map((t) => <option key={t} value={t}>{t.toUpperCase()}</option>)}
+          </select>
+          <button type="button" className="lr-reset" onClick={reset}>RESET &gt;&gt;</button>
+        </div>
+      </div>
+
+      {data && rows.length === 0 ? (
+        <EmptyState title="No service issue items" hint="No replacement or Service Issue order matches. Change the filters or press Reset." />
+      ) : (
+        <div className="lr-wrap">
+          <table className="lr-tbl lr-center">
+            <thead>
+              <tr>
+                <th className="lr-c"><input type="checkbox" aria-label="Tick all on this page" checked={allPicked} onChange={() => setPicked(allPicked ? [] : rows.map((r) => r.lineId))} /></th>
+                <th className="lr-c">Date</th><th className="lr-c">Order No</th><th className="lr-c">Order Taken By</th><th className="lr-c">Status</th><th className="lr-c">Sup. Expected Date</th><th className="lr-c">Completed Date</th><th className="lr-c">Process Duration</th>
+              </tr>
+            </thead>
+            <tbody>
               {rows.map((r) => (
-                <s-table-row key={r.lineId}>
-                  <s-table-cell><><s-link href={orderUrl(r.orderId)}>{r.orderName}</s-link><OrderTab gid={r.orderId} /></></s-table-cell>
-                  <s-table-cell>{formatDate(r.orderDate)}</s-table-cell>
-                  <s-table-cell>
-                    <s-stack direction="block" gap="small-500">
-                      <s-text>{r.product}</s-text>
-                      <s-text color="subdued">{[r.brand, r.sku, `Qty ${r.quantity}`].filter(Boolean).join(' · ')}</s-text>
-                    </s-stack>
-                  </s-table-cell>
-                  <s-table-cell>{r.takenBy ? r.takenBy.toUpperCase() : ''}</s-table-cell>
-                  <s-table-cell>{r.statusId ? <s-badge tone={statusTone(r.statusId)}>{labelFor(r.statusId)}</s-badge> : <s-text color="subdued">Not set</s-text>}</s-table-cell>
-                  <s-table-cell>{dmy(r.expectedDate)}</s-table-cell>
-                  <s-table-cell>
-                    {r.finishedAt ? (
-                      <s-stack direction="block" gap="small-500">
-                        <s-text>{formatDate(r.finishedAt)}</s-text>
-                        {r.finishedBy && <s-text color="subdued">{r.finishedBy.toUpperCase()}</s-text>}
-                      </s-stack>
-                    ) : ''}
-                  </s-table-cell>
-                  <s-table-cell>{r.days === null ? <s-text color="subdued">Not known</s-text> : `${r.days} day${r.days === 1 ? '' : 's'}`}</s-table-cell>
-                  <s-table-cell>{r.serviceRemarks ?? ''}</s-table-cell>
-                </s-table-row>
+                <tr key={r.lineId}>
+                  <td><input type="checkbox" aria-label={`Tick ${r.orderName}`} checked={picked.includes(r.lineId)} onChange={() => toggle(r.lineId)} /></td>
+                  <td>{formatDate(r.orderDate)}</td>
+                  <td><s-link href={orderUrl(r.orderId)}>{r.orderName}</s-link><OrderTab gid={r.orderId} /></td>
+                  <td>{r.takenBy ? r.takenBy.toUpperCase() : ''}</td>
+                  <td>{r.statusId ? <span className={`lr-pill ${pillColor(labelFor(r.statusId))}`}>{labelFor(r.statusId)}</span> : <span className="lr-none">Not set</span>}</td>
+                  <td>{dmy(r.expectedDate)}</td>
+                  <td>{r.finishedAt ? formatDate(r.finishedAt) : ''}</td>
+                  <td>{r.days === null ? <span className="lr-none">Not known</span> : r.days}</td>
+                </tr>
               ))}
-            </s-table-body>
-          </s-table>
-        )}
-      </s-section>
+            </tbody>
+          </table>
+        </div>
+      )}
     </s-page>
   );
 }

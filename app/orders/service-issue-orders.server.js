@@ -25,6 +25,8 @@ export function parseServiceOrderParams(sp) {
     q: (sp.get("q") ?? "").trim().replace(/^#/, "").slice(0, 50),
     page: Number.isInteger(page) && page >= 1 ? Math.min(page, 100000) : 1,
     all: sp.get("all") === "1",
+    // The ticked rows (line ids). Empty means every row that matches the filters.
+    ids: (sp.get("ids") ?? "").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 200),
   };
 }
 
@@ -76,6 +78,10 @@ export async function listServiceOrders(db, shop, p, now = new Date()) {
       serviceRemarks: l.serviceRemarks,
     };
   });
+  if (p.ids?.length) {
+    const want = new Set(p.ids);
+    for (let i = rows.length - 1; i >= 0; i--) if (!want.has(rows[i].lineId)) rows.splice(i, 1);
+  }
   rows.sort((a, b) => b.orderDate - a.orderDate || a.orderName.localeCompare(b.orderName) || a.lineId.localeCompare(b.lineId));
   const takers = (await db.order.findMany({ where: { AND: orderWhere(shop, { q: "", takenBy: "" }).AND.concat({ orderTakenBy: { not: null } }) }, select: { orderTakenBy: true }, distinct: ["orderTakenBy"] }))
     .map((t) => t.orderTakenBy.trim()).filter(Boolean);

@@ -79,6 +79,13 @@ describe("Service Issue Report", () => {
     expect(out.csv.split("\r\n")[1]).toContain("https://cdn/x.jpg");
   });
 
+  it("reads the ticked issue numbers and keeps only those", async () => {
+    expect(parseIssueParams(new URLSearchParams("ids=2,x,5,%203")).ids).toEqual([2, 5, 3]);
+    const db = fakeDb({ issues: [{ id: 1, shop: "s", photos: [] }, { id: 2, shop: "s", photos: [] }], stock: [], orders: [] });
+    const r = await listIssues(db, "s", parseIssueParams(new URLSearchParams("ids=2")));
+    expect(r.rows.map((x) => x.id)).toEqual([2]);
+  });
+
   it("saves one field and works the final price out again", async () => {
     const db = fakeDb({ issues: [{ id: 1, shop: "s", price: "100", discount: null, photos: [] }] });
     expect(await saveIssueField(db, "s", 1, "discount", "30", { name: "Ali" })).toEqual({ ok: true, finalPrice: "70.00" });

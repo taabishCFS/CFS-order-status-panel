@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import OrderTab from './OrderTab.jsx';
 import EmptyState from './EmptyState.jsx';
 import Pager from './Pager.jsx';
+import { DownloadIcon, ReportCss } from './LegacyReport.jsx';
 import { addIssue, deletePhoto, issuesLink, loadIssues, saveIssue, uploadPhoto } from './serviceIssues';
 
 const ukToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
@@ -43,21 +44,38 @@ function Cell({ row, field, heading, kind, width, busy, onSave }) {
   useEffect(() => setValue(shown), [shown]);
   const saving = busy === `${row.id}:${field}`;
   const save = (v) => { if (v !== shown) onSave(row, field, v); };
-  const common = { label: heading, labelAccessibilityVisibility: 'exclusive', value, disabled: saving || undefined };
+  const common = { className: 'lr-in', 'aria-label': heading, value, disabled: saving || undefined };
   let control;
-  if (kind === 'date') control = <s-date-field {...common} onChange={(e) => { setValue(e.currentTarget.value); save(e.currentTarget.value); }} />;
+  if (kind === 'date') control = <input type="date" {...common} onChange={(e) => { const v = e.target.value; setValue(v); save(v); }} />;
   else if (kind === 'select') {
     control = (
-      <s-select {...common} onChange={(e) => { setValue(e.currentTarget.value); save(e.currentTarget.value); }}>
-        <s-option value="">--</s-option>
-        {CHOICES[field].map((o) => <s-option key={o} value={o}>{o}</s-option>)}
-      </s-select>
+      <select {...common} onChange={(e) => { const v = e.target.value; setValue(v); save(v); }}>
+        <option value="">--</option>
+        {CHOICES[field].map((o) => <option key={o} value={o}>{o}</option>)}
+      </select>
     );
-  } else {
-    const Tag = kind === 'area' ? 's-text-area' : 's-text-field';
-    control = <Tag {...common} onInput={(e) => setValue(e.currentTarget.value)} onChange={(e) => save(e.currentTarget.value.trim())} />;
-  }
-  return <s-box minInlineSize={width}>{control}</s-box>;
+  } else if (kind === 'area') control = <textarea {...common} onChange={(e) => setValue(e.target.value)} onBlur={(e) => save(e.target.value.trim())} />;
+  else control = <input type="text" {...common} onChange={(e) => setValue(e.target.value)} onBlur={(e) => save(e.target.value.trim())} />;
+  return <div style={{ minWidth: width }}>{control}</div>;
+}
+
+// The same cell for the read-only By Vendor page: plain text, the order number a link, dates as dd/mm/yyyy.
+const dmy = (d) => (d ? String(d).split('-').reverse().join('/') : '');
+function ReadCell({ row, field, kind }) {
+  const v = row[field];
+  if (v === null || v === undefined || v === '') return null;
+  if (kind === 'date') return dmy(v);
+  if (field === 'orderNo' && row.orderId) return <s-link href={orderUrl(row.orderId)}>{String(v)}</s-link>;
+  return String(v);
+}
+
+function Thumbs({ photos }) {
+  if (!photos.length) return <span className="lr-none">No images</span>;
+  return (
+    <div className="lr-thumbs">
+      {photos.map((p, i) => (p.url ? <a key={p.id} href={p.url} target="_blank" rel="noreferrer"><img src={p.url} alt={`Photo ${i + 1}`} loading="lazy" /></a> : <span key={p.id} className="lr-none">Processing…</span>))}
+    </div>
+  );
 }
 
 const BLANK = () => ({ raisedDate: ukToday(), status: 'Open' });
@@ -77,6 +95,7 @@ export default function ServiceIssuesPage({ byVendor }) {
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState(BLANK);
   const [photosFor, setPhotosFor] = useState(null); // issue id whose photos are open
+  const [picked, setPicked] = useState([]); // ids of the ticked rows
 
   const latest = useRef(0);
   const load = useCallback(async () => {
@@ -85,7 +104,7 @@ export default function ServiceIssuesPage({ byVendor }) {
     const res = await loadIssues(query);
     if (mine !== latest.current) return;
     setLoading(false);
-    if (res.ok) { setData(res.data); setError(null); } else setError(res.message);
+    if (res.ok) { setData(res.data); setError(null); setPicked([]); } else setError(res.message);
   }, [query]);
   useEffect(() => { load(); }, [load]);
 
@@ -116,7 +135,7 @@ export default function ServiceIssuesPage({ byVendor }) {
   }
   async function csv() {
     setBusy('csv');
-    const res = await issuesLink(query);
+    const res = await issuesLink({ ...query, ids: picked });
     setBusy(null);
     if (!res.ok) { setLink(null); setNotice({ tone: 'critical', text: res.message }); return; }
     setLink(res.data);
@@ -152,17 +171,18 @@ export default function ServiceIssuesPage({ byVendor }) {
 
   const first = data && data.total > 0 ? (query.all ? 1 : (data.page - 1) * data.size + 1) : 0;
   const last = data ? (query.all ? rows.length : Math.min(data.page * data.size, data.total)) : 0;
+  const allPicked = rows.length > 0 && picked.length === rows.length;
+  const toggle = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const pickList = (label, key, options, blank) => (
-    <s-select label={label} value={query[key]} onChange={(e) => change({ [key]: e.currentTarget.value })}>
-      <s-option value="">{blank}</s-option>
-      {options.map((o) => <s-option key={o} value={o}>{o}</s-option>)}
-    </s-select>
+    <select aria-label={label} value={query[key]} onChange={(e) => change({ [key]: e.target.value })}>
+      <option value="">{blank}</option>
+      {options.map((o) => <option key={o} value={o}>{o}</option>)}
+    </select>
   );
 
   return (
-    <s-page inlineSize="large" heading={`Service Issue Report${byVendor ? ' By Vendor' : ''}${data ? ` : (${data.total})` : ''}`}>
+    <s-page inlineSize="large" heading={`Service Issue Report${byVendor ? ' By Vendor' : ''}`}>
       <s-button slot="secondary-actions" href="/dashboard">Dashboard</s-button>
-      {!byVendor && <s-button slot="secondary-actions" onClick={() => setAdding((v) => !v)}>{adding ? 'Close Add New' : 'Add New'}</s-button>}
       <s-button slot="primary-action" loading={(loading && busy === 'refresh') || undefined} onClick={async () => { setBusy('refresh'); try { await load(); } finally { setBusy(null); } }}>Refresh</s-button>
       {error && <s-banner tone="critical" heading="Could not load the list">{error}</s-banner>}
       {notice && (
@@ -172,6 +192,7 @@ export default function ServiceIssuesPage({ byVendor }) {
         </s-banner>
       )}
 
+      <ReportCss />
       {adding && (
         <s-section heading="Add New Service Issue">
           <s-stack direction="block" gap="base">
@@ -226,62 +247,69 @@ export default function ServiceIssuesPage({ byVendor }) {
         </s-section>
       )}
 
-      <s-section>
-        <s-stack direction="block" gap="base">
-          <s-stack direction="inline" gap="base" alignItems="end">
-            <s-search-field label="Search" placeholder="Order no, item, brand or code" value={draft.q} onInput={(e) => setDraft({ ...draft, q: e.currentTarget.value })} onKeyDown={(e) => { if (e.key === 'Enter') search(); }} />
-            <s-date-field label="Raised from" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.currentTarget.value })} />
-            <s-date-field label="To" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.currentTarget.value })} />
-            <LegacyButton tone="navy" onClick={search}>GO</LegacyButton>
-            <LegacyButton tone="navy" onClick={reset}>Reset</LegacyButton>
-          </s-stack>
-          <s-stack direction="inline" gap="base" alignItems="end">
-            {pickList('Brand', 'brand', data?.brands ?? [], '-- Brand --')}
-            {pickList('Vendor', 'vendor', data?.vendors ?? [], '-- Vendor --')}
-            {pickList('User', 'takenBy', data?.takers ?? [], '-- User --')}
-            {pickList('Status', 'status', ['Open', 'Closed'], 'All')}
-          </s-stack>
-          <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
-            <s-text>{data ? (data.total ? `${first} - ${last} Records Of ${data.total}` : '0 Records') : 'Loading...'}</s-text>
-            {data && data.pageCount > 1 && <Pager page={data.page} pageCount={data.pageCount} all={query.all} onPage={(p) => setQuery((q) => ({ ...q, page: p, all: false }))} onAll={() => setQuery((q) => ({ ...q, all: true }))} />}
-            <LegacyButton tone="navy" loading={busy === 'csv' || undefined} onClick={csv}>Download CSV</LegacyButton>
-          </s-stack>
-        </s-stack>
-      </s-section>
+      <div className="lr-white" style={{ justifyContent: 'space-between' }}>
+        <span style={{ fontSize: 14 }}>{data ? (data.total ? `${first} - ${last} Records Of ${data.total}` : '0 Records') : 'Loading...'}</span>
+        {data && data.pageCount > 1 && <Pager page={data.page} pageCount={data.pageCount} all={query.all} onPage={(p) => setQuery((q) => ({ ...q, page: p, all: false }))} onAll={() => setQuery((q) => ({ ...q, all: true }))} />}
+        <span />
+      </div>
 
-      <s-section padding="none">
-        {data && rows.length === 0 ? (
-          <EmptyState title="No service issues" hint="Press Add New to log one, or change the filters." />
-        ) : (
-          <s-table>
-            <s-table-header-row>
-              <s-table-header listSlot="primary">ID</s-table-header>
-              {COLUMNS.map(([field, heading]) => <s-table-header key={field}>{heading}</s-table-header>)}
-              <s-table-header>Vendor</s-table-header>
-              <s-table-header>Photos</s-table-header>
-            </s-table-header-row>
-            <s-table-body>
+      <div className="lr-white">
+        <input type="search" placeholder="Search order no, brand, item..." aria-label="Search" value={draft.q} onChange={(e) => { const v = e.target.value; setDraft((d) => ({ ...d, q: v })); }} onKeyDown={(e) => { if (e.key === 'Enter') search(); }} />
+        <LegacyButton tone="navy" onClick={search}>Search</LegacyButton>
+        <span style={{ flex: '1 1 auto' }} />
+        {!byVendor && <LegacyButton tone="navy" onClick={() => setAdding((v) => !v)}>{adding ? 'Close Add New' : 'Add New'}</LegacyButton>}
+        <LegacyButton tone="green" loading={busy === 'csv' || undefined} onClick={csv}>{picked.length ? `Download CSV (${picked.length} ticked)` : 'Download CSV'}</LegacyButton>
+      </div>
+
+      <div className="lr-white">
+        <label className="lr-lab" htmlFor="sr-from">Date</label>
+        <input id="sr-from" type="date" aria-label="Raised from" title="Raised from" value={draft.from} onChange={(e) => { const v = e.target.value; setDraft((d) => ({ ...d, from: v })); }} />
+        <input type="date" aria-label="To" title="To" value={draft.to} onChange={(e) => { const v = e.target.value; setDraft((d) => ({ ...d, to: v })); }} />
+        <LegacyButton tone="navy" onClick={search}>GO</LegacyButton>
+        <span style={{ flex: '1 1 auto' }} />
+        {byVendor && pickList('Vendor', 'vendor', data?.vendors ?? [], '-- Vendor --')}
+        {pickList('Brand', 'brand', data?.brands ?? [], '-- Brand --')}
+        {pickList('User', 'takenBy', data?.takers ?? [], '-- User --')}
+        {pickList('Status', 'status', ['Open', 'Closed'], '-- Status --')}
+        <button type="button" className="lr-reset" onClick={reset}>RESET &gt;&gt;</button>
+      </div>
+
+      {data && rows.length === 0 ? (
+        <EmptyState title="No service issues" hint={byVendor ? 'Change the filters or press Reset.' : 'Press Add New to log one, or change the filters.'} />
+      ) : (
+        <div className="lr-wrap">
+          <table className="lr-tbl">
+            <thead>
+              <tr>
+                <th><input type="checkbox" aria-label="Tick all on this page" checked={allPicked} onChange={() => setPicked(allPicked ? [] : rows.map((r) => r.id))} /></th>
+                {COLUMNS.map(([field, heading]) => <th key={field}>{heading}</th>)}
+                {byVendor && <th>Vendor</th>}
+                <th>Images</th>
+              </tr>
+            </thead>
+            <tbody>
               {rows.map((r) => (
-                <s-table-row key={r.id}>
-                  <s-table-cell>
-                    <s-stack direction="block" gap="small-500">
-                      <s-text>{r.id}</s-text>
-                      {r.orderId && <><s-link href={orderUrl(r.orderId)}>Order</s-link><OrderTab gid={r.orderId} /></>}
-                    </s-stack>
-                  </s-table-cell>
+                <tr key={r.id}>
+                  <td className="lr-id">
+                    <input type="checkbox" aria-label={`Tick issue ${r.id}`} checked={picked.includes(r.id)} onChange={() => toggle(r.id)} /><br />{r.id}
+                    {!byVendor && r.orderId && <><br /><s-link href={orderUrl(r.orderId)}>Order</s-link><OrderTab gid={r.orderId} /></>}
+                  </td>
                   {COLUMNS.map(([field, heading, kind, width]) => (
-                    <s-table-cell key={field}><Cell row={r} field={field} heading={heading} kind={kind} width={width} busy={busy} onSave={saveField} /></s-table-cell>
+                    <td key={field} style={byVendor ? undefined : { padding: 6 }}>
+                      {byVendor ? <ReadCell row={r} field={field} kind={kind} /> : <Cell row={r} field={field} heading={heading} kind={kind} width={width} busy={busy} onSave={saveField} />}
+                    </td>
                   ))}
-                  <s-table-cell>{r.vendor ?? <s-text color="subdued">-</s-text>}</s-table-cell>
-                  <s-table-cell>
-                    <LegacyButton tone={photosFor === r.id ? 'navy' : 'grey'} onClick={() => { const open = photosFor !== r.id; setPhotosFor(open ? r.id : null); if (open) window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{`Photos (${r.photos.length})`}</LegacyButton>
-                  </s-table-cell>
-                </s-table-row>
+                  {byVendor && <td>{r.vendor ? <span className="lr-pill vendor">{r.vendor}</span> : <span className="lr-none">—</span>}</td>}
+                  <td>
+                    <Thumbs photos={r.photos} />
+                    {!byVendor && <div style={{ marginTop: 6 }}><LegacyButton tone={photosFor === r.id ? 'navy' : 'grey'} onClick={() => { const open = photosFor !== r.id; setPhotosFor(open ? r.id : null); if (open) window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{`Photos (${r.photos.length})`}</LegacyButton></div>}
+                  </td>
+                </tr>
               ))}
-            </s-table-body>
-          </s-table>
-        )}
-      </s-section>
+            </tbody>
+          </table>
+        </div>
+      )}
     </s-page>
   );
 }

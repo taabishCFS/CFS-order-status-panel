@@ -7,7 +7,7 @@ export interface IssueRow {
   [field: string]: unknown;
 }
 export interface IssueList { rows: IssueRow[]; total: number; page: number; pageCount: number; size: number; brands: string[]; takers: string[]; vendors: string[]; capped: boolean }
-export interface IssueQuery { from: string; to: string; brand: string; takenBy: string; vendor: string; status: string; q: string; page: number; all: boolean }
+export interface IssueQuery { from: string; to: string; brand: string; takenBy: string; vendor: string; status: string; q: string; page: number; all: boolean; ids?: number[] }
 
 type Result<T> = { ok: true; data: T } | { ok: false; message: string };
 const MESSAGES: Record<string, string> = {
@@ -29,6 +29,7 @@ const post = (body: unknown) => ({ method: 'POST', headers: { 'content-type': 'a
 export function issueSearch(q: IssueQuery): string {
   const s = new URLSearchParams();
   for (const k of ['from', 'to', 'brand', 'takenBy', 'vendor', 'status', 'q'] as const) if (String(q[k]).trim()) s.set(k, String(q[k]).trim());
+  if (q.ids?.length) s.set('ids', q.ids.join(','));
   if (q.all) s.set('all', '1');
   else if (q.page > 1) s.set('page', String(q.page));
   return s.toString();

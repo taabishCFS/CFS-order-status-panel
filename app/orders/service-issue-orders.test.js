@@ -72,6 +72,13 @@ describe("Service Issue Orders", () => {
     expect(byOrder.rows.map((x) => x.lineId)).toEqual(["C", "D"]);
   });
 
+  it("keeps only the ticked lines when ids are given", async () => {
+    const db = fakeDb(orders, lines);
+    const r = await listServiceOrders(db, "s", parseServiceOrderParams(new URLSearchParams("ids=A,%20B")), NOW);
+    expect(r.rows.map((x) => x.lineId).sort()).toEqual(["A", "B"]);
+    expect(parseServiceOrderParams(new URLSearchParams("")).ids).toEqual([]);
+  });
+
   it("downloads the list", async () => {
     const out = await serviceOrdersCsv(fakeDb(orders, lines), "s", parseServiceOrderParams(new URLSearchParams("q=1040")));
     const [head, row] = out.csv.replace("﻿", "").split("\r\n");

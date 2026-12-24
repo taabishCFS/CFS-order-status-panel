@@ -7,7 +7,7 @@ export interface ServiceOrderRow {
   days: number | null; serviceRemarks: string | null;
 }
 export interface ServiceOrderList { rows: ServiceOrderRow[]; total: number; page: number; pageCount: number; size: number; takers: string[]; capped: boolean }
-export interface ServiceOrderQuery { from: string; to: string; takenBy: string; q: string; page: number; all: boolean }
+export interface ServiceOrderQuery { from: string; to: string; takenBy: string; q: string; page: number; all: boolean; ids?: string[] }
 
 type Result<T> = { ok: true; data: T } | { ok: false; message: string };
 type Body = { error?: string; message?: string } | null;
@@ -17,6 +17,7 @@ const failure = (e: unknown) => ({ ok: false as const, message: e instanceof Err
 export function serviceOrderSearch(q: ServiceOrderQuery): string {
   const s = new URLSearchParams();
   for (const k of ['from', 'to', 'takenBy', 'q'] as const) if (q[k].trim()) s.set(k, q[k].trim());
+  if (q.ids?.length) s.set('ids', q.ids.join(','));
   if (q.all) s.set('all', '1');
   else if (q.page > 1) s.set('page', String(q.page));
   return s.toString();

@@ -83,6 +83,8 @@ export function parseIssueParams(sp) {
     q: pick("q", 100).replace(/^#/, ""),
     page: Number.isInteger(page) && page >= 1 ? Math.min(page, 100000) : 1,
     all: sp.get("all") === "1",
+    // The ticked rows (issue numbers). Empty means every row that matches the filters.
+    ids: (sp.get("ids") ?? "").split(",").filter((x) => /^\d{1,9}$/.test(x.trim())).map(Number).slice(0, 200),
   };
 }
 
@@ -107,6 +109,7 @@ async function whereFor(db, shop, p) {
   if (p.brand) and.push({ brand: p.brand });
   if (p.takenBy) and.push({ takenBy: p.takenBy });
   if (p.status) and.push({ status: p.status });
+  if (p.ids?.length) and.push({ id: { in: p.ids } });
   if (p.q) and.push({ OR: [{ orderNo: insensitive(p.q) }, { item: insensitive(p.q) }, { brand: insensitive(p.q) }, { code: insensitive(p.q) }] });
   if (p.vendor) {
     const codes = await db.containerStock.findMany({ where: { shop, itemVendor: p.vendor }, select: { productCode: true }, distinct: ["productCode"] });

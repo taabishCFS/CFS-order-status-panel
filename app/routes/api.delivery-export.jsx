@@ -115,11 +115,13 @@ export const loader = async ({ request }) => {
     const p = parseServiceOrderParams(search);
     const q = new URLSearchParams();
     for (const k of ["from", "to", "takenBy", "q"]) if (p[k]) q.set(k, p[k]);
+    if (p.ids.length) q.set("ids", p.ids.join(","));
     query = q.toString();
   } else if (kind === "service-issues") {
     const p = parseIssueParams(search);
     const q = new URLSearchParams();
     for (const k of ["from", "to", "brand", "takenBy", "vendor", "status", "q"]) if (p[k]) q.set(k, p[k]);
+    if (p.ids.length) q.set("ids", p.ids.join(","));
     query = q.toString();
   } else if (kind === "feedback-calling") {
     const p = parseFeedbackParams(search);
