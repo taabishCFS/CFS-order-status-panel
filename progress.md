@@ -844,3 +844,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Menu replaces header link buttons (2026-12-24, guide v229):** removed 85 navigation-only secondary-action buttons (links to pages in the menu) across the staff pages; menu font set to sans-serif.
 
 - **Opened-by history + Sameer name (2026-12-24, guide v230):** noteOpened in tickets.server.js, called from the ticket GET; Service Issue Orders renamed Service Issue (Sameer) on the Dashboard card and page heading.
+
+- **Link button on ticket page (2026-12-24, guide v231):** button wrapper flex none / nowrap so LINK stays on one line.

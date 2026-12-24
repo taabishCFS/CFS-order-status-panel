@@ -146,8 +146,8 @@ export default function SupportTicketPage({ id }) {
                     </Field>
                     <Field label="Link an order">
                       <div style={{ display: 'flex', gap: 8 }}>
-                        <s-text-field label="Link an order" labelAccessibilityVisibility="exclusive" placeholder="UD3304 or 1052" value={orderName} onInput={(e) => setOrderName(e.currentTarget.value)} />
-                        <LegacyButton tone="navy" onClick={() => act('link', { action: 'link', orderName }, () => setOrderName(''))} loading={busy === 'link' || undefined} disabled={!verified || !orderName.trim() || undefined}>Link</LegacyButton>
+                        <div style={{ flex: '1 1 auto', minWidth: 0 }}><s-text-field label="Link an order" labelAccessibilityVisibility="exclusive" placeholder="UD3304 or 1052" value={orderName} onInput={(e) => setOrderName(e.currentTarget.value)} /></div>
+                        <div style={{ flex: 'none', whiteSpace: 'nowrap' }}><LegacyButton tone="navy" onClick={() => act('link', { action: 'link', orderName }, () => setOrderName(''))} loading={busy === 'link' || undefined} disabled={!verified || !orderName.trim() || undefined}>Link</LegacyButton></div>
                       </div>
                     </Field>
                   </div>
