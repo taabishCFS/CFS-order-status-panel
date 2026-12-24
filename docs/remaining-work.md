@@ -40,7 +40,7 @@ Legend: **DONE** = finished (with the guide version); **OPEN** = still to do. Ma
 | B17 | **DONE (v221)** Replacement order emails the supplier the order form (tick box on the form, on by default) | Photo links are not in that template: they go in supplier tickets |
 | B18 | **DONE (v221)** Replacement order for orders of the other linked stores: made in the hub, original items Completed in our own records | Not tried live. If the original's history is over 20 entries, the archive write is blocked on a read-only store and shows as a warning |
 | B19 | **DONE (v221)** Photos required on replacement orders, supplier tickets and tickets about damage, a fault or a missing or wrong item | Migration 20261246090000. Photos are Shopify Files in the main store |
-| B16 | OPEN Support: reply from the ticket and the order page, with the trail in the mailbox, per-staff signature and common reply templates | Needs the mailbox connection and the signature and replies from the admin head |
+| B16 | **PART DONE (v222)** Reply from the ticket with the team signature. Still to do: common reply templates (you will send them), reply from the order page, signature pictures | Needs the mailbox connection and the signature and replies from the admin head |
 | B12 | **PART DONE (v215)** Support mailbox connection by Gmail (read new mail, staff replies sent from Gmail read back). Still to build: replying from the app (B16) and importing unresolved old mail | Needs the Google setup in `docs/gmail-setup.md` (Workspace, Internal app) and the 3 Render values. Question 12 answered: four Workspace Gmail accounts |
 
 ## C. Blocked on a staff answer or sample (from `questions-for-admin-head`)

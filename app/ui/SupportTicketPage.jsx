@@ -5,7 +5,7 @@ import { useStaff } from './useStaff';
 import ReplacementOrderForm from './ReplacementOrderForm.jsx';
 import SupplierTicketForm from './SupplierTicketForm.jsx';
 import { StatusBadge } from './SupportTicketsPage.jsx';
-import { STATUS_LABEL, changeTicket, loadTicket, when } from './support';
+import { STATUS_LABEL, changeTicket, sendTicketReply, loadTicket, when } from './support';
 
 const KIND = { created: 'Created', assigned: 'Owner', status: 'Status', department: 'Query type', note: 'Note added', linked: 'Order linked', unlinked: 'Order unlinked', reopened: 'Reopened', merged: 'Merged', priority: 'Priority', supplier: 'Supplier ticket' };
 const PIPELINE = ['new', 'open', 'pending', 'resolved', 'closed'];
@@ -21,6 +21,7 @@ export default function SupportTicketPage({ id }) {
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(null);
   const [note, setNote] = useState('');
+  const [reply, setReply] = useState('');
   const [orderName, setOrderName] = useState('');
   const [mergeInto, setMergeInto] = useState('');
   const [tab, setTab] = useState('replies');
@@ -45,6 +46,17 @@ export default function SupportTicketPage({ id }) {
     return true;
   }
 
+  async function sendReply() {
+    setBusy('reply');
+    setNotice(null);
+    const res = await sendTicketReply(id, reply);
+    setBusy(null);
+    if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
+    setReply('');
+    setNotice({ tone: 'success', text: 'Reply sent. The ticket is now Pending.' });
+    await load();
+  }
+
   const t = data?.ticket;
   const verified = Boolean(staff);
   const replies = data ? data.messages.filter((m) => m.direction !== 'note') : [];
@@ -62,7 +74,7 @@ export default function SupportTicketPage({ id }) {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 <LegacyButton tone="navy" onClick={() => act('take', { action: 'take' })} loading={busy === 'take' || undefined} disabled={!verified || undefined}>Take it</LegacyButton>
-                <LegacyButton tone="grey" disabled>Reply (comes with the mailbox)</LegacyButton>
+                <LegacyButton tone="green" onClick={() => document.getElementById('reply-box')?.scrollIntoView({ behavior: 'smooth' })} disabled={!verified || undefined}>Reply</LegacyButton>
                 {t.kind !== 'supplier' && <LegacyButton tone="grey" onClick={() => act('not', { action: 'notTicket' }, () => { window.location.href = '/support'; })} loading={busy === 'not' || undefined} disabled={!verified || undefined}>Not a ticket: block sender</LegacyButton>}
                 {t.kind !== 'supplier' && <LegacyButton tone="navy" onClick={() => setSupplierOpen((v) => !v)} disabled={!verified || undefined}>Create supplier ticket</LegacyButton>}
                 {t.kind !== 'supplier' && <LegacyButton tone="navy" onClick={() => { setReplaceOpen((v) => !v); setReplaceOrder(data.orders[0]?.orderId.split('/').pop() ?? ''); }} disabled={!verified || undefined}>Create replacement order</LegacyButton>}
@@ -197,7 +209,12 @@ export default function SupportTicketPage({ id }) {
                       <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', marginTop: 6, fontSize: 14 }}>{m.bodyText}</div>
                     </div>
                   ))}
-                  <s-text color="subdued">Only the team sees a note. Replying to the customer from here comes when the mailbox is connected; until then reply from the mailbox.</s-text>
+                  <div id="reply-box" style={{ display: 'grid', gap: 8, border: '1px solid #c9ced6', borderRadius: 8, padding: 12 }}>
+                    <s-text-area label={`Reply to ${t.customerName || t.customerEmail}`} rows="6" value={reply} onInput={(e) => setReply(e.currentTarget.value)} />
+                    <s-text color="subdued">Sent from {t.mailbox?.address ?? 'the ticket mailbox'} in the same email thread, with "Kind regards" and your first name, then the Customer Service Team signature. Nothing goes out while email is off or in test mode (test mode: only to the test list).</s-text>
+                    <div><LegacyButton tone="navy" onClick={sendReply} loading={busy === 'reply' || undefined} disabled={!verified || !reply.trim() || undefined}>Send reply</LegacyButton></div>
+                  </div>
+                  <s-text color="subdued">Only the team sees a note.</s-text>
                   <s-text-area label="Log note" rows="3" value={note} onInput={(e) => setNote(e.currentTarget.value)} />
                   <div><LegacyButton tone="navy" onClick={() => act('note', { action: 'note', text: note }, () => setNote(''))} loading={busy === 'note' || undefined} disabled={!verified || !note.trim() || undefined}>Log note</LegacyButton></div>
                 </s-stack>

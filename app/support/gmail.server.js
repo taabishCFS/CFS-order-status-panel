@@ -47,7 +47,7 @@ export function authUrl(cfg, mailbox, state) {
   return `https://accounts.google.com/o/oauth2/v2/auth?${q}`;
 }
 
-const tokenCall = async (cfg, params, fetchFn) => {
+export const tokenCall = async (cfg, params, fetchFn) => {
   const res = await fetchFn("https://oauth2.googleapis.com/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: cfg.clientId, client_secret: cfg.clientSecret, ...params }) });
   const body = await res.json().catch(() => ({}));
   return res.ok ? { ok: true, body } : { ok: false, error: body.error ?? `status ${res.status}`, message: body.error_description };

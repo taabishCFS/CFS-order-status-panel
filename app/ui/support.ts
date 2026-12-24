@@ -38,6 +38,8 @@ const EXPLAIN: Record<string, string> = {
   staff_not_verified: 'Only a verified staff member can do this.',
   bad_request: 'Some details are missing or not valid.',
   bad_email: 'Enter the customer\'s email address.',
+  email_off: 'Email is switched off on the server, so nothing was sent.',
+  test_mode: 'Email is in test mode: this address is not on the test list, so nothing was sent.',
   photos_needed: 'Add at least one photo before saving this ticket.',
   bad_photo: 'A photo was not uploaded properly. Add it again.',
   too_many_photos: 'Add at most 8 photos.',
@@ -58,7 +60,7 @@ const EXPLAIN: Record<string, string> = {
   gmail: 'Gmail did not answer. Try again in a minute.',
 };
 const say = (status: number, body: { error?: string; message?: string } | null) =>
-  (body?.error === 'no_permission' && body.message) || (body?.error && EXPLAIN[body.error]) || `The server answered with status ${status}.`;
+  (['no_permission', 'gmail', 'test_mode'].includes(body?.error ?? '') && body?.message) || (body?.error && EXPLAIN[body.error]) || `The server answered with status ${status}.`;
 const failure = (e: unknown) => ({ ok: false as const, message: e instanceof Error ? e.message : String(e) });
 
 type Result<T> = Promise<{ ok: true; data: T } | { ok: false; message: string }>;
@@ -160,6 +162,7 @@ export function reportCsv(r: SupportReport): string {
 
 export interface SupplierDraft { ticket: { id: string; number: number; subject: string }; brands: { brand: string; email: string; cc: string; subject: string; bodyText: string }[] }
 export const loadSupplierDraft = (id: string, fetchFn: typeof fetch = fetch) => get<SupplierDraft>(`/api/support-tickets/${encodeURIComponent(id)}?supplier=1`, (b) => Array.isArray(b.brands), fetchFn);
+export const sendTicketReply = (id: string, text: string, fetchFn: typeof fetch = fetch) => post(`/api/support-tickets/${encodeURIComponent(id)}`, { reply: { text } }, fetchFn);
 export const createSupplierTicket = (id: string, s: { brand: string; to: string; cc: string; subject: string; bodyText: string; photos?: { resourceUrl: string; filename: string }[] }, fetchFn: typeof fetch = fetch) => post(`/api/support-tickets/${encodeURIComponent(id)}`, { supplierTicket: s }, fetchFn).then((r) => (!r.ok && r.message === EXPLAIN.bad_email ? { ok: false as const, message: 'Enter a valid supplier email address.' } : r));
 
 export const gmailConnectUrl = (mailboxId: string, fetchFn: typeof fetch = fetch) => get<{ url: string }>(`/api/gmail/connect?mailbox=${encodeURIComponent(mailboxId)}`, (b) => typeof b.url === 'string', fetchFn);

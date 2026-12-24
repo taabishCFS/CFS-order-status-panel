@@ -7,6 +7,8 @@ import { authenticate } from "../shopify.server";
 import { readMailConfig } from "../email/config.server";
 import { enqueueEmails } from "../email/outbox.server.js";
 import { makeFiles, readPhotos, saveAttachments, stageTicketPhoto, ticketPhotos, withPhotoLinks } from "../support/ticket-photos.server";
+import { gmailConfig } from "../support/gmail.server";
+import { sendReply } from "../support/reply.server";
 import { changeTicket, createSupplierTicket, getTicket, supplierTicketDraft } from "../support/tickets.server";
 
 const json = (cors, body, status = 200) => cors(Response.json(body, { status }));
@@ -34,6 +36,13 @@ export const action = async ({ request, params }) => {
   if (body?.stage) {
     const done = await stageTicketPhoto(admin?.graphql, body.stage);
     return done.ok ? json(cors, done) : json(cors, { error: done.error, message: done.message }, done.error === "shopify" ? 502 : 400);
+  }
+  if (body?.reply) {
+    // Answer the customer (or supplier) from the ticket's own mailbox. Staff only: the answer goes out under their name.
+    const cfg = gmailConfig();
+    if (!cfg.ok) return json(cors, { error: "gmail_not_configured" }, 503);
+    const sent = await sendReply(await scopedDb(db, session.shop), cfg, readMailConfig(process.env), { shop: session.shop, ticketId: params.id, text: body.reply.text, actor: staff });
+    return sent.ok ? json(cors, sent) : json(cors, { error: sent.error, message: sent.message }, sent.error === "no_ticket" ? 404 : sent.error === "gmail" ? 502 : sent.error === "bad_request" ? 400 : 409);
   }
   if (body?.supplierTicket) {
     // A supplier ticket needs photos (they are listed in the email to the supplier and kept on the ticket).

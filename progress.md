@@ -824,3 +824,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **People pills (2026-12-23, guide v220):** listTickets returns `people` [{staffId,name,open,flagged}] + Unassigned; pills on Support tickets filter by owner; Flagged tab shows flagged counts. DB: ShopSetting.ticketAlertTo is null, so the daily overdue digest has no recipient yet.
 
 - **B17, B18, photos (2026-12-24, guide v221, migration 20261246090000):** SupportAttachment model; ticket-photos.server.js (readPhotos, makeFiles, saveAttachments, ticketPhotos); photos required on replacement order, supplier ticket and manual tickets with topic damage/replacement/missing; replacement emails supplier order form (queueSupplierEmails) and works for sister-store orders (target = hub); PhotoPicker/TicketTopicPhotos UI; ticket page shows photos.
+
+- **Reply from ticket (2026-12-24, guide v222):** app/support/reply.server.js sendReply via Gmail API in-thread, fixed team signature + first name, test-mode/allowlist guard; Reply box on ticket page. Signature icons/badges need image URLs (SIGNATURE_IMAGES).
