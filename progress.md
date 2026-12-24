@@ -846,3 +846,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Opened-by history + Sameer name (2026-12-24, guide v230):** noteOpened in tickets.server.js, called from the ticket GET; Service Issue Orders renamed Service Issue (Sameer) on the Dashboard card and page heading.
 
 - **Link button on ticket page (2026-12-24, guide v231):** button wrapper flex none / nowrap so LINK stays on one line.
+
+- **Menu dashed boxes on order page (2026-12-24, guide v232):** StaffMenu classes renamed cfs-mdrop/mlist/mtop/mcaret; .cfs-drop belongs to InternalNotesSection.
