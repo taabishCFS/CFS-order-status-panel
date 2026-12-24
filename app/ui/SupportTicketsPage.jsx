@@ -85,6 +85,7 @@ export default function SupportTicketsPage() {
   }
 
   async function submit() {
+    if (!form.mailboxId) { setNotice({ tone: 'critical', text: 'Choose a mailbox.' }); return; }
     if (!form.topic) { setNotice({ tone: 'critical', text: 'Choose what the ticket is about.' }); return; }
     if (needsPhotos(form.topic) && photos.length === 0) { setNotice({ tone: 'critical', text: 'Add at least one photo: this kind of ticket needs one.' }); return; }
     setBusy('add');
@@ -158,16 +159,16 @@ export default function SupportTicketsPage() {
           {adding && (
             <div style={{ border: '1px solid #dcdcdc', borderRadius: 8, padding: 14, display: 'grid', gap: 12 }}>
               <s-text>Use this for a phone call or a website form. Emails will arrive here by themselves once a mailbox is connected.</s-text>
-              <s-select label="Mailbox" value={form.mailboxId} onChange={(e) => setForm((f) => ({ ...f, mailboxId: e.currentTarget.value }))}>
+              <s-select label="Mailbox" value={form.mailboxId} onChange={(e) => { const v = e.currentTarget.value; setForm((f) => ({ ...f, mailboxId: v })); }}>
                 <s-option value="">Choose a mailbox</s-option>
                 {mailboxes.map((m) => <s-option key={m.id} value={m.id}>{m.name} ({m.address})</s-option>)}
               </s-select>
-              <s-text-field label="Customer email" value={form.customerEmail} onInput={(e) => setForm((f) => ({ ...f, customerEmail: e.currentTarget.value }))} />
-              <s-text-field label="Customer name" value={form.customerName} onInput={(e) => setForm((f) => ({ ...f, customerName: e.currentTarget.value }))} />
-              <s-text-field label="Subject" value={form.subject} onInput={(e) => setForm((f) => ({ ...f, subject: e.currentTarget.value }))} />
-              <s-text-area label="What they said" rows="4" value={form.bodyText} onInput={(e) => setForm((f) => ({ ...f, bodyText: e.currentTarget.value }))} />
+              <s-text-field label="Customer email" value={form.customerEmail} onInput={(e) => { const v = e.currentTarget.value; setForm((f) => ({ ...f, customerEmail: v })); }} />
+              <s-text-field label="Customer name" value={form.customerName} onInput={(e) => { const v = e.currentTarget.value; setForm((f) => ({ ...f, customerName: v })); }} />
+              <s-text-field label="Subject" value={form.subject} onInput={(e) => { const v = e.currentTarget.value; setForm((f) => ({ ...f, subject: v })); }} />
+              <s-text-area label="What they said" rows="4" value={form.bodyText} onInput={(e) => { const v = e.currentTarget.value; setForm((f) => ({ ...f, bodyText: v })); }} />
               <TicketTopicPhotos topic={form.topic} onTopic={(topic) => setForm((f) => ({ ...f, topic }))} files={photos} onFiles={setPhotos} />
-              <div><LegacyButton tone="navy" onClick={submit} loading={busy === 'add' || undefined} disabled={!form.mailboxId || undefined}>Save ticket</LegacyButton></div>
+              <div><LegacyButton tone="navy" onClick={submit} loading={busy === 'add' || undefined} disabled={busy === 'add' || undefined}>Save ticket</LegacyButton></div>
             </div>
           )}
         </s-stack>

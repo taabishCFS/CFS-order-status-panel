@@ -830,3 +830,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Order-page ticket (2026-12-24, guide v223):** customer name prefilled from the order. Photo rule unchanged (user: current logic is good).
 
 - **Save ticket greyed out (2026-12-24):** button no longer depends on topic/photos; it checks them on click and says what is missing; topic select also listens to input.
+
+- **Save ticket still greyed (2026-12-24):** reproduced on the live page (v224 deployed, all fields filled, button disabled), cause not visible from outside the iframe. Button now disabled only while saving; Save checks mailbox/text/topic/photos and says which is missing; form inputs read the value before setForm.

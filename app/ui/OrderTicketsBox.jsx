@@ -26,6 +26,8 @@ function NewTicket({ orderName, email, customerName, onCreated }) {
   async function save() {
     setError(null);
     // Say what is missing instead of leaving the button greyed out.
+    if (!form.mailboxId) { setError('Choose a mailbox.'); return; }
+    if (!form.bodyText.trim()) { setError('Write what the customer said.'); return; }
     if (!form.topic) { setError('Choose what the ticket is about.'); return; }
     if (needsPhotos(form.topic) && photos.length === 0) { setError('Add at least one photo: this kind of ticket needs one.'); return; }
     setBusy(true);
@@ -48,17 +50,17 @@ function NewTicket({ orderName, email, customerName, onCreated }) {
       {open && (
         <div style={{ border: '1px solid #dcdcdc', borderRadius: 8, padding: 14, display: 'grid', gap: 12 }}>
           <s-text color="subdued">The ticket is linked to order {orderName}. Use it for a phone call or anything that did not arrive by email.</s-text>
-          <s-select label="Mailbox" value={form.mailboxId} onChange={(e) => setForm((f) => ({ ...f, mailboxId: e.currentTarget.value }))}>
+          <s-select label="Mailbox" value={form.mailboxId} onChange={(e) => { const v = e.currentTarget.value; setForm((f) => ({ ...f, mailboxId: v })); }}>
             <s-option value="">Choose a mailbox</s-option>
             {mailboxes.map((m) => <s-option key={m.id} value={m.id}>{m.name} ({m.address})</s-option>)}
           </s-select>
-          <s-text-field label="Customer email" value={form.customerEmail} onInput={(e) => setForm((f) => ({ ...f, customerEmail: e.currentTarget.value }))} />
-          <s-text-field label="Customer name" value={form.customerName} onInput={(e) => setForm((f) => ({ ...f, customerName: e.currentTarget.value }))} />
-          <s-text-field label="Subject" value={form.subject} onInput={(e) => setForm((f) => ({ ...f, subject: e.currentTarget.value }))} />
-          <s-text-area label="What they said" rows="4" value={form.bodyText} onInput={(e) => setForm((f) => ({ ...f, bodyText: e.currentTarget.value }))} />
+          <s-text-field label="Customer email" value={form.customerEmail} onInput={(e) => { const v = e.currentTarget.value; setForm((f) => ({ ...f, customerEmail: v })); }} />
+          <s-text-field label="Customer name" value={form.customerName} onInput={(e) => { const v = e.currentTarget.value; setForm((f) => ({ ...f, customerName: v })); }} />
+          <s-text-field label="Subject" value={form.subject} onInput={(e) => { const v = e.currentTarget.value; setForm((f) => ({ ...f, subject: v })); }} />
+          <s-text-area label="What they said" rows="4" value={form.bodyText} onInput={(e) => { const v = e.currentTarget.value; setForm((f) => ({ ...f, bodyText: v })); }} />
           <TicketTopicPhotos topic={form.topic} onTopic={(topic) => setForm((f) => ({ ...f, topic }))} files={photos} onFiles={setPhotos} />
           {error && <s-banner tone="critical">{error}</s-banner>}
-          <div><LegacyButton tone="navy" onClick={save} loading={busy || undefined} disabled={!form.mailboxId || !form.bodyText.trim() || undefined}>Save ticket</LegacyButton></div>
+          <div><LegacyButton tone="navy" onClick={save} loading={busy || undefined} disabled={busy || undefined}>Save ticket</LegacyButton></div>
         </div>
       )}
     </div>
