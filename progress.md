@@ -826,3 +826,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **B17, B18, photos (2026-12-24, guide v221, migration 20261246090000):** SupportAttachment model; ticket-photos.server.js (readPhotos, makeFiles, saveAttachments, ticketPhotos); photos required on replacement order, supplier ticket and manual tickets with topic damage/replacement/missing; replacement emails supplier order form (queueSupplierEmails) and works for sister-store orders (target = hub); PhotoPicker/TicketTopicPhotos UI; ticket page shows photos.
 
 - **Reply from ticket (2026-12-24, guide v222):** app/support/reply.server.js sendReply via Gmail API in-thread, fixed team signature + first name, test-mode/allowlist guard; Reply box on ticket page. Signature icons/badges need image URLs (SIGNATURE_IMAGES).
+
+- **Order-page ticket (2026-12-24, guide v223):** customer name prefilled from the order. Photo rule unchanged (user: current logic is good).

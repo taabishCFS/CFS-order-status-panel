@@ -406,7 +406,7 @@ export default function OrderDetailPage({ id, store = null, storeName = null }) 
         </s-stack>
         </>}
       </s-section>
-        <OrderTicketsBox id={id} orderName={detail.name} email={customer && !customer.restricted ? customer.email : undefined} />
+        <OrderTicketsBox id={id} orderName={detail.name} email={customer && !customer.restricted ? customer.email : undefined} customerName={customer && !customer.restricted ? (customer.billing?.[0] || customer.shipping?.[0] || '') : ''} />
         </Column>
       </div>
     </s-page>

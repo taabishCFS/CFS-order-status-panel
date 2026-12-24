@@ -83,4 +83,3 @@ describe("support tickets routes", () => {
     expect(svc.create).toHaveBeenCalledTimes(1);
   });
 });
-
