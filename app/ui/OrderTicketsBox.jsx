@@ -24,8 +24,11 @@ function NewTicket({ orderName, email, customerName, onCreated }) {
   useEffect(() => { setForm((f) => ({ ...f, customerEmail: f.customerEmail || email || '', customerName: f.customerName || customerName || '' })); }, [email, customerName]);
 
   async function save() {
-    setBusy(true);
     setError(null);
+    // Say what is missing instead of leaving the button greyed out.
+    if (!form.topic) { setError('Choose what the ticket is about.'); return; }
+    if (needsPhotos(form.topic) && photos.length === 0) { setError('Add at least one photo: this kind of ticket needs one.'); return; }
+    setBusy(true);
     const up = await uploadPhotos(photos, '/api/support-tickets');
     if (!up.ok) { setBusy(false); setError(up.message); return; }
     const made = await createTicket({ ...form, photos: up.photos });
@@ -55,7 +58,7 @@ function NewTicket({ orderName, email, customerName, onCreated }) {
           <s-text-area label="What they said" rows="4" value={form.bodyText} onInput={(e) => setForm((f) => ({ ...f, bodyText: e.currentTarget.value }))} />
           <TicketTopicPhotos topic={form.topic} onTopic={(topic) => setForm((f) => ({ ...f, topic }))} files={photos} onFiles={setPhotos} />
           {error && <s-banner tone="critical">{error}</s-banner>}
-          <div><LegacyButton tone="navy" onClick={save} loading={busy || undefined} disabled={!form.mailboxId || !form.bodyText.trim() || !form.topic || (needsPhotos(form.topic) && photos.length === 0) || undefined}>Save ticket</LegacyButton></div>
+          <div><LegacyButton tone="navy" onClick={save} loading={busy || undefined} disabled={!form.mailboxId || !form.bodyText.trim() || undefined}>Save ticket</LegacyButton></div>
         </div>
       )}
     </div>

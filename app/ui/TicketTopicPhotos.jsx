@@ -8,7 +8,7 @@ export default function TicketTopicPhotos({ topic, onTopic, files, onFiles }) {
   const required = needsPhotos(topic);
   return (
     <>
-      <s-select label="What is it about? *" value={topic} onChange={(e) => onTopic(e.currentTarget.value)}>
+      <s-select label="What is it about? *" value={topic} onChange={(e) => onTopic(e.currentTarget.value)} onInput={(e) => onTopic(e.currentTarget.value)}>
         <s-option value="">Choose</s-option>
         {TOPICS.map((t) => <s-option key={t.value} value={t.value}>{t.label}{t.photos ? ' (photos needed)' : ''}</s-option>)}
       </s-select>

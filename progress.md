@@ -828,3 +828,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Reply from ticket (2026-12-24, guide v222):** app/support/reply.server.js sendReply via Gmail API in-thread, fixed team signature + first name, test-mode/allowlist guard; Reply box on ticket page. Signature icons/badges need image URLs (SIGNATURE_IMAGES).
 
 - **Order-page ticket (2026-12-24, guide v223):** customer name prefilled from the order. Photo rule unchanged (user: current logic is good).
+
+- **Save ticket greyed out (2026-12-24):** button no longer depends on topic/photos; it checks them on click and says what is missing; topic select also listens to input.

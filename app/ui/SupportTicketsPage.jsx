@@ -85,6 +85,8 @@ export default function SupportTicketsPage() {
   }
 
   async function submit() {
+    if (!form.topic) { setNotice({ tone: 'critical', text: 'Choose what the ticket is about.' }); return; }
+    if (needsPhotos(form.topic) && photos.length === 0) { setNotice({ tone: 'critical', text: 'Add at least one photo: this kind of ticket needs one.' }); return; }
     setBusy('add');
     const up = await uploadPhotos(photos, '/api/support-tickets');
     if (!up.ok) { setBusy(null); setNotice({ tone: 'critical', text: up.message }); return; }
@@ -165,7 +167,7 @@ export default function SupportTicketsPage() {
               <s-text-field label="Subject" value={form.subject} onInput={(e) => setForm((f) => ({ ...f, subject: e.currentTarget.value }))} />
               <s-text-area label="What they said" rows="4" value={form.bodyText} onInput={(e) => setForm((f) => ({ ...f, bodyText: e.currentTarget.value }))} />
               <TicketTopicPhotos topic={form.topic} onTopic={(topic) => setForm((f) => ({ ...f, topic }))} files={photos} onFiles={setPhotos} />
-              <div><LegacyButton tone="navy" onClick={submit} loading={busy === 'add' || undefined} disabled={!form.mailboxId || !form.topic || (needsPhotos(form.topic) && photos.length === 0) || undefined}>Save ticket</LegacyButton></div>
+              <div><LegacyButton tone="navy" onClick={submit} loading={busy === 'add' || undefined} disabled={!form.mailboxId || undefined}>Save ticket</LegacyButton></div>
             </div>
           )}
         </s-stack>
