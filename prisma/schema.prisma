@@ -520,6 +520,8 @@ model ShopSetting {
   supplierTestTo   String?
   // Who is emailed the daily list of staff with support tickets unanswered for more than 24 hours.
   ticketAlertTo    String?
+  // The ready-made replies staff can insert into a ticket reply: [{ id, name, text }].
+  replyTemplates   Json?
   updatedById   String?
   updatedByName String?
   updatedAt     DateTime @updatedAt

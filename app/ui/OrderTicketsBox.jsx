@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import LegacyButton from './LegacyButton.jsx';
 import ReplacementOrderForm from './ReplacementOrderForm.jsx';
 import SupplierTicketForm from './SupplierTicketForm.jsx';
+import ReplyBox from './ReplyBox.jsx';
 import TicketTopicPhotos, { needsPhotos } from './TicketTopicPhotos.jsx';
 import { uploadPhotos } from './ticketPhotos';
 import { StatusBadge } from './SupportTicketsPage.jsx';
@@ -73,6 +74,7 @@ export default function OrderTicketsBox({ id, orderName, email, customerName }) 
   const [replacing, setReplacing] = useState(false);
   const [made, setMade] = useState(null);
   const [supplierFor, setSupplierFor] = useState(null);
+  const [replyFor, setReplyFor] = useState(null);
   const [tickets, setTickets] = useState(null);
   const [failed, setFailed] = useState(null);
   const load = useCallback(() => loadOrderTickets(id).then((r) => { if (r.ok) { setTickets(r.data.tickets); setFailed(null); } else setFailed(r.message); }), [id]);
@@ -111,8 +113,10 @@ export default function OrderTicketsBox({ id, orderName, email, customerName }) 
             ))}
             <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
               <s-link href={`/support/${t.id}`}>Open the ticket to answer it</s-link>
+              <LegacyButton tone="green" onClick={() => setReplyFor(replyFor === t.id ? null : t.id)} disabled={!staff || t.status === 'closed' || undefined}>{replyFor === t.id ? 'Close reply' : 'Reply'}</LegacyButton>
               {t.kind !== 'supplier' && <LegacyButton tone="navy" onClick={() => setSupplierFor(supplierFor === t.id ? null : t.id)} disabled={!staff || undefined}>Create supplier ticket</LegacyButton>}
             </div>
+            {replyFor === t.id && <ReplyBox ticketId={t.id} customerName={t.customerName} customerEmail={t.customerEmail} orderName={orderName} mailbox={t.mailbox} verified={Boolean(staff)} onSent={async () => { setReplyFor(null); await load(); }} />}
             {supplierFor === t.id && <SupplierTicketForm ticketId={t.id} verified={Boolean(staff)} onCancel={() => setSupplierFor(null)} onCreated={() => { setSupplierFor(null); load(); }} />}
           </div>
         ))}

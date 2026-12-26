@@ -403,7 +403,10 @@ export async function ticketsForOrder(db, shop, orderId) {
   if (!links.length) return [];
   const rows = await db.supportTicket.findMany({ where: { shop, id: { in: links.map((l) => l.ticketId) } }, orderBy: { lastMessageAt: "desc" } });
   const messages = await db.supportMessage.findMany({ where: { shop, ticketId: { in: rows.map((t) => t.id) } }, orderBy: { sentAt: "asc" }, take: 200 });
+  const boxes = await db.supportMailbox.findMany({ where: { shop, id: { in: [...new Set(rows.map((t) => t.mailboxId))] } }, select: { id: true, address: true } });
+  const addressOf = new Map(boxes.map((b) => [b.id, b.address]));
   return rows.map((t) => ({
+    customerName: t.customerName ?? "", customerEmail: t.customerEmail, mailbox: addressOf.get(t.mailboxId) ?? null,
     id: t.id, number: t.number, subject: t.subject, status: t.status, department: t.department, ownerName: t.ownerName, priority: t.priority ?? "normal", overdue: t.kind === "supplier" ? false : isOverdue(t), kind: t.kind ?? "customer",
     messages: messages.filter((m) => m.ticketId === t.id).slice(-15).map((m) => ({ id: m.id, direction: m.direction, authorName: m.authorName, fromAddr: m.fromAddr, bodyText: m.bodyText, sentAt: m.sentAt })),
   }));
@@ -535,7 +538,31 @@ export async function getSupportSettings(db, shop) {
     departments: departments.map((d) => ({ id: d.id, name: d.name, queue: d.queue, keywords: d.keywords, staffIds: d.staffIds, active: d.active })),
     staff,
     alertTo: (await db.shopSetting.findFirst({ where: { shop }, select: { ticketAlertTo: true } }))?.ticketAlertTo ?? "",
+    replyTemplates: readTemplates((await db.shopSetting.findFirst({ where: { shop }, select: { replyTemplates: true } }))?.replyTemplates),
   };
+}
+
+export const MAX_TEMPLATES = 50;
+/** The saved templates as [{ id, name, text }], dropping anything malformed. */
+export function readTemplates(value) {
+  if (!Array.isArray(value)) return [];
+  return value.filter((t) => t && typeof t.name === "string" && typeof t.text === "string").map((t) => ({ id: String(t.id ?? ""), name: t.name, text: t.text }));
+}
+
+/** Saves the whole list of reply templates. list = [{ id?, name, text }]. A template needs a name and some text. */
+export async function saveReplyTemplates(db, shop, list, actor) {
+  if (!Array.isArray(list) || list.length > MAX_TEMPLATES) return { ok: false, error: "bad_request" };
+  const clean = [];
+  for (const t of list) {
+    const name = clip(t?.name, 80).trim();
+    const text = clip(t?.text, 5000).trim();
+    if (!name && !text) continue;
+    if (!name || !text) return { ok: false, error: "template_incomplete" };
+    clean.push({ id: String(t?.id ?? "").slice(0, 40) || `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, name, text });
+  }
+  const who = { updatedById: actor?.id ?? null, updatedByName: actor?.name ?? null };
+  await db.shopSetting.upsert({ where: { shop }, create: { shop, replyTemplates: clean, ...who }, update: { replyTemplates: clean, ...who } });
+  return { ok: true };
 }
 
 const KEYWORD_LIMIT = 40;

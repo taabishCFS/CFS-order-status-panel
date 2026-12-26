@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import LegacyButton from './LegacyButton.jsx';
 import { useStaff } from './useStaff';
-import { addDepartment, addMailbox, addRule, gmailCheck, gmailConnectUrl, gmailDisconnect, loadSupportSettings, removeRule, saveDepartment, saveMailbox, saveTicketAlert, when } from './support';
+import { addDepartment, addMailbox, addRule, gmailCheck, gmailConnectUrl, gmailDisconnect, loadSupportSettings, removeRule, saveDepartment, saveMailbox, saveReplyTemplates, saveTicketAlert, when } from './support';
 
 // Support settings: which mailboxes the team reads, and for each department the staff who work it and the words that sort mail into it.
 export default function SupportSettingsPage() {
@@ -14,11 +14,12 @@ export default function SupportSettingsPage() {
   const [rule, setRule] = useState({ kind: 'sender', pattern: '', note: '' });
   const [newBox, setNewBox] = useState({ address: '', name: '', queue: 'support', defaultDepartment: '' });
   const [alertTo, setAlertTo] = useState(null);
+  const [templates, setTemplates] = useState(null); // the ready-made replies being edited
   const [newDept, setNewDept] = useState({ name: '', queue: 'support' });
 
   const load = useCallback(async () => {
     const r = await loadSupportSettings();
-    if (r.ok) { setData(r.data); setError(null); setEdits({}); setAlertTo((cur) => (cur === null ? r.data.alertTo ?? '' : cur)); } else setError(r.message);
+    if (r.ok) { setData(r.data); setError(null); setEdits({}); setAlertTo((cur) => (cur === null ? r.data.alertTo ?? '' : cur)); setTemplates((cur) => (cur === null ? (r.data.replyTemplates ?? []).map((t) => ({ ...t })) : cur)); } else setError(r.message);
   }, []);
   useEffect(() => { load(); }, [load]);
   // Connecting Gmail happens in another tab: when the person comes back to this one, read the mailboxes again so they show as connected.
@@ -76,6 +77,24 @@ export default function SupportSettingsPage() {
           <s-text-field label="Send the daily list to" value={alertTo ?? ''} onInput={(e) => setAlertTo(e.currentTarget.value)} />
           <div><LegacyButton tone="navy" onClick={() => run('alert', () => saveTicketAlert(alertTo ?? ''), 'Saved.')} loading={busy === 'alert' || undefined} disabled={!verified || undefined}>Save</LegacyButton></div>
           <Note at="alert" />
+        </s-stack>
+      </s-section>
+      <s-section heading="Ready-made replies">
+        <s-stack gap="base">
+          <s-text>Staff can insert one of these into a reply, then change it before sending. Use {'{name}'} for the customer's first name, {'{fullname}'} for the whole name and {'{order}'} for the order number. The "Kind regards" line, the staff name and the team signature are added when the reply is sent, so leave them out.</s-text>
+          {(templates ?? []).map((t, i) => (
+            <div key={t.id || i} style={{ border: '1px solid #dcdcdc', borderRadius: 8, padding: 14, display: 'grid', gap: 10 }}>
+              <s-text-field label="Name" value={t.name} onInput={(ev) => { const v = ev.currentTarget.value; setTemplates((l) => l.map((x, j) => (j === i ? { ...x, name: v } : x))); }} />
+              <s-text-area label="Reply" rows="6" value={t.text} onInput={(ev) => { const v = ev.currentTarget.value; setTemplates((l) => l.map((x, j) => (j === i ? { ...x, text: v } : x))); }} />
+              <div><LegacyButton tone="red" onClick={() => setTemplates((l) => l.filter((_, j) => j !== i))} disabled={!verified || undefined}>Remove</LegacyButton></div>
+            </div>
+          ))}
+          {templates !== null && templates.length === 0 && <s-text color="subdued">No ready-made replies yet.</s-text>}
+          <s-stack direction="inline" gap="base">
+            <LegacyButton tone="grey" onClick={() => setTemplates((l) => [...(l ?? []), { id: '', name: '', text: '' }])} disabled={!verified || undefined}>Add a reply</LegacyButton>
+            <LegacyButton tone="navy" onClick={() => run('templates', async () => { const r = await saveReplyTemplates(templates ?? []); if (r.ok) setTemplates(null); return r; }, 'Saved.')} loading={busy === 'templates' || undefined} disabled={!verified || undefined}>Save replies</LegacyButton>
+          </s-stack>
+          <Note at="templates" />
         </s-stack>
       </s-section>
       <s-section heading="Mailboxes">

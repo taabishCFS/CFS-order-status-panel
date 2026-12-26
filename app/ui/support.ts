@@ -31,12 +31,14 @@ export interface TicketQuery { tab: string; queue: string; department: string; b
 export interface MailboxRow { id: string; address: string; name: string; queue: string; defaultDepartment: string | null; connection: string; active: boolean; lastPolledAt: string | null }
 export interface DepartmentRow { id: string; name: string; queue: string; keywords: string[]; staffIds: string[]; active: boolean }
 export interface RuleRow { id: string; kind: 'sender' | 'subject'; pattern: string; note: string }
-export interface SupportSettings { mailboxes: MailboxRow[]; departments: DepartmentRow[]; staff: Person[]; rules: RuleRow[]; alertTo: string }
-export interface OrderTicket { kind: 'customer' | 'supplier'; id: string; number: number; subject: string; status: Status; department: string | null; ownerName: string | null; priority: string; overdue: boolean; messages: { id: string; direction: 'in' | 'out' | 'note'; authorName: string | null; fromAddr: string; bodyText: string; sentAt: string }[] }
+export interface ReplyTemplate { id: string; name: string; text: string }
+export interface SupportSettings { mailboxes: MailboxRow[]; departments: DepartmentRow[]; staff: Person[]; rules: RuleRow[]; alertTo: string; replyTemplates?: ReplyTemplate[] }
+export interface OrderTicket { customerName: string; customerEmail: string; mailbox: string | null; kind: 'customer' | 'supplier'; id: string; number: number; subject: string; status: Status; department: string | null; ownerName: string | null; priority: string; overdue: boolean; messages: { id: string; direction: 'in' | 'out' | 'note'; authorName: string | null; fromAddr: string; bodyText: string; sentAt: string }[] }
 
 const EXPLAIN: Record<string, string> = {
   staff_not_verified: 'Only a verified staff member can do this.',
   bad_request: 'Some details are missing or not valid.',
+  template_incomplete: 'Each ready-made reply needs a name and its text.',
   bad_email: 'Enter the customer\'s email address.',
   email_off: 'Email is switched off on the server, so nothing was sent.',
   test_mode: 'Email is in test mode: this address is not on the test list, so nothing was sent.',
@@ -104,6 +106,15 @@ export const createTicket = (t: { mailboxId: string; customerEmail: string; cust
 export const bulkNotTicket = (ids: string[], fetchFn: typeof fetch = fetch) => post('/api/support-tickets', { notTicket: { ids } }, fetchFn);
 export const checkMail = (fetchFn: typeof fetch = fetch) => post('/api/support-tickets', { checkMail: true }, fetchFn);
 export const bulkAssign = (ids: string[], staffId: string, fetchFn: typeof fetch = fetch) => post('/api/support-tickets', { bulkAssign: { ids, staffId } }, fetchFn);
+export const saveReplyTemplates = (list: { id?: string; name: string; text: string }[], fetchFn: typeof fetch = fetch) => post('/api/support-settings', { replyTemplates: list }, fetchFn);
+
+/** Puts the customer's first name, full name and the order number into a ready-made reply: {name}, {fullname}, {order} (also {{name}} and so on). */
+export function fillTemplate(text: string, who: { name?: string | null; order?: string | null }): string {
+  const full = String(who.name ?? '').trim();
+  const first = full.split(/\s+/)[0] || 'there';
+  return text.replace(/\{\{?\s*(name|fullname|order)\s*\}?\}/gi, (_m, k: string) => (k.toLowerCase() === 'name' ? first : k.toLowerCase() === 'fullname' ? full || 'there' : who.order ?? ''));
+}
+
 export const saveTicketAlert = (alertTo: string, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { alertTo }, fetchFn);
 export const addDepartment = (d: { name: string; queue: string }, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { newDepartment: d }, fetchFn);
 export const addMailbox = (m: { address: string; name: string; queue: string; defaultDepartment: string }, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { newMailbox: m }, fetchFn);

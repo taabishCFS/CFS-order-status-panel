@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ago, createTicket, isLate, loadTickets, reportCsv, ticketQueryString } from './support';
+import { ago, createTicket, fillTemplate, isLate, loadTickets, reportCsv, ticketQueryString } from './support';
 
 const reply = (status: number, body: unknown) => async () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
@@ -28,5 +28,12 @@ describe('support client', () => {
     expect(csv).toContain('"\'=Evil","2","1","1","1.5","","10"');
     expect(csv).toContain('"Ann","2","1","1","1.5","","10"');
     expect(csv).toContain('"2026-12-10",2');
+  });
+});
+
+describe('fillTemplate', () => {
+  it('puts the first name, full name and order number into a ready-made reply', () => {
+    expect(fillTemplate('Hi {name}, order {order}. Dear {{fullname}}.', { name: 'Sam Patel', order: '#1052' })).toBe('Hi Sam, order #1052. Dear Sam Patel.');
+    expect(fillTemplate('Hi {name}', { name: '', order: null })).toBe('Hi there');
   });
 });

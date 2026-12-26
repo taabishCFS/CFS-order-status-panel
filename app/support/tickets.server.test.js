@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fakeSupportDb } from "./fake-db.js";
-import { addDepartment, addMailbox, addRule, changeTicket, createManualTicket, removeRule, ensureDefaults, getSupportSettings, getTicket, ingestMessage, noteOpened, listTickets, matchOrders, parseTicketParams, saveDepartment, saveMailbox, ticketsForOrder } from "./tickets.server.js";
+import { addDepartment, addMailbox, addRule, changeTicket, createManualTicket, removeRule, ensureDefaults, getSupportSettings, getTicket, ingestMessage, noteOpened, saveReplyTemplates, listTickets, matchOrders, parseTicketParams, saveDepartment, saveMailbox, ticketsForOrder } from "./tickets.server.js";
 
 const SHOP = "hub.myshopify.com";
 const orders = [
@@ -96,6 +96,16 @@ describe("support tickets", () => {
     expect((await matchOrders(db, SHOP, { text: "UD1052", email: "" })).map((o) => o.orderName)).toEqual([]);
     expect((await matchOrders(db, SHOP, { text: "CFS1052", email: "" })).map((o) => o.orderName)).toEqual(["#1052"]);
     expect((await matchOrders(db, SHOP, { text: "no number", email: "TERHAS@x.com" })).map((o) => [o.orderName, o.matchedBy])).toEqual([["UD3304", "email"]]);
+  });
+
+  it("saves ready-made replies and returns them with the settings", async () => {
+    expect(await saveReplyTemplates(db, SHOP, [{ name: "Delivery date", text: "Hi {name}, your order {order} is booked." }, { name: "", text: "" }], { id: "s1", name: "Ann" })).toEqual({ ok: true });
+    const s = await getSupportSettings(db, SHOP);
+    expect(s.replyTemplates).toHaveLength(1);
+    expect(s.replyTemplates[0]).toMatchObject({ name: "Delivery date", text: "Hi {name}, your order {order} is booked." });
+    expect(s.replyTemplates[0].id).toBeTruthy();
+    expect(await saveReplyTemplates(db, SHOP, [{ name: "No text", text: "" }])).toEqual({ ok: false, error: "template_incomplete" });
+    expect(await saveReplyTemplates(db, SHOP, "x")).toEqual({ ok: false, error: "bad_request" });
   });
 
   it("searches every ticket whatever the tab: supplier and closed ones too", async () => {

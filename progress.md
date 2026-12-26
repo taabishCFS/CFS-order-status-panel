@@ -850,3 +850,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Menu dashed boxes on order page (2026-12-24, guide v232):** StaffMenu classes renamed cfs-mdrop/mlist/mtop/mcaret; .cfs-drop belongs to InternalNotesSection.
 
 - **Ticket search across all tabs (2026-12-26, guide v233):** ticketWhere ignores tab/kind/status when q is typed; SUPPLIER tag in list; note under counts.
+
+- **B16 reply from order page + ready-made replies (2026-12-26, guide v234):** ReplyBox.jsx shared by ticket and order pages; replyTemplates column on ShopSetting (migration 20261247090000); editor under Support settings; fillTemplate {name}/{fullname}/{order}.
