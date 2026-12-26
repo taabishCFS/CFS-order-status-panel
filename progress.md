@@ -856,3 +856,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Order number arrow on one line (2026-12-26, guide v235):** OrderTab uses a word joiner + nbsp.
 
 - **Orders list tidy (2026-12-26, guide v236):** OrdersByOrder.jsx s-table replaced by the cfs-tbl table used on Orders by Brand; SiteMark `left` prop. Backup of old file was /tmp/OrdersByOrder.bak (not kept in repo).
+
+- **Lines on another store's order (2026-12-26, guide v237):** ExpandedOrder takes `store`, loads through storeFetch(store); OrdersByOrder passes r.shop for viewOnly rows.

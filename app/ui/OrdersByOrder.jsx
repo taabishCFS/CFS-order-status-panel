@@ -57,7 +57,7 @@ export default function OrdersByOrder() {
   const allPicked = mine.length > 0 && mine.every((r) => picked.has(r.orderId));
 
   const toggle = (id) => setPicked((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  const toggleOpen = (r) => setOpen((o) => (o.some((x) => x.orderId === r.orderId) ? o.filter((x) => x.orderId !== r.orderId) : [{ orderId: r.orderId, name: r.name }, ...o]));
+  const toggleOpen = (r) => setOpen((o) => (o.some((x) => x.orderId === r.orderId) ? o.filter((x) => x.orderId !== r.orderId) : [{ orderId: r.orderId, name: r.name, store: r.viewOnly ? r.shop : null }, ...o]));
   const toggleAll = () => setPicked(allPicked ? new Set() : new Set(mine.map((r) => r.orderId)));
 
   // Copies every order from Shopify into the lists' data. Needed once after an update adds new fields; safe to repeat.
@@ -126,7 +126,7 @@ export default function OrdersByOrder() {
         </s-section>
       )}
 
-      {open.map((o) => <ExpandedOrder key={o.orderId} orderId={o.orderId} name={o.name} onClose={() => setOpen((list) => list.filter((x) => x.orderId !== o.orderId))} />)}
+      {open.map((o) => <ExpandedOrder key={o.orderId} orderId={o.orderId} name={o.name} store={o.store} onClose={() => setOpen((list) => list.filter((x) => x.orderId !== o.orderId))} />)}
 
       <div className="cfs-tblwrap">
         <table className="cfs-tbl">

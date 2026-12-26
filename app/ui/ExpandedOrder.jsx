@@ -1,21 +1,23 @@
 import { useEffect, useState } from 'react';
 import { loadOrderDetail } from './orderDetail';
 import { expandView } from './orderExpand';
+import { storeFetch } from './storeFetch';
 
 const orderUrl = (gid) => `/orders/${gid.split('/').pop()}`;
 
 // The legacy "expand" view of one order: its lines and totals, read live from Shopify.
-export default function ExpandedOrder({ orderId, name, onClose }) {
+// `store` is the order's own store when it belongs to another linked store: it is read through the server with that store's key.
+export default function ExpandedOrder({ orderId, name, store = null, onClose }) {
   const [view, setView] = useState(null);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
-    loadOrderDetail(orderId)
+    loadOrderDetail(orderId, store ? storeFetch(store) : undefined)
       .then((d) => !cancelled && setView(expandView(d)))
       .catch((e) => !cancelled && setError(e instanceof Error ? e.message : String(e)));
     return () => { cancelled = true; };
-  }, [orderId]);
+  }, [orderId, store]);
 
   return (
     <s-section heading={`Order ${name}`}>
