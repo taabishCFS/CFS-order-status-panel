@@ -98,6 +98,18 @@ describe("support tickets", () => {
     expect((await matchOrders(db, SHOP, { text: "no number", email: "TERHAS@x.com" })).map((o) => [o.orderName, o.matchedBy])).toEqual([["UD3304", "email"]]);
   });
 
+  it("searches every ticket whatever the tab: supplier and closed ones too", async () => {
+    await ingestMessage(db, SHOP, mail({ threadKey: "a", externalId: "a", subject: "Order 1052 late" }));
+    await ingestMessage(db, SHOP, mail({ threadKey: "b", externalId: "b", from: "joe@y.com", subject: "Order 1052 refund" }));
+    const [t1, t2] = db.supportTicket.rows;
+    t1.kind = "supplier";
+    t2.status = "closed";
+    const p = (o) => ({ ...parseTicketParams(new URLSearchParams()), ...o });
+    expect((await listTickets(db, SHOP, p({}), { id: "s1" })).total).toBe(0);
+    expect((await listTickets(db, SHOP, p({ q: "1052" }), { id: "s1" })).total).toBe(2);
+    expect((await listTickets(db, SHOP, p({ q: "1052", tab: "supplier" }), { id: "s1" })).total).toBe(2);
+  });
+
   it("lists tickets by tab with counts, mine and unassigned, and searches by number, subject and email", async () => {
     await ingestMessage(db, SHOP, mail({ threadKey: "a", externalId: "a" }));
     await ingestMessage(db, SHOP, mail({ threadKey: "b", externalId: "b", from: "joe@y.com", subject: "Refund please", bodyText: "money back" }));

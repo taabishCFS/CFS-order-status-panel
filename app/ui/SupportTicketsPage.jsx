@@ -174,6 +174,7 @@ export default function SupportTicketsPage() {
         <s-stack gap="base">
           <s-stack direction="inline" gap="base" alignItems="center">
             <s-text>{data ? rangeText(data.page, data.ps, data.total, false) : 'Loading...'}</s-text>
+            {applied.q.trim() && <s-badge tone="info">Searching all tickets for "{applied.q.trim()}" (every tab, customer and supplier)</s-badge>}
             {data && data.pageCount > 1 && <Pager page={data.page} pageCount={data.pageCount} all={false} onPage={(page) => setApplied((a) => ({ ...a, page }))} />}
           </s-stack>
           {data && data.rows.length === 0 && <s-text>No tickets here. They appear when a customer email arrives, or when staff log one.</s-text>}
@@ -200,7 +201,7 @@ export default function SupportTicketsPage() {
                     <span><input type="checkbox" aria-label={`Tick ticket ${r.number}`} checked={ticked.includes(r.id)} onChange={(e) => setTicked((t) => (e.target.checked ? [...t, r.id] : t.filter((x) => x !== r.id)))} /></span>
                     <span>#{r.number}</span>
                     <span style={{ minWidth: 0 }}>
-                      <s-link href={`/support/${r.id}`}><strong>{r.subject}</strong></s-link>{r.priority === 'high' && <span style={{ marginLeft: 6, color: '#b42318', fontSize: 12, fontWeight: 700 }}>HIGH</span>}
+                      <s-link href={`/support/${r.id}`}><strong>{r.subject}</strong></s-link>{r.priority === 'high' && <span style={{ marginLeft: 6, color: '#b42318', fontSize: 12, fontWeight: 700 }}>HIGH</span>}{r.kind === 'supplier' && <span style={{ marginLeft: 6, color: '#7a4b6d', fontSize: 11, fontWeight: 700 }}>SUPPLIER</span>}
                       <div style={{ color: '#52606d', fontSize: 13, overflowWrap: 'anywhere' }}>{r.customerName ? `${r.customerName} · ` : ''}{r.customerEmail}</div>
                     </span>
                     <span>{r.department ?? <span style={{ color: '#b54708' }}>Unsorted</span>}{r.queue === 'sales' ? ' (sales)' : ''}{r.brands.length > 0 && <div style={{ color: '#52606d', fontSize: 12 }}>{r.brands.join(', ')}</div>}</span>

@@ -206,8 +206,10 @@ export const PAGE_SIZE = 20;
 
 /** The filter for the ticket list from { tab, queue, department, owner, q, staffId }. tab: a status, "active" (the default), "all", "mine" or "unassigned". */
 export function ticketWhere(shop, p) {
-  const where = { shop, mergedIntoId: null, kind: p.tab === "supplier" ? "supplier" : { not: "supplier" } };
-  const tab = p.tab ?? "active";
+  const q = String(p.q ?? "").trim();
+  // Typing in Search looks through every ticket: customer and supplier, whatever the status (the tab is ignored; the other filters still apply).
+  const where = q ? { shop, mergedIntoId: null } : { shop, mergedIntoId: null, kind: p.tab === "supplier" ? "supplier" : { not: "supplier" } };
+  const tab = q ? "all" : p.tab ?? "active";
   if (tab === "supplier") where.status = { in: ["new", "open", "pending", "resolved"] };
   else if (TABS[tab]) where.status = { in: TABS[tab] };
   else if (tab === "active") where.status = { in: ACTIVE };
@@ -219,7 +221,6 @@ export function ticketWhere(shop, p) {
   if (p.queue) where.queue = p.queue;
   if (p.department) where.department = p.department === "none" ? null : p.department;
   if (p.owner) where.ownerId = p.owner === "none" ? null : p.owner;
-  const q = String(p.q ?? "").trim();
   if (q) {
     const num = /^#?(\d{1,9})$/.exec(q);
     where.OR = [
