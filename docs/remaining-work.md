@@ -1,4 +1,4 @@
-# What is left: read from every file in docs/ (18 December 2026)
+# What is left: read from every file in docs/ (updated 26 December 2026)
 
 Sources: `pending-items.md` (4 Dec), `todo.md` (8 Dec), `order-list-and-detail-remaining.md` (23 Nov), `cron-audit.md`, `auto-allocation.md`, `cfs-hub-plan.md`, `support-tickets-design.md`, `production-config.md`, `ud-launch-checklist.md` (18 Dec). Those older files are partly out of date: since they were written the app got Revolut Orders, Service Issue By Vendor, automatic allocation, the container alert, balance reminders, Trustpilot invitations, the Scotland rule, supplier discount steps, multi-store (guide v180 to v194) and more. Only what is still open is listed here.
 
@@ -42,6 +42,13 @@ Legend: **DONE** = finished (with the guide version); **OPEN** = still to do. Ma
 | B19 | **DONE (v221)** Photos required on replacement orders, supplier tickets and tickets about damage, a fault or a missing or wrong item | Migration 20261246090000. Photos are Shopify Files in the main store |
 | B16 | **PART DONE (v234)** Reply from the ticket and from the order page, with the team signature, and a ready-made replies list under Support settings. Still to do: the actual reply wording (you will send it, or managers can type it in Support settings) and the signature pictures (public image links for the icons and badges, then `SIGNATURE_IMAGES` in `app/support/reply.server.js`) | Needs the replies and the signature pictures from the admin head |
 | B12 | **PART DONE (v215)** Support mailbox connection by Gmail (read new mail, staff replies sent from Gmail read back). Still to build: replying from the app (B16) and importing unresolved old mail | Needs the Google setup in `docs/gmail-setup.md` (Workspace, Internal app) and the 3 Render values. Question 12 answered: four Workspace Gmail accounts |
+| B20 | **DONE (v226-v227)** Service Issue pages in the old CFS look: Service Issue (Sameer), Service Issues, By Vendor, and the new Service Issue Report Images page | Tick boxes feed the CSV |
+| B21 | **DONE (v228-v232)** Top menu bar with drop-downs on every staff page; 85 duplicate navigation buttons removed | Menu classes renamed after a clash on the order page |
+| B22 | **DONE (v230)** Support: "Opened" history line (who opened a ticket, once a day each) | Gmail cannot say who read mail outside the app |
+| B23 | **DONE (v233)** Support search looks through every ticket, any tab and kind | SUPPLIER tag in the list |
+| B24 | **DONE (v224-v225)** Order page Save ticket button: validates on click, red message naming what is missing | Root cause of the greyed-out look never found |
+| B25 | **DONE (v231, v235)** LINK button and the new-tab arrow stay on one line | |
+| B26 | **DONE (v236-v237)** Orders list (By Order) uses the Orders by Brand table; Lines works for another store's orders | Not yet seen in a browser |
 
 ## C. Blocked on a staff answer or sample (from `questions-for-admin-head`)
 
@@ -63,7 +70,7 @@ Legend: **DONE** = finished (with the guide version); **OPEN** = still to do. Ma
 
 | # | Project | State |
 |---|---|---|
-| D1 | **Support tickets panel** | Built except the mailbox connection (see B10 to B12) |
+| D1 | **DONE** Support tickets panel | Built (B10 to B16, B22 to B24). Open parts: B12 import of old mail, B16 reply wording and signature pictures |
 | D1b | OPEN Customer returns and refunds page on the live CFS store | Feasible: `docs/customer-returns-feasibility.md` |
 | D2 | **Shop, POS and Store orders** (Shop Orders, Pay by Card, Pay by Cash, Shop Delivery Booked, Store Price Update) | Needs the POS answers (questions 6 to 10). The Store Price Update report has nothing to read until the POS exists |
 | D3 | **Move CFS's order history from the old PHP app** | Not planned yet. Needed before CFS becomes the hub and the old app is switched off |

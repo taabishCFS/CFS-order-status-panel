@@ -69,26 +69,29 @@ export default function SupportSettingsPage() {
 
   const verified = Boolean(staff);
   return (
-    <s-page inlineSize="large" heading="Support settings">
+    <s-page inlineSize="base" heading="Support settings">
+      <style>{`.ss-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px;align-items:start}.ss-card{border:1px solid #dcdcdc;border-radius:8px;padding:12px;display:grid;gap:8px;background:#fff}.ss-note{max-width:78ch;color:#3d4852;font-size:13px;line-height:1.45;margin:0}.ss-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.ss-narrow{max-width:560px}`}</style>
       {error && <s-banner tone="critical" heading="Could not load the settings">{error}</s-banner>}
       <s-section heading="Unanswered tickets">
         <s-stack gap="base">
-          <s-text>A ticket nobody has answered for more than 24 hours is flagged in red, and appears in the Flagged tab (managers only). Every day the admin addresses below get one email listing each staff member and their tickets unanswered for more than 24 hours. Separate addresses with commas.</s-text>
-          <s-text-field label="Send the daily list to" value={alertTo ?? ''} onInput={(e) => setAlertTo(e.currentTarget.value)} />
+          <p className="ss-note">A ticket nobody has answered for more than 24 hours is flagged in red, and appears in the Flagged tab (managers only). Every day the admin addresses below get one email listing each staff member and their tickets unanswered for more than 24 hours. Separate addresses with commas.</p>
+          <div className="ss-narrow"><s-text-field label="Send the daily list to (email addresses, separated by commas)" value={alertTo ?? ''} onInput={(e) => setAlertTo(e.currentTarget.value)} /></div>
           <div><LegacyButton tone="navy" onClick={() => run('alert', () => saveTicketAlert(alertTo ?? ''), 'Saved.')} loading={busy === 'alert' || undefined} disabled={!verified || undefined}>Save</LegacyButton></div>
           <Note at="alert" />
         </s-stack>
       </s-section>
       <s-section heading="Ready-made replies">
         <s-stack gap="base">
-          <s-text>Staff can insert one of these into a reply, then change it before sending. Use {'{name}'} for the customer's first name, {'{fullname}'} for the whole name and {'{order}'} for the order number. The "Kind regards" line, the staff name and the team signature are added when the reply is sent, so leave them out.</s-text>
+          <p className="ss-note">Staff can insert one of these into a reply, then change it before sending. Use {'{name}'} for the customer's first name, {'{fullname}'} for the whole name and {'{order}'} for the order number. The "Kind regards" line, the staff name and the team signature are added when the reply is sent, so leave them out.</p>
+          <div className="ss-grid">
           {(templates ?? []).map((t, i) => (
-            <div key={t.id || i} style={{ border: '1px solid #dcdcdc', borderRadius: 8, padding: 14, display: 'grid', gap: 10 }}>
+            <div key={t.id || i} className="ss-card">
               <s-text-field label="Name" value={t.name} onInput={(ev) => { const v = ev.currentTarget.value; setTemplates((l) => l.map((x, j) => (j === i ? { ...x, name: v } : x))); }} />
               <s-text-area label="Reply" rows="6" value={t.text} onInput={(ev) => { const v = ev.currentTarget.value; setTemplates((l) => l.map((x, j) => (j === i ? { ...x, text: v } : x))); }} />
               <div><LegacyButton tone="red" onClick={() => setTemplates((l) => l.filter((_, j) => j !== i))} disabled={!verified || undefined}>Remove</LegacyButton></div>
             </div>
           ))}
+          </div>
           {templates !== null && templates.length === 0 && <s-text color="subdued">No ready-made replies yet.</s-text>}
           <s-stack direction="inline" gap="base">
             <LegacyButton tone="grey" onClick={() => setTemplates((l) => [...(l ?? []), { id: '', name: '', text: '' }])} disabled={!verified || undefined}>Add a reply</LegacyButton>
@@ -99,13 +102,14 @@ export default function SupportSettingsPage() {
       </s-section>
       <s-section heading="Mailboxes">
         <s-stack gap="base">
-          <s-text>The addresses the team reads. Customers can write to any address about anything, so leave the default department on “Sort by the words in the email” unless a mailbox is only for one topic. A mailbox with a default department puts every ticket from it in that department. Press Connect Gmail on each mailbox (signed in to that mailbox's Gmail) so its new mail arrives as tickets by itself; old mail is not imported.</s-text>
+          <p className="ss-note">The addresses the team reads. Customers can write to any address about anything, so leave the default department on “Sort by the words in the email” unless a mailbox is only for one topic. A mailbox with a default department puts every ticket from it in that department. Press Connect Gmail on each mailbox (signed in to that mailbox's Gmail) so its new mail arrives as tickets by itself; old mail is not imported.</p>
+          <div className="ss-grid">
           {(data?.mailboxes ?? []).map((m) => {
             const e = box(m);
             return (
-              <div key={m.id} style={{ border: '1px solid #dcdcdc', borderRadius: 8, padding: 14, display: 'grid', gap: 10 }}>
+              <div key={m.id} className="ss-card">
                 <div><strong>{m.address}</strong> <span style={{ color: '#52606d' }}>· {m.queue === 'sales' ? 'sales enquiries' : 'support'} · {m.connection === 'none' ? 'not connected' : m.connection === 'gmail' ? 'Gmail connected' : m.connection === 'gmail_error' ? 'Gmail sign-in no longer works: reconnect' : `connected (${m.connection})`}{m.lastPolledAt ? ` · last read ${when(m.lastPolledAt)}` : ''}</span></div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 12 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 10 }}>
                   <s-text-field label="Name" value={e.name} onInput={(ev) => setBox(m, { name: ev.currentTarget.value })} />
                   <s-select label="Default department" value={e.defaultDepartment} onChange={(ev) => setBox(m, { defaultDepartment: ev.currentTarget.value })}>
                     <s-option value="">Sort by the words in the email</s-option>
@@ -124,9 +128,10 @@ export default function SupportSettingsPage() {
               </div>
             );
           })}
-          <div style={{ border: '1px dashed #b8c0cc', borderRadius: 8, padding: 14, display: 'grid', gap: 10 }}>
+          </div>
+          <div className="ss-card ss-narrow" style={{ borderStyle: 'dashed' }}>
             <strong>Add a mailbox</strong>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <s-text-field label="Address" value={newBox.address} onInput={(ev) => setNewBox((b) => ({ ...b, address: ev.currentTarget.value }))} />
               <s-text-field label="Name" value={newBox.name} onInput={(ev) => setNewBox((b) => ({ ...b, name: ev.currentTarget.value }))} />
               <s-select label="Kind" value={newBox.queue} onChange={(ev) => setNewBox((b) => ({ ...b, queue: ev.currentTarget.value }))}>
@@ -144,8 +149,8 @@ export default function SupportSettingsPage() {
       </s-section>
       <s-section heading="Mail that never becomes a ticket">
         <s-stack gap="base">
-          <s-text>Suppliers, carriers, newsletters and our own order emails are not customers. Add a sender (an address such as news@shop.com, or a whole domain such as shop.com) or words in the subject. Mail from our own addresses, no-reply senders and bulk mail is already skipped.</s-text>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 12, alignItems: 'end' }}>
+          <p className="ss-note">Suppliers, carriers, newsletters and our own order emails are not customers. Add a sender (an address such as news@shop.com, or a whole domain such as shop.com) or words in the subject. Mail from our own addresses, no-reply senders and bulk mail is already skipped.</p>
+          <div className="ss-narrow" style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 10 }}>
             <s-select label="Rule on" value={rule.kind} onChange={(e) => setRule((r) => ({ ...r, kind: e.currentTarget.value }))}>
               <s-option value="sender">Sender (address or domain)</s-option><s-option value="subject">Words in the subject</s-option>
             </s-select>
@@ -165,16 +170,17 @@ export default function SupportSettingsPage() {
       </s-section>
       <s-section heading="Departments">
         <s-stack gap="base">
-          <s-text>A new ticket goes to whoever has the fewest tickets still to do (New, Open or Pending) among the people ticked for its department. If nobody is ticked for the department, it goes to whoever has the fewest among all staff. A customer's follow-up stays with the same person. Staff can always give a ticket to someone else from the list or the ticket page. Keywords are matched in the subject and the text; the subject counts double. Separate them with commas.</s-text>
+          <p className="ss-note">A new ticket goes to whoever has the fewest tickets still to do (New, Open or Pending) among the people ticked for its department. If nobody is ticked for the department, it goes to whoever has the fewest among all staff. A customer's follow-up stays with the same person. Staff can always give a ticket to someone else from the list or the ticket page. Keywords are matched in the subject and the text; the subject counts double. Separate them with commas.</p>
+          <div className="ss-grid">
           {(data?.departments ?? []).map((d) => {
             const e = dep(d);
             return (
-              <div key={d.id} style={{ border: '1px solid #dcdcdc', borderRadius: 8, padding: 14, display: 'grid', gap: 10 }}>
+              <div key={d.id} className="ss-card">
                 <div><span style={{ color: '#52606d' }}>{d.queue === 'sales' ? 'Sales enquiries' : 'Support'}</span></div>
                 <s-text-field label="Name (renaming also renames it on its tickets)" value={e.name} onInput={(ev) => setDep(d, { name: ev.currentTarget.value })} />
                 <s-text-field label="Keywords" value={e.keywords} onInput={(ev) => setDep(d, { keywords: ev.currentTarget.value })} />
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>Staff who work this department</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Staff who work this department</div>
                   {(data.staff ?? []).length === 0 && <s-text color="subdued">People appear here after they have opened the app once.</s-text>}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 18px' }}>
                     {data.staff.map((s) => (
@@ -185,17 +191,20 @@ export default function SupportSettingsPage() {
                     ))}
                   </div>
                 </div>
-                <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 14 }}>
-                  <input type="checkbox" checked={e.active} onChange={(ev) => setDep(d, { active: ev.target.checked })} /> In use
-                </label>
-                <div><LegacyButton tone="navy" onClick={() => run(d.id, () => saveDepartment({ id: d.id, ...e }), `${d.name} saved.`)} loading={busy === d.id || undefined} disabled={!verified || undefined}>Save department</LegacyButton></div>
+                <div className="ss-row" style={{ justifyContent: 'space-between' }}>
+                  <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 14 }}>
+                    <input type="checkbox" checked={e.active} onChange={(ev) => setDep(d, { active: ev.target.checked })} /> In use
+                  </label>
+                  <LegacyButton tone="navy" onClick={() => run(d.id, () => saveDepartment({ id: d.id, ...e }), `${d.name} saved.`)} loading={busy === d.id || undefined} disabled={!verified || undefined}>Save department</LegacyButton>
+                </div>
                 <Note at={d.id} />
               </div>
             );
           })}
-          <div style={{ border: '1px dashed #b8c0cc', borderRadius: 8, padding: 14, display: 'grid', gap: 10 }}>
+          </div>
+          <div className="ss-card ss-narrow" style={{ borderStyle: 'dashed' }}>
             <strong>Add a department</strong>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <s-text-field label="Name" value={newDept.name} onInput={(ev) => setNewDept((d) => ({ ...d, name: ev.currentTarget.value }))} />
               <s-select label="Kind" value={newDept.queue} onChange={(ev) => setNewDept((d) => ({ ...d, queue: ev.currentTarget.value }))}>
                 <s-option value="support">Support</s-option><s-option value="sales">Sales enquiries</s-option>
