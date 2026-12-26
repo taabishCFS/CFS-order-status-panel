@@ -4,5 +4,6 @@ import { orderTabUrl } from './orderLink';
 export default function OrderTab({ gid }) {
   const url = orderTabUrl(gid);
   if (!url) return null;
-  return <s-link href={url} target="_blank" accessibilityLabel="Open this order in a new tab"> ↗</s-link>;
+  // A word joiner and a non-breaking space keep the arrow on the same line as the order number, even in a narrow column.
+  return <>{'\u2060'}<s-link href={url} target="_blank" accessibilityLabel="Open this order in a new tab">{'\u00a0↗'}</s-link></>;
 }
