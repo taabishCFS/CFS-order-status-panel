@@ -854,3 +854,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **B16 reply from order page + ready-made replies (2026-12-26, guide v234):** ReplyBox.jsx shared by ticket and order pages; replyTemplates column on ShopSetting (migration 20261247090000); editor under Support settings; fillTemplate {name}/{fullname}/{order}.
 
 - **Order number arrow on one line (2026-12-26, guide v235):** OrderTab uses a word joiner + nbsp.
+
+- **Orders list tidy (2026-12-26, guide v236):** OrdersByOrder.jsx s-table replaced by the cfs-tbl table used on Orders by Brand; SiteMark `left` prop. Backup of old file was /tmp/OrdersByOrder.bak (not kept in repo).

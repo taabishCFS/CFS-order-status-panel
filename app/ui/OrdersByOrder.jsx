@@ -128,64 +128,64 @@ export default function OrdersByOrder() {
 
       {open.map((o) => <ExpandedOrder key={o.orderId} orderId={o.orderId} name={o.name} onClose={() => setOpen((list) => list.filter((x) => x.orderId !== o.orderId))} />)}
 
-      <s-section padding="none">
-        <s-table>
-          <s-table-header-row>
-            <s-table-header><s-checkbox label="Select all" labelAccessibilityVisibility="exclusive" checked={allPicked} onChange={toggleAll} /></s-table-header>
-            <s-table-header listSlot="primary">Date</s-table-header>
-            <s-table-header>Site</s-table-header>
-            <s-table-header>Order No</s-table-header>
-            <s-table-header>Customer</s-table-header>
-            <s-table-header>Pay Mode</s-table-header>
-            <s-table-header format="numeric">Total</s-table-header>
-            <s-table-header>Pay Type</s-table-header>
-            <s-table-header>Status</s-table-header>
-            <s-table-header>Lines</s-table-header>
-          </s-table-header-row>
-          <s-table-body>
+      <div className="cfs-tblwrap">
+        <table className="cfs-tbl">
+          <thead>
+            <tr>
+              <th className="ctr"><input type="checkbox" aria-label="Select all" checked={allPicked} onChange={toggleAll} /></th>
+              <th>Date</th>
+              <th>Site</th>
+              <th>Order No</th>
+              <th>Customer</th>
+              <th>Pay Mode</th>
+              <th className="num">Total</th>
+              <th>Pay Type</th>
+              <th>Status</th>
+              <th className="ctr">Lines</th>
+            </tr>
+          </thead>
+          <tbody>
             {rows.map((r) => {
               const tone = TONE[r.tone];
               const statuses = r.lineStatuses.filter((id) => id != null);
               return (
-                <s-table-row key={r.orderId}>
-                  <s-table-cell><s-checkbox label={`Select ${r.name}`} labelAccessibilityVisibility="exclusive" checked={picked.has(r.orderId)} onChange={() => toggle(r.orderId)} /></s-table-cell>
-                  <s-table-cell>
-                    <s-stack direction="block">
-                      <s-text tone={tone}><span style={toneStyle(tone)}>{formatDate(r.createdAt)}</span></s-text>
-                      <s-text color="subdued">{r.name}</s-text>
-                    </s-stack>
-                  </s-table-cell>
-                  <s-table-cell><SiteMark code={r.site} logos={logos} /></s-table-cell>
-                  <s-table-cell>{r.viewOnly ? <><s-link href={orderPath(r.orderId, r.shop)}><s-text tone={tone}><span style={toneStyle(tone)}>{orderLabel(r.site, r.name)}</span></s-text></s-link><OrderTab gid={r.orderId} /></> : <><s-link href={orderUrl(r.orderId)}><s-text tone={tone}><span style={toneStyle(tone)}>{orderLabel(r.site, r.name)}</span></s-text></s-link><OrderTab gid={r.orderId} /></>}</s-table-cell>
-                  <s-table-cell>
-                    <s-text tone={tone}><span style={toneStyle(tone)}>{r.customerName ?? r.email ?? 'Guest'}</span></s-text>
-                    {r.repeatCustomer && <s-text> ★</s-text>}
-                  </s-table-cell>
-                  <s-table-cell>
+                <tr key={r.orderId}>
+                  <td className="ctr"><input type="checkbox" aria-label={`Select ${r.name}`} checked={picked.has(r.orderId)} onChange={() => toggle(r.orderId)} /></td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
+                    <span style={toneStyle(tone)}>{formatDate(r.createdAt)}</span>
+                    <div className="small">{r.name}</div>
+                  </td>
+                  <td style={{ width: 110 }}><SiteMark code={r.site} logos={logos} left /></td>
+                  <td style={{ whiteSpace: 'nowrap' }}>{r.viewOnly ? <><s-link href={orderPath(r.orderId, r.shop)}><span style={toneStyle(tone)}>{orderLabel(r.site, r.name)}</span></s-link><OrderTab gid={r.orderId} /></> : <><s-link href={orderUrl(r.orderId)}><span style={toneStyle(tone)}>{orderLabel(r.site, r.name)}</span></s-link><OrderTab gid={r.orderId} /></>}</td>
+                  <td>
+                    <span style={toneStyle(tone)}>{r.customerName ?? r.email ?? 'Guest'}</span>
+                    {r.repeatCustomer && <span> ★</span>}
+                  </td>
+                  <td>
                     <s-stack direction="inline" gap="small-200" alignItems="center">
                       <s-badge>{gatewayLabel(r.gateway)}</s-badge>
                       {r.orderTakenBy && <s-badge tone="critical">By : {r.orderTakenBy.toUpperCase()}</s-badge>}
                       {r.orderSource && r.orderSource !== 'Website' && <s-badge tone="success">{r.orderSource}</s-badge>}
                     </s-stack>
-                  </s-table-cell>
-                  <s-table-cell><s-text tone={tone}><span style={toneStyle(tone)}>{formatMoney(r.totalMinor, r.currency)}</span></s-text></s-table-cell>
-                  <s-table-cell><s-badge tone={PAY_TONE[r.payType]}>{payTypeLabel(r.payType)}</s-badge></s-table-cell>
-                  <s-table-cell>
+                  </td>
+                  <td className="num"><span style={toneStyle(tone)}>{formatMoney(r.totalMinor, r.currency)}</span></td>
+                  <td><s-badge tone={PAY_TONE[r.payType]}>{payTypeLabel(r.payType)}</s-badge></td>
+                  <td>
                     <s-stack direction="block" gap="small-200">
-                      {statuses.length === 0 && <s-text>Not set</s-text>}
+                      {statuses.length === 0 && <span>Not set</span>}
                       {statuses.map((id, i) => <s-badge key={`${id}-${i}`} tone={statusTone(id)}>{labelFor(id)}</s-badge>)}
                     </s-stack>
-                  </s-table-cell>
-                  <s-table-cell>
+                  </td>
+                  <td className="ctr">
                     <LegacyButton tone="grey" onClick={() => toggleOpen(r)}>{open.some((x) => x.orderId === r.orderId) ? 'Hide' : 'Lines'}</LegacyButton>
-                  </s-table-cell>
-                </s-table-row>
+                  </td>
+                </tr>
               );
             })}
-          </s-table-body>
-        </s-table>
+          </tbody>
+        </table>
         {!loading && rows.length === 0 && !error && <EmptyState title="No orders match" hint="Change the filters and press GO, or clear the search." />}
-      </s-section>
+      </div>
       {loading && !data && <s-spinner accessibilityLabel="Loading orders" />}
     </s-page>
   );
