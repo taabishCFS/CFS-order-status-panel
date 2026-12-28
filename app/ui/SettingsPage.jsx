@@ -5,6 +5,7 @@ import { isReadOnly } from '../../extensions/cfs-order-status/src/readOnly';
 import { fetchNewestOrders } from './testFetch';
 import { loadDollarRate, rateText, saveDollarRate } from './settings';
 import { loadCompany, saveCompany } from './companyDetails';
+import { loadStorePaymentNames, saveStorePaymentNames } from './storePayments';
 import { addBrandSite, loadBrandEmails, makeDefaultSite, removeBrandSite, saveBrandEmail } from './brandEmails';
 import { uploadSiteLogo } from './siteLogo';
 import { forgetLogos } from './siteLogos';
@@ -56,6 +57,9 @@ export default function SettingsPage() {
   const [company, setCompany] = useState(null); // the company details being edited
   const [companyNotice, setCompanyNotice] = useState(null);
   const [companyBusy, setCompanyBusy] = useState(false);
+  const [shopPay, setShopPay] = useState(null); // the shop payment names being edited, one per line
+  const [shopPayNotice, setShopPayNotice] = useState(null);
+  const [shopPayBusy, setShopPayBusy] = useState(false);
   const [removing, setRemoving] = useState(null); // the site code whose removal is waiting for a yes
   const [mails, setMails] = useState(null); // { containerAlertTo, balanceCopyTo } as saved (lists)
   const [mailDrafts, setMailDrafts] = useState({ containerAlertTo: '', balanceCopyTo: '', supplierTestTo: '' });
@@ -128,6 +132,20 @@ export default function SettingsPage() {
     loadCompany().then((r) => { if (!live) return; if (r.ok) setCompany(r.company); else setCompanyNotice({ tone: 'critical', text: r.message }); });
     return () => { live = false; };
   }, []);
+  useEffect(() => {
+    let live = true;
+    loadStorePaymentNames().then((r) => { if (!live) return; if (r.ok) setShopPay(r.names.join('\n')); else setShopPayNotice({ tone: 'critical', text: r.message }); });
+    return () => { live = false; };
+  }, []);
+  async function saveShopPayments() {
+    setShopPayBusy(true);
+    setShopPayNotice(null);
+    const r = await saveStorePaymentNames(shopPay.split('\n').map((x) => x.trim()).filter(Boolean));
+    setShopPayBusy(false);
+    if (!r.ok) { setShopPayNotice({ tone: 'critical', text: r.message }); return; }
+    setShopPay(r.names.join('\n'));
+    setShopPayNotice({ tone: 'success', text: 'Saved. The Store orders only filter and the shop sales in the reports use these names.' });
+  }
   async function saveCompanyDetails() {
     setCompanyBusy(true);
     setCompanyNotice(null);
@@ -302,6 +320,19 @@ export default function SettingsPage() {
           {mails !== null && [['containerAlertTo', 'Container alert (containers due in 2 and 7 days) goes to'], ['balanceCopyTo', 'Balance reminder copy goes to'], ['supplierTestTo', 'Supplier test address: every Process Order and Chase-up email goes here instead of the supplier (leave empty to email the real suppliers)']].map(([key, label]) => (
             <AddressRow key={key} label={label} value={mailDrafts[key] ?? ''} placeholder="name@example.com, other@example.com" onInput={(e) => setMailDrafts((d) => ({ ...d, [key]: e.currentTarget.value }))} onSave={() => saveMail(key)} disabled={!canWrite || (mailDrafts[key] ?? '').trim() === mails[key].join(', ') || undefined} loading={mailBusy === key || undefined} />
           ))}
+        </s-stack>
+      </s-section>
+      <s-section heading="Shop payments (store orders)">
+        <s-stack gap="base">
+          <s-text>An order is a store order when it was rung up on Shopify's till (Point of Sale) or paid with one of these payment methods: card or cash taken at the shop counter. Type each payment method name exactly as Shopify shows it on the order, one per line (capitals, spaces and underscores do not matter).</s-text>
+          {shopPayNotice && <s-banner tone={shopPayNotice.tone}>{shopPayNotice.text}</s-banner>}
+          {shopPay === null && !shopPayNotice && <s-text color="subdued">Loading…</s-text>}
+          {shopPay !== null && (
+            <div style={{ display: 'grid', gap: 10, maxWidth: 560 }}>
+              <s-text-area label="Shop payment method names" rows="6" value={shopPay} onInput={(e) => setShopPay(e.currentTarget.value)} />
+              <div><LegacyButton tone="navy" onClick={saveShopPayments} loading={shopPayBusy || undefined} disabled={!canWrite || undefined}>Save shop payments</LegacyButton></div>
+            </div>
+          )}
         </s-stack>
       </s-section>
       <s-section heading="Company details (invoices, delivery notes, supplier order forms)">

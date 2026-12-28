@@ -1,4 +1,5 @@
 // Reads the order and line lists (and archives orders) from our copy of Shopify's orders.
+import { loadStorePayments } from "./store-payments.server.js";
 import { MAX_ALL_LINES, MAX_ALL_ORDERS, PAGE_SIZE, buildLineWhere, buildOrderWhere, payType, rowTone, sourceLabel } from "./list-rules.js";
 
 const EXCLUDED_FROM_REPEAT = [9, 32, 58, 50, 77];
@@ -26,7 +27,7 @@ async function repeatCounts(db, shop, emails) {
 
 /** One page of orders: { rows, total, page, pageCount, capped }. `shop` is a shop name or a list of them; rows from a shop other than `ownShop` are marked viewOnly. */
 export async function listOrders(db, shop, params, ownShop = Array.isArray(shop) ? shop[0] : shop) {
-  const where = buildOrderWhere(shop, params);
+  const where = buildOrderWhere(shop, params.shopOrders ? { ...params, storeNames: await loadStorePayments(db, Array.isArray(shop) ? shop[0] : shop) } : params);
   const total = await db.order.count({ where });
   const size = params.all ? MAX_ALL_ORDERS : PAGE_SIZE;
   const pageCount = params.all ? 1 : Math.max(1, Math.ceil(total / size));

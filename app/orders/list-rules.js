@@ -1,3 +1,4 @@
+import { STORE_PAYMENT_STARTING } from "./store-payments.server.js";
 // Pure rules for the order lists: reading the query string, search words, the red/blue and Pay Type rules,
 // and the database filters. No database access here.
 export const PAGE_SIZE = 50;
@@ -56,9 +57,8 @@ function dateRange(field, from, to) {
   return { [field]: { ...(from ? { gte: new Date(`${from}T00:00:00.000Z`) } : {}), ...(to ? { lte: new Date(`${to}T23:59:59.999Z`) } : {}) } };
 }
 
-// A store order: rung up on Shopify's till (POS) or paid at the shop counter (card or cash). Matches the isStoreOrder rule in supplier-sales.server.js.
-const STORE_GATEWAYS = ["PayByCardStore", "PayByCashStore", "Pay By Card Store", "Pay By Cash Store", "Pay_By_Card_Store", "Pay_By_Cash_Store", "cash"];
-export const storeOrderWhere = () => ({ OR: [{ sourceName: { equals: "pos", mode: "insensitive" } }, ...STORE_GATEWAYS.map((g) => ({ gateway: { equals: g, mode: "insensitive" } }))] });
+// A store order: rung up on Shopify's till (POS) or paid with one of the shop-counter payment names saved on Settings (see store-payments.server.js).
+export const storeOrderWhere = (names = STORE_PAYMENT_STARTING) => ({ OR: [{ sourceName: { equals: "pos", mode: "insensitive" } }, ...names.map((g) => ({ gateway: { equals: g, mode: "insensitive" } }))] });
 
 /** Where the order came from, for the Source column: the source tag when set, else worked out from Shopify's own channel. */
 export function sourceLabel({ orderSource, sourceName }) {
@@ -79,7 +79,7 @@ export function buildOrderWhere(shop, p) {
   if (p.brand) and.push({ brands: { has: p.brand } });
   if (p.statusId !== null) and.push({ lineStatusIds: { has: p.statusId } });
   if (p.takenBy) and.push({ orderTakenBy: p.takenBy });
-  if (p.shopOrders) and.push(storeOrderWhere());
+  if (p.shopOrders) and.push(storeOrderWhere(p.storeNames));
   for (const term of terms) {
     const contains = { contains: term, mode: "insensitive" };
     and.push({ OR: [{ name: contains }, { customerName: contains }, { email: contains }, { phone: contains }, { postcode: contains }] });

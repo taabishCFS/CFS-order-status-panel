@@ -4,6 +4,7 @@
 // service (a whole-order coupon, configuration price changes, an edit) is shared between its brands by their sales, so each brand's Sale
 // Total is what was really charged for its products. The delivery service charges are shared equally between the order's product lines,
 // so Grand Total = Sale Total + the delivery shares.
+import { STORE_PAYMENT_STARTING, isStoreOrder, loadStorePayments } from "./store-payments.server.js";
 import statuses from "../../extensions/cfs-order-status/src/statuses.json" with { type: "json" };
 
 /** As the old page: Cancelled, Deleted, Order Failed, Awaiting Payment, Awaiting V12 Approval and Service Issue orders are left out. */
@@ -29,8 +30,7 @@ export function parseSupplierSalesParams(search, today = ukToday()) {
 
 /** Replacement orders (number starting with R, like the old RCFS/RTFS/RFURN/RUD/RCSH) are left out. */
 export const isReplacement = (name) => /^R/i.test(String(name ?? "").replace(/^#/, ""));
-/** Paid in the store (card or cash) or taken on Shopify POS: the old CSH orders and PayByCardStore / PayByCashStore. */
-export const isStoreOrder = (o) => /^(paybycardstore|paybycashstore|cash)$/i.test(String(o.gateway ?? "").replace(/[\s_-]+/g, "")) || /^pos$/i.test(o.sourceName ?? "");
+export { isStoreOrder };
 const counted = (o) => !o.cancelledAt && !(o.orderStatusId != null && SKIP_STATUS_IDS.includes(o.orderStatusId)) && !isReplacement(o.name);
 const charge = (o, key) => Number(o.serviceMinor?.[key] ?? 0) || 0;
 
@@ -38,7 +38,7 @@ const charge = (o, key) => Number(o.serviceMinor?.[key] ?? 0) || 0;
  * { from, to, sites: [{ site, label, brands: [{ brand, store, saleMinor, grandMinor, units, orders? }], totals }] }.
  * With detail, each brand lists its orders: sale, qty, delivery parts, grand and a check against the order total.
  */
-export function summarise(orders, lines, p) {
+export function summarise(orders, lines, p, storeNames = STORE_PAYMENT_STARTING) {
   const linesOf = new Map();
   for (const l of lines) linesOf.set(l.orderId, [...(linesOf.get(l.orderId) ?? []), l]);
   const sites = new Map();
@@ -52,7 +52,7 @@ export function summarise(orders, lines, p) {
     const n = ls.length;
     const byBrand = new Map();
     for (const l of ls) {
-      const store = isStoreOrder(o);
+      const store = isStoreOrder(o, storeNames);
       const name = store ? STORE : l.vendor?.trim() || "Unmapped";
       const b = byBrand.get(name) ?? { store, lines: 0, saleMinor: 0, units: 0 };
       b.lines += 1;
@@ -111,5 +111,5 @@ export async function supplierSales(db, shop, p) {
     take: MAX_ORDERS,
   });
   const lines = await db.orderLine.findMany({ where: { shop, orderCreatedAt: createdAt }, select: { orderId: true, vendor: true, priceMinor: true, quantity: true, discountMinor: true } });
-  return { ...summarise(orders, lines, p), capped: orders.length === MAX_ORDERS };
+  return { ...summarise(orders, lines, p, await loadStorePayments(db, shop)), capped: orders.length === MAX_ORDERS };
 }

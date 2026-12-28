@@ -528,6 +528,8 @@ model ShopSetting {
   replySignature   Json?
   // The company's legal name, registered address, company number and VAT number printed on documents: see app/orders/company.server.js.
   companyDetails   Json?
+  // The payment method names that mean paid at the shop counter (store orders): see app/orders/store-payments.server.js.
+  storePaymentNames Json?
   updatedById   String?
   updatedByName String?
   updatedAt     DateTime @updatedAt

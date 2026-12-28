@@ -1,7 +1,7 @@
 // Clearance Ordered Items (legacy clearanceOrderedItems.inc, Stock menu): every ordered item whose name contains "Clearance".
 // By default only the open ones: Completed, Cancelled, Deleted, Order Failed and Awaiting Payment are left out, as on the old page.
 import statuses from "../../extensions/cfs-order-status/src/statuses.json" with { type: "json" };
-import { isStoreOrder } from "./supplier-sales.server.js";
+import { isStoreOrder, loadStorePayments } from "./store-payments.server.js";
 import { lookupCosts } from "./export-query.server.js";
 
 const LABEL = new Map(statuses.map((x) => [x.id, x.label]));
@@ -43,9 +43,10 @@ async function matching(db, shop, p) {
     : [];
   const orderOf = new Map(orders.map((o) => [o.orderId, o]));
   const needle = p.q.toLowerCase();
+  const names = await loadStorePayments(db, shop);
   return lines
-    .map((line) => ({ line, order: orderOf.get(line.orderId) }))
-    .filter(({ order }) => order && (!needle || order.name.toLowerCase().includes(needle)) && (p.brand !== STORE || isStoreOrder(order)))
+    .map((line) => { const order = orderOf.get(line.orderId); return { line, order, store: order ? isStoreOrder(order, names) : false }; })
+    .filter(({ order, store }) => order && (!needle || order.name.toLowerCase().includes(needle)) && (p.brand !== STORE || store))
     .sort((a, b) => b.order.createdAt - a.order.createdAt || a.order.name.localeCompare(b.order.name) || a.line.lineId.localeCompare(b.line.lineId));
 }
 
@@ -56,12 +57,12 @@ export async function listClearance(db, shop, p) {
   const size = p.all ? MAX_ALL : PAGE_SIZE;
   const pageCount = Math.max(1, Math.ceil(total / size));
   const page = p.all ? 1 : Math.min(p.page, pageCount);
-  const rows = found.slice((page - 1) * size, page * size).map(({ line: l, order: o }) => ({
+  const rows = found.slice((page - 1) * size, page * size).map(({ line: l, order: o, store }) => ({
     lineId: l.lineId,
     orderId: o.orderId,
     orderName: o.name,
     orderDate: o.createdAt,
-    store: isStoreOrder(o),
+    store,
     brand: l.vendor,
     product: l.title,
     options: l.variantTitle,
@@ -98,11 +99,11 @@ export async function clearanceCsv(db, graphql, shop, p) {
     costLookup = "unavailable";
   }
   const head = ["Order Date", "Order Number", "Brand Name", "Range Name", "Product Name", "Options", "Product Code", "Exp. Delivery", "Sale Price", "Qty", "Total Price", "Cost Price", "Total Cost", "Order Status"];
-  const body = found.map(({ line: l, order: o }) => {
+  const body = found.map(({ line: l, order: o, store }) => {
     const c = costs.get(l.variantId);
     const cost = c?.costMinor ?? null;
     return [
-      ukDate(o.createdAt), o.name, isStoreOrder(o) ? "Store Orders" : l.vendor, c?.range ?? "", l.title, l.variantTitle, l.sku, dmy(l.expectedDate),
+      ukDate(o.createdAt), o.name, store ? "Store Orders" : l.vendor, c?.range ?? "", l.title, l.variantTitle, l.sku, dmy(l.expectedDate),
       pounds(l.priceMinor), l.quantity, pounds(l.priceMinor * l.quantity - l.discountMinor), pounds(cost), pounds(cost === null ? null : cost * l.quantity),
       l.lineStatusId ? LABEL.get(l.lineStatusId) ?? `Status ${l.lineStatusId}` : "",
     ];
