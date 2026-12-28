@@ -353,7 +353,7 @@ export default function SettingsPage() {
       </s-section>
       <s-section heading="Site details (emails, invoices, delivery page)">
         <s-stack gap="base">
-          <s-text>Each site is a shop front (UD, CFS, TFS…) that sells all the supplier brands. This is what its customers see: three email addresses, phone number, the sender names on emails, and the logo. Upload the logo here: it is kept in Shopify Files (Content > Files) and used in emails, invoices and the delivery confirm page. Customer service is where customers' replies go. Set these for each site before its emails are used.</s-text>
+          <s-text>Each site is a shop front (UD, CFS, TFS…) that sells all the supplier brands. This is what its customers see: three email addresses, phone number, the sender names on emails, and the logo. Upload the logo here: it is kept in Shopify Files (Content &gt; Files) and used in emails, invoices and the delivery confirm page. Customer service is where customers' replies go. Set these for each site before its emails are used.</s-text>
           {brandNotice && <s-banner tone={brandNotice.tone}>{brandNotice.text}</s-banner>}
           {brands === null && !brandNotice && <s-text color="subdued">Loading the brands…</s-text>}
           <div style={{ display: 'flex', gap: 10, alignItems: 'end', flexWrap: 'wrap' }}>

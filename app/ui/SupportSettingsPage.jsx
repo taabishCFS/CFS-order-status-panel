@@ -103,7 +103,7 @@ export default function SupportSettingsPage() {
       </s-section>
       <s-section heading="Reply signature">
         <s-stack gap="base">
-          <p className="ss-note">The block under "Kind regards" and the staff member's first name in every reply. The team name comes from each mailbox (see Mailboxes); the email line is the mailbox's own address; the logo is the default site's (Settings > Site details). Pictures need a public https:// link (upload them in Shopify Files and copy the link).</p>
+          <p className="ss-note">The block under "Kind regards" and the staff member's first name in every reply. The team name comes from each mailbox (see Mailboxes); the email line is the mailbox's own address; the logo is the default site's (Settings &gt; Site details). Pictures need a public https:// link (upload them in Shopify Files and copy the link).</p>
           {sig && (
             <div className="ss-grid">
               <div className="ss-card">
