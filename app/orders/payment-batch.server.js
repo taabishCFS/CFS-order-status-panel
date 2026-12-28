@@ -2,6 +2,7 @@
 // Staff tick lines of ONE brand and give the supplier's invoice number. "draft" shows the email for review and changes nothing;
 // "send" stamps the invoice number on the lines (the Batch Invoice No. on Supplier Paid) and emails the supplier a payment advice.
 // Marking the lines paid stays a separate step (Mark Paid), as in the old app.
+import { mailFrom } from "../email/config.server.js";
 import { enqueueEmails } from "../email/outbox.server.js";
 import { renderEmail } from "../email/render.server.js";
 import { ensureSeeded } from "../email/seed/index.server.js";
@@ -100,7 +101,7 @@ export async function sendBatch(db, { shop, graphql, request, actor, config, now
   });
   const base = {
     shop, orderId: batch.lines[0].orderId, orderName: orderNames.join(", "), templateKey: TEMPLATE_KEY, templateVersion: template.version,
-    from: `${site.fromName} <${config.fromAddress}>`, replyTo: site.serviceEmail, html, actorId: actor.id, actorName: actor.name, subject, status: "queued",
+    from: mailFrom(config, site.fromName, site.serviceEmail), replyTo: site.serviceEmail, html, actorId: actor.id, actorName: actor.name, subject, status: "queued",
   };
   const drafts = batch.recipients.map((to) => ({ ...base, kind: "supplier", recipient: to, dedupeKey: `${request.idempotencyKey}:batch:${to}` }));
   if (config.internalCopyTo) drafts.push({ ...base, kind: "internal_copy", recipient: config.internalCopyTo, subject: `${subject} : ${actor.name}`, dedupeKey: `${request.idempotencyKey}:batch:internal_copy` });

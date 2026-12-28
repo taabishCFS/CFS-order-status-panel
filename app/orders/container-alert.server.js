@@ -1,5 +1,6 @@
 // The old cronIncomingContainerAlert job: every day, email staff a table of containers due in 2 days and in 7 days.
 // One email per day-count that has containers, sent to each alert address saved on the Settings page; a repeat run on the same day queues nothing new.
+import { hasFromAddress, mailFrom } from "../email/config.server.js";
 import { enqueueEmails } from "../email/outbox.server.js";
 import { ukDate } from "./container-stock-rules.js";
 
@@ -24,7 +25,7 @@ export const containersDueOn = (db, shop, today, plusDays) =>
 export async function queueContainerAlerts(db, { shop, today = new Date(), config, to = [] }) {
   if (!config.enabled) return { ok: false, code: "email_off" };
   if (to.length === 0) return { ok: false, code: "no_recipients" };
-  if (!config.fromAddress) return { ok: false, code: "no_from_address" };
+  if (!hasFromAddress(config)) return { ok: false, code: "no_from_address" };
   const days = [];
   let queued = 0;
   for (const plus of ALERT_DAYS) {
@@ -35,7 +36,7 @@ export async function queueContainerAlerts(db, { shop, today = new Date(), confi
     const html = alertHtml(rows);
     const drafts = to.map((recipient) => ({
       shop, orderId: "container-alert", orderName: "Container alert", templateKey: "container.alert", templateVersion: 0, kind: "container_alert", recipient,
-      from: `Customer Service CFS UK <${config.fromAddress}>`, replyTo: null, subject: `Container Date : ${date}`, html, status: "queued", actorId: null, actorName: "Daily job",
+      from: mailFrom(config, "Customer Service CFS UK", null), replyTo: null, subject: `Container Date : ${date}`, html, status: "queued", actorId: null, actorName: "Daily job",
       dedupeKey: `container-alert:${date}:${recipient.toLowerCase()}`,
     }));
     const res = await enqueueEmails(db, drafts);

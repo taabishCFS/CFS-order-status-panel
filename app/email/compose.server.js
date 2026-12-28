@@ -1,5 +1,6 @@
 // The email composer on the order page (legacy "Email" box): staff pick a template or start from a greeting, edit the message in a
 // rich editor, and send it to the customer. The message goes inside the shop's normal layout and is queued like every other email.
+import { mailFrom } from "./config.server.js";
 import { enqueueEmails } from "./outbox.server";
 import { lineData } from "./queue-order-emails.server";
 import { renderContent, wrapInLayout } from "./render.server";
@@ -77,7 +78,7 @@ export async function sendComposed(db, { shop, orderId, subject, html, idempoten
   const content = wrapInLayout({ layout: c.layout, site: c.site, data: dataFor(c.order, c.lines, actor), content: html, now });
   const base = {
     shop, orderId, orderName: c.order.name, templateKey: "manual", templateVersion: 0,
-    from: `${c.site.fromName} <${config.fromAddress}>`, replyTo: c.site.serviceEmail, html: content, actorId: actor.id, actorName: actor.name,
+    from: mailFrom(config, c.site.fromName, c.site.serviceEmail), replyTo: c.site.serviceEmail, html: content, actorId: actor.id, actorName: actor.name,
   };
   const recipient = c.order.email?.trim();
   const drafts = [{ ...base, kind: "customer", recipient: recipient || null, subject, ...(recipient ? { status: "queued" } : { status: "skipped", error: "no_recipient" }), dedupeKey: `${idempotencyKey}:compose:customer` }];

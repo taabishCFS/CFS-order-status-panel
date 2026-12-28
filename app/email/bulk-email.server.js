@@ -1,5 +1,6 @@
 // Send Bulk Email (Orders by Brand): one email per customer address for the selected lines, using the
 // bulk.customer template. Staff edit the subject and message; {{customer_name}} and {{order_numbers}} are filled per customer.
+import { mailFrom } from "./config.server.js";
 import { enqueueEmails } from "./outbox.server";
 import { renderEmail, validateTemplate } from "./render.server";
 import { ensureSeeded } from "./seed/index.server";
@@ -94,7 +95,7 @@ export async function queueBulkEmails(db, { shop, request, actor, config, dryRun
     const first = customer.orders[0];
     const base = {
       shop, templateKey: TEMPLATE_KEY, templateVersion: template.version,
-      from: `${site.fromName} <${config.fromAddress}>`, replyTo: site.serviceEmail, html, actorId: actor.id, actorName: actor.name,
+      from: mailFrom(config, site.fromName, site.serviceEmail), replyTo: site.serviceEmail, html, actorId: actor.id, actorName: actor.name,
     };
     const key = `${request.idempotencyKey}:bulk:${customer.email}`;
     drafts.push({ ...base, orderId: first.orderId, orderName: customer.orders.map((o) => o.name).join(", "), kind: "customer", recipient: customer.email, subject, status: "queued", dedupeKey: `${key}:customer` });

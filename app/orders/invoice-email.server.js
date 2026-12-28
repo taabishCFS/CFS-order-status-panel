@@ -1,4 +1,5 @@
 // Queues the Resend Inv. email in the outbox. The email worker sends it (and it shows in the order's email log).
+import { mailFrom } from "../email/config.server.js";
 import { enqueueEmails } from "../email/outbox.server";
 import { invoiceEmailHtml, invoiceEmailSubject } from "./invoice-email";
 
@@ -15,7 +16,7 @@ export async function queueInvoiceEmail(db, { shop, orderId, doc, site, staff, c
     templateVersion: 0, // not a stored template yet: placeholder wording
     kind: "customer",
     recipient,
-    from: `${site.name} <${config.fromAddress}>`,
+    from: mailFrom(config, site.name, site.email),
     replyTo: site.email,
     subject: invoiceEmailSubject(doc, site),
     html: invoiceEmailHtml(doc, site),

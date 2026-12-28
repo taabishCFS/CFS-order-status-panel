@@ -40,7 +40,7 @@ describe("processQueue: sending", () => {
     expect(await run(db, provider)).toMatchObject({ sent: 1, failed: 0, skipped: 0, deferred: 0 });
     expect(db.rows[0]).toMatchObject({ status: "sent", mode: "live", providerId: "prov-1", attempts: 1, error: null });
     expect(db.rows[0].sentAt).toEqual(NOW);
-    expect(provider.send).toHaveBeenCalledWith({ from: "CS <cs@x.com>", replyTo: "cs@x.com", to: ["cust@example.com"], subject: "Order in Progress", html: "<p>Hi</p>" });
+    expect(provider.send).toHaveBeenCalledWith({ shop: expect.any(String), from: "CS <cs@x.com>", replyTo: "cs@x.com", to: ["cust@example.com"], subject: "Order in Progress", html: "<p>Hi</p>" });
   });
 
   it("log mode marks the row sent with mode log", async () => {

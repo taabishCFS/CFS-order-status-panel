@@ -1,3 +1,4 @@
+import { mailFrom } from "./config.server.js";
 import { randomUUID } from "node:crypto";
 // Turns an email request into queued outbox rows: picks the template and site, renders, and writes the rows.
 import { scheduleLink } from "../delivery/delivery-date.server.js";
@@ -83,7 +84,7 @@ export async function queueOrderEmails(db, { shop, orderId, request, actor, conf
       orderName: order.name,
       templateKey: plan.key,
       templateVersion: template.version,
-      from: `${accounts ? "CFS Accounts Team" : delivery ? site.deliveriesFromName : site.fromName} <${config.fromAddress}>`,
+      from: mailFrom(config, accounts ? "CFS Accounts Team" : delivery ? site.deliveriesFromName : site.fromName, accounts ? site.accountsEmail : delivery ? site.deliveriesEmail : site.serviceEmail),
       replyTo: accounts ? site.accountsEmail : delivery ? site.deliveriesEmail : site.serviceEmail,
       ...(request.attachments?.length ? { attachments: request.attachments } : {}),
       html,

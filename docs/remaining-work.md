@@ -53,6 +53,7 @@ Legend: **DONE** = finished (with the guide version); **OPEN** = still to do. Ma
 | B28 | **DONE (v240)** Store orders only filter on the Orders list; Source column from Shopify's channel (Shop, Website, Phone/Admin) when there is no source tag | By still needs the taken-by tag or `read_users` (go-live item 5) |
 | B29 | **DONE (v241)** Add / remove sites and choose the default site on Settings > Site details (nothing about CFS is fixed in the code any more, except the starting seed for an empty shop) | Migration 20261248090000 |
 | B30 | OPEN **Hardcoding audit** (rule from 28 Dec: nothing the team may change is hardcoded). **DONE:** the reply signature and team name per mailbox (v242); the company details on documents (v243); the shop payment names (v244); the text marks in the order lists (v245); the site spellings, matched to the Settings sites when an order is saved (v246). **Still found:** the delivery-note and return status lists in `app/orders/documents.js`; the Support departments' and mailboxes' starting values; the company address and map link inside the email layout seed (editable as email templates) | Needs a pass file by file: each becomes data with a Settings editor |
+| B31 | **DONE (v247)** Send the app's emails through the connected mailboxes (Gmail API) instead of Resend: `app/email/gmail-send.server.js`, `MAIL_PROVIDER=gmail`; mailbox chosen by the email's reply-to address | Needs on Render: `MAIL_PROVIDER=gmail`; then try in log, test, live. Not yet tried against real Gmail. See `docs/mailbox-sending.md` |
 
 ## C. Blocked on a staff answer or sample (from `questions-for-admin-head`)
 
@@ -88,7 +89,7 @@ V12 Approval Status, De-Allocated Stock List, Panther / Prebook / Kinetic orders
 
 1. Render plan that does not sleep, and the configurator on a paid instance (stops "Configuration is unavailable right now (timeout)").
 2. Supabase backups.
-3. Email out of test mode (needs the review link, sender and BCC answers).
+3. Email out of test mode (needs the review link, sender and BCC answers). Sending is through the connected mailboxes (`MAIL_PROVIDER=gmail`, B31): connect every address the sites use, and check each mailbox's daily limit.
 4. Trustpilot address for each site.
 5. `read_users` for verified staff names (Shopify Plus or Advanced).
 6. Take the live store off `READ_ONLY_SHOPS` only after the scorecard passes. Keep the rollback.

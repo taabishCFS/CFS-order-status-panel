@@ -1,3 +1,5 @@
+import { gmailProvider } from "./gmail-send.server.js";
+
 // One small interface for sending a mail: send(message) -> { ok, id } | { ok, error, retryable }.
 // Production SMTP will be a third provider behind the same interface.
 
@@ -45,7 +47,8 @@ function resendProvider(apiKey, fetchImpl) {
 }
 
 /** Log mode always uses the log provider, so nothing leaves the server whatever else is configured. */
-export function createProvider(config, { fetchImpl = fetch } = {}) {
-  if (config.mode === "log" || config.provider !== "resend") return logProvider;
+export function createProvider(config, { fetchImpl = fetch, db, env } = {}) {
+  if (config.mode === "log" || (config.provider !== "resend" && config.provider !== "gmail")) return logProvider;
+  if (config.provider === "gmail") return gmailProvider({ db, env, fetchImpl });
   return resendProvider(config.resendApiKey, fetchImpl);
 }

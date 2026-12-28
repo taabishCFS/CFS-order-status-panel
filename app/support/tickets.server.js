@@ -1,5 +1,6 @@
 // The support tickets panel's database work: reading mail into tickets, finding the orders they are about, the ticket list and the changes
 // staff make (status, department, owner, notes). `db` is the app's client; pass scopedDb() when order reads should cover every linked store.
+import { hasFromAddress, mailFrom } from "../email/config.server.js";
 import { loadSignature } from "./signature.server.js";
 import { ACTIVE, DEFAULT_DEPARTMENTS, DEFAULT_MAILBOXES, STATUSES, blockingRule, classifyDepartment, cleanRulePattern, isAutoSender, isOverdue, isBrandSender, isNotCustomerSubject, isSupplierSender, plainPostcode, senderRulePattern, postcodesIn, isStatus, orderNumbersIn, pickOwner, statusAfterCustomerMessage } from "./support-rules.js";
 
@@ -382,12 +383,12 @@ export async function createSupplierTicket(db, enqueue, { shop, config, parentId
   }
   const mailbox = await db.supportMailbox.findFirst({ where: { shop, id: parent.mailboxId }, select: { address: true } });
   let sent = false;
-  if (config?.enabled && config.fromAddress) {
+  if (config?.enabled && hasFromAddress(config)) {
     const html = `<p>${escHtml(bodyText).replace(/\n/g, "<br>")}</p>`;
     const cc = emailOf(input?.cc);
     const drafts = [to, ...(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cc) && cc !== to ? [cc] : [])].map((recipient) => ({
       shop, orderId: `support-supplier-${ticket.number}`, orderName: `Supplier ticket #${ticket.number}`, templateKey: "support.supplier", templateVersion: 0, kind: "support_supplier", recipient,
-      from: `Customer Service CFS UK <${config.fromAddress}>`, replyTo: mailbox?.address ?? null, subject: tagged, html, status: "queued", actorId: actor?.id ?? null, actorName: actor?.name ?? null,
+      from: mailFrom(config, "Customer Service CFS UK", mailbox?.address), replyTo: mailbox?.address ?? null, subject: tagged, html, status: "queued", actorId: actor?.id ?? null, actorName: actor?.name ?? null,
       dedupeKey: `support-supplier:${ticket.number}:${recipient.toLowerCase()}`,
     }));
     await enqueue(db, drafts);
@@ -685,14 +686,14 @@ export function overdueDigestHtml(tickets, now = Date.now()) {
 export async function queueOverdueDigest(db, enqueue, { shop, config, to = [], now = Date.now() }) {
   if (!config.enabled) return { ok: false, code: "email_off" };
   if (!to.length) return { ok: false, code: "no_recipients" };
-  if (!config.fromAddress) return { ok: false, code: "no_from_address" };
+  if (!hasFromAddress(config)) return { ok: false, code: "no_from_address" };
   const late = await overdueTickets(db, shop, now);
   const html = overdueDigestHtml(late, now);
   if (!html) return { ok: true, queued: 0, overdue: 0 };
   const day = new Date(now).toISOString().slice(0, 10);
   const drafts = to.map((recipient) => ({
     shop, orderId: "support-overdue", orderName: "Support tickets", templateKey: "support.overdue", templateVersion: 0, kind: "support_overdue", recipient,
-    from: `Customer Service CFS UK <${config.fromAddress}>`, replyTo: null, subject: `Support tickets unanswered for more than 24 hours (${late.length})`, html, status: "queued", actorId: null, actorName: "Daily job",
+    from: mailFrom(config, "Customer Service CFS UK", null), replyTo: null, subject: `Support tickets unanswered for more than 24 hours (${late.length})`, html, status: "queued", actorId: null, actorName: "Daily job",
     dedupeKey: `support-overdue:${day}:${recipient.toLowerCase()}`,
   }));
   const res = await enqueue(db, drafts);

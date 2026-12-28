@@ -1,7 +1,7 @@
 // Review Eligible (legacy order page): staff mark a delivered order eligible, which sends the Trustpilot invitation for it, once. Trustpilot then
 // emails the customer (as in the old system, which copied nothing to the customer itself). Choosing "No" again only clears the flag.
 import { enqueueEmails } from "../email/outbox.server.js";
-import { readMailConfig } from "../email/config.server.js";
+import { readMailConfig, mailFrom } from "../email/config.server.js";
 import { loadDefaultSite, loadOrderSite } from "../email/default-site.server.js";
 import { ensureSeeded } from "../email/seed/index.server.js";
 import { wrapInLayout } from "../email/render.server.js";
@@ -77,7 +77,7 @@ export async function setOrderReview(db, { shop, orderId, eligible, actor, produ
       const html = layout ? wrapInLayout({ layout, site, data: { customerName: order.customerName, customerEmail: order.email, orderNumber: order.name }, content: invitation.html }) : invitation.html;
       const sent = await enqueueEmails(db, [{
         shop, orderId, orderName: order.name, templateKey: TRUSTPILOT_TEMPLATE, templateVersion: 0, kind: "trustpilot", recipient: inviteTo,
-        from: `${site.fromName} <${config.fromAddress}>`, replyTo: site.serviceEmail, subject, html, status: "queued", actorId: actor.id, actorName: actor.name,
+        from: mailFrom(config, site.fromName, site.serviceEmail), replyTo: site.serviceEmail, subject, html, status: "queued", actorId: actor.id, actorName: actor.name,
         dedupeKey: `trustpilot:${orderId}`,
       }]);
       void sent;

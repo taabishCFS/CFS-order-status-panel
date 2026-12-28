@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import db from "../db.server";
 import { permShop } from "../staff/home-shop";
-import { readMailConfig } from "../email/config.server";
+import { readMailConfig, mailFrom } from "../email/config.server";
 import { enqueueEmails } from "../email/outbox.server";
 import { PLACEHOLDERS } from "../email/placeholders";
 import { renderPreview } from "../email/preview.server";
@@ -86,7 +86,7 @@ export const action = async ({ request, params }) => {
       kind: "test",
       status: "queued",
       recipient,
-      from: `${preview.site.fromName} <${config.fromAddress}>`,
+      from: mailFrom(config, preview.site.fromName, preview.site.serviceEmail),
       replyTo: preview.site.serviceEmail,
       subject: `[TEST] ${preview.subject}`,
       html: preview.html,

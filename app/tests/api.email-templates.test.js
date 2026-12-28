@@ -8,7 +8,7 @@ let tick;
 let db;
 vi.mock("../shopify.server", () => ({ authenticate: { admin: (...a) => admin(...a) } }));
 vi.mock("../db.server", () => ({ default: new Proxy({}, { get: (_t, key) => db[key] }) }));
-vi.mock("../email/config.server", () => ({ readMailConfig: () => config }));
+vi.mock("../email/config.server", async (original) => ({ ...(await original()), readMailConfig: () => config }));
 vi.mock("../email/worker.server", () => ({ runEmailTick: (...a) => tick(...a) }));
 
 const list = await import("../routes/api.email-templates.jsx");

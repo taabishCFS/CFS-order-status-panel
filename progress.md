@@ -888,3 +888,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **B30 text marks (2026-12-28, guide v245):** siteBadge/markFor use the site name from Settings; no Choice/UDUK/FURNSHOP text in code; starting logo only for the default site.
 
 - **B30 site spellings (2026-12-28, guide v246):** siteOf keeps the tag as written; resolveSite (map-order.js) spells it from the shop's EmailSite codes when upsertOrder saves; eBay source rule is now 'a site code in the source name'.
+
+- **B31 send through mailboxes (2026-12-28, guide v247):** gmail-send.server.js provider (mailbox by reply-to address, attachments, token cache); config accepts MAIL_PROVIDER=gmail; mailFrom/hasFromAddress helpers used by every enqueuer; Resend code kept as fallback; docs/mailbox-sending.md.

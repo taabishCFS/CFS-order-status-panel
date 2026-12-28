@@ -1,4 +1,5 @@
 // Ordering from and chasing suppliers: the Supplier Chaseup and Date Lapsed lists, supplier contacts, and the Process Order / chase-up emails.
+import { mailFrom } from "../email/config.server.js";
 import { getNotifyEmails } from "../settings/notify-emails.server.js";
 import statuses from "../../extensions/cfs-order-status/src/statuses.json";
 import { enqueueEmails } from "../email/outbox.server.js";
@@ -205,7 +206,7 @@ export async function queueSupplierEmails(db, { shop, request, actor, config, no
     const contact = contacts.get(email.brand);
     const base = {
       shop, orderId: email.lines[0].orderId, orderName: orderNames.join(", "), templateKey: key, templateVersion: template.version,
-      from: `${site.fromName} <${config.fromAddress}>`, replyTo: site.serviceEmail, html, actorId: actor.id, actorName: actor.name, subject,
+      from: mailFrom(config, site.fromName, site.serviceEmail), replyTo: site.serviceEmail, html, actorId: actor.id, actorName: actor.name, subject,
     };
     const addresses = [...splitEmails(contact.email), ...splitEmails(contact.cc)];
     for (const to of [...new Set(addresses)]) {

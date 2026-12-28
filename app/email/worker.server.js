@@ -6,7 +6,7 @@ import { createProvider } from "./providers.server";
 export async function runEmailTick({ db, env = process.env, now = new Date(), fetchImpl }) {
   const config = readMailConfig(env);
   if (!config.enabled) return { enabled: false, reason: config.reason };
-  const provider = createProvider(config, fetchImpl ? { fetchImpl } : undefined);
+  const provider = createProvider(config, { db, env, ...(fetchImpl ? { fetchImpl } : {}) });
   return { enabled: true, ...(await processQueue(db, { provider, config, now })) };
 }
 

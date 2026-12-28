@@ -9,6 +9,7 @@ export const OFF_REASON = {
   provider_needed: 'an email provider is needed',
   no_allowlist: 'test mode needs a list of allowed addresses',
   no_api_key: 'the email provider key is missing',
+  gmail_not_set_up: 'Google sign-in is not set up on the server (needed to send through the mailboxes)',
 };
 
 // "Email the customer" tick-box, disabled with the reason when the backend will not send.

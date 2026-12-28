@@ -2,6 +2,7 @@
 // An order is chased when it still owes money, is not cancelled, and every open line is In Stock (status 4).
 // The email goes to the customer, with copies to the brand's customer service address and the admin copy addresses saved on the Settings page.
 // The pay link is Shopify's own order payment page (order.paymentCollectionDetails.additionalPaymentCollectionUrl).
+import { hasFromAddress, mailFrom } from "../email/config.server.js";
 import { enqueueEmails } from "../email/outbox.server.js";
 import { wrapInLayout } from "../email/render.server.js";
 import { ensureSeeded } from "../email/seed/index.server.js";
@@ -67,7 +68,7 @@ export async function fetchPayUrl(graphql, orderId) {
  */
 export async function queueBalanceReminder(db, { shop, orderId, graphql, config, actor, mode = "manual", now = new Date(), copyTo = [] }) {
   if (!config.enabled) return { ok: false, code: "email_off" };
-  if (!config.fromAddress) return { ok: false, code: "no_from_address" };
+  if (!hasFromAddress(config)) return { ok: false, code: "no_from_address" };
   const order = await db.order.findUnique({ where: { shop_orderId: { shop, orderId } } });
   if (!order) return { ok: false, code: "no_order" };
   if (!(order.outstandingMinor > 0)) return { ok: false, code: "no_balance" };
@@ -89,7 +90,7 @@ export async function queueBalanceReminder(db, { shop, orderId, graphql, config,
   ];
   const res = await enqueueEmails(db, people.map((p) => ({
     shop, orderId, orderName: order.name, templateKey: "balance.reminder", templateVersion: 0, kind: p.kind, recipient: p.recipient,
-    from: `${site.fromName} <${config.fromAddress}>`, replyTo: site.serviceEmail, subject: p.subject, html, status: "queued",
+    from: mailFrom(config, site.fromName, site.serviceEmail), replyTo: site.serviceEmail, subject: p.subject, html, status: "queued",
     actorId: actor?.id ?? null, actorName: actor?.name ?? "Daily job", dedupeKey: `balance:${orderId}:${slot}:${p.recipient.toLowerCase()}`,
   })));
   return { ok: true, queued: res.duplicate ? 0 : people.length, duplicate: res.duplicate, payLink: Boolean(payUrl) };

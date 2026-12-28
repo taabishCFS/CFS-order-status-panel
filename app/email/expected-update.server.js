@@ -2,6 +2,7 @@
 // emails chosen from the Update Conditions and the delayed items, then "Send Email to Customer". The wording is the old page's.
 // An item is delayed when its status is Delayed, or (the old page's rule) when its expected date is later than the order date plus the
 // product's quoted delivery time plus 5 days. The delivery times come from the products (see lineLeadDays) and are passed in as `leadDays`.
+import { mailFrom } from "./config.server.js";
 import { labelFor } from "../../extensions/cfs-order-status/src/statuses";
 import { enqueueEmails } from "./outbox.server";
 import { wrapInLayout } from "./render.server";
@@ -151,7 +152,7 @@ export async function expectedUpdate(db, { shop, orderId, request, actor, config
 
   const base = {
     shop, orderId, orderName: order.name, templateKey: KEYS[kind], templateVersion: 0,
-    from: `${site.fromName} <${config.fromAddress}>`, replyTo: site.serviceEmail, html, actorId: actor.id, actorName: actor.name, status: "queued",
+    from: mailFrom(config, site.fromName, site.serviceEmail), replyTo: site.serviceEmail, html, actorId: actor.id, actorName: actor.name, status: "queued",
   };
   const key = request.idempotencyKey;
   const drafts = [{ ...base, kind: "customer", recipient: to, subject, dedupeKey: `${key}:expected:customer` }];

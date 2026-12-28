@@ -1,3 +1,5 @@
+import { gmailConfig } from "../support/gmail.server.js";
+
 // Mail settings from the environment, with the safety rules that must hold however the app is started:
 // live mail is only ever sent from production, test mail only to an allow-list.
 
@@ -5,7 +7,7 @@ const MODES = ["log", "test", "live"];
 const list = (value) => String(value ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 
 /**
- * @returns {{ enabled: boolean, reason: string|null, provider: "log"|"resend", mode: "log"|"test"|"live",
+ * @returns {{ enabled: boolean, reason: string|null, provider: "log"|"resend"|"gmail", mode: "log"|"test"|"live",
  *   appEnv: string, allowlist: string[], fromAddress: string|null, internalCopyTo: string|null, trustpilotInviteTo: string|null,
  *   maxPerHour: number, resendApiKey: string|null }}
  */
@@ -27,12 +29,25 @@ export function readMailConfig(env = process.env) {
 
   if (!configured) return off("not_configured");
   if (configured === "smtp") return off("smtp_not_built");
-  if (configured !== "resend" && configured !== "log") return off("unknown_provider");
+  if (configured !== "resend" && configured !== "log" && configured !== "gmail") return off("unknown_provider");
   if (!MODES.includes(mode)) return off("unknown_mode");
   if (mode === "live" && base.appEnv !== "production") return off("live_outside_production");
   if (mode === "log") return { ...base, enabled: true, reason: null, provider: "log" };
-  if (configured !== "resend") return off("provider_needed");
   if (mode === "test" && base.allowlist.length === 0) return off("no_allowlist");
+  if (configured === "gmail") return gmailConfig(env).ok ? { ...base, enabled: true, reason: null, provider: "gmail" } : off("gmail_not_set_up");
   if (!base.resendApiKey) return off("no_api_key");
   return { ...base, enabled: true, reason: null, provider: "resend" };
 }
+
+/**
+ * The From header of an app email. Through the mailboxes (MAIL_PROVIDER=gmail) the address is the one the email stands for (the site's
+ * customer service, deliveries or accounts address) and the mailbox that sends picks itself by that address; with any other provider
+ * it is the one MAIL_FROM_ADDRESS the provider is allowed to send from.
+ */
+export function mailFrom(config, name, address) {
+  if (config.provider !== "gmail") return `${name} <${config.fromAddress}>`;
+  const where = address || config.fromAddress;
+  return where ? `${name} <${where}>` : name;
+}
+/** True when the emails have an address to come from (the mailboxes bring their own). */
+export const hasFromAddress = (config) => Boolean(config?.fromAddress) || config?.provider === "gmail";
