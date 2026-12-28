@@ -1,5 +1,5 @@
 // Reads the order and line lists (and archives orders) from our copy of Shopify's orders.
-import { MAX_ALL_LINES, MAX_ALL_ORDERS, PAGE_SIZE, buildLineWhere, buildOrderWhere, payType, rowTone } from "./list-rules.js";
+import { MAX_ALL_LINES, MAX_ALL_ORDERS, PAGE_SIZE, buildLineWhere, buildOrderWhere, payType, rowTone, sourceLabel } from "./list-rules.js";
 
 const EXCLUDED_FROM_REPEAT = [9, 32, 58, 50, 77];
 const brandOf = (vendor) => vendor?.trim() || "Unmapped";
@@ -60,7 +60,7 @@ export async function listOrders(db, shop, params, ownShop = Array.isArray(shop)
     orderStatusId: o.orderStatusId,
     lineStatuses: statusesByOrder.get(o.orderId) ?? [],
     orderTakenBy: o.orderTakenBy,
-    orderSource: o.orderSource,
+    orderSource: sourceLabel(o),
     repeatCustomer: (repeats.get(o.email) ?? 0) >= 2,
     archived: o.archivedAt != null,
   }));

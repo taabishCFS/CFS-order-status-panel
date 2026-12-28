@@ -43,6 +43,8 @@ Written 17 December 2026, updated 18 December 2026 (guide v194). The Urban Deco 
 | D2 | Complete the Urban Deco site details | Me and you | Open for you: Settings > Site details > Urbandeco. Upload its logo (kept in Shopify Files) and confirm the phone against the old app. The edit boxes and logo upload are built |
 | D3 | Send a test of each email to ourselves | You | Open |
 | D4 | Trustpilot address for Urban Deco | You | Later: before the real go-live |
+| D5 | CFS logo in the reply signature: upload it on Settings > Site details > CFS (kept in Shopify Files of the dev store) | You | Open: do now, it shows in every reply sent from the app |
+| D6 | Reply signature pictures: social media icons and award badges as public links, then add them to `SIGNATURE_IMAGES` in `app/support/reply.server.js` | You (links), then me | Later: before the real go-live (question 15) |
 
 ## E. Store setup in the app
 

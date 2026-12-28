@@ -40,7 +40,7 @@ Legend: **DONE** = finished (with the guide version); **OPEN** = still to do. Ma
 | B17 | **DONE (v221)** Replacement order emails the supplier the order form (tick box on the form, on by default) | Photo links are not in that template: they go in supplier tickets |
 | B18 | **DONE (v221)** Replacement order for orders of the other linked stores: made in the hub, original items Completed in our own records | Not tried live. If the original's history is over 20 entries, the archive write is blocked on a read-only store and shows as a warning |
 | B19 | **DONE (v221)** Photos required on replacement orders, supplier tickets and tickets about damage, a fault or a missing or wrong item | Migration 20261246090000. Photos are Shopify Files in the main store |
-| B16 | **PART DONE (v234)** Reply from the ticket and from the order page, with the team signature, and a ready-made replies list under Support settings. Still to do: the actual reply wording (you will send it, or managers can type it in Support settings) and the signature pictures (public image links for the icons and badges, then `SIGNATURE_IMAGES` in `app/support/reply.server.js`) | Needs the replies and the signature pictures from the admin head |
+| B16 | **PART DONE (v234)** Reply from the ticket and from the order page, with the team signature, and a ready-made replies list under Support settings. Still to do: the actual reply wording (you will send it, or managers can type it in Support settings) and the signature icons and badges (parked to the go-live list, section F item 9; the logo comes from Settings > Site details) | Needs the replies and the signature pictures from the admin head |
 | B12 | **PART DONE (v215)** Support mailbox connection by Gmail (read new mail, staff replies sent from Gmail read back). Still to build: replying from the app (B16) and importing unresolved old mail | Needs the Google setup in `docs/gmail-setup.md` (Workspace, Internal app) and the 3 Render values. Question 12 answered: four Workspace Gmail accounts |
 | B20 | **DONE (v226-v227)** Service Issue pages in the old CFS look: Service Issue (Sameer), Service Issues, By Vendor, and the new Service Issue Report Images page | Tick boxes feed the CSV |
 | B21 | **DONE (v228-v232)** Top menu bar with drop-downs on every staff page; 85 duplicate navigation buttons removed | Menu classes renamed after a clash on the order page |
@@ -49,6 +49,8 @@ Legend: **DONE** = finished (with the guide version); **OPEN** = still to do. Ma
 | B24 | **DONE (v224-v225)** Order page Save ticket button: validates on click, red message naming what is missing | Root cause of the greyed-out look never found |
 | B25 | **DONE (v231, v235)** LINK button and the new-tab arrow stay on one line | |
 | B26 | **DONE (v236-v237)** Orders list (By Order) uses the Orders by Brand table; Lines works for another store's orders | Not yet seen in a browser |
+| B27 | **DONE (already built, checked 28 Dec)** Export 1 is the Export button on Orders by Brand; its columns, cost (Shopify Cost per item) and totals match your order_export.csv sample | Check Cost per item is filled on the live products |
+| B28 | **DONE (v240)** Store orders only filter on the Orders list; Source column from Shopify's channel (Shop, Website, Phone/Admin) when there is no source tag | By still needs the taken-by tag or `read_users` (go-live item 5) |
 
 ## C. Blocked on a staff answer or sample (from `questions-for-admin-head`)
 
@@ -59,11 +61,11 @@ Legend: **DONE** = finished (with the guide version); **OPEN** = still to do. Ma
 | C3 | FurDeco auto-mark, sample blinds follow-up, which cron jobs still run | Questions 43 to 47 and `cron-audit.md` |
 | C4 | Add To Accounts, Add To De-allocate list | What they record and who reads them (A3, A4 in `order-list-and-detail-remaining.md`) |
 | C5 | Refund list: Collection button, who may mark refunded, the Refund Initiated email wording | Q25, Q27, Q28 |
-| C6 | Export 1 (needs production cost) and Export 2/3 accuracy | Q19, Q21 |
-| C7 | Store Orders filter, Site/By/Source mapping | Q22, Q24 |
+| C6 | Export 2/3 accuracy (samples already shared) | Nothing new: check with real files. Export 1 moved to B27 |
+| C7 | **DONE (28 Dec, answered)** Store Orders filter, Site/By/Source mapping | See B28 |
 | C8 | Which statuses send an email automatically, and who may send bulk email | Q18, Q23 |
-| C9 | Revolut: whether still used; Online Order / Store Order list: what it is for | Staff |
-| C10 | Real VAT rule on configuration price-difference lines | Accounts team |
+| C9 | Revolut: whether still used (question 22). Online Order = sister stores' orders, Store Order = shop sales (answered 28 Dec) | Staff |
+| C10 | **DONE (28 Dec, answered)** VAT on configuration price-difference lines: prices include VAT, the configured item's price is its selling price | Nothing to build |
 | C11 | **OPEN, parked 24 Dec** Furdeco and FedEx tracking: a Furdeco delivery tracking page (consignment, stage, route and drop, ETA, hourly updates, Cancel booking), a FedEx tracking page, and a tracking panel on the order page (Tracking No., Furdeco stages, Track / Refresh, Weight & Details, Book with Furdeco, Cancel Furdeco booking, depot email, activity log). Our Tracking section only saves a courier number and emails it; the old code we hold has only the manual TNT number | The new PHP code for these pages and the Furdeco API details (docs, keys go only in Render's Environment tab); a FedEx tracking screenshot and FedEx API keys; where consignment numbers come from |
 
 ## D. Bigger projects, not started
@@ -90,6 +92,7 @@ V12 Approval Status, De-Allocated Stock List, Panther / Prebook / Kinetic orders
 6. Take the live store off `READ_ONLY_SHOPS` only after the scorecard passes. Keep the rollback.
 7. Run every pending migration on the live database.
 8. Final security pass and `npm audit` again.
+9. Reply signature pictures: the social media icons and award badges as public links (upload to Shopify Files, copy the links), then fill `SIGNATURE_IMAGES` in `app/support/reply.server.js`. The CFS logo is set on Settings > Site details > CFS.
 
 ## G. Suggested order
 

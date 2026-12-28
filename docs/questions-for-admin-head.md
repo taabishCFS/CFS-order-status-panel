@@ -36,8 +36,6 @@ The old site runs many jobs on a timer. We read the files (see `docs/cron-audit.
 The panel is built and replies go out from each mailbox with the team signature you sent (the team name and the E: address change with the mailbox: Customer Service Team, Delivery Team, Sales Team, Accounts Department).
 
 13. **Common replies:** the 5 to 10 replies you send most often, as plain text, so they can become ready-made replies. Staff pick one from a list in the reply box and edit it before sending. You can also type them in yourself under Support settings. (The signature, answered on 28 December, is done.)
-15. **Signature pictures:** the signature in Gmail has the CFS logo, social media icons and award badges. To show them in replies sent from the app, we need each one as a public web address (a link that opens the picture without signing in). Please send the links, or the picture files and we will host them. Which pictures go under which mailbox, or the same for all four?
-16. **Who gets the daily list of unanswered tickets?** The email addresses that should receive the daily list of tickets nobody has answered for 24 hours (Support settings, "Send the daily list to").
 
 ## Going live with email (new, 28 December)
 
@@ -47,10 +45,7 @@ The panel is built and replies go out from each mailbox with the team signature 
 ## Refunds, exports and reports (new, 28 December)
 
 19. **Refund list:** what the Collection button should do, who is allowed to mark an order refunded, and the wording of the Refund Initiated email.
-20. **Export 1 and Exports 2 and 3:** Export 1 needs the production cost of each product: where is it kept? Are the Export 2 and 3 totals the ones you expect (a sample you have checked would help)?
-21. **Store Orders and the Site, By and Source columns:** what does the Store Orders filter mean today, and how should Site, By (order taken by) and Source be worked out for old orders?
-22. **Revolut and Online Order / Store Order lists:** is Revolut still used for orders? What are the Online Order and Store Order lists for, and who uses them?
-23. **VAT on configuration price differences:** when a customer changes a configured product and pays or is refunded the difference, what VAT rule applies to that line?
+22. **Revolut:** is Revolut still used to take payment for orders? If yes, which orders and who marks them paid? If no, we can remove the Revolut Orders page.
 
 ## Tracking (new, 28 December)
 

@@ -28,6 +28,7 @@ export function parseListParams(searchParams) {
     archived: searchParams.get("archived") === "1",
     insurance: searchParams.get("insurance") === "1",
     store: text(searchParams.get("store")),
+    shopOrders: searchParams.get("shopOrders") === "1",
   };
 }
 
@@ -55,6 +56,20 @@ function dateRange(field, from, to) {
   return { [field]: { ...(from ? { gte: new Date(`${from}T00:00:00.000Z`) } : {}), ...(to ? { lte: new Date(`${to}T23:59:59.999Z`) } : {}) } };
 }
 
+// A store order: rung up on Shopify's till (POS) or paid at the shop counter (card or cash). Matches the isStoreOrder rule in supplier-sales.server.js.
+const STORE_GATEWAYS = ["PayByCardStore", "PayByCashStore", "Pay By Card Store", "Pay By Cash Store", "Pay_By_Card_Store", "Pay_By_Cash_Store", "cash"];
+export const storeOrderWhere = () => ({ OR: [{ sourceName: { equals: "pos", mode: "insensitive" } }, ...STORE_GATEWAYS.map((g) => ({ gateway: { equals: g, mode: "insensitive" } }))] });
+
+/** Where the order came from, for the Source column: the source tag when set, else worked out from Shopify's own channel. */
+export function sourceLabel({ orderSource, sourceName }) {
+  if (orderSource) return orderSource;
+  const s = String(sourceName ?? "").toLowerCase();
+  if (!s) return null;
+  if (s === "pos") return "Shop";
+  if (s === "web") return "Website";
+  return "Phone/Admin";
+}
+
 export function buildOrderWhere(shop, p) {
   const terms = searchTerms(p.q);
   const and = [p.archived ? { archivedAt: { not: null } } : { archivedAt: null }];
@@ -64,6 +79,7 @@ export function buildOrderWhere(shop, p) {
   if (p.brand) and.push({ brands: { has: p.brand } });
   if (p.statusId !== null) and.push({ lineStatusIds: { has: p.statusId } });
   if (p.takenBy) and.push({ orderTakenBy: p.takenBy });
+  if (p.shopOrders) and.push(storeOrderWhere());
   for (const term of terms) {
     const contains = { contains: term, mode: "insensitive" };
     and.push({ OR: [{ name: contains }, { customerName: contains }, { email: contains }, { phone: contains }, { postcode: contains }] });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HIDDEN_LINE_STATUSES, buildLineWhere, buildOrderWhere, parseListParams, payType, rowTone, searchTerms } from "./list-rules.js";
+import { HIDDEN_LINE_STATUSES, buildLineWhere, buildOrderWhere, parseListParams, payType, rowTone, searchTerms, buildOrderWhere as _bow, sourceLabel, storeOrderWhere } from "./list-rules.js";
 
 const parse = (qs, kind = "orders") => parseListParams(new URLSearchParams(qs), kind);
 const params = (over = {}) => ({ page: 1, all: false, brand: null, from: null, to: null, q: "", statusId: null, takenBy: null, archived: false, insurance: false, ...over });
@@ -123,5 +123,21 @@ describe("buildLineWhere", () => {
     expect(and(w)).toContainEqual({ title: { contains: "insurance", mode: "insensitive" } });
     expect(and(w)).toContainEqual({ orderCreatedAt: { gte: new Date("2026-11-01T00:00:00.000Z") } });
     expect(and(w)).toContainEqual({ orderArchived: false });
+  });
+});
+
+describe("store orders and the Source column", () => {
+  it("filters to orders rung up on the till or paid at the counter", () => {
+    const w = _bow("s", { ...parseListParams(new URLSearchParams("shopOrders=1")), shopOrders: true });
+    expect(w.AND).toContainEqual(storeOrderWhere());
+    expect(JSON.stringify(storeOrderWhere())).toContain("pos");
+    expect(_bow("s", parseListParams(new URLSearchParams(""))).AND).not.toContainEqual(storeOrderWhere());
+  });
+  it("works out the source from Shopify's channel when there is no source tag", () => {
+    expect(sourceLabel({ orderSource: "Facebook", sourceName: "web" })).toBe("Facebook");
+    expect(sourceLabel({ orderSource: null, sourceName: "pos" })).toBe("Shop");
+    expect(sourceLabel({ orderSource: null, sourceName: "web" })).toBe("Website");
+    expect(sourceLabel({ orderSource: null, sourceName: "shopify_draft_order" })).toBe("Phone/Admin");
+    expect(sourceLabel({ orderSource: null, sourceName: null })).toBeNull();
   });
 });

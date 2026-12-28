@@ -862,3 +862,9 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Support settings tidy (2026-12-26, guide v238):** card grid layout, narrower forms, inlineSize base.
 
 - **Signature + questions (2026-12-28, guide v239):** signature team name/email per mailbox, new address; questions-for-admin-head updated (answered removed, new 15-24), PDF rebuilt.
+
+- **Signature pictures parked (2026-12-28):** logo via Settings > Site details > CFS; icons/badges added to go-live lists (launch checklist D5/D6, remaining-work F9). Docs only.
+
+- **Questions answered (2026-12-28):** removed 15, 16, 20, 23; 22 now Revolut only; 21 reworded with a proposal; answers recorded; B27 Export 1 now buildable; C10 closed.
+
+- **Store orders + Source (2026-12-28, guide v240):** shopOrders filter, sourceLabel fallback; Export 1 verified against order_export.csv (already built); question 21 answered.

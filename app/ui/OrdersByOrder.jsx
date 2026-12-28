@@ -24,7 +24,7 @@ const PAY_TONE = { paid: 'success', partial: 'warning', awaiting: 'neutral', fai
 // By Order: one row per order, 50 per page. Filters run on the backend, so they cover every order, not only the ones loaded.
 export default function OrdersByOrder() {
   const logos = useSiteLogos();
-  const [applied, setApplied] = useState({ page: 1, all: false, brand: '', from: '', to: '', q: '', archived: false });
+  const [applied, setApplied] = useState({ page: 1, all: false, brand: '', from: '', to: '', q: '', archived: false, shopOrders: false });
   const [draft, setDraft] = useState({ brand: '', from: '', to: '', q: '' });
   const [brands, setBrands] = useState([]);
   const [data, setData] = useState(null);
@@ -100,6 +100,7 @@ export default function OrdersByOrder() {
           <input type="date" aria-label="Date to" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
           <LegacyButton tone="navy" onClick={() => go()}>GO</LegacyButton>
           <label className="cfs-chk"><input type="checkbox" checked={applied.archived} onChange={(e) => go({ archived: e.target.checked })} /> Archived orders</label>
+          <label className="cfs-chk"><input type="checkbox" checked={applied.shopOrders} onChange={(e) => go({ shopOrders: e.target.checked })} /> Store orders only</label>
         </div>
         <div className="cfs-bar">
           <span className="cfs-count">{data ? rangeText(data.page, 50, data.total, applied.all) : 'Loading...'}</span>

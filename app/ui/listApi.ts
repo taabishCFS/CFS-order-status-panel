@@ -12,6 +12,7 @@ export interface Filters {
   takenBy?: string;
   archived?: boolean;
   insurance?: boolean;
+  shopOrders?: boolean; // only orders rung up or paid at the shop
   store?: string; // 'all' or a read-only test store's address; empty = this store only
 }
 
@@ -98,6 +99,7 @@ export function buildQuery(f: Filters): string {
   add('takenBy', f.takenBy);
   if (f.archived) add('archived', 1);
   if (f.insurance) add('insurance', 1);
+  if (f.shopOrders) add('shopOrders', 1);
   add('store', f.store);
   return parts.length ? `?${parts.join('&')}` : '';
 }
