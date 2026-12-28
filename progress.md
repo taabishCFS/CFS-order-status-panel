@@ -892,3 +892,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **B31 send through mailboxes (2026-12-28, guide v247):** gmail-send.server.js provider (mailbox by reply-to address, attachments, token cache); config accepts MAIL_PROVIDER=gmail; mailFrom/hasFromAddress helpers used by every enqueuer; Resend code kept as fallback; docs/mailbox-sending.md.
 
 - **B32 configurator wake-up (2026-12-28, guide v248):** warmup.server.js (CONFIGURATOR_WARMUP=1, 5 min throttle) called from api.order-list and orders/:id/opened; configuration route waits 45 s; cfg line SKU shows a dash. B33 (SKU for the cfg line) added as OPEN.
+
+- **B32 fix (2026-12-28):** the wake-up pings the configurator's `/` (home page) instead of `/healthz`, which the configurator does not have (it logged a 404 stack trace).

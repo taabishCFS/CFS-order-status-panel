@@ -12,7 +12,7 @@ describe("warmConfigurator", () => {
     expect(warmConfigurator({ env: ENV, fetchImpl, now: 1_000_000 + 5 * 60_000 })).toBe(true);
     await Promise.resolve();
     await Promise.resolve();
-    expect(fetchImpl).toHaveBeenCalledWith("https://conf.example.com/healthz", expect.objectContaining({ method: "GET" }));
+    expect(fetchImpl).toHaveBeenCalledWith("https://conf.example.com/", expect.objectContaining({ method: "GET" }));
   });
   it("does nothing unless switched on and the configurator address is set", () => {
     const fetchImpl = vi.fn();

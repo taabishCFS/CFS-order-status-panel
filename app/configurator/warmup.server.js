@@ -12,8 +12,9 @@ export function warmConfigurator({ env = process.env, fetchImpl = fetch, now = D
   last = now;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), WAIT_MS);
+  // Its home page: a route that exists, so the configurator logs no error (it has no /healthz route).
   Promise.resolve()
-    .then(() => fetchImpl(`${base.replace(/\/$/, "")}/healthz`, { method: "GET", signal: controller.signal }))
+    .then(() => fetchImpl(`${base.replace(/\/$/, "")}/`, { method: "GET", signal: controller.signal }))
     .catch(() => {})
     .finally(() => clearTimeout(timer));
   return true;
