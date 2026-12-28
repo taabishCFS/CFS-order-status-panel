@@ -860,3 +860,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Lines on another store's order (2026-12-26, guide v237):** ExpandedOrder takes `store`, loads through storeFetch(store); OrdersByOrder passes r.shop for viewOnly rows.
 
 - **Support settings tidy (2026-12-26, guide v238):** card grid layout, narrower forms, inlineSize base.
+
+- **Signature + questions (2026-12-28, guide v239):** signature team name/email per mailbox, new address; questions-for-admin-head updated (answered removed, new 15-24), PDF rebuilt.

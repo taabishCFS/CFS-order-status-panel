@@ -1,6 +1,6 @@
 # Questions still open
 
-Updated 21 December 2026. Answered by: ____________________ Date: ____________
+Updated 28 December 2026. Answered by: ____________________ Date: ____________
 
 Only questions that are still open are listed here. The answered ones, and what we did about each, are in `docs/questions-answered.md`.
 
@@ -31,11 +31,30 @@ The old site runs many jobs on a timer. We read the files (see `docs/cron-audit.
 
 11. **Which jobs really run?** Please ask whoever looks after the old server for the list of scheduled jobs (the "crontab") with the times they run. We need it to know which of the jobs we read are live, and how often.
 
-## Support tickets panel (new, 21 December)
+## Support tickets panel
 
-The panel is built and working with tickets logged by hand. The two answers below decide how real customer email reaches it.
+The panel is built and replies go out from each mailbox with the team signature you sent (the team name and the E: address change with the mailbox: Customer Service Team, Delivery Team, Sales Team, Accounts Department).
 
-13. **Signature and common replies:** (a) the signature that goes at the end of your emails today (text or a screenshot), with each staff member's own name and email; (b) the 5 to 10 replies you send most often, so they can become ready-made reply templates.
+13. **Common replies:** the 5 to 10 replies you send most often, as plain text, so they can become ready-made replies. Staff pick one from a list in the reply box and edit it before sending. You can also type them in yourself under Support settings. (The signature, answered on 28 December, is done.)
+15. **Signature pictures:** the signature in Gmail has the CFS logo, social media icons and award badges. To show them in replies sent from the app, we need each one as a public web address (a link that opens the picture without signing in). Please send the links, or the picture files and we will host them. Which pictures go under which mailbox, or the same for all four?
+16. **Who gets the daily list of unanswered tickets?** The email addresses that should receive the daily list of tickets nobody has answered for 24 hours (Support settings, "Send the daily list to").
+
+## Going live with email (new, 28 December)
+
+17. **Review link, sender and BCC:** which review link (Trustpilot address for each site) goes in the review invitation emails, which sender name and address each site's emails should come from, and who should be copied (BCC) on customer emails.
+18. **Which order statuses send a customer email by themselves, and who may send a bulk email?** Today these are set to match the old system as far as we could read it; please confirm the list.
+
+## Refunds, exports and reports (new, 28 December)
+
+19. **Refund list:** what the Collection button should do, who is allowed to mark an order refunded, and the wording of the Refund Initiated email.
+20. **Export 1 and Exports 2 and 3:** Export 1 needs the production cost of each product: where is it kept? Are the Export 2 and 3 totals the ones you expect (a sample you have checked would help)?
+21. **Store Orders and the Site, By and Source columns:** what does the Store Orders filter mean today, and how should Site, By (order taken by) and Source be worked out for old orders?
+22. **Revolut and Online Order / Store Order lists:** is Revolut still used for orders? What are the Online Order and Store Order lists for, and who uses them?
+23. **VAT on configuration price differences:** when a customer changes a configured product and pays or is refunded the difference, what VAT rule applies to that line?
+
+## Tracking (new, 28 December)
+
+24. **Furdeco and FedEx tracking:** we need the Furdeco API details (documentation and a test key) and the FedEx API keys, a screenshot of the FedEx tracking page you use, and where the consignment numbers come from (typed by staff, a file, or the carrier). Please send keys only to be put into Render's settings, never by email or chat.
 
 ### Later, when the live CFS Shopify store is built: customer returns page
 
