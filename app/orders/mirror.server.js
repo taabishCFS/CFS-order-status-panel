@@ -1,5 +1,13 @@
+import { resolveSite } from "./map-order.js";
 // Saves one mapped order and its lines. Safe to repeat; an older copy never replaces a newer one.
 const LIMITS = { maxWait: 10000, timeout: 20000 };
+
+/** The codes of the sites there are (the hub's, else this shop's own). Empty when they cannot be read. */
+async function siteCodes(tx, shop) {
+  if (typeof tx.emailSite?.findMany !== "function") return [];
+  const hub = typeof tx.store?.findFirst === "function" ? (await tx.store.findFirst({ where: { isHub: true }, select: { shop: true } }))?.shop : null;
+  return (await tx.emailSite.findMany({ where: { shop: hub ?? shop }, select: { code: true } })).map((r) => r.code);
+}
 
 const json = (value) => (value == null ? null : JSON.stringify(value));
 
@@ -93,8 +101,9 @@ export async function upsertOrder(db, { order, lines }) {
     const where = { shop_orderId: { shop: order.shop, orderId: order.orderId } };
     const existing = await tx.order.findUnique({ where });
     if (existing && existing.shopifyUpdatedAt > order.shopifyUpdatedAt) return { outcome: "stale" };
-    // An order with no `site:` tag belongs to the store's default site (the store's site, set on the Stores page).
-    const withSite = order.site ? order : { ...order, site: (await tx.store.findUnique({ where: { shop: order.shop }, select: { siteCode: true } }))?.siteCode ?? null };
+    // The site spelled as the shop's sites spell it; an order with no site belongs to the store's default site (set on the Stores page).
+    const resolved = resolveSite(order, await siteCodes(tx, order.shop));
+    const withSite = resolved ? { ...order, site: resolved } : { ...order, site: (await tx.store.findUnique({ where: { shop: order.shop }, select: { siteCode: true } }))?.siteCode ?? null };
     const data = orderColumns(withSite);
     await tx.order.upsert({ where, create: data, update: data });
     await tx.orderLine.deleteMany({ where: { shop: order.shop, orderId: order.orderId } });

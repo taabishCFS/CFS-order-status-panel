@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { gqlLine, gqlOrder } from "./fixtures.js";
-import { mapOrder, siteOf } from "./map-order.js";
+import { mapOrder, resolveSite, siteOf } from "./map-order.js";
 
 const money = (amount) => ({ shopMoney: { amount, currencyCode: "GBP" } });
 
@@ -109,20 +109,25 @@ describe("mapOrder", () => {
 });
 
 describe("siteOf", () => {
-  it("lets a site tag win", () => {
+  it("takes the site tag as written, and nothing else says the site", () => {
     expect(siteOf({ sourceName: "ebay", tags: ["x", "site:TFS"] })).toBe("TFS");
-  });
-  it("maps an eBay source", () => {
-    expect(siteOf({ sourceName: "eBay Marketplace", tags: [] })).toBe("eBay");
-  });
-  it("returns null when nothing says which site", () => {
-    expect(siteOf({ sourceName: "web", tags: ["vip"] })).toBeNull();
-    expect(siteOf({ sourceName: null, tags: [] })).toBeNull();
-  });
-  it("takes any site tag as written, so a site added on Settings works without a code change", () => {
     expect(siteOf({ sourceName: "web", tags: ["site:XYZ"] })).toBe("XYZ");
-    expect(siteOf({ sourceName: "web", tags: ["site:ud"] })).toBe("UD");
-    expect(siteOf({ sourceName: "web", tags: [] })).toBeNull();
+    expect(siteOf({ sourceName: "eBay Marketplace", tags: [] })).toBeNull();
+    expect(siteOf({ sourceName: null, tags: ["vip"] })).toBeNull();
+  });
+});
+
+describe("resolveSite", () => {
+  const codes = ["CFS", "UD", "eBay", "MM"];
+  it("spells a tag the way the shop's sites spell it, and keeps an unknown one as written", () => {
+    expect(resolveSite({ site: "ud", sourceName: "web" }, codes)).toBe("UD");
+    expect(resolveSite({ site: "XYZ", sourceName: "web" }, codes)).toBe("XYZ");
+    expect(resolveSite({ site: "ud", sourceName: "web" })).toBe("ud");
+  });
+  it("uses a site whose code is in the source name when there is no tag", () => {
+    expect(resolveSite({ site: null, sourceName: "eBay Marketplace" }, codes)).toBe("eBay");
+    expect(resolveSite({ site: null, sourceName: "pos" }, codes)).toBeNull(); // short codes (MM, UD) never match a source
+    expect(resolveSite({ site: null, sourceName: null }, codes)).toBeNull();
   });
 });
 

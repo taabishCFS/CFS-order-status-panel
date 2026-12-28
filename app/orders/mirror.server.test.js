@@ -66,3 +66,24 @@ describe("upsertOrder archive flag", () => {
     expect(db.lines[0]).toMatchObject({ lineStatusId: 3, expectedDate: "2026-12-10", orderArchived: false });
   });
 });
+
+describe("upsertOrder site spelling", () => {
+  const withSites = (codes) => Object.assign(fakeDb(), {
+    emailSite: { findMany: async () => codes.map((code) => ({ code })) },
+    store: { findFirst: async () => null, findUnique: async () => ({ siteCode: "CFS" }) },
+  });
+  it("saves the site spelled as the shop's sites spell it", async () => {
+    const db = withSites(["CFS", "UD"]);
+    await upsertOrder(db, rows({ tags: ["site:ud"] }));
+    expect(db.orders.get("s|gid://shopify/Order/1").site).toBe("UD");
+  });
+  it("uses the site named in the source when there is no tag, else the store's own site", async () => {
+    const db = withSites(["CFS", "eBay"]);
+    await upsertOrder(db, rows({ tags: [], sourceName: "eBay Marketplace" }));
+    expect(db.orders.get("s|gid://shopify/Order/1").site).toBe("eBay");
+    const db2 = withSites(["CFS", "eBay"]);
+    await upsertOrder(db2, rows({ tags: [], sourceName: "web" }));
+    expect(db2.orders.get("s|gid://shopify/Order/1").site).toBe("CFS");
+  });
+});
+

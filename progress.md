@@ -886,3 +886,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **B8 reworded (2026-12-28):** upgrades (Prisma 8, React Router v8, vitest 5) now planned before go-live, after B30; steps recorded in docs/remaining-work.md.
 
 - **B30 text marks (2026-12-28, guide v245):** siteBadge/markFor use the site name from Settings; no Choice/UDUK/FURNSHOP text in code; starting logo only for the default site.
+
+- **B30 site spellings (2026-12-28, guide v246):** siteOf keeps the tag as written; resolveSite (map-order.js) spells it from the shop's EmailSite codes when upsertOrder saves; eBay source rule is now 'a site code in the source name'.

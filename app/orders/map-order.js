@@ -1,21 +1,29 @@
 // Turns a Shopify GraphQL order into plain rows. Money is kept in minor units (pence) with its currency.
 import { readStatusState } from "./status-state.js";
 
-// How the first sites are spelled, so an old tag such as site:ud still reads as UD. Any other `site:<code>` tag is taken as written: sites are added on Settings.
-const KNOWN_SPELLING = ["CFS", "TFS", "FURN", "UD", "MM", "eBay"];
-
 export const toMinor = (amount) => Math.round(Number(amount) * 100);
 
 const money = (set) => ({ minor: toMinor(set?.shopMoney?.amount ?? 0), currency: set?.shopMoney?.currencyCode ?? "GBP" });
 
-// Placeholder rule until the real site mapping is known: a `site:<X>` tag wins, an eBay source means eBay.
-export function siteOf({ sourceName, tags }) {
+// The site of an order as the order itself says it: the `site:<code>` tag as written, or nothing. The spelling is matched to the shop's
+// sites (Settings > Site details) when the order is saved: see resolveSite.
+export function siteOf({ tags }) {
   for (const tag of tags ?? []) {
     const match = /^site:(.+)$/i.exec(tag.trim());
     const written = match ? match[1].trim().slice(0, 20) : "";
-    if (written) return KNOWN_SPELLING.find((s) => s.toLowerCase() === written.toLowerCase()) ?? written;
+    if (written) return written;
   }
-  return /ebay/i.test(sourceName ?? "") ? "eBay" : null;
+  return null;
+}
+
+/**
+ * The order's site spelled as the shop's sites spell it (so an old tag such as site:ud reads as UD), given the codes of those sites.
+ * With no tag, a site whose code (3 letters or more) appears in the order's source name is the site (an order from the eBay channel is the eBay site).
+ */
+export function resolveSite({ site, sourceName }, codes = []) {
+  if (site) return codes.find((c) => c.toLowerCase() === site.toLowerCase()) ?? site;
+  const source = String(sourceName ?? "").toLowerCase();
+  return source ? codes.find((c) => c.length >= 3 && source.includes(c.toLowerCase())) ?? null : null;
 }
 
 // A `<prefix>:<value>` tag, for fields Shopify has no column for (placeholder rule, like siteOf).
