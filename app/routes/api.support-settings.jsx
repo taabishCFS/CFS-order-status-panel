@@ -6,6 +6,7 @@ import { authenticate } from "../shopify.server";
 import { parseEmailList } from "../settings/notify-emails.server";
 import { disconnect, gmailConfig, pollMailbox } from "../support/gmail.server";
 import { addDepartment, addMailbox, addRule, getSupportSettings, removeRule, saveDepartment, saveMailbox, saveReplyTemplates, saveTicketAlert } from "../support/tickets.server";
+import { saveSignature } from "../support/signature.server";
 
 const json = (cors, body, status = 200) => cors(Response.json(body, { status }));
 
@@ -39,6 +40,7 @@ export const action = async ({ request }) => {
     : body?.newMailbox ? await addMailbox(db, session.shop, body.newMailbox)
     : typeof body?.alertTo === "string" ? await saveTicketAlert(db, session.shop, body.alertTo, staff, parseEmailList)
     : Array.isArray(body?.replyTemplates) ? await saveReplyTemplates(db, session.shop, body.replyTemplates, staff)
+    : body?.signature && typeof body.signature === "object" ? await saveSignature(db, session.shop, body.signature, staff)
     : body?.rule ? await addRule(db, session.shop, body.rule, staff)
     : body?.removeRule ? await removeRule(db, session.shop, body.removeRule)
     : { ok: false, error: "bad_request" };

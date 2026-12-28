@@ -3,39 +3,38 @@
 // Safety, like every other email here: nothing is sent unless mail is on; in test mode only to the allow-list.
 import { esc } from "../orders/documents.js";
 import { loadDefaultSite } from "../email/default-site.server.js";
+import { SIGNATURE_STARTING, loadSignature } from "./signature.server.js";
 import { decrypt, tokenCall } from "./gmail.server.js";
 
 const MAX_REPLY = 20000;
 const firstName = (name) => String(name ?? "").trim().split(/\s+/)[0] || "Customer Service";
 
 // The common part of the signature is the same for everyone, as the team uses it in Gmail: staff only add their first name before it.
-// The pictures under the contact lines (social icons, award badges) need public image addresses: put them in SIGNATURE_IMAGES.
-export const SIGNATURE_IMAGES = { social: [], badges: [] }; // each: { src, href?, alt, width, height }
-const PHONE = "01162963800";
-const WEB = "www.choicefurnituresuperstore.co.uk";
-const ADDRESS = "Grosvenor Works, Grosvenor Street, Leicester, LE1 3LR, United Kingdom";
-// The team name in the signature follows the mailbox the reply goes out from.
-const TEAMS = { customerservice: "Customer Service Team", deliveries: "Delivery Team", hello: "Sales Team", accounts: "Accounts Department" };
-export const teamName = (address) => TEAMS[String(address ?? "").split("@")[0].toLowerCase()] ?? "Customer Service Team";
-const HOURS = "Monday to Saturday: 10 am to 6 pm  |  Sundays : Closed  | Bank Holidays : 10 am to 4 pm";
-const DISCLAIMER = "The information transmitted by this email is intended only for the person or entity to which it is addressed. This email may contain proprietary, business-confidential, and/or privileged material. If you are not the intended recipient of this message, be aware that any use, review, retransmission, distribution, reproduction or any action taken in reliance upon this message is strictly prohibited. If you received this in error, please contact the sender and delete the material from all computers.";
+// Its details (phone, web address, address, hours, disclaimer, pictures) are saved on Support settings; the team name is on the mailbox.
 const pics = (list) => list.map((i) => { const img = `<img src="${esc(i.src)}" alt="${esc(i.alt ?? "")}" width="${i.width ?? ""}" height="${i.height ?? ""}" style="border:0;margin-right:4px">`; return i.href ? `<a href="${esc(i.href)}">${img}</a>` : img; }).join("");
 
-/** "Kind regards, <first name>" and the common team block, as HTML and text. site = the EmailSite row (for the logo) or null. */
-export function signature({ staffName, site, mailbox }) {
+/** The team name shown in the signature: the mailbox's own, else the mailbox name. */
+export const teamName = (mailbox) => String(mailbox?.teamName ?? "").trim() || String(mailbox?.name ?? "").trim() || "Customer Service Team";
+
+/**
+ * "Kind regards, <first name>" and the common team block, as HTML and text. site = the EmailSite row (for the logo) or null;
+ * mailbox = { address, name, teamName }; details = the saved signature details (readSignature).
+ */
+export function signature({ staffName, site, mailbox, details = SIGNATURE_STARTING }) {
   const team = teamName(mailbox);
-  const EMAIL = String(mailbox || "customerservice@cfsonline.co.uk").toLowerCase();
+  const d = details;
+  const EMAIL = String(mailbox?.address ?? "").toLowerCase();
   const L = (k) => `<b style="color:#2a6ebb">${k}:</b>`;
   const html = `<div style="font-family:Arial,sans-serif;font-size:13px;color:#222">
 <p>Kind regards,<br>${esc(firstName(staffName))}</p>
 <p style="margin:0">--</p>
-${site?.logoUrl ? `<p style="margin:6px 0"><img src="${esc(site.logoUrl)}" alt="Choice Furniture Superstore" height="80"></p>` : ""}
-<p style="margin:0"><b style="color:#2a6ebb;font-size:14px">${esc(team)}</b><br>Choice Furniture Superstore<br>-----------------------------------------------------<br>
-${L("P")} <a href="tel:${PHONE}">${PHONE}</a><br>${L("W")} <a href="https://${WEB}">${WEB}</a><br>${L("E")} <a href="mailto:${EMAIL}">${EMAIL}</a><br>${L("A")} ${ADDRESS}.</p>
-${SIGNATURE_IMAGES.social.length ? `<p style="margin:6px 0">${pics(SIGNATURE_IMAGES.social)}</p>` : ""}${SIGNATURE_IMAGES.badges.length ? `<p style="margin:10px 0">${pics(SIGNATURE_IMAGES.badges)}</p>` : ""}
-<p style="color:#666;font-size:14px">${esc(HOURS).replace(/  /g, " &nbsp;")}</p>
-<p style="font-size:10px;color:#222"><b>Legal Disclaimer:</b><br>${esc(DISCLAIMER)}</p></div>`;
-  const text = `Kind regards,\n${firstName(staffName)}\n\n--\n${team}\nChoice Furniture Superstore\n-----------------------------------------------------\nP: ${PHONE}\nW: ${WEB}\nE: ${EMAIL}\nA: ${ADDRESS}.\n\n${HOURS}\n\nLegal Disclaimer:\n${DISCLAIMER}`;
+${site?.logoUrl ? `<p style="margin:6px 0"><img src="${esc(site.logoUrl)}" alt="${esc(d.company)}" height="80"></p>` : ""}
+<p style="margin:0"><b style="color:#2a6ebb;font-size:14px">${esc(team)}</b><br>${esc(d.company)}<br>-----------------------------------------------------<br>
+${L("P")} <a href="tel:${esc(d.phone.replace(/\s+/g, ""))}">${esc(d.phone)}</a><br>${L("W")} <a href="https://${esc(d.web.replace(/^https?:\/\//, ""))}">${esc(d.web)}</a><br>${EMAIL ? `${L("E")} <a href="mailto:${esc(EMAIL)}">${esc(EMAIL)}</a><br>` : ""}${L("A")} ${esc(d.address)}.</p>
+${d.social.length ? `<p style="margin:6px 0">${pics(d.social)}</p>` : ""}${d.badges.length ? `<p style="margin:10px 0">${pics(d.badges)}</p>` : ""}
+<p style="color:#666;font-size:14px">${esc(d.hours).replace(/  /g, " &nbsp;")}</p>
+<p style="font-size:10px;color:#222"><b>Legal Disclaimer:</b><br>${esc(d.disclaimer)}</p></div>`;
+  const text = `Kind regards,\n${firstName(staffName)}\n\n--\n${team}\n${d.company}\n-----------------------------------------------------\nP: ${d.phone}\nW: ${d.web}\n${EMAIL ? `E: ${EMAIL}\n` : ""}A: ${d.address}.\n\n${d.hours}\n\nLegal Disclaimer:\n${d.disclaimer}`;
   return { html, text };
 }
 
@@ -77,7 +76,7 @@ export async function sendReply(db, cfg, mailConfig, { shop, ticketId, text, act
   const auth = mailbox ? await db.supportMailboxAuth.findFirst({ where: { mailboxId: mailbox.id } }) : null;
   if (!mailbox || !auth || mailbox.connection !== "gmail") return { ok: false, error: "not_connected" };
   const site = await loadDefaultSite(db, shop);
-  const sig = signature({ staffName: actor?.name, site, mailbox: mailbox.address });
+  const sig = signature({ staffName: actor?.name, site, mailbox, details: await loadSignature(db, shop) });
   const raw = buildRaw({
     from: mailbox.address, fromName: mailbox.name || "Customer Service", to, subject: rePrefix(String(ticket.subject ?? "")),
     text: `${body}\n\n${sig.text}`, html: `${htmlBody(body)}${sig.html}`,

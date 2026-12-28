@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import LegacyButton from './LegacyButton.jsx';
 import { useStaff } from './useStaff';
-import { addDepartment, addMailbox, addRule, gmailCheck, gmailConnectUrl, gmailDisconnect, loadSupportSettings, removeRule, saveDepartment, saveMailbox, saveReplyTemplates, saveTicketAlert, when } from './support';
+import { addDepartment, addMailbox, addRule, gmailCheck, gmailConnectUrl, gmailDisconnect, loadSupportSettings, removeRule, saveDepartment, saveMailbox, saveReplyTemplates, saveSignature, saveTicketAlert, when } from './support';
 
 // Support settings: which mailboxes the team reads, and for each department the staff who work it and the words that sort mail into it.
 export default function SupportSettingsPage() {
@@ -15,11 +15,12 @@ export default function SupportSettingsPage() {
   const [newBox, setNewBox] = useState({ address: '', name: '', queue: 'support', defaultDepartment: '' });
   const [alertTo, setAlertTo] = useState(null);
   const [templates, setTemplates] = useState(null); // the ready-made replies being edited
+  const [sig, setSig] = useState(null); // the signature details being edited
   const [newDept, setNewDept] = useState({ name: '', queue: 'support' });
 
   const load = useCallback(async () => {
     const r = await loadSupportSettings();
-    if (r.ok) { setData(r.data); setError(null); setEdits({}); setAlertTo((cur) => (cur === null ? r.data.alertTo ?? '' : cur)); setTemplates((cur) => (cur === null ? (r.data.replyTemplates ?? []).map((t) => ({ ...t })) : cur)); } else setError(r.message);
+    if (r.ok) { setData(r.data); setError(null); setEdits({}); setAlertTo((cur) => (cur === null ? r.data.alertTo ?? '' : cur)); setTemplates((cur) => (cur === null ? (r.data.replyTemplates ?? []).map((t) => ({ ...t })) : cur)); setSig((cur) => (cur === null && r.data.signature ? JSON.parse(JSON.stringify(r.data.signature)) : cur)); } else setError(r.message);
   }, []);
   useEffect(() => { load(); }, [load]);
   // Connecting Gmail happens in another tab: when the person comes back to this one, read the mailboxes again so they show as connected.
@@ -27,7 +28,7 @@ export default function SupportSettingsPage() {
 
   const dep = (d) => ({ name: d.name, keywords: d.keywords.join(', '), staffIds: d.staffIds, active: d.active, ...(edits[d.id] ?? {}) });
   const setDep = (d, patch) => setEdits((e) => ({ ...e, [d.id]: { ...dep(d), ...patch } }));
-  const box = (m) => ({ name: m.name, defaultDepartment: m.defaultDepartment ?? '', active: m.active, ...(edits[m.id] ?? {}) });
+  const box = (m) => ({ name: m.name, teamName: m.teamName ?? '', defaultDepartment: m.defaultDepartment ?? '', active: m.active, ...(edits[m.id] ?? {}) });
   const setBox = (m, patch) => setEdits((e) => ({ ...e, [m.id]: { ...box(m), ...patch } }));
 
   // Google's sign-in cannot be shown inside Shopify's frame, so it opens in a new tab (opened first, so the browser allows it).
@@ -100,6 +101,45 @@ export default function SupportSettingsPage() {
           <Note at="templates" />
         </s-stack>
       </s-section>
+      <s-section heading="Reply signature">
+        <s-stack gap="base">
+          <p className="ss-note">The block under "Kind regards" and the staff member's first name in every reply. The team name comes from each mailbox (see Mailboxes); the email line is the mailbox's own address; the logo is the default site's (Settings > Site details). Pictures need a public https:// link (upload them in Shopify Files and copy the link).</p>
+          {sig && (
+            <div className="ss-grid">
+              <div className="ss-card">
+                <s-text-field label="Company name" value={sig.company} onInput={(ev) => { const v = ev.currentTarget.value; setSig((x) => ({ ...x, company: v })); }} />
+                <s-text-field label="Phone" value={sig.phone} onInput={(ev) => { const v = ev.currentTarget.value; setSig((x) => ({ ...x, phone: v })); }} />
+                <s-text-field label="Web address" value={sig.web} onInput={(ev) => { const v = ev.currentTarget.value; setSig((x) => ({ ...x, web: v })); }} />
+                <s-text-field label="Address" value={sig.address} onInput={(ev) => { const v = ev.currentTarget.value; setSig((x) => ({ ...x, address: v })); }} />
+                <s-text-field label="Opening hours" value={sig.hours} onInput={(ev) => { const v = ev.currentTarget.value; setSig((x) => ({ ...x, hours: v })); }} />
+              </div>
+              <div className="ss-card">
+                <s-text-area label="Legal disclaimer" rows="8" value={sig.disclaimer} onInput={(ev) => { const v = ev.currentTarget.value; setSig((x) => ({ ...x, disclaimer: v })); }} />
+              </div>
+              {[['social', 'Social media icons'], ['badges', 'Award badges']].map(([key, label]) => (
+                <div key={key} className="ss-card">
+                  <strong>{label}</strong>
+                  {sig[key].map((p, i) => (
+                    <div key={i} style={{ display: 'grid', gap: 6, borderTop: '1px solid #ececec', paddingTop: 8 }}>
+                      <s-text-field label="Picture link (https://)" value={p.src} onInput={(ev) => { const v = ev.currentTarget.value; setSig((x) => ({ ...x, [key]: x[key].map((q, j) => (j === i ? { ...q, src: v } : q)) })); }} />
+                      <s-text-field label="Opens this page when clicked (optional)" value={p.href} onInput={(ev) => { const v = ev.currentTarget.value; setSig((x) => ({ ...x, [key]: x[key].map((q, j) => (j === i ? { ...q, href: v } : q)) })); }} />
+                      <div className="ss-row">
+                        <div style={{ width: 200 }}><s-text-field label="Description" value={p.alt} onInput={(ev) => { const v = ev.currentTarget.value; setSig((x) => ({ ...x, [key]: x[key].map((q, j) => (j === i ? { ...q, alt: v } : q)) })); }} /></div>
+                        <div style={{ width: 90 }}><s-text-field label="Width" value={p.width ?? ''} onInput={(ev) => { const v = ev.currentTarget.value; setSig((x) => ({ ...x, [key]: x[key].map((q, j) => (j === i ? { ...q, width: v } : q)) })); }} /></div>
+                        <div style={{ width: 90 }}><s-text-field label="Height" value={p.height ?? ''} onInput={(ev) => { const v = ev.currentTarget.value; setSig((x) => ({ ...x, [key]: x[key].map((q, j) => (j === i ? { ...q, height: v } : q)) })); }} /></div>
+                        <LegacyButton tone="red" onClick={() => setSig((x) => ({ ...x, [key]: x[key].filter((_, j) => j !== i) }))} disabled={!verified || undefined}>Remove</LegacyButton>
+                      </div>
+                    </div>
+                  ))}
+                  <div><LegacyButton tone="grey" onClick={() => setSig((x) => ({ ...x, [key]: [...x[key], { src: '', href: '', alt: '', width: null, height: null }] }))} disabled={!verified || undefined}>Add a picture</LegacyButton></div>
+                </div>
+              ))}
+            </div>
+          )}
+          <div><LegacyButton tone="navy" onClick={() => run('signature', async () => { const r = await saveSignature(sig); if (r.ok) setSig(null); return r; }, 'Saved.')} loading={busy === 'signature' || undefined} disabled={!verified || !sig || undefined}>Save signature</LegacyButton></div>
+          <Note at="signature" />
+        </s-stack>
+      </s-section>
       <s-section heading="Mailboxes">
         <s-stack gap="base">
           <p className="ss-note">The addresses the team reads. Customers can write to any address about anything, so leave the default department on “Sort by the words in the email” unless a mailbox is only for one topic. A mailbox with a default department puts every ticket from it in that department. Press Connect Gmail on each mailbox (signed in to that mailbox's Gmail) so its new mail arrives as tickets by itself; old mail is not imported.</p>
@@ -111,6 +151,7 @@ export default function SupportSettingsPage() {
                 <div><strong>{m.address}</strong> <span style={{ color: '#52606d' }}>· {m.queue === 'sales' ? 'sales enquiries' : 'support'} · {m.connection === 'none' ? 'not connected' : m.connection === 'gmail' ? 'Gmail connected' : m.connection === 'gmail_error' ? 'Gmail sign-in no longer works: reconnect' : `connected (${m.connection})`}{m.lastPolledAt ? ` · last read ${when(m.lastPolledAt)}` : ''}</span></div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 10 }}>
                   <s-text-field label="Name" value={e.name} onInput={(ev) => setBox(m, { name: ev.currentTarget.value })} />
+                  <s-text-field label="Team name in the reply signature" placeholder={m.name} value={e.teamName} onInput={(ev) => setBox(m, { teamName: ev.currentTarget.value })} />
                   <s-select label="Default department" value={e.defaultDepartment} onChange={(ev) => setBox(m, { defaultDepartment: ev.currentTarget.value })}>
                     <s-option value="">Sort by the words in the email</s-option>
                     {data.departments.map((d) => <s-option key={d.id} value={d.name}>{d.name}</s-option>)}

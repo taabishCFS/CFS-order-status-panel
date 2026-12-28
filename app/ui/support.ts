@@ -28,16 +28,19 @@ export interface TicketDetail {
   related: { parent: { id: string; number: number; subject: string } | null; suppliers: { id: string; number: number; subject: string; status: Status; brand: string }[] };
 }
 export interface TicketQuery { tab: string; queue: string; department: string; brand: string; owner: string; q: string; page: number; ps: number }
-export interface MailboxRow { id: string; address: string; name: string; queue: string; defaultDepartment: string | null; connection: string; active: boolean; lastPolledAt: string | null }
+export interface MailboxRow { id: string; address: string; name: string; queue: string; defaultDepartment: string | null; connection: string; active: boolean; lastPolledAt: string | null; teamName?: string }
 export interface DepartmentRow { id: string; name: string; queue: string; keywords: string[]; staffIds: string[]; active: boolean }
 export interface RuleRow { id: string; kind: 'sender' | 'subject'; pattern: string; note: string }
+export interface SignaturePicture { src: string; href: string; alt: string; width: number | null; height: number | null }
+export interface SignatureDetails { company: string; phone: string; web: string; address: string; hours: string; disclaimer: string; social: SignaturePicture[]; badges: SignaturePicture[] }
 export interface ReplyTemplate { id: string; name: string; text: string }
-export interface SupportSettings { mailboxes: MailboxRow[]; departments: DepartmentRow[]; staff: Person[]; rules: RuleRow[]; alertTo: string; replyTemplates?: ReplyTemplate[] }
+export interface SupportSettings { mailboxes: MailboxRow[]; departments: DepartmentRow[]; staff: Person[]; rules: RuleRow[]; alertTo: string; replyTemplates?: ReplyTemplate[]; signature?: SignatureDetails }
 export interface OrderTicket { customerName: string; customerEmail: string; mailbox: string | null; kind: 'customer' | 'supplier'; id: string; number: number; subject: string; status: Status; department: string | null; ownerName: string | null; priority: string; overdue: boolean; messages: { id: string; direction: 'in' | 'out' | 'note'; authorName: string | null; fromAddr: string; bodyText: string; sentAt: string }[] }
 
 const EXPLAIN: Record<string, string> = {
   staff_not_verified: 'Only a verified staff member can do this.',
   bad_request: 'Some details are missing or not valid.',
+  bad_picture: 'Each picture needs a link starting with https://.',
   template_incomplete: 'Each ready-made reply needs a name and its text.',
   bad_email: 'Enter the customer\'s email address.',
   email_off: 'Email is switched off on the server, so nothing was sent.',
@@ -121,7 +124,8 @@ export const addMailbox = (m: { address: string; name: string; queue: string; de
 export const saveDepartment = (d: { id: string; name?: string; keywords: string; staffIds: string[]; active: boolean }, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { department: d }, fetchFn);
 export const addRule = (r: { kind: 'sender' | 'subject'; pattern: string; note: string }, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { rule: r }, fetchFn);
 export const removeRule = (id: string, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { removeRule: id }, fetchFn);
-export const saveMailbox = (m: { id: string; name: string; defaultDepartment: string; active: boolean }, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { mailbox: m }, fetchFn);
+export const saveSignature = (signature: SignatureDetails, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { signature }, fetchFn);
+export const saveMailbox = (m: { id: string; name: string; teamName?: string; defaultDepartment: string; active: boolean }, fetchFn: typeof fetch = fetch) => post('/api/support-settings', { mailbox: m }, fetchFn);
 
 const two = (n: number) => String(n).padStart(2, '0');
 /** "18/12/2026 14:05" in the browser's time. */

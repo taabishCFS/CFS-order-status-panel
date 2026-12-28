@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fakeSupportDb } from "./fake-db.js";
+import { readSignature } from "./signature.server.js";
 import { encrypt } from "./gmail.server.js";
 import { buildRaw, sendReply, signature } from "./reply.server.js";
 
@@ -26,7 +27,7 @@ const send = (o = {}, mail = live) => sendReply(db, cfg, mail, { shop: SHOP, tic
 
 describe("replying from a ticket", () => {
   it("signs with the first name and the team block", () => {
-    const s = signature({ staffName: "Harris Khan", site: null });
+    const s = signature({ staffName: "Harris Khan", site: null, mailbox: { address: "customerservice@cfsonline.co.uk", name: "Customer service", teamName: "Customer Service Team" } });
     expect(s.text).toContain("Kind regards,\nHarris");
     expect(s.text).toContain("Customer Service Team");
     expect(s.html).toContain("Grosvenor Works, Grosvenor Street, Leicester, LE1 3LR");
@@ -34,11 +35,18 @@ describe("replying from a ticket", () => {
     expect(s.text).toContain("P: 01162963800");
   });
   it("names the team and the email after the mailbox", () => {
-    const d = signature({ staffName: "Harris Khan", site: null, mailbox: "deliveries@cfsonline.co.uk" });
+    const d = signature({ staffName: "Harris Khan", site: null, mailbox: { address: "deliveries@cfsonline.co.uk", name: "Deliveries", teamName: "Delivery Team" } });
     expect(d.text).toContain("--\nDelivery Team\nChoice Furniture Superstore");
     expect(d.text).toContain("E: deliveries@cfsonline.co.uk");
-    expect(signature({ staffName: "H", site: null, mailbox: "hello@cfsonline.co.uk" }).text).toContain("Sales Team");
-    expect(signature({ staffName: "H", site: null, mailbox: "accounts@cfsonline.co.uk" }).text).toContain("Accounts Department");
+    expect(signature({ staffName: "H", site: null, mailbox: { address: "x@y.com", name: "Accounts", teamName: "" } }).text).toContain("--\nAccounts\n");
+  });
+  it("uses the saved details and pictures, not fixed text", () => {
+    const details = readSignature({ company: "Acme Ltd", phone: "0123 456", web: "www.acme.test", address: "1 High St", hours: "9 to 5", disclaimer: "Private.", social: [{ src: "https://cdn.test/fb.png", href: "https://fb.test/acme", alt: "Facebook", width: 24, height: 24 }], badges: [] });
+    const s = signature({ staffName: "Harris Khan", site: null, mailbox: { address: "a@acme.test", name: "A", teamName: "Acme Team" }, details });
+    expect(s.text).toContain("Acme Team\nAcme Ltd");
+    expect(s.text).toContain("P: 0123 456");
+    expect(s.html).toContain('src="https://cdn.test/fb.png"');
+    expect(s.text).not.toContain("Choice Furniture");
   });
   it("builds a multipart email with the reply and the signature", () => {
     const raw = Buffer.from(buildRaw({ from: "a@b.com", fromName: "CS", to: "c@d.com", subject: "Re: Hi", text: "plain", html: "<b>h</b>" }), "base64url").toString();

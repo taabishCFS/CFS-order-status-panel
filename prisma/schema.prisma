@@ -524,6 +524,8 @@ model ShopSetting {
   ticketAlertTo    String?
   // The ready-made replies staff can insert into a ticket reply: [{ id, name, text }].
   replyTemplates   Json?
+  // The signature details under every reply (company, phone, web address, address, hours, disclaimer, pictures): see app/support/signature.server.js.
+  replySignature   Json?
   updatedById   String?
   updatedByName String?
   updatedAt     DateTime @updatedAt
@@ -986,6 +988,8 @@ model SupportMailbox {
   name              String
   queue             String    @default("support")
   defaultDepartment String?
+  // The team name in the reply signature for this mailbox, for example "Delivery Team". Empty: the mailbox name is used.
+  teamName          String?
   connection        String    @default("none")
   active            Boolean   @default(true)
   lastPolledAt      DateTime?

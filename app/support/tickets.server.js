@@ -1,5 +1,6 @@
 // The support tickets panel's database work: reading mail into tickets, finding the orders they are about, the ticket list and the changes
 // staff make (status, department, owner, notes). `db` is the app's client; pass scopedDb() when order reads should cover every linked store.
+import { loadSignature } from "./signature.server.js";
 import { ACTIVE, DEFAULT_DEPARTMENTS, DEFAULT_MAILBOXES, STATUSES, blockingRule, classifyDepartment, cleanRulePattern, isAutoSender, isOverdue, isBrandSender, isNotCustomerSubject, isSupplierSender, plainPostcode, senderRulePattern, postcodesIn, isStatus, orderNumbersIn, pickOwner, statusAfterCustomerMessage } from "./support-rules.js";
 
 const MAX_TEXT = 20000;
@@ -534,11 +535,12 @@ export async function getSupportSettings(db, shop) {
   ]);
   return {
     rules: rules.map((r) => ({ id: r.id, kind: r.kind, pattern: r.pattern, note: r.note })),
-    mailboxes: mailboxes.map((m) => ({ id: m.id, address: m.address, name: m.name, queue: m.queue, defaultDepartment: m.defaultDepartment, connection: m.connection, active: m.active, lastPolledAt: m.lastPolledAt })),
+    mailboxes: mailboxes.map((m) => ({ id: m.id, address: m.address, name: m.name, queue: m.queue, defaultDepartment: m.defaultDepartment, connection: m.connection, active: m.active, lastPolledAt: m.lastPolledAt, teamName: m.teamName ?? "" })),
     departments: departments.map((d) => ({ id: d.id, name: d.name, queue: d.queue, keywords: d.keywords, staffIds: d.staffIds, active: d.active })),
     staff,
     alertTo: (await db.shopSetting.findFirst({ where: { shop }, select: { ticketAlertTo: true } }))?.ticketAlertTo ?? "",
     replyTemplates: readTemplates((await db.shopSetting.findFirst({ where: { shop }, select: { replyTemplates: true } }))?.replyTemplates),
+    signature: await loadSignature(db, shop),
   };
 }
 
@@ -593,7 +595,8 @@ export async function saveMailbox(db, shop, change) {
   const name = clip(change.name, 80).trim() || m.name;
   const dept = String(change.defaultDepartment ?? "").trim();
   if (dept && !(await db.supportDepartment.findFirst({ where: { shop, name: dept } }))) return { ok: false, error: "no_department" };
-  await db.supportMailbox.update({ where: { id: m.id }, data: { name, defaultDepartment: dept || null, active: change.active !== false } });
+  const teamName = change.teamName === undefined ? m.teamName ?? null : clip(change.teamName, 80).trim() || null;
+  await db.supportMailbox.update({ where: { id: m.id }, data: { name, defaultDepartment: dept || null, active: change.active !== false, teamName } });
   return { ok: true };
 }
 

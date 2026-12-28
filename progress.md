@@ -874,3 +874,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **D1b on go-live lists (2026-12-28):** remaining-work F10 and launch checklist D7. Docs only.
 
 - **Add/remove sites + default site (2026-12-28, guide v241):** EmailSite.isDefault (migration 20261248090000), default-site.server.js helper replaces DEFAULT_SITE_CODE at 12 call sites, siteOf takes any site tag, seed only for empty shop, Settings add/remove/make default; B30 hardcoding audit opened.
+
+- **B30 signature + mailbox team names (2026-12-28, guide v242):** signature.server.js (ShopSetting.replySignature), SupportMailbox.teamName, editor on Support settings; migration 20261249090000.
