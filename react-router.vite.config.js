@@ -1,5 +1,5 @@
 import { reactRouter } from "@react-router/dev/vite";
-import { defineConfig } from "vite";
+import { createLogger, defineConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { fileURLToPath } from "node:url";
 
@@ -15,6 +15,20 @@ if (
   process.env.SHOPIFY_APP_URL = process.env.HOST;
   delete process.env.HOST;
 }
+
+// The API and file-download routes have no page, so the browser build of each is empty by design.
+// Vite warns about each one and lists each 0 kB file (over two hundred lines); hide only those lines so real warnings stay visible.
+const logger = createLogger();
+const warn = logger.warn;
+const info = logger.info;
+logger.info = (msg, options) => {
+  if (/-l0sNRNKZ\.js\s+0\.00 kB/.test(String(msg).replace(/\u001b\[[0-9;]*m/g, ""))) return; // the empty file Vite writes for each such route
+  info(msg, options);
+};
+logger.warn = (msg, options) => {
+  if (String(msg).includes("Generated an empty chunk")) return;
+  warn(msg, options);
+};
 
 const host = new URL(process.env.SHOPIFY_APP_URL || "http://localhost")
   .hostname;
@@ -37,6 +51,7 @@ if (host === "localhost") {
 }
 
 export default defineConfig({
+  customLogger: logger,
   server: {
     allowedHosts: [host],
     cors: {

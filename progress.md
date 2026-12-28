@@ -880,3 +880,5 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **B30 company details (2026-12-28, guide v243):** company.server.js (ShopSetting.companyDetails), api.company-details, Settings editor, documents and supplier order form read it; migration 20261250090000.
 
 - **B30 shop payment names (2026-12-28, guide v244):** store-payments.server.js (ShopSetting.storePaymentNames), api.store-payments, Settings editor; filter and reports use it; migration 20261251090000.
+
+- **Quieter build logs (2026-12-28):** react-router.vite.config.js hides Vite's 'empty chunk' warnings and the 0 kB route files (about 230 lines); .npmrc turns off npm audit and funding notices.
