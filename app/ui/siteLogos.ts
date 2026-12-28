@@ -2,27 +2,40 @@
 import { useEffect, useState } from 'react';
 import { loadBrandEmails } from './brandEmails';
 
-// The logo every site starts with (the old app used it for all of them). Only the Choice sites keep showing it; any other site shows
-// its text mark until its own logo is uploaded.
+// The logo every site starts with (the old app used it for all of them). Only the default site keeps showing it; any other site shows
+// its text mark (its name) until its own logo is uploaded.
 export const DEFAULT_LOGO = 'https://www.choicefurnituresuperstore.co.uk/img/brand/Choice-Obsedian.png';
-const isChoice = (code: string | null | undefined) => !code || /^(cfs|choice)/i.test(code);
 const TTL_MS = 60 * 1000;
 
 export type SiteLogos = Map<string, string>;
 
 /** code (lower case) -> logo address, leaving out a site that only has the starting logo and is not a Choice site. */
-export function logoMap(sites: { code: string; logoUrl: string; isDefault?: boolean }[]): SiteLogos {
-  const map: SiteLogos = new Map(sites.filter((s) => s.logoUrl && (s.logoUrl !== DEFAULT_LOGO || s.isDefault || isChoice(s.code))).map((s) => [s.code.toLowerCase(), s.logoUrl]));
+export function logoMap(sites: { code: string; name?: string; logoUrl: string; isDefault?: boolean }[]): SiteLogos {
+  const map: SiteLogos = new Map(sites.filter((s) => s.logoUrl && (s.logoUrl !== DEFAULT_LOGO || s.isDefault)).map((s) => [s.code.toLowerCase(), s.logoUrl]));
   const chosen = sites.find((s) => s.isDefault && s.logoUrl);
   if (chosen) map.set(DEFAULT_KEY, chosen.logoUrl); // an order with no site shows the default site's logo
+  for (const s of sites) if (s.name) map.set(NAME_PREFIX + s.code.toLowerCase(), s.name); // the text mark of a site with no logo
+  const home = sites.find((s) => s.isDefault);
+  if (home) { map.set(DEFAULT_CODE_KEY, home.code.toLowerCase()); if (home.name) map.set(DEFAULT_NAME_KEY, home.name); }
   return map;
 }
 const DEFAULT_KEY = '__default';
+const DEFAULT_CODE_KEY = '__defaultCode';
+const DEFAULT_NAME_KEY = '__defaultName';
+const NAME_PREFIX = 'name:';
 
 /** The logo to show for an order's site, or null (show the text mark). An order with no site is a Choice order. */
 export function logoFor(logos: SiteLogos, code: string | null | undefined): string | null {
-  if (!code) return logos.get(DEFAULT_KEY) ?? logos.get('cfs') ?? null;
-  return logos.get(code.toLowerCase()) ?? (isChoice(code) ? logos.get(DEFAULT_KEY) ?? logos.get('cfs') ?? null : null);
+  if (!code) return logos.get(DEFAULT_KEY) ?? null;
+  return logos.get(code.toLowerCase()) ?? null;
+}
+
+/** What to write in the text mark of an order's site: its name, whether it is the default site, and the code. An order with no site is the default site's. */
+export function markFor(logos: SiteLogos, code: string | null | undefined): { code: string | null; name: string | null; isDefault: boolean } {
+  const home = logos.get(DEFAULT_CODE_KEY) ?? null;
+  const key = code ? code.toLowerCase() : home;
+  const isDefault = !code || key === home;
+  return { code: code ?? home, name: (key ? logos.get(NAME_PREFIX + key) : null) ?? (isDefault ? logos.get(DEFAULT_NAME_KEY) ?? null : null), isDefault };
 }
 
 let cached: { at: number; map: SiteLogos } | null = null;
