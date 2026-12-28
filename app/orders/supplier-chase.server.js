@@ -9,7 +9,7 @@ import { loadDefaultSite, loadOrderSite } from "../email/default-site.server.js"
 import { buildCsv } from "./export-rules.js";
 import { MAX_ALL, NOT_ORDERABLE_STATUSES, PAGE_SIZE, buildChaseWhere, planSupplierEmails, splitEmails } from "./supplier-chase-rules.js";
 import { MAX_SUPPLIER_ROWS, readSupplierRows } from "./supplier-import.js";
-import { COMPANY } from "./documents.js";
+import { loadCompany } from "./company.server.js";
 import { buildOrderForms } from "./supplier-order-form.js";
 
 const statusLabels = new Map(statuses.map((x) => [x.id, x.label]));
@@ -162,7 +162,7 @@ export async function queueSupplierEmails(db, { shop, request, actor, config, no
     const orderById = new Map(orders.map((o) => [o.orderId, o]));
     const siteByCode = new Map(sites.map((s) => [s.code, s]));
     const siteFor = (order) => siteByCode.get(order?.site) ?? defaultRow ?? { name: "Choice Furniture Superstore" };
-    const forms = buildOrderForms({ emails: formEmails, contacts: realContacts, orderById, siteFor, company: COMPANY, now });
+    const forms = buildOrderForms({ emails: formEmails, contacts: realContacts, orderById, siteFor, company: await loadCompany(db, shop), now });
     return { ...summary, rows: [], forms, testTo };
   }
   if (request.dryRun) return { ...summary, rows: [] };

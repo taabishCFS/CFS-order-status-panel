@@ -1,4 +1,5 @@
 // Reads an order from Shopify for the printable documents, and keeps the delivery notes log.
+import { loadCompany } from "./company.server.js";
 import { shapeDocOrder, siteDetails } from "./documents.js";
 
 const MONEY = "shopMoney { amount currencyCode }";
@@ -35,7 +36,7 @@ export async function loadDocument(graphql, db, { shop, orderId }) {
   if (!order) return null;
   const doc = shapeDocOrder(order, order.metafield?.value ?? null);
   const row = doc.siteCode ? await db.emailSite.findUnique({ where: { shop_code: { shop, code: doc.siteCode } } }) : null;
-  return { doc, site: siteDetails(row) };
+  return { doc, site: { ...siteDetails(row), company: await loadCompany(db, shop) } };
 }
 
 /** Writes one line to the delivery notes log. */

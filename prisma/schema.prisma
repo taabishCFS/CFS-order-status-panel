@@ -526,6 +526,8 @@ model ShopSetting {
   replyTemplates   Json?
   // The signature details under every reply (company, phone, web address, address, hours, disclaimer, pictures): see app/support/signature.server.js.
   replySignature   Json?
+  // The company's legal name, registered address, company number and VAT number printed on documents: see app/orders/company.server.js.
+  companyDetails   Json?
   updatedById   String?
   updatedByName String?
   updatedAt     DateTime @updatedAt

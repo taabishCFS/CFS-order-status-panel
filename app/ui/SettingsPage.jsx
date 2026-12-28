@@ -4,6 +4,7 @@ import { DASHBOARD_GROUPS } from './dashboard';
 import { isReadOnly } from '../../extensions/cfs-order-status/src/readOnly';
 import { fetchNewestOrders } from './testFetch';
 import { loadDollarRate, rateText, saveDollarRate } from './settings';
+import { loadCompany, saveCompany } from './companyDetails';
 import { addBrandSite, loadBrandEmails, makeDefaultSite, removeBrandSite, saveBrandEmail } from './brandEmails';
 import { uploadSiteLogo } from './siteLogo';
 import { forgetLogos } from './siteLogos';
@@ -52,6 +53,9 @@ export default function SettingsPage() {
   const [brandNotice, setBrandNotice] = useState(null);
   const [brandBusy, setBrandBusy] = useState(null);
   const [newSite, setNewSite] = useState({ code: '', name: '' });
+  const [company, setCompany] = useState(null); // the company details being edited
+  const [companyNotice, setCompanyNotice] = useState(null);
+  const [companyBusy, setCompanyBusy] = useState(false);
   const [removing, setRemoving] = useState(null); // the site code whose removal is waiting for a yes
   const [mails, setMails] = useState(null); // { containerAlertTo, balanceCopyTo } as saved (lists)
   const [mailDrafts, setMailDrafts] = useState({ containerAlertTo: '', balanceCopyTo: '', supplierTestTo: '' });
@@ -118,6 +122,21 @@ export default function SettingsPage() {
     });
     return () => { live = false; };
   }, []);
+
+  useEffect(() => {
+    let live = true;
+    loadCompany().then((r) => { if (!live) return; if (r.ok) setCompany(r.company); else setCompanyNotice({ tone: 'critical', text: r.message }); });
+    return () => { live = false; };
+  }, []);
+  async function saveCompanyDetails() {
+    setCompanyBusy(true);
+    setCompanyNotice(null);
+    const r = await saveCompany(company);
+    setCompanyBusy(false);
+    if (!r.ok) { setCompanyNotice({ tone: 'critical', text: r.message }); return; }
+    setCompany(r.company);
+    setCompanyNotice({ tone: 'success', text: 'Saved. New invoices, delivery notes and supplier order forms use these details.' });
+  }
 
   // Reads the list of sites again (after one is added, removed or made the default).
   async function reloadSites() {
@@ -283,6 +302,22 @@ export default function SettingsPage() {
           {mails !== null && [['containerAlertTo', 'Container alert (containers due in 2 and 7 days) goes to'], ['balanceCopyTo', 'Balance reminder copy goes to'], ['supplierTestTo', 'Supplier test address: every Process Order and Chase-up email goes here instead of the supplier (leave empty to email the real suppliers)']].map(([key, label]) => (
             <AddressRow key={key} label={label} value={mailDrafts[key] ?? ''} placeholder="name@example.com, other@example.com" onInput={(e) => setMailDrafts((d) => ({ ...d, [key]: e.currentTarget.value }))} onSave={() => saveMail(key)} disabled={!canWrite || (mailDrafts[key] ?? '').trim() === mails[key].join(', ') || undefined} loading={mailBusy === key || undefined} />
           ))}
+        </s-stack>
+      </s-section>
+      <s-section heading="Company details (invoices, delivery notes, supplier order forms)">
+        <s-stack gap="base">
+          <s-text>The company's legal details printed on invoices, delivery notes and the supplier order form. They are the same for every site.</s-text>
+          {companyNotice && <s-banner tone={companyNotice.tone}>{companyNotice.text}</s-banner>}
+          {company === null && !companyNotice && <s-text color="subdued">Loading…</s-text>}
+          {company && (
+            <div style={{ display: 'grid', gap: 10, maxWidth: 560 }}>
+              <s-text-field label="Legal name" value={company.legalName} onInput={(e) => { const v = e.currentTarget.value; setCompany((c) => ({ ...c, legalName: v })); }} />
+              <s-text-field label="Registered address" value={company.address} onInput={(e) => { const v = e.currentTarget.value; setCompany((c) => ({ ...c, address: v })); }} />
+              <s-text-field label="Company registration number" value={company.companyNo} onInput={(e) => { const v = e.currentTarget.value; setCompany((c) => ({ ...c, companyNo: v })); }} />
+              <s-text-field label="VAT number" value={company.vatNo} onInput={(e) => { const v = e.currentTarget.value; setCompany((c) => ({ ...c, vatNo: v })); }} />
+              <div><LegacyButton tone="navy" onClick={saveCompanyDetails} loading={companyBusy || undefined} disabled={!canWrite || undefined}>Save company details</LegacyButton></div>
+            </div>
+          )}
         </s-stack>
       </s-section>
       <s-section heading="Site details (emails, invoices, delivery page)">

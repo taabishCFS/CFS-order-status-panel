@@ -58,7 +58,8 @@ export function invoiceHtml(doc, site, { vat }) {
     .join("");
   const address = (title, lines, phone) =>
     `<div><span class="lbl">${title}</span><b>${esc(lines[0] ?? "")}</b>${lines.slice(1).map(esc).join("<br>")}${phone ? `<br>Tel: ${esc(phone)}` : ""}</div>`;
-  const addressLine = "Unit 1 15 Bakewell Road, Loughborough, United Kingdom, LE11 5QY"; // as printed on the legacy invoice
+  const co = site.company ?? COMPANY;
+  const addressLine = co.address;
   return shell(
     `${word} #${num(doc)} — ${site.name}`,
     INVOICE_CSS,
@@ -66,13 +67,13 @@ export function invoiceHtml(doc, site, { vat }) {
     <div class="top"><div>${site.logoUrl ? `<img src="${esc(site.logoUrl)}" alt="${esc(site.name)}">` : ""}</div>
       <div class="r"><h1>INVOICE</h1>${vat ? '<span class="pill">VAT TAX INVOICE</span>' : ""}<div><b>Invoice #${esc(num(doc))}</b></div><div>Date: <b>${esc(dmyDate(doc.createdAt))}</b></div>${doc.orderStatus ? `<div>Status: <b>${esc(doc.orderStatus)}</b></div>` : ""}</div></div>
     <div class="from"><div><b>${esc(site.name)}</b><br><span class="muted">${esc(addressLine)}</span>${vat ? `<br><span class="muted">${esc(dashPhone(site.phone))}</span>` : ""}</div>
-      ${vat ? `<div class="reg">REG. NO <b>${COMPANY.companyNo}</b><br>VAT NO <b>${COMPANY.vatNo}</b></div>` : `<div class="muted">Tel: ${esc(dashPhone(site.phone))}</div>`}</div>
+      ${vat ? `<div class="reg">REG. NO <b>${co.companyNo}</b><br>VAT NO <b>${co.vatNo}</b></div>` : `<div class="muted">Tel: ${esc(dashPhone(site.phone))}</div>`}</div>
     <div class="addr">${address("Billing Address", doc.billing, doc.billingPhone)}${address("Shipping Address", doc.shipping, doc.shippingPhone)}</div>
     <h4>ORDER ITEMS</h4>
     <table class="items"><tr><th>Item</th><th>Options</th><th>Code</th><th>SKU</th><th class="n">Qty</th><th class="n">Unit<br>Price</th><th class="n">Amount</th><th class="n">Offer<br>Disc.</th><th class="n">Coupon<br>Disc.</th><th class="n">Final<br>Price</th></tr>${items}</table>
     ${invoiceTotals(doc, vat)}
     ${showTerms(doc) ? `<div class="tc"><div class="h">Terms &amp; Conditions</div><div class="b">${termsHtml(site.email)}</div></div>` : ""}
-    <div class="foot">${esc(site.name)}${vat ? ` — Reg. No: ${COMPANY.companyNo} — VAT No: ${COMPANY.vatNo}` : ""} — ${esc(dashPhone(site.phone))}${vat ? "" : " — Thank you for your order!"}</div></div>`,
+    <div class="foot">${esc(site.name)}${vat ? ` — Reg. No: ${co.companyNo} — VAT No: ${co.vatNo}` : ""} — ${esc(dashPhone(site.phone))}${vat ? "" : " — Thank you for your order!"}</div></div>`,
   );
 }
 
@@ -100,6 +101,7 @@ const addressPairs = (a, phone, extra = []) => [
 
 /** Save PDF (orderInvoice.php): the compact Tax Invoice with product pictures and delivery dates. */
 export function savePdfHtml(doc, site) {
+  const co = site.company ?? COMPANY;
   const rows = doc.lines
     .map(
       (l) =>
@@ -125,7 +127,7 @@ export function savePdfHtml(doc, site) {
     PDF_CSS,
     `<div class="pg">
     <div class="hd"><div>${site.logoUrl ? `<img src="${esc(site.logoUrl)}" alt="${esc(site.name)}">` : ""}</div>
-      <div class="r"><b>${esc(site.name)}</b><div><small>${esc(COMPANY.address)}</small></div><div><small>Tel: ${esc(site.phone)}${site.email ? ` &nbsp;•&nbsp; ${esc(site.email)}` : ""}</small></div><div><small>Company No: ${COMPANY.companyNo} &nbsp;•&nbsp; VAT No: ${COMPANY.vatNo}</small></div></div></div>
+      <div class="r"><b>${esc(site.name)}</b><div><small>${esc(co.address)}</small></div><div><small>Tel: ${esc(site.phone)}${site.email ? ` &nbsp;•&nbsp; ${esc(site.email)}` : ""}</small></div><div><small>Company No: ${co.companyNo} &nbsp;•&nbsp; VAT No: ${co.vatNo}</small></div></div></div>
     <div class="tb"><div><h1>Tax Invoice</h1><small>${esc(site.url)}</small></div><div class="r">Invoice No &nbsp;<b>${esc(num(doc))}</b><br>Date &nbsp;<b>${esc(longDate(doc.createdAt))}</b></div></div>
     <div class="pad"><div class="two"><div><span class="pillb">Bill To</span><b class="nm">${esc(doc.billing[0] ?? "")}</b>${doc.billing.slice(1).map(esc).join("<br>")}${doc.billingPhone ? `<br>Tel: ${esc(doc.billingPhone)}` : ""}</div>
       <div><span class="pillb">Shipping Address</span><b class="nm">${esc(doc.shipping[0] ?? "")}</b>${doc.shipping.slice(1).map(esc).join("<br>")}</div></div>
@@ -152,6 +154,7 @@ const NOTE_CSS = `
 
 /** The inside of one delivery note page, as in the sample: only lines in a printable status, delivered items listed apart. */
 function deliveryNoteBody(doc, site, onlyLineId = null) {
+  const co = site.company ?? COMPANY;
   // onlyLineId: the Delivery Booked print, one note per ticked line (print_delivery_notes.php): that line alone, no delivered list.
   const onNote = doc.lines.filter((l) => (onlyLineId ? DELIVERY_BOOKED_NOTE_STATUS_IDS : DELIVERY_NOTE_STATUS_IDS).includes(l.statusId) && (!onlyLineId || l.id === onlyLineId));
   const delivered = onlyLineId ? [] : doc.lines.filter((l) => l.statusId === DELIVERED_STATUS_ID);
@@ -164,7 +167,7 @@ function deliveryNoteBody(doc, site, onlyLineId = null) {
   const done = delivered.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.title)}</td><td>${l.qty}</td><td></td></tr>`).join("");
   const phone = doc.shippingPhone;
   return `<div class="pg">
-    <div class="hd"><div>${site.logoUrl ? `<img src="${esc(site.logoUrl)}" alt="${esc(site.name)}">` : ""}<div class="co">${esc(site.name)}<br>${esc(COMPANY.address)}.<br>${esc(dashPhone(site.phone))}</div></div>
+    <div class="hd"><div>${site.logoUrl ? `<img src="${esc(site.logoUrl)}" alt="${esc(site.name)}">` : ""}<div class="co">${esc(site.name)}<br>${esc(co.address)}.<br>${esc(dashPhone(site.phone))}</div></div>
       <div><h2>Delivery Note</h2><table class="dt"><tr><td>Date</td><td>Invoice #</td></tr><tr><td>${esc(mdyDate(doc.createdAt))}</td><td>${esc(num(doc))}</td></tr></table></div></div>
     <div class="grid"><div><div class="t">Shipping Address</div><div class="c">${doc.shipping.map(esc).join("<br>")}${phone ? `<br><br>Phone : ${esc(phone)}` : ""}${doc.email ? `<br>Email : ${esc(doc.email)}` : ""}</div></div>
       <div><div class="t">Delivery Instruction</div><div class="c"><div style="font-size:13px">${esc(doc.deliveryMethod)}</div><p style="font-size:13px"><b>Assigned Container / Freestock Info :</b></p>${doc.note ? `<p>Customer Instruction : ${esc(doc.note)}</p>` : ""}${doc.instructions ? `<p>Other Instructions : ${esc(doc.instructions)}</p>` : ""}</div></div></div>
