@@ -1,7 +1,7 @@
 // Fills the template tables from the legacy wording the first time a shop needs them. Never overwrites anything.
 import { LAYOUT } from "./layout";
 import { BOOKING_CONFIRMATION_BODY, BOOKING_CONFIRMATION_RED, BOOKING_CONFIRMATION_V1, NEW_DATE_BODY, NEW_DATE_RED, OTHER_TEMPLATES } from "./other-templates";
-import { SITES } from "./sites";
+import { DEFAULT_SITE_CODE, SITES } from "./sites";
 import { STATUS_TEMPLATES } from "./status-templates";
 
 export const SEEDED_TEMPLATES = [LAYOUT, ...STATUS_TEMPLATES, ...OTHER_TEMPLATES];
@@ -50,9 +50,11 @@ export async function ensureSeeded(db, shop) {
   const haveSites = new Set((await db.emailSite.findMany({ where: { shop }, select: { code: true } })).map((s) => s.code));
   const haveTemplates = new Set((await db.emailTemplate.findMany({ where: { shop }, select: { key: true } })).map((t) => t.key));
 
-  for (const { code, ...rest } of SITES) {
-    if (haveSites.has(code)) continue;
-    await createIgnoringDuplicate(() => db.emailSite.create({ data: { shop, code, ...rest } }));
+  // The starting sites are put in only for a shop that has none, so a site staff removed on Settings stays removed.
+  if (haveSites.size === 0) {
+    for (const { code, ...rest } of SITES) {
+      await createIgnoringDuplicate(() => db.emailSite.create({ data: { shop, code, ...rest, isDefault: code === DEFAULT_SITE_CODE } }));
+    }
   }
   for (const { key, subject, body } of SEEDED_TEMPLATES) {
     if (haveTemplates.has(key)) continue;

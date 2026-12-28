@@ -2,7 +2,7 @@
 // emails the customer (as in the old system, which copied nothing to the customer itself). Choosing "No" again only clears the flag.
 import { enqueueEmails } from "../email/outbox.server.js";
 import { readMailConfig } from "../email/config.server.js";
-import { DEFAULT_SITE_CODE } from "../email/seed/sites.js";
+import { loadDefaultSite, loadOrderSite } from "../email/default-site.server.js";
 import { ensureSeeded } from "../email/seed/index.server.js";
 import { wrapInLayout } from "../email/render.server.js";
 import { buildTrustpilotInvitation } from "./trustpilot-invitation.js";
@@ -52,8 +52,8 @@ export async function setOrderReview(db, { shop, orderId, eligible, actor, produ
     await ensureSeeded(db, shop);
     const [lines, siteRow, defaultSite, layout] = await Promise.all([
       db.orderLine.findMany({ where: { shop, orderId } }),
-      db.emailSite.findUnique({ where: { shop_code: { shop, code: order.site ?? DEFAULT_SITE_CODE } } }),
-      db.emailSite.findUnique({ where: { shop_code: { shop, code: DEFAULT_SITE_CODE } } }),
+      loadOrderSite(db, shop, order.site),
+      loadDefaultSite(db, shop),
       db.emailTemplate.findUnique({ where: { shop_key: { shop, key: "layout" } } }),
     ]);
     const site = siteRow ?? defaultSite;

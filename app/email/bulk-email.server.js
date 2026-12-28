@@ -3,7 +3,7 @@
 import { enqueueEmails } from "./outbox.server";
 import { renderEmail, validateTemplate } from "./render.server";
 import { ensureSeeded } from "./seed/index.server";
-import { DEFAULT_SITE_CODE } from "./seed/sites";
+import { loadDefaultSite, loadOrderSite } from "./default-site.server";
 
 const TEMPLATE_KEY = "bulk.customer";
 const DEFAULT_SUBJECT = "Update on your order {{order_numbers}}";
@@ -70,11 +70,11 @@ export async function queueBulkEmails(db, { shop, request, actor, config, dryRun
 
   const [layout, defaultSite] = await Promise.all([
     db.emailTemplate.findUnique({ where: { shop_key: { shop, key: "layout" } } }),
-    db.emailSite.findUnique({ where: { shop_code: { shop, code: DEFAULT_SITE_CODE } } }),
+    loadDefaultSite(db, shop),
   ]);
   const drafts = [];
   for (const customer of customers) {
-    const site = (await db.emailSite.findUnique({ where: { shop_code: { shop, code: customer.site ?? DEFAULT_SITE_CODE } } })) ?? defaultSite;
+    const site = (await loadOrderSite(db, shop, customer.site)) ?? defaultSite;
     const orderNumbers = customer.orders.map((o) => o.name).join(", ");
     const { subject, html } = renderEmail({
       template: { ...template, subject: fillTokens(subjectTemplate, customer.name, orderNumbers) },

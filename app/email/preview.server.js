@@ -1,7 +1,7 @@
 // Renders a template (as typed, not yet saved) with sample data inside the shop's layout. Stores nothing.
 import { renderEmail, sampleEmailData, validateTemplate } from "./render.server";
 import { ensureSeeded } from "./seed/index.server";
-import { DEFAULT_SITE_CODE } from "./seed/sites";
+import { loadDefaultSite } from "./default-site.server";
 
 /** @returns {Promise<{ok:true,subject:string,html:string,site:object}|{ok:false,errors:string[]}>} */
 export async function renderPreview(db, shop, { key, subject, body, now = new Date() }) {
@@ -9,7 +9,7 @@ export async function renderPreview(db, shop, { key, subject, body, now = new Da
   if (!checked.ok) return { ok: false, errors: checked.errors };
   await ensureSeeded(db, shop);
 
-  const site = await db.emailSite.findUnique({ where: { shop_code: { shop, code: DEFAULT_SITE_CODE } } });
+  const site = await loadDefaultSite(db, shop);
   const isLayout = key === "layout";
   // Previewing the layout puts a fixed sample message inside the layout being edited.
   const layout = isLayout ? { body } : await db.emailTemplate.findUnique({ where: { shop_key: { shop, key: "layout" } } });

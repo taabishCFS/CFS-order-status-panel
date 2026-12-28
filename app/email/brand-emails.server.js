@@ -1,19 +1,78 @@
 // What each brand (EmailSite) shows in emails, documents and the delivery confirm page, editable on the Settings page: the customer service,
 // deliveries and accounts email address (customer service is also the reply-to), the phone number, the two sender names and the logo.
 import { ensureSeeded } from "./seed/index.server";
-import { SITES } from "./seed/sites";
+import { LOGO } from "./seed/sites";
+import { loadDefaultSite } from "./default-site.server";
 
 export const BRAND_EMAIL_FIELDS = ["serviceEmail", "deliveriesEmail", "accountsEmail"];
 export const BRAND_TEXT_FIELDS = ["phone", "fromName", "deliveriesFromName", "logoUrl"];
-const SELECT = { code: true, name: true, serviceEmail: true, deliveriesEmail: true, accountsEmail: true, phone: true, fromName: true, deliveriesFromName: true, logoUrl: true };
+const SELECT = { isDefault: true, code: true, name: true, serviceEmail: true, deliveriesEmail: true, accountsEmail: true, phone: true, fromName: true, deliveriesFromName: true, logoUrl: true };
 const EMAIL = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
-const ORDER = new Map(SITES.map((s, i) => [s.code, i]));
 
-/** [{ code, name, serviceEmail, deliveriesEmail, accountsEmail, phone, fromName, deliveriesFromName, logoUrl }] in the usual brand order. */
+/** [{ isDefault, code, name, serviceEmail, ... logoUrl }]: the default site first, then the others by name. */
 export async function listBrandEmails(db, shop) {
   await ensureSeeded(db, shop);
   const rows = await db.emailSite.findMany({ where: { shop }, select: SELECT });
-  return rows.sort((a, b) => (ORDER.get(a.code) ?? 99) - (ORDER.get(b.code) ?? 99));
+  const chosen = rows.some((r) => r.isDefault) ? null : await loadDefaultSite(db, shop);
+  return rows.map((r) => ({ ...r, isDefault: Boolean(r.isDefault || (chosen && chosen.code === r.code)) })).sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || a.name.localeCompare(b.name) || a.code.localeCompare(b.code));
+}
+
+const CODE = /^[A-Za-z0-9]{2,20}$/;
+
+/** Reads a new site { code, name }. */
+export function readNewBrand(body) {
+  const code = typeof body?.code === "string" ? body.code.trim() : "";
+  const name = typeof body?.name === "string" ? body.name.trim() : "";
+  if (!CODE.test(code)) return { error: "bad_request", message: "Give a short code of 2 to 20 letters or numbers, for example UD." };
+  if (!name || name.length > 80) return { error: "bad_request", message: "Give the site's name (up to 80 characters)." };
+  return { value: { code, name } };
+}
+
+/**
+ * Adds a site. It starts as a copy of the default site's details (emails, phone, web address) with its own sender names, and the starting logo,
+ * so nothing is empty; staff then change them. @returns {Promise<{ok:true}|{ok:false,error:string,message:string}>}
+ */
+export async function addBrand(db, shop, { code, name }) {
+  await ensureSeeded(db, shop);
+  const rows = await db.emailSite.findMany({ where: { shop }, select: { code: true } });
+  if (rows.some((r) => r.code.toLowerCase() === code.toLowerCase())) return { ok: false, error: "exists", message: `There is already a site with the code ${code}.` };
+  const base = await loadDefaultSite(db, shop);
+  const from = base ?? { url: "https://", serviceEmail: "", deliveriesEmail: "", accountsEmail: "", phone: "" };
+  try {
+    await db.emailSite.create({ data: {
+      shop, code, name, url: from.url, serviceEmail: from.serviceEmail, deliveriesEmail: from.deliveriesEmail, accountsEmail: from.accountsEmail, phone: from.phone,
+      fromName: `Customer Service ${name}`, deliveriesFromName: `Deliveries ${name}`, logoUrl: LOGO, isDefault: !base,
+    } });
+  } catch (error) {
+    if (error?.code === "P2002") return { ok: false, error: "exists", message: `There is already a site with the code ${code}.` };
+    throw error;
+  }
+  return { ok: true };
+}
+
+/**
+ * Removes a site. The default site cannot be removed (choose another default first). Orders that carry the site keep it and are sent as
+ * the default site. @returns {Promise<{ok:true,orders:number}|{ok:false,error:string,message:string}>}
+ */
+export async function removeBrand(db, shop, code) {
+  await ensureSeeded(db, shop);
+  const row = await db.emailSite.findFirst({ where: { shop, code } });
+  if (!row) return { ok: false, error: "not_found", message: "That site does not exist." };
+  const def = await loadDefaultSite(db, shop);
+  if (def && def.code === row.code) return { ok: false, error: "is_default", message: "This is the default site. Make another site the default first, then remove this one." };
+  const orders = await db.order.count({ where: { shop, site: row.code } });
+  await db.emailSite.deleteMany({ where: { shop, code: row.code } });
+  return { ok: true, orders };
+}
+
+/** Makes a site the default (the only one). */
+export async function setDefaultBrand(db, shop, code) {
+  await ensureSeeded(db, shop);
+  const row = await db.emailSite.findFirst({ where: { shop, code } });
+  if (!row) return { ok: false, error: "not_found", message: "That site does not exist." };
+  await db.emailSite.updateMany({ where: { shop }, data: { isDefault: false } });
+  await db.emailSite.updateMany({ where: { shop, code: row.code }, data: { isDefault: true } });
+  return { ok: true };
 }
 
 const TEXT_RULES = {

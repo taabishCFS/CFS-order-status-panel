@@ -5,7 +5,7 @@
 import { enqueueEmails } from "../email/outbox.server.js";
 import { renderEmail } from "../email/render.server.js";
 import { ensureSeeded } from "../email/seed/index.server.js";
-import { DEFAULT_SITE_CODE } from "../email/seed/sites.js";
+import { loadDefaultSite } from "../email/default-site.server.js";
 import { payRowsFor } from "./pay-supplier.server.js";
 import { splitEmails } from "./supplier-chase-rules.js";
 
@@ -77,7 +77,7 @@ export async function sendBatch(db, { shop, graphql, request, actor, config, now
   const [template, layout, site] = await Promise.all([
     db.emailTemplate.findUnique({ where: { shop_key: { shop, key: TEMPLATE_KEY } } }),
     db.emailTemplate.findUnique({ where: { shop_key: { shop, key: "layout" } } }),
-    db.emailSite.findUnique({ where: { shop_code: { shop, code: DEFAULT_SITE_CODE } } }),
+    loadDefaultSite(db, shop),
   ]);
   if (!template || !layout || !site) return { ok: false, code: "unknown_template", message: "The payment advice email template is missing." };
 

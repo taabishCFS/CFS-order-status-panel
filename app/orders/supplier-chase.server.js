@@ -5,7 +5,7 @@ import { enqueueEmails } from "../email/outbox.server.js";
 import { lineData } from "../email/queue-order-emails.server.js";
 import { renderEmail } from "../email/render.server.js";
 import { ensureSeeded } from "../email/seed/index.server.js";
-import { DEFAULT_SITE_CODE } from "../email/seed/sites.js";
+import { loadDefaultSite, loadOrderSite } from "../email/default-site.server.js";
 import { buildCsv } from "./export-rules.js";
 import { MAX_ALL, NOT_ORDERABLE_STATUSES, PAGE_SIZE, buildChaseWhere, planSupplierEmails, splitEmails } from "./supplier-chase-rules.js";
 import { MAX_SUPPLIER_ROWS, readSupplierRows } from "./supplier-import.js";
@@ -154,13 +154,14 @@ export async function queueSupplierEmails(db, { shop, request, actor, config, no
   const formEmails = allProcessed ? planSupplierEmails({ action: "order", lines: orderable, contacts }).emails : plan.emails;
   if (request.dryRun && request.action === "order" && formEmails.size > 0) {
     // The ORDER FORM shown before sending: one per brand and order, with the supplier, the company, where it is delivered and the items.
-    const [orders, sites] = await Promise.all([
+    const [orders, sites, defaultRow] = await Promise.all([
       db.order.findMany({ where: { shop, orderId: { in: [...new Set(lines.map((l) => l.orderId))] } } }),
       db.emailSite.findMany({ where: { shop } }),
+      loadDefaultSite(db, shop),
     ]);
     const orderById = new Map(orders.map((o) => [o.orderId, o]));
     const siteByCode = new Map(sites.map((s) => [s.code, s]));
-    const siteFor = (order) => siteByCode.get(order?.site ?? DEFAULT_SITE_CODE) ?? siteByCode.get(DEFAULT_SITE_CODE) ?? { name: "Choice Furniture Superstore" };
+    const siteFor = (order) => siteByCode.get(order?.site) ?? defaultRow ?? { name: "Choice Furniture Superstore" };
     const forms = buildOrderForms({ emails: formEmails, contacts: realContacts, orderById, siteFor, company: COMPANY, now });
     return { ...summary, rows: [], forms, testTo };
   }
@@ -176,7 +177,7 @@ export async function queueSupplierEmails(db, { shop, request, actor, config, no
   if (!template) return { ok: false, code: "unknown_template" };
   const [layout, defaultSite] = await Promise.all([
     db.emailTemplate.findUnique({ where: { shop_key: { shop, key: "layout" } } }),
-    db.emailSite.findUnique({ where: { shop_code: { shop, code: DEFAULT_SITE_CODE } } }),
+    loadDefaultSite(db, shop),
   ]);
   const orders = await db.order.findMany({ where: { shop, orderId: { in: [...new Set(lines.map((l) => l.orderId))] } } });
   const orderById = new Map(orders.map((o) => [o.orderId, o]));
@@ -185,7 +186,7 @@ export async function queueSupplierEmails(db, { shop, request, actor, config, no
   let unit = 0;
   for (const email of plan.emails.values()) {
     const first = orderById.get(email.lines[0].orderId);
-    const site = request.action === "order" ? ((await db.emailSite.findUnique({ where: { shop_code: { shop, code: first?.site ?? DEFAULT_SITE_CODE } } })) ?? defaultSite) : defaultSite;
+    const site = request.action === "order" ? ((await loadOrderSite(db, shop, first?.site)) ?? defaultSite) : defaultSite;
     const orderNames = [...new Set(email.lines.map((l) => orderById.get(l.orderId)?.name).filter(Boolean))];
     const { subject, html } = renderEmail({
       template,

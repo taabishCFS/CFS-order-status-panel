@@ -11,13 +11,18 @@ const TTL_MS = 60 * 1000;
 export type SiteLogos = Map<string, string>;
 
 /** code (lower case) -> logo address, leaving out a site that only has the starting logo and is not a Choice site. */
-export function logoMap(sites: { code: string; logoUrl: string }[]): SiteLogos {
-  return new Map(sites.filter((s) => s.logoUrl && (s.logoUrl !== DEFAULT_LOGO || isChoice(s.code))).map((s) => [s.code.toLowerCase(), s.logoUrl]));
+export function logoMap(sites: { code: string; logoUrl: string; isDefault?: boolean }[]): SiteLogos {
+  const map: SiteLogos = new Map(sites.filter((s) => s.logoUrl && (s.logoUrl !== DEFAULT_LOGO || s.isDefault || isChoice(s.code))).map((s) => [s.code.toLowerCase(), s.logoUrl]));
+  const chosen = sites.find((s) => s.isDefault && s.logoUrl);
+  if (chosen) map.set(DEFAULT_KEY, chosen.logoUrl); // an order with no site shows the default site's logo
+  return map;
 }
+const DEFAULT_KEY = '__default';
 
 /** The logo to show for an order's site, or null (show the text mark). An order with no site is a Choice order. */
 export function logoFor(logos: SiteLogos, code: string | null | undefined): string | null {
-  return logos.get((code ?? 'cfs').toLowerCase()) ?? (isChoice(code) ? logos.get('cfs') ?? null : null);
+  if (!code) return logos.get(DEFAULT_KEY) ?? logos.get('cfs') ?? null;
+  return logos.get(code.toLowerCase()) ?? (isChoice(code) ? logos.get(DEFAULT_KEY) ?? logos.get('cfs') ?? null : null);
 }
 
 let cached: { at: number; map: SiteLogos } | null = null;

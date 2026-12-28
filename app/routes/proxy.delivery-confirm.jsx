@@ -7,7 +7,7 @@ import { answeredPage, confirmPage } from "../delivery/delivery-confirm-page";
 import { readMailConfig } from "../email/config.server";
 import { queueOrderEmails } from "../email/queue-order-emails.server";
 import { ensureSeeded } from "../email/seed/index.server";
-import { DEFAULT_SITE_CODE } from "../email/seed/sites";
+import { loadDefaultSite } from "../email/default-site.server";
 import { runEmailTick } from "../email/worker.server";
 import { authenticate } from "../shopify.server";
 
@@ -23,7 +23,7 @@ const NO_CACHE = { "Cache-Control": "no-store" };
 async function siteFor(shop) {
   try {
     await ensureSeeded(db, shop);
-    return (await db.emailSite.findUnique({ where: { shop_code: { shop, code: DEFAULT_SITE_CODE } } })) ?? FALLBACK_SITE;
+    return (await loadDefaultSite(db, shop)) ?? FALLBACK_SITE;
   } catch {
     return FALLBACK_SITE;
   }

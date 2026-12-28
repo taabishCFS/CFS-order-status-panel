@@ -5,7 +5,7 @@ import { enqueueEmails } from "./outbox.server";
 import { renderEmail } from "./render.server";
 import { planStatusEmails } from "./rules.server";
 import { ensureSeeded } from "./seed/index.server";
-import { DEFAULT_SITE_CODE } from "./seed/sites";
+import { loadDefaultSite, loadOrderSite } from "./default-site.server";
 
 // These go out from the deliveries address; everything else from customer service.
 const DELIVERY_KEYS = new Set(["delivery.prebooked", "delivery.rescheduled", "delivery.booking_confirmation", "delivery.fedex_booked", "delivery.new_date", "delivery.not_confirmed", "delivery.update", "delivery.date_chosen", "tracking"]);
@@ -46,8 +46,8 @@ export async function queueOrderEmails(db, { shop, orderId, request, actor, conf
   const [layout, orderLines, siteRow, defaultSite] = await Promise.all([
     db.emailTemplate.findUnique({ where: { shop_key: { shop, key: "layout" } } }),
     db.orderLine.findMany({ where: { shop, orderId } }),
-    db.emailSite.findUnique({ where: { shop_code: { shop, code: order.site ?? DEFAULT_SITE_CODE } } }),
-    db.emailSite.findUnique({ where: { shop_code: { shop, code: DEFAULT_SITE_CODE } } }),
+    loadOrderSite(db, shop, order.site),
+    loadDefaultSite(db, shop),
   ]);
   const site = siteRow ?? defaultSite;
   const extras = request.extras ?? {};

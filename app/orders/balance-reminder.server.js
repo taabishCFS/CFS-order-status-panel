@@ -5,7 +5,7 @@
 import { enqueueEmails } from "../email/outbox.server.js";
 import { wrapInLayout } from "../email/render.server.js";
 import { ensureSeeded } from "../email/seed/index.server.js";
-import { DEFAULT_SITE_CODE } from "../email/seed/sites.js";
+import { loadDefaultSite, loadOrderSite } from "../email/default-site.server.js";
 import { run } from "./service-issues.server.js";
 
 export const IN_STOCK = 4;
@@ -74,8 +74,8 @@ export async function queueBalanceReminder(db, { shop, orderId, graphql, config,
   if (!order.email?.trim()) return { ok: false, code: "no_customer_email" };
   await ensureSeeded(db, shop);
   const [siteRow, defaultSite, layout] = await Promise.all([
-    db.emailSite.findUnique({ where: { shop_code: { shop, code: order.site ?? DEFAULT_SITE_CODE } } }),
-    db.emailSite.findUnique({ where: { shop_code: { shop, code: DEFAULT_SITE_CODE } } }),
+    loadOrderSite(db, shop, order.site),
+    loadDefaultSite(db, shop),
     db.emailTemplate.findUnique({ where: { shop_key: { shop, key: "layout" } } }),
   ]);
   const site = siteRow ?? defaultSite;

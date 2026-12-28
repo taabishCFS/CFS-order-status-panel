@@ -1,7 +1,8 @@
 // Turns a Shopify GraphQL order into plain rows. Money is kept in minor units (pence) with its currency.
 import { readStatusState } from "./status-state.js";
 
-const SITES = ["CFS", "TFS", "FURN", "UD", "MM", "eBay"];
+// How the first sites are spelled, so an old tag such as site:ud still reads as UD. Any other `site:<code>` tag is taken as written: sites are added on Settings.
+const KNOWN_SPELLING = ["CFS", "TFS", "FURN", "UD", "MM", "eBay"];
 
 export const toMinor = (amount) => Math.round(Number(amount) * 100);
 
@@ -11,8 +12,8 @@ const money = (set) => ({ minor: toMinor(set?.shopMoney?.amount ?? 0), currency:
 export function siteOf({ sourceName, tags }) {
   for (const tag of tags ?? []) {
     const match = /^site:(.+)$/i.exec(tag.trim());
-    const site = match && SITES.find((s) => s.toLowerCase() === match[1].trim().toLowerCase());
-    if (site) return site;
+    const written = match ? match[1].trim().slice(0, 20) : "";
+    if (written) return KNOWN_SPELLING.find((s) => s.toLowerCase() === written.toLowerCase()) ?? written;
   }
   return /ebay/i.test(sourceName ?? "") ? "eBay" : null;
 }

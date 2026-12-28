@@ -1,16 +1,14 @@
 // The Trustpilot invitation address of each brand (EmailSite.trustpilotInviteEmail). Review Eligible sends the invitation to it.
 import { ensureSeeded } from "./seed/index.server";
-import { SITES } from "./seed/sites";
 
 const EMAIL = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
-const ORDER = new Map(SITES.map((s, i) => [s.code, i]));
 
 /** [{ code, name, address }] in the usual brand order; address is "" until it is set. */
 export async function listTrustpilotAddresses(db, shop) {
   await ensureSeeded(db, shop);
   const rows = await db.emailSite.findMany({ where: { shop }, select: { code: true, name: true, trustpilotInviteEmail: true } });
   return rows
-    .sort((a, b) => (ORDER.get(a.code) ?? 99) - (ORDER.get(b.code) ?? 99))
+    .sort((a, b) => a.name.localeCompare(b.name) || a.code.localeCompare(b.code))
     .map((r) => ({ code: r.code, name: r.name, address: r.trustpilotInviteEmail ?? "" }));
 }
 

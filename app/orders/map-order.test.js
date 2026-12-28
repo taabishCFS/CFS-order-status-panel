@@ -119,8 +119,10 @@ describe("siteOf", () => {
     expect(siteOf({ sourceName: "web", tags: ["vip"] })).toBeNull();
     expect(siteOf({ sourceName: null, tags: [] })).toBeNull();
   });
-  it("ignores a site tag that is not one of the six sites", () => {
-    expect(siteOf({ sourceName: "web", tags: ["site:XYZ"] })).toBeNull();
+  it("takes any site tag as written, so a site added on Settings works without a code change", () => {
+    expect(siteOf({ sourceName: "web", tags: ["site:XYZ"] })).toBe("XYZ");
+    expect(siteOf({ sourceName: "web", tags: ["site:ud"] })).toBe("UD");
+    expect(siteOf({ sourceName: "web", tags: [] })).toBeNull();
   });
 });
 

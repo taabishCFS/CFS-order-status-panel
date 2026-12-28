@@ -6,7 +6,7 @@ import { labelFor } from "../../extensions/cfs-order-status/src/statuses";
 import { enqueueEmails } from "./outbox.server";
 import { wrapInLayout } from "./render.server";
 import { ensureSeeded } from "./seed/index.server";
-import { DEFAULT_SITE_CODE } from "./seed/sites";
+import { loadDefaultSite, loadOrderSite } from "./default-site.server";
 
 const DELAYED_STATUS = 10;
 const HIDDEN = new Set([6, 7, 9, 14, 15, 32, 34, 50]); // items in these statuses are left out, as before
@@ -109,12 +109,12 @@ export async function expectedUpdate(db, { shop, orderId, request, actor, config
   await ensureSeeded(db, shop);
   const order = await db.order.findUnique({ where: { shop_orderId: { shop, orderId } } });
   if (!order) return { ok: false, code: "no_order" };
-  const code = order.site ?? DEFAULT_SITE_CODE;
+  const code = order.site ?? null;
   const [layout, lines, siteRow, defaultSite, sent] = await Promise.all([
     db.emailTemplate.findUnique({ where: { shop_key: { shop, key: "layout" } } }),
     db.orderLine.findMany({ where: { shop, orderId } }),
-    db.emailSite.findUnique({ where: { shop_code: { shop, code } } }),
-    db.emailSite.findUnique({ where: { shop_code: { shop, code: DEFAULT_SITE_CODE } } }),
+    loadOrderSite(db, shop, code),
+    loadDefaultSite(db, shop),
     db.emailOutbox.findMany({ where: { shop, orderId, templateKey: { in: Object.values(KEYS) }, kind: "customer" } }),
   ]);
   const site = siteRow ?? defaultSite;

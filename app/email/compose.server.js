@@ -5,7 +5,7 @@ import { lineData } from "./queue-order-emails.server";
 import { renderContent, wrapInLayout } from "./render.server";
 import { sanitizeEmailHtml, textOf } from "./sanitize";
 import { ensureSeeded } from "./seed/index.server";
-import { DEFAULT_SITE_CODE } from "./seed/sites";
+import { loadDefaultSite, loadOrderSite } from "./default-site.server";
 
 export const SUBJECT_MAX = 200;
 const KEY = /^[a-z0-9_.]{1,60}$/;
@@ -19,8 +19,8 @@ async function context(db, shop, orderId) {
   const [layout, lines, siteRow, defaultSite] = await Promise.all([
     db.emailTemplate.findUnique({ where: { shop_key: { shop, key: "layout" } } }),
     db.orderLine.findMany({ where: { shop, orderId } }),
-    db.emailSite.findUnique({ where: { shop_code: { shop, code: order.site ?? DEFAULT_SITE_CODE } } }),
-    db.emailSite.findUnique({ where: { shop_code: { shop, code: DEFAULT_SITE_CODE } } }),
+    loadOrderSite(db, shop, order.site),
+    loadDefaultSite(db, shop),
   ]);
   return { order, layout, lines, site: siteRow ?? defaultSite };
 }

@@ -42,7 +42,15 @@ describe("ensureSeeded", () => {
     db.sites.splice(0, 1);
     await ensureSeeded(db, SHOP);
     expect(db.templates.some((t) => t.key === "tracking")).toBe(true);
+    // A site staff removed stays removed: the starting sites are only put in for a shop that has none.
+    expect(db.sites).toHaveLength(5);
+  });
+
+  it("puts the starting sites back only when a shop has none", async () => {
+    db.sites.splice(0, db.sites.length);
+    await ensureSeeded(db, SHOP);
     expect(db.sites).toHaveLength(6);
+    expect(db.sites.find((s) => s.code === "CFS").isDefault).toBe(true);
   });
 
   it("never overwrites a template staff have edited", async () => {

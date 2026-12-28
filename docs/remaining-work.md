@@ -41,7 +41,7 @@ Legend: **DONE** = finished (with the guide version); **OPEN** = still to do. Ma
 | B18 | **DONE (v221)** Replacement order for orders of the other linked stores: made in the hub, original items Completed in our own records | Not tried live. If the original's history is over 20 entries, the archive write is blocked on a read-only store and shows as a warning |
 | B19 | **DONE (v221)** Photos required on replacement orders, supplier tickets and tickets about damage, a fault or a missing or wrong item | Migration 20261246090000. Photos are Shopify Files in the main store |
 | B16 | **PART DONE (v234)** Reply from the ticket and from the order page, with the team signature, and a ready-made replies list under Support settings. Still to do: the actual reply wording (you will send it, or managers can type it in Support settings) and the signature icons and badges (parked to the go-live list, section F item 9; the logo comes from Settings > Site details) | Needs the replies and the signature pictures from the admin head |
-| B12 | **PART DONE (v215)** Support mailbox connection by Gmail (read new mail, staff replies sent from Gmail read back). Still to build: replying from the app (B16) and importing unresolved old mail | Needs the Google setup in `docs/gmail-setup.md` (Workspace, Internal app) and the 3 Render values. Question 12 answered: four Workspace Gmail accounts |
+| B12 | **DONE (v215), import of old mail DROPPED (28 Dec, by choice)** Support mailbox connection by Gmail (read new mail, staff replies sent from Gmail read back). Old unresolved mail is not imported: only new mail becomes tickets | Replying from the app is B16 |
 | B20 | **DONE (v226-v227)** Service Issue pages in the old CFS look: Service Issue (Sameer), Service Issues, By Vendor, and the new Service Issue Report Images page | Tick boxes feed the CSV |
 | B21 | **DONE (v228-v232)** Top menu bar with drop-downs on every staff page; 85 duplicate navigation buttons removed | Menu classes renamed after a clash on the order page |
 | B22 | **DONE (v230)** Support: "Opened" history line (who opened a ticket, once a day each) | Gmail cannot say who read mail outside the app |
@@ -51,6 +51,8 @@ Legend: **DONE** = finished (with the guide version); **OPEN** = still to do. Ma
 | B26 | **DONE (v236-v237)** Orders list (By Order) uses the Orders by Brand table; Lines works for another store's orders | Not yet seen in a browser |
 | B27 | **DONE (already built, checked 28 Dec)** Export 1 is the Export button on Orders by Brand; its columns, cost (Shopify Cost per item) and totals match your order_export.csv sample | Check Cost per item is filled on the live products |
 | B28 | **DONE (v240)** Store orders only filter on the Orders list; Source column from Shopify's channel (Shop, Website, Phone/Admin) when there is no source tag | By still needs the taken-by tag or `read_users` (go-live item 5) |
+| B29 | **DONE (v241)** Add / remove sites and choose the default site on Settings > Site details (nothing about CFS is fixed in the code any more, except the starting seed for an empty shop) | Migration 20261248090000 |
+| B30 | OPEN **Hardcoding audit** (rule from 28 Dec: nothing the team may change is hardcoded). Found so far: the team name per mailbox and the signature text (phone, web, hours, disclaimer) in `app/support/reply.server.js`; the company address and details in `app/orders/documents.js` (COMPANY); the store-order payment names in `app/orders/list-rules.js`; the text marks for Choice, UDUK and THE FURNSHOP in `app/ui/brandRow.ts`; the legacy site spellings in `app/orders/map-order.js`; the Support departments' starting keywords | Needs a pass file by file: each becomes data with a Settings editor |
 
 ## C. Blocked on a staff answer or sample (from `questions-for-admin-head`)
 
@@ -73,7 +75,7 @@ Legend: **DONE** = finished (with the guide version); **OPEN** = still to do. Ma
 | # | Project | State |
 |---|---|---|
 | D1 | **DONE** Support tickets panel | Built (B10 to B16, B22 to B24). Open parts: B12 import of old mail, B16 reply wording and signature pictures |
-| D1b | OPEN Customer returns and refunds page on the live CFS store | Feasible: `docs/customer-returns-feasibility.md` |
+| D1b | OPEN (on the go-live list, section F item 10) Customer returns and refunds page on the live CFS store | Feasible: `docs/customer-returns-feasibility.md` |
 | D2 | **Shop, POS and Store orders** (Shop Orders, Pay by Card, Pay by Cash, Shop Delivery Booked, Store Price Update) | Needs the POS answers (questions 6 to 10). The Store Price Update report has nothing to read until the POS exists |
 | D3 | **Move CFS's order history from the old PHP app** | Not planned yet. Needed before CFS becomes the hub and the old app is switched off |
 | D4 | **Productising** as an order system for other businesses | Idea only. The new-store runbook is the first step |
@@ -93,6 +95,7 @@ V12 Approval Status, De-Allocated Stock List, Panther / Prebook / Kinetic orders
 7. Run every pending migration on the live database.
 8. Final security pass and `npm audit` again.
 9. Reply signature pictures: the social media icons and award badges as public links (upload to Shopify Files, copy the links), then fill `SIGNATURE_IMAGES` in `app/support/reply.server.js`. The CFS logo is set on Settings > Site details > CFS.
+10. Customer returns and refunds page on the live CFS store (D1b): customers sign in, see their orders and ask for a return or refund. Build it once the live CFS Shopify store exists; it needs the return rules (question 14). See `docs/customer-returns-feasibility.md`.
 
 ## G. Suggested order
 

@@ -1,6 +1,6 @@
 // Legacy site map from orderdetailadd_a.php ($siteMap). eBay orders send as Furntastic, as in the legacy script.
 // The legacy logo helper resolves to this one CFS logo for every site (its $CDN_URL is never set); staff can change it per site later.
-const LOGO = "https://www.choicefurnituresuperstore.co.uk/img/brand/Choice-Obsedian.png";
+export const LOGO = "https://www.choicefurnituresuperstore.co.uk/img/brand/Choice-Obsedian.png";
 
 const site = (code, name, domain, phone, fromName, deliveriesFromName) => ({
   code,

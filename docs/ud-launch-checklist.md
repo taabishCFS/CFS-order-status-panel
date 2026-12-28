@@ -45,6 +45,7 @@ Written 17 December 2026, updated 18 December 2026 (guide v194). The Urban Deco 
 | D4 | Trustpilot address for Urban Deco | You | Later: before the real go-live |
 | D5 | CFS logo in the reply signature: upload it on Settings > Site details > CFS (kept in Shopify Files of the dev store) | You | Open: do now, it shows in every reply sent from the app |
 | D6 | Reply signature pictures: social media icons and award badges as public links, then add them to `SIGNATURE_IMAGES` in `app/support/reply.server.js` | You (links), then me | Later: before the real go-live (question 15) |
+| D7 | Customer returns and refunds page on the live CFS store (D1b in `docs/remaining-work.md`) | Me, after the live CFS store exists | Later: before the real go-live. Needs the return rules (question 14) |
 
 ## E. Store setup in the app
 

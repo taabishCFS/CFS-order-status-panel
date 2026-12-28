@@ -2,7 +2,7 @@
 // team's signature (the "Customer Service Team" block the staff use in Gmail) under "Kind regards, <first name>". The sent message is kept on the ticket.
 // Safety, like every other email here: nothing is sent unless mail is on; in test mode only to the allow-list.
 import { esc } from "../orders/documents.js";
-import { DEFAULT_SITE_CODE } from "../email/seed/sites.js";
+import { loadDefaultSite } from "../email/default-site.server.js";
 import { decrypt, tokenCall } from "./gmail.server.js";
 
 const MAX_REPLY = 20000;
@@ -76,7 +76,7 @@ export async function sendReply(db, cfg, mailConfig, { shop, ticketId, text, act
   const mailbox = await db.supportMailbox.findFirst({ where: { shop, id: ticket.mailboxId } });
   const auth = mailbox ? await db.supportMailboxAuth.findFirst({ where: { mailboxId: mailbox.id } }) : null;
   if (!mailbox || !auth || mailbox.connection !== "gmail") return { ok: false, error: "not_connected" };
-  const site = await db.emailSite.findFirst({ where: { shop, code: DEFAULT_SITE_CODE } });
+  const site = await loadDefaultSite(db, shop);
   const sig = signature({ staffName: actor?.name, site, mailbox: mailbox.address });
   const raw = buildRaw({
     from: mailbox.address, fromName: mailbox.name || "Customer Service", to, subject: rePrefix(String(ticket.subject ?? "")),

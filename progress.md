@@ -868,3 +868,9 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **Questions answered (2026-12-28):** removed 15, 16, 20, 23; 22 now Revolut only; 21 reworded with a proposal; answers recorded; B27 Export 1 now buildable; C10 closed.
 
 - **Store orders + Source (2026-12-28, guide v240):** shopOrders filter, sourceLabel fallback; Export 1 verified against order_export.csv (already built); question 21 answered.
+
+- **B12 old-mail import dropped (2026-12-28):** user chose to skip it; only new mail becomes tickets. Docs only.
+
+- **D1b on go-live lists (2026-12-28):** remaining-work F10 and launch checklist D7. Docs only.
+
+- **Add/remove sites + default site (2026-12-28, guide v241):** EmailSite.isDefault (migration 20261248090000), default-site.server.js helper replaces DEFAULT_SITE_CODE at 12 call sites, siteOf takes any site tag, seed only for empty shop, Settings add/remove/make default; B30 hardcoding audit opened.
