@@ -32,7 +32,7 @@ describe("GET /api/orders/:id/configuration", () => {
     versions = vi.fn(async (_db, call) => { await call({ path: "/staff/x" }); return { lines: [] }; });
     configurator.mockResolvedValue({});
     await loader({ request: req, params: { id: "1" } });
-    expect(configurator).toHaveBeenCalledWith({ path: "/staff/x", shop: "s.myshopify.com" });
+    expect(configurator).toHaveBeenCalledWith({ path: "/staff/x", shop: "s.myshopify.com" }, { timeoutMs: 45_000 }); // waits out a cold start
   });
 
   it("rejects an id that is not a number without reading anything", async () => {

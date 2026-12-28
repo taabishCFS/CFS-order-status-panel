@@ -319,7 +319,7 @@ export default function OrderDetailPage({ id, store = null, storeName = null }) 
                     {!/\[cfg:\d+:v\d+\]/.test(l.title) && <EmailedPill emailed={bookings.some((b) => b.lineId === l.id && b.emailed)} />}
                   </div>
                 </s-table-cell>
-                <s-table-cell>{l.sku || 'Unavailable'}</s-table-cell>
+                <s-table-cell>{l.sku || (/\[cfg:\d+:v\d+\]/.test(l.title) ? '—' : 'Unavailable')}</s-table-cell>
                 <s-table-cell>{l.quantity}</s-table-cell>
                 <s-table-cell>{money(l.unit)}</s-table-cell>
                 <s-table-cell>{dmy(expectedOf(state, l.id))}</s-table-cell>

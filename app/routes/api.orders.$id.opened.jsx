@@ -1,5 +1,6 @@
 import { authenticateOrder } from "../orders/order-scope.server";
 import db from "../db.server";
+import { warmConfigurator } from "../configurator/warmup.server";
 import { recordOpen } from "../orders/order-open.server";
 import { authenticate } from "../shopify.server";
 import { staffFromSession } from "../staff/staff.server";
@@ -19,6 +20,7 @@ export const action = async ({ request, params }) => {
   const staff = staffFromSession(session);
   if (!staff) return json(cors, { error: "staff_not_verified" }, 403);
   if (!/^\d{1,20}$/.test(params.id ?? "")) return json(cors, { error: "bad_request" }, 400);
+  warmConfigurator(); // wake the configurator while the page is still loading
   try {
     const last = await recordOpen(db, { shop: session.shop, orderId: `gid://shopify/Order/${params.id}`, staff });
     return json(cors, { ok: true, last });
