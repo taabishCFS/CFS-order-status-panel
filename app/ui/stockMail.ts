@@ -3,13 +3,13 @@ import { callBackendResult } from './backend';
 
 export interface Mapping { code: string; onHand: string; status: string; nextDate: string }
 export interface MailboxInfo { id: string; address: string; host: string; active: boolean; lastPolledAt: string | null; lastError: string | null }
-export type FileState = 'ready' | 'converter' | 'unmatched' | 'used' | 'ignored';
+export type FileState = 'ready' | 'guess' | 'converter' | 'unmatched' | 'used' | 'ignored';
 export interface MailFile {
   id: string; supplierId: string | null; supplier: string | null; mailbox: string; fromAddr: string; subject: string; receivedAt: string; filename: string;
   kind: 'csv' | 'xlsx' | 'xls' | 'pdf'; size: number; status: string; note: string | null; usedAt: string | null; usedByName: string | null; state: FileState;
 }
 export interface MailSupplier { id: string; name: string; brandId: number | null; senders: string; contactEmail: string; subject: string; mapping: Mapping | null; special: boolean }
-export interface MailState { on: boolean; canStoreSecrets: boolean; mailboxes: MailboxInfo[]; files: MailFile[]; suppliers: MailSupplier[] }
+export interface MailState { on: boolean; words: string; canStoreSecrets: boolean; mailboxes: MailboxInfo[]; files: MailFile[]; suppliers: MailSupplier[] }
 export interface OpenedFile {
   file: { id: string; filename: string; supplierId: string | null; supplier: string | null; status: string };
   headers: string[]; sample: Record<string, string>[]; total: number; mapping: Mapping | null; source: 'saved' | 'auto' | 'chosen' | 'none';
@@ -30,7 +30,7 @@ export async function loadStockMail(fetchFn: typeof fetch = fetch): Promise<Resu
   try {
     const res = await callBackendResult('/api/stock-mail', undefined, fetchFn);
     const b = res.body as (Partial<MailState> & Body) | null;
-    return res.ok && Array.isArray(b?.files) ? { ok: true, data: { on: Boolean(b.on), canStoreSecrets: Boolean(b.canStoreSecrets), mailboxes: b.mailboxes ?? [], files: b.files, suppliers: b.suppliers ?? [] } } : { ok: false, message: explain(res.status, b) };
+    return res.ok && Array.isArray(b?.files) ? { ok: true, data: { on: Boolean(b.on), words: b.words ?? '', canStoreSecrets: Boolean(b.canStoreSecrets), mailboxes: b.mailboxes ?? [], files: b.files, suppliers: b.suppliers ?? [] } } : { ok: false, message: explain(res.status, b) };
   } catch (e) { return failure(e); }
 }
 
@@ -44,6 +44,7 @@ const post = async <T,>(payload: unknown, pick: (b: T) => boolean, fetchFn: type
 const done = (b: { ok?: boolean }) => b.ok === true;
 
 export const saveMailSwitch = (on: boolean, fetchFn: typeof fetch = fetch) => post<{ ok: boolean }>({ switch: { on } }, done, fetchFn);
+export const saveStockWords = (words: string, fetchFn: typeof fetch = fetch) => post<{ ok: boolean; words: string }>({ words }, done, fetchFn);
 export const addStockMailbox = (address: string, password: string, host: string, fetchFn: typeof fetch = fetch) => post<{ ok: boolean }>({ mailbox: { address, password, host } }, done, fetchFn);
 export const removeStockMailbox = (id: string, fetchFn: typeof fetch = fetch) => post<{ ok: boolean }>({ removeMailbox: id }, done, fetchFn);
 export const assignMailFile = (fileId: string, supplierId: string, fetchFn: typeof fetch = fetch) => post<{ ok: boolean; moved: number }>({ assign: { fileId, supplierId, addSender: true } }, done, fetchFn);
@@ -62,6 +63,6 @@ export const MAP_FIELDS: { key: keyof Mapping; label: string; hint: string }[] =
   { key: 'status', label: 'inOutStock', hint: 'In stock or out of stock. Leave empty to use the quantity.' },
   { key: 'nextDate', label: 'Next Available Date', hint: 'When more stock is due. Leave empty if the file has none.' },
 ];
-export const STATE_TEXT: Record<FileState, string> = { ready: 'Ready', converter: 'Needs converter', unmatched: 'Not recognised', used: 'Used', ignored: 'Ignored' };
+export const STATE_TEXT: Record<FileState, string> = { ready: 'Ready', guess: 'Check sender', converter: 'Needs converter', unmatched: 'Not recognised', used: 'Used', ignored: 'Ignored' };
 export const sameMapping = (a: Mapping | null, b: Mapping | null) => !!a && !!b && (Object.keys(a) as (keyof Mapping)[]).every((k) => (a[k] ?? '') === (b[k] ?? ''));
 export const bytesText = (n: number) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);

@@ -191,3 +191,54 @@ export function gmailAttachments(msg) {
   walk(msg.payload);
   return out;
 }
+
+// ---- recognising stock mail by its words (when the sender is not a known address) ----
+
+/** The words that mark a mail as a stock list when the team has not typed its own (editable on the Stock mail page). */
+export const DEFAULT_STOCK_WORDS = ["stock", "inventory", "availability"];
+
+/** A comma, semicolon or line separated list of words, lower case, no repeats. */
+export const parseWords = (text) => [...new Set(String(text ?? "").split(/[,;\n]+/).map((w) => w.trim().toLowerCase()).filter(Boolean))];
+export const wordsOrDefault = (text) => { const w = parseWords(text); return w.length ? w : DEFAULT_STOCK_WORDS; };
+
+const norm = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/** True when the subject or an attachment's file name has one of the stock words. */
+export function hasStockWords({ subject, filenames }, words) {
+  const hay = norm([subject, ...(filenames ?? [])].join(" "));
+  return words.some((w) => hay.includes(norm(w)));
+}
+
+// A supplier's name without what is in brackets, as words of 4 letters or more (no bare numbers).
+const tokensOf = (name) => norm(String(name ?? "").replace(/\([^)]*\)/g, " ")).split(" ").filter((t) => t.length >= 4 && !/^\d+$/.test(t));
+const startsWord = (hay, t) => new RegExp(`(^| )${t}`).test(hay);
+
+/**
+ * Which supplier a mail is about, from its words: the supplier's name (or one of its Shopify brand names) in the From header, the subject or a
+ * file name. Words that many suppliers share ("furniture") do not count. The longest match wins; a tie is ambiguous.
+ * `suppliers` carry { id, name, vendor }. Returns { supplier, why } | { none: true } | { ambiguous: [ids] }.
+ */
+export function guessSupplier({ from, subject, filenames }, suppliers) {
+  const freq = new Map();
+  for (const s of suppliers) for (const t of new Set(tokensOf(s.name))) freq.set(t, (freq.get(t) ?? 0) + 1);
+  const hay = norm([from, subject, ...(filenames ?? [])].join(" "));
+  const hits = [];
+  for (const s of suppliers) {
+    let best = null;
+    for (const nm of [s.name, ...String(s.vendor ?? "").split(";")]) {
+      const all = tokensOf(nm);
+      const toks = all.filter((t) => (freq.get(t) ?? 0) < 3);
+      if (toks.length) {
+        if (toks.every((t) => startsWord(hay, t)) && (!best || toks.join("").length > best.score)) best = { score: toks.join("").length, why: toks.join(" ") };
+      } else if (all.length && norm(nm.replace(/\([^)]*\)/g, " ")) && hay.includes(norm(nm.replace(/\([^)]*\)/g, " ")))) {
+        const why = norm(nm.replace(/\([^)]*\)/g, " "));
+        if (!best || why.length > best.score) best = { score: why.length, why };
+      }
+    }
+    if (best) hits.push({ s, ...best });
+  }
+  if (!hits.length) return { none: true };
+  hits.sort((a, b) => b.score - a.score);
+  if (hits.length > 1 && hits[0].score === hits[1].score) return { ambiguous: hits.filter((h) => h.score === hits[0].score).map((h) => h.s.id) };
+  return { supplier: hits[0].s, why: hits[0].why };
+}

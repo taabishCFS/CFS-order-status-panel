@@ -5,7 +5,7 @@ import { useStaff } from './useStaff';
 import { previewStockFile, startStockFile } from './stockUpdate';
 import {
   MAP_FIELDS, STATE_TEXT, addStockMailbox, assignMailFile, bytesText, fetchEarlierMail, ignoreMailFile, loadOldMappings, loadStockMail, openMailFile, readMailboxesNow, removeStockMailbox, sameMapping,
-  saveMailRules, saveMailSwitch,
+  saveMailRules, saveMailSwitch, saveStockWords,
 } from './stockMail';
 
 const input = { font: 'inherit', padding: '4px 6px', border: '1px solid #c9d1d9', borderRadius: 4, maxWidth: '100%' };
@@ -20,8 +20,8 @@ const STYLE = `
 .sx-map select { font: inherit; font-size: 13px; padding: 5px 7px; border: 1px solid #c9d1d9; border-radius: 4px; }
 .sx-file td { white-space: nowrap; }
 `;
-const STATE_COLOUR = { ready: '#27ae60', converter: '#c25e00', unmatched: '#c4123f', used: '#8a8f98', ignored: '#8a8f98' };
-const FILTERS = { open: 'Waiting', unmatched: 'Not recognised', done: 'Used and ignored', all: 'All' };
+const STATE_COLOUR = { ready: '#27ae60', guess: '#c25e00', converter: '#c25e00', unmatched: '#c4123f', used: '#8a8f98', ignored: '#8a8f98' };
+const FILTERS = { open: 'Waiting', unmatched: 'Not recognised or to check', done: 'Used and ignored', all: 'All' };
 const BLANK_MAP = { code: '', onHand: '', status: '', nextDate: '' };
 const fmt = (iso) => (iso ? new Date(iso).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }) : '');
 const SOURCE_TEXT = { saved: 'the mapping saved for this supplier', auto: 'a guess from the headings (not saved yet)', chosen: 'the columns chosen below (not saved yet)', none: 'no mapping yet' };
@@ -35,6 +35,7 @@ export default function StockMailPage() {
   const [on, setOn] = useState(false);
   const [filter, setFilter] = useState('open');
   const [days, setDays] = useState('30');
+  const [words, setWords] = useState('');
   const [box, setBox] = useState({ address: '', password: '', host: 'imap.gmail.com' });
   const [pick, setPick] = useState({}); // file id -> supplier id chosen for a file that was not recognised
   const [opened, setOpened] = useState(null); // the file being checked
@@ -47,7 +48,7 @@ export default function StockMailPage() {
 
   const reload = async () => {
     const r = await loadStockMail();
-    if (r.ok) { setData(r.data); setOn(r.data.on); } else setError(r.message);
+    if (r.ok) { setData(r.data); setOn(r.data.on); setWords(r.data.words); } else setError(r.message);
     return r;
   };
   useEffect(() => { reload(); }, []);
@@ -55,11 +56,11 @@ export default function StockMailPage() {
   const files = useMemo(() => {
     const all = data?.files ?? [];
     if (filter === 'all') return all;
-    if (filter === 'unmatched') return all.filter((f) => f.state === 'unmatched');
+    if (filter === 'unmatched') return all.filter((f) => f.state === 'unmatched' || f.state === 'guess');
     if (filter === 'done') return all.filter((f) => f.state === 'used' || f.state === 'ignored');
-    return all.filter((f) => f.state === 'ready' || f.state === 'converter' || f.state === 'unmatched');
+    return all.filter((f) => f.state === 'ready' || f.state === 'guess' || f.state === 'converter' || f.state === 'unmatched');
   }, [data, filter]);
-  const unmatchedCount = (data?.files ?? []).filter((f) => f.state === 'unmatched').length;
+  const unmatchedCount = (data?.files ?? []).filter((f) => f.state === 'unmatched' || f.state === 'guess').length;
 
   const fail = (res) => setNotice({ tone: 'critical', text: res.message });
 
@@ -102,6 +103,15 @@ export default function StockMailPage() {
     await reload();
   }
 
+  async function saveWords() {
+    setBusy('words');
+    const res = await saveStockWords(words);
+    setBusy(null);
+    if (!res.ok) { fail(res); return; }
+    setNotice({ tone: 'success', text: 'Saved the stock words.' });
+    await reload();
+  }
+
   async function fetchEarlier() {
     setBusy('earlier');
     const res = await fetchEarlierMail(Number(days));
@@ -115,7 +125,7 @@ export default function StockMailPage() {
 
   async function assign(f) {
     setBusy(`assign:${f.id}`);
-    const res = await assignMailFile(f.id, pick[f.id]);
+    const res = await assignMailFile(f.id, pick[f.id] ?? f.supplierId);
     setBusy(null);
     if (!res.ok) { fail(res); return; }
     setNotice({ tone: 'success', text: res.data.moved > 1 ? `Assigned. ${res.data.moved} files from ${f.fromAddr} moved, and mail from it is recognised from now on.` : 'Assigned. Mail from this sender is recognised from now on.' });
@@ -234,6 +244,13 @@ export default function StockMailPage() {
                 <select style={input} value={days} onChange={(e) => setDays(e.target.value)}>{['7', '14', '30', '60', '90'].map((d) => <option key={d} value={d}>{d} days</option>)}</select>
                 <LegacyButton tone="grey" disabled={!can || !data.on || busy !== null || undefined} loading={busy === 'earlier' || undefined} onClick={fetchEarlier}>Fetch earlier stock mail</LegacyButton>
               </div>
+              <div className="sx-tools">
+                <label>Words that mark a mail as a stock list (subject or file name), separated by commas
+                  <input style={{ ...input, width: 360 }} value={words} disabled={!can} onChange={(e) => setWords(e.target.value)} />
+                </label>
+                <LegacyButton tone="navy" disabled={!can || words === data.words || busy !== null || undefined} loading={busy === 'words' || undefined} onClick={saveWords}>Save words</LegacyButton>
+              </div>
+              <p className="sx-note">A mail from an unknown sender with one of these words, and a supplier's name in the subject, file name or sender, is kept as <b>Check sender</b>. It still becomes a ticket until you confirm the supplier; confirming remembers the sender.</p>
               <div><b>Stock mailboxes</b> (read with an app password)</div>
               {data.mailboxes.length === 0 && <s-text color="subdued">None yet. Mail from suppliers that reaches the connected support mailboxes is kept here as well.</s-text>}
               {data.mailboxes.map((m) => (
@@ -284,16 +301,16 @@ export default function StockMailPage() {
                         <div className="sx-row">
                           {f.state === 'ready' && <LegacyButton tone="navy" disabled={busy !== null || undefined} loading={busy === `open:${f.id}` || undefined} onClick={() => open(f)}>Check and use</LegacyButton>}
                           {f.state === 'converter' && <span style={{ color: '#c25e00' }}>{f.kind === 'pdf' ? 'PDF: needs the brand\'s own converter' : f.kind === 'xls' ? 'Old .xls: save as .xlsx or CSV' : 'This brand needs its own converter'}</span>}
-                          {f.state === 'unmatched' && (
+                          {(f.state === 'unmatched' || f.state === 'guess') && (
                             <>
-                              <select style={{ ...input, width: 190 }} value={pick[f.id] ?? ''} onChange={(e) => setPick({ ...pick, [f.id]: e.target.value })}>
+                              <select style={{ ...input, width: 190 }} value={pick[f.id] ?? f.supplierId ?? ''} onChange={(e) => setPick({ ...pick, [f.id]: e.target.value })}>
                                 <option value="">Whose list is this?</option>
                                 {data.suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                               </select>
-                              <LegacyButton tone="navy" disabled={!can || !pick[f.id] || busy !== null || undefined} loading={busy === `assign:${f.id}` || undefined} onClick={() => assign(f)}>Assign</LegacyButton>
+                              <LegacyButton tone="navy" disabled={!can || !(pick[f.id] ?? f.supplierId) || busy !== null || undefined} loading={busy === `assign:${f.id}` || undefined} onClick={() => assign(f)}>{f.state === 'guess' ? 'Confirm' : 'Assign'}</LegacyButton>
                             </>
                           )}
-                          {(f.state === 'ready' || f.state === 'unmatched' || f.state === 'converter') && <LegacyButton tone="grey" disabled={!can || busy !== null || undefined} loading={busy === `ignore:${f.id}` || undefined} onClick={() => ignore(f)}>Ignore</LegacyButton>}
+                          {(f.state === 'ready' || f.state === 'guess' || f.state === 'unmatched' || f.state === 'converter') && <LegacyButton tone="grey" disabled={!can || busy !== null || undefined} loading={busy === `ignore:${f.id}` || undefined} onClick={() => ignore(f)}>Ignore</LegacyButton>}
                         </div>
                         {f.note && <div style={{ color: '#c25e00', fontSize: 12 }}>{f.note}</div>}
                       </td>

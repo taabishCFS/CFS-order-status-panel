@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addressOf, autoDetect, autoDetectConfident, cleanMapping, decodeText, fileKind, fromOldMapping, gmailAttachments, headerOf, matchSupplier, parseCsv, rowsFromTable,
-  senderMatches, sendersOf, tableFromCells,
+  senderMatches, sendersOf, tableFromCells, DEFAULT_STOCK_WORDS, guessSupplier, hasStockWords, parseWords, wordsOrDefault,
 } from "./stock-mail-rules.js";
 
 describe("column auto-detect (the old tool's hints)", () => {
@@ -106,5 +106,33 @@ describe("files", () => {
     expect(out[0]).toEqual({ filename: "s.csv", attachmentId: "A1" });
     expect(out[1].data.toString()).toBe("a,b");
     expect(headerOf(msg, "subject")).toBe("Stock");
+  });
+});
+
+describe("recognising stock mail by its words", () => {
+  const sup = (id, name, vendor = "") => ({ id, name, vendor });
+  const list = [sup("l", "Limelight Beds", "Limelight"), sup("jb", "Julian Bowen Furniture"), sup("b", "Baumhaus Furniture (Broadway)"), sup("a", "Actona Company"), sup("f1", "Other Furniture"), sup("f2", "Third Furniture"), sup("ft", "Furniture To Go")];
+  it("reads the word list", () => {
+    expect(parseWords("Stock, inventory;  STOCK\nstock list")).toEqual(["stock", "inventory", "stock list"]);
+    expect(wordsOrDefault("")).toEqual(DEFAULT_STOCK_WORDS);
+    expect(wordsOrDefault(" a , b ")).toEqual(["a", "b"]);
+  });
+  it("sees a stock word in the subject or a file name", () => {
+    const w = ["stock", "inventory"];
+    expect(hasStockWords({ subject: "Weekly STOCK update", filenames: [] }, w)).toBe(true);
+    expect(hasStockWords({ subject: "Hello", filenames: ["Inventory_2027.xlsx"] }, w)).toBe(true);
+    expect(hasStockWords({ subject: "Invoice 12", filenames: ["invoice.pdf"] }, w)).toBe(false);
+  });
+  it("finds the supplier by its name in the subject, file name or sender, ignoring words many suppliers share", () => {
+    expect(guessSupplier({ from: "Jo <jo@x.com>", subject: "Limelight stock", filenames: [] }, list).supplier.id).toBe("l");
+    expect(guessSupplier({ from: "a@limelightbeds.co.uk", subject: "stock", filenames: [] }, list).supplier.id).toBe("l"); // from the domain
+    expect(guessSupplier({ from: "a@x.com", subject: "Stock", filenames: ["Julian Bowen inventory.csv"] }, list).supplier.id).toBe("jb");
+    expect(guessSupplier({ from: "a@x.com", subject: "Baumhaus inventory", filenames: [] }, list).supplier.id).toBe("b"); // the bracket is not needed
+    expect(guessSupplier({ from: "a@x.com", subject: "Furniture stock list", filenames: [] }, list)).toEqual({ none: true }); // only a shared word
+    expect(guessSupplier({ from: "a@x.com", subject: "Stock from Furniture To Go", filenames: [] }, list).supplier.id).toBe("ft"); // a name of only shared words: the whole name must appear
+  });
+  it("uses the Shopify brand name too, and calls a tie ambiguous", () => {
+    expect(guessSupplier({ from: "a@x.com", subject: "Acme stock", filenames: [] }, [sup("x", "Xyz Ltd", "Acme; Acme Home")]).supplier.id).toBe("x");
+    expect(guessSupplier({ from: "a@x.com", subject: "Zenith stock", filenames: [] }, [sup("p", "Zenith One"), sup("q", "Zenith Two")]).ambiguous).toEqual(["p", "q"]);
   });
 });

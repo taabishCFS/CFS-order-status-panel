@@ -51,9 +51,21 @@ function gmail(messages, seen = []) {
 describe("fetching earlier stock mail", () => {
   it("refuses while stock mail is off, and when no supplier has a sender", async () => {
     expect((await backfillStockMail(fakeDb({ on: false }), CFG, SHOP, { fetchFn: gmail([]) })).error).toBe("switched_off");
+  });
+  it("also searches by the stock words, and keeps a mail only guessed from a supplier's name as a guess", async () => {
     const db = fakeDb();
-    db.supplierMaster.rows.splice(0, 2);
-    expect((await backfillStockMail(db, CFG, SHOP, { fetchFn: gmail([]) })).error).toBe("no_senders");
+    db.supplierMaster.rows.splice(0, 3, { id: "lime", shop: SHOP, active: true, name: "Limelight Beds", vendor: "Limelight", supplierEmail: null });
+    const seen = [];
+    const guess = msg("g1", "Jo <jo@some-other-domain.com>", "Limelight stock 5 Jan.csv");
+    guess.payload.headers[1].value = "Limelight inventory";
+    const unrelated = msg("g2", "a@b.com", "stock.csv");
+    unrelated.payload.headers[1].value = "Our stock";
+    const out = await backfillStockMail(db, CFG, SHOP, { fetchFn: gmail([guess, unrelated], seen), now: NOW });
+    expect(out.mailboxes[0]).toMatchObject({ found: 2, stored: 1 });
+    expect(db.stockMailFile.rows[0]).toMatchObject({ filename: "Limelight stock 5 Jan.csv", supplierId: "lime", status: "guess" });
+    const search = decodeURIComponent(seen.find((u) => u.includes("/messages?")).replace(/\+/g, " "));
+    expect(search).toContain("subject:stock OR filename:stock OR subject:inventory");
+    expect(search).not.toContain("from:(");
   });
   it("searches the connected mailboxes for the suppliers' senders and keeps their lists once", async () => {
     const db = fakeDb();

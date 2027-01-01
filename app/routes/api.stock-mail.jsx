@@ -1,7 +1,7 @@
 import db from "../db.server";
 import { pollStockMail } from "../stock/stock-imap.server";
 import { backfillStockMail, gmailConfig } from "../support/gmail.server";
-import { addMailbox, assignFile, ignoreFile, listInbox, loadMailSettings, loadOldToolMappings, openFile, removeMailbox, saveMailSwitch, saveSupplierMailRules } from "../stock/stock-mail.server";
+import { addMailbox, assignFile, ignoreFile, listInbox, loadMailSettings, loadOldToolMappings, openFile, removeMailbox, saveMailSwitch, saveMailWords, saveSupplierMailRules } from "../stock/stock-mail.server";
 import { permShop } from "../staff/home-shop";
 import { authenticate } from "../shopify.server";
 import { refusal } from "../staff/permissions.server";
@@ -16,7 +16,7 @@ export const loader = async ({ request }) => {
   return json(cors, { ...settings, ...inbox });
 };
 
-// POST { switch: { on } } | { mailbox: { address, password, host } } | { removeMailbox: id } | { assign: { fileId, supplierId, addSender } } | { ignore: fileId }
+// POST { switch: { on } } | { words: "stock, inventory" } | { mailbox: { address, password, host } } | { removeMailbox: id } | { assign: { fileId, supplierId, addSender } } | { ignore: fileId }
 //    | { rules: { supplierId, senders, subject, special, mapping } } | { loadOld: true } | { open: { fileId, mapping } } | { poll: true } | { backfill: { days } }.
 // Verified staff with the "stock" permission only.
 export const action = async ({ request }) => {
@@ -30,6 +30,7 @@ export const action = async ({ request }) => {
   const shop = session.shop;
   const reply = (done) => (done.ok ? json(cors, done) : json(cors, { error: done.error, message: done.message }, done.error === "not_found" ? 404 : 400));
   if (body?.switch) return reply(await saveMailSwitch(db, shop, body.switch.on, staff));
+  if (body && "words" in body) return reply(await saveMailWords(db, shop, body.words, staff));
   if (body?.mailbox) return reply(await addMailbox(db, shop, body.mailbox));
   if (body?.removeMailbox) return reply(await removeMailbox(db, shop, body.removeMailbox));
   if (body?.assign) return reply(await assignFile(db, shop, body.assign.fileId, body.assign.supplierId, { addSender: body.assign.addSender !== false }));

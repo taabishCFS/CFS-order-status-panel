@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { pollStockMail } from "./stock-imap.server.js";
 import {
   addMailbox, assignFile, claimGmailMessage, fileMail, fileRows, ignoreFile, listInbox, loadMailSettings, loadOldToolMappings, mailboxPassword, markUsed, openFile, purgeOld,
-  removeMailbox, saveMailSwitch, saveSupplierMailRules, stockMailContext,
+  removeMailbox, saveMailSwitch, saveMailWords, saveSupplierMailRules, stockMailContext,
 } from "./stock-mail.server.js";
 
 const SHOP = "hub.myshopify.com";
@@ -267,5 +267,50 @@ describe("reading the IMAP mailboxes", () => {
     const out = await pollStockMail(db, SHOP, { env: ENV, now: NOW, fetcher: async () => { const e = new Error("Command failed"); e.responseText = "Invalid credentials (Failure)"; throw e; } });
     expect(out.mailboxes[0]).toEqual({ address: "ffosdata@gmail.com", error: "Invalid credentials (Failure)" });
     expect(db.stockMailbox.rows[0].lastError).toBe("Invalid credentials (Failure)");
+  });
+});
+
+describe("stock mail recognised by words", () => {
+  const named = () => fakeDb({ suppliers: [supplier({ id: "lime", name: "Limelight Beds", vendor: "Limelight", legacyBrandId: 28 }), supplier({ id: "jb", name: "Julian Bowen Furniture", legacyBrandId: 29 })] });
+  const unknownSender = (o = {}) => mail({ from: "Jo <jo@somewhere.com>", subject: "Limelight stock 5 Jan", ...o });
+  it("in a support mailbox keeps a guess but leaves the mail to become a ticket", async () => {
+    const db = named();
+    const ctx = await stockMailContext(db, SHOP);
+    const done = await fileMail(db, SHOP, unknownSender(), ctx, { mailbox: "support" });
+    expect(done).toEqual({ handled: false, stored: 1, duplicate: 0 });
+    expect(db.stockMailFile.rows[0]).toMatchObject({ supplierId: "lime", status: "guess", note: expect.stringMatching(/Guessed from "limelight"/) });
+    const none = await fileMail(db, SHOP, unknownSender({ messageId: "<m2>", subject: "Hello there" }), ctx, { mailbox: "support" });
+    expect(none).toEqual({ handled: false, stored: 0, duplicate: 0 }); // a supplier name without a stock word is just mail
+    const noName = await fileMail(db, SHOP, unknownSender({ messageId: "<m3>", subject: "Stock list" }), ctx, { mailbox: "support" });
+    expect(noName.stored).toBe(0);
+    expect(db.stockMailFile.rows).toHaveLength(1);
+  });
+  it("in a stock-only mailbox takes the mail either way", async () => {
+    const db = named();
+    const ctx = await stockMailContext(db, SHOP);
+    expect(await fileMail(db, SHOP, unknownSender(), ctx, { mailbox: "ffos", claimUnmatched: true })).toMatchObject({ handled: true, stored: 1 });
+    expect((await listInbox(db, SHOP)).files[0]).toMatchObject({ state: "guess", supplier: "Limelight Beds" });
+  });
+  it("confirming a guess makes the sender known from then on", async () => {
+    const db = named();
+    const ctx = await stockMailContext(db, SHOP);
+    await fileMail(db, SHOP, unknownSender(), ctx, { mailbox: "support" });
+    const id = db.stockMailFile.rows[0].id;
+    expect(await assignFile(db, SHOP, id, "lime")).toEqual({ ok: true, moved: 1 });
+    expect(db.stockMailFile.rows[0]).toMatchObject({ status: "new", note: null });
+    expect(db.supplierMaster.rows.find((s) => s.id === "lime").stockSenders).toBe("jo@somewhere.com");
+    const again = await fileMail(db, SHOP, unknownSender({ messageId: "<m9>", subject: "Weekly list" }), await stockMailContext(db, SHOP), { mailbox: "support" });
+    expect(again).toMatchObject({ handled: true, stored: 1 });
+    expect(db.stockMailFile.rows[1].status).toBe("new");
+  });
+  it("uses the words the team saved", async () => {
+    const db = named();
+    expect(await saveMailWords(db, SHOP, " Lagerbestand, Stock Levels ", { name: "Sam" })).toEqual({ ok: true, words: "lagerbestand, stock levels" });
+    const ctx = await stockMailContext(db, SHOP);
+    expect(ctx.words).toEqual(["lagerbestand", "stock levels"]);
+    expect((await fileMail(db, SHOP, unknownSender({ subject: "Limelight stock" }), ctx, { mailbox: "s" })).stored).toBe(0); // "stock" alone is no longer a word
+    expect((await fileMail(db, SHOP, unknownSender({ messageId: "<m2>", subject: "Limelight Lagerbestand" }), ctx, { mailbox: "s" })).stored).toBe(1);
+    expect((await saveMailWords(db, SHOP, "", { name: "Sam" })).words).toBe("stock, inventory, availability");
+    expect((await loadMailSettings(db, SHOP, ENV)).words).toBe("stock, inventory, availability");
   });
 });

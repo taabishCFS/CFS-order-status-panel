@@ -152,7 +152,6 @@ export async function backfillStockMail(db, cfg, shop, { days = 30, fetchFn = fe
   const ctx = await stockMailContext(db, shop);
   if (!ctx) return { ok: false, error: "switched_off", message: "Stock mail is off. Switch it on and save first." };
   const terms = [...new Set(ctx.suppliers.flatMap((s) => senderTerms(sendersOf(s))))];
-  if (!terms.length) return { ok: false, error: "no_senders", message: "No supplier has a sender address yet. Fill in the Supplier Email ID on the Supplier master page or type senders under Supplier mail rules." };
   const since = Math.floor((now.getTime() - Math.min(Math.max(Number(days) || 30, 1), 120) * 86400000) / 1000);
   const boxes = await db.supportMailbox.findMany({ where: { shop, connection: "gmail", active: true } });
   const mailboxes = [];
@@ -164,8 +163,14 @@ export async function backfillStockMail(db, cfg, shop, { days = 30, fetchFn = fe
       if (!token.ok) { mailboxes.push({ address: box.address, error: token.message ?? token.error }); continue; }
       const access = token.body.access_token;
       const ids = new Set();
-      for (let i = 0; i < terms.length && ids.size < BACKFILL_MAX; i += TERM_CHUNK) {
-        const q = `from:(${terms.slice(i, i + TERM_CHUNK).join(" OR ")}) has:attachment after:${since} -in:trash -in:spam`;
+      // First the known suppliers' senders, then mail with a stock word in its subject or file name (whoever sends it).
+      const queries = [];
+      for (let i = 0; i < terms.length; i += TERM_CHUNK) queries.push(`from:(${terms.slice(i, i + TERM_CHUNK).join(" OR ")}) has:attachment after:${since} -in:trash -in:spam`);
+      const word = (w) => { const t = String(w).replace(/["()]/g, " ").trim(); return t.includes(" ") ? `"${t}"` : t; };
+      const wordTerms = ctx.words.flatMap((w) => [`subject:${word(w)}`, `filename:${word(w)}`]);
+      if (wordTerms.length) queries.push(`has:attachment (filename:csv OR filename:xlsx OR filename:xls OR filename:pdf) (${wordTerms.join(" OR ")}) after:${since} -in:trash -in:spam`);
+      for (const q of queries) {
+        if (ids.size >= BACKFILL_MAX) break;
         let page = null;
         for (let p = 0; p < MAX_PAGES && ids.size < BACKFILL_MAX; p += 1) {
           const list = await api(access, `messages?${new URLSearchParams({ q, maxResults: "100", ...(page ? { pageToken: page } : {}) })}`, fetchFn);

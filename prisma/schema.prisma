@@ -537,6 +537,8 @@ model ShopSetting {
   stockTargetShops Json?
   // Stock lists that arrive by email (Stock mail page). Off until the team switches it on; only mail that arrives after that is read.
   stockMailOn Boolean @default(false)
+  // Words (comma separated) that mark a mail as a stock list when its sender is not a known supplier address. Empty: stock, inventory, availability.
+  stockMailWords String?
   updatedById   String?
   updatedByName String?
   updatedAt     DateTime @updatedAt

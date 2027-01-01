@@ -4,20 +4,37 @@
 import { decrypt, encrypt } from "../support/crypto.server.js";
 import oldTool from "./old-tool-mappings.json";
 import { readAttachment } from "./stock-mail-files.server.js";
-import { addressOf, autoDetectConfident, cleanMapping, fileKind, gmailAttachments, headerOf, matchSupplier, rowsFromTable, senderMatches, sendersOf } from "./stock-mail-rules.js";
+import { addressOf, autoDetectConfident, cleanMapping, DEFAULT_STOCK_WORDS, fileKind, gmailAttachments, guessSupplier, hasStockWords, headerOf, matchSupplier, parseWords, rowsFromTable, senderMatches, sendersOf, wordsOrDefault } from "./stock-mail-rules.js";
 
 export const MAX_ATTACHMENT = 8 * 1024 * 1024;
 const KEEP_DAYS = 90;
 const LIST_MAX = 300;
 
 const keyOf = (env = process.env) => (/^[0-9a-f]{64}$/i.test(String(env.MAIL_TOKEN_KEY ?? "")) ? String(env.MAIL_TOKEN_KEY) : null);
-const SUPPLIER_FIELDS = { id: true, name: true, legacyBrandId: true, stockSenders: true, supplierEmail: true, stockSubject: true, stockMapping: true, stockSpecial: true, stockSource: true };
+const SUPPLIER_FIELDS = { id: true, name: true, vendor: true, legacyBrandId: true, stockSenders: true, supplierEmail: true, stockSubject: true, stockMapping: true, stockSpecial: true, stockSource: true };
 
 /** The shop's switch and active suppliers, or null when stock mail is off (nothing is read or kept). */
 export async function stockMailContext(db, shop) {
-  const row = await db.shopSetting.findFirst({ where: { shop }, select: { stockMailOn: true } });
+  const row = await db.shopSetting.findFirst({ where: { shop }, select: { stockMailOn: true, stockMailWords: true } });
   if (!row?.stockMailOn) return null;
-  return { suppliers: await db.supplierMaster.findMany({ where: { shop, active: true }, select: SUPPLIER_FIELDS }) };
+  return { words: wordsOrDefault(row.stockMailWords), suppliers: await db.supplierMaster.findMany({ where: { shop, active: true }, select: SUPPLIER_FIELDS }) };
+}
+
+/**
+ * What to do with one email: the supplier (by sender, else guessed from the words), whether the supplier is only a guess, and whether the mail
+ * is a stock list that must not become a ticket. A guess needs a stock word in the subject or a file name (or a stock-only mailbox), and is
+ * kept for a person to confirm; it does not take the mail away from the tickets.
+ */
+export function decide({ from, subject, filenames }, ctx, claimUnmatched) {
+  const bySender = matchSupplier({ from, subject }, ctx.suppliers);
+  if (bySender.supplier) return { supplier: bySender.supplier, guessed: false, keep: true, handled: true, note: null };
+  const words = hasStockWords({ subject, filenames }, ctx.words ?? DEFAULT_STOCK_WORDS);
+  if (words || claimUnmatched) {
+    const g = guessSupplier({ from, subject, filenames }, ctx.suppliers);
+    if (g.supplier) return { supplier: g.supplier, guessed: true, keep: true, handled: claimUnmatched, note: `Guessed from "${g.why}" in the mail, not from a known sender. Check it, then press Confirm.` };
+    if (claimUnmatched) return { supplier: null, guessed: false, keep: true, handled: true, note: bySender.ambiguous || g.ambiguous ? "More than one brand fits this mail: choose the brand." : null };
+  }
+  return { supplier: null, guessed: false, keep: false, handled: false, note: null };
 }
 
 /**
@@ -28,8 +45,8 @@ export async function stockMailContext(db, shop) {
 export async function fileMail(db, shop, msg, ctx, { mailbox, claimUnmatched = false, now = new Date() } = {}) {
   const wanted = (msg.attachments ?? []).map((a) => ({ ...a, kind: fileKind(a.filename) })).filter((a) => a.kind && a.content?.length && a.content.length <= MAX_ATTACHMENT);
   if (!wanted.length) return { handled: false, stored: 0, duplicate: 0 };
-  const found = matchSupplier({ from: msg.from, subject: msg.subject }, ctx.suppliers);
-  if (!found.supplier && !claimUnmatched) return { handled: false, stored: 0, duplicate: 0 };
+  const found = decide({ from: msg.from, subject: msg.subject, filenames: wanted.map((a) => a.filename) }, ctx, claimUnmatched);
+  if (!found.keep) return { handled: false, stored: 0, duplicate: 0 };
   let stored = 0;
   let duplicate = 0;
   for (const a of wanted) {
@@ -39,12 +56,12 @@ export async function fileMail(db, shop, msg, ctx, { mailbox, claimUnmatched = f
       data: {
         shop, supplierId: found.supplier?.id ?? null, mailbox, messageId: msg.messageId, fromAddr: addressOf(msg.from), subject: String(msg.subject ?? "").slice(0, 300),
         receivedAt: msg.receivedAt ?? now, filename: a.filename.slice(0, 200), kind: a.kind, size: a.content.length, content: a.content,
-        status: found.supplier ? "new" : "unmatched", note: found.ambiguous ? "More than one brand uses this sender: choose the brand." : null,
+        status: found.guessed ? "guess" : found.supplier ? "new" : "unmatched", note: found.note,
       },
     });
     stored += 1;
   }
-  return { handled: true, stored, duplicate };
+  return { handled: found.handled, stored, duplicate };
 }
 
 /** A Gmail API message: kept here when it is a known supplier's stock list. `fetchAttachment(attachmentId)` gives the bytes (only called then). */
@@ -53,7 +70,7 @@ export async function claimGmailMessage(db, shop, msg, ctx, fetchAttachment, opt
   if (!parts.length) return { handled: false };
   const from = headerOf(msg, "From");
   const subject = headerOf(msg, "Subject");
-  if (!matchSupplier({ from, subject }, ctx.suppliers).supplier) return { handled: false };
+  if (!decide({ from, subject, filenames: parts.map((p) => p.filename) }, ctx, false).keep) return { handled: false };
   const attachments = [];
   for (const p of parts) attachments.push({ filename: p.filename, content: p.data ?? (await fetchAttachment(p.attachmentId)) });
   return fileMail(db, shop, { messageId: msg.id, from, subject, receivedAt: new Date(Number(msg.internalDate) || Date.now()), attachments }, ctx, { mailbox: opts.mailbox ?? "gmail", now: opts.now });
@@ -63,11 +80,12 @@ export async function claimGmailMessage(db, shop, msg, ctx, fetchAttachment, opt
 
 export async function loadMailSettings(db, shop, env = process.env) {
   const [row, boxes] = await Promise.all([
-    db.shopSetting.findFirst({ where: { shop }, select: { stockMailOn: true } }),
+    db.shopSetting.findFirst({ where: { shop }, select: { stockMailOn: true, stockMailWords: true } }),
     db.stockMailbox.findMany({ where: { shop }, orderBy: { address: "asc" } }),
   ]);
   return {
     on: Boolean(row?.stockMailOn),
+    words: wordsOrDefault(row?.stockMailWords).join(", "),
     canStoreSecrets: Boolean(keyOf(env)),
     mailboxes: boxes.map((b) => ({ id: b.id, address: b.address, host: b.host, active: b.active, lastPolledAt: b.lastPolledAt?.toISOString() ?? null, lastError: b.lastError ?? null })),
   };
@@ -79,6 +97,14 @@ export async function saveMailSwitch(db, shop, on, actor, now = new Date()) {
   await db.shopSetting.upsert({ where: { shop }, create: { shop, ...data }, update: data });
   if (on) await db.stockMailbox.updateMany({ where: { shop }, data: { lastPolledAt: now, lastError: null } });
   return { ok: true };
+}
+
+/** The words that mark a mail as a stock list. Empty: the default words are used. */
+export async function saveMailWords(db, shop, text, actor) {
+  const words = parseWords(text);
+  const data = { stockMailWords: words.length ? words.join(", ") : null, updatedById: actor?.id ?? null, updatedByName: actor?.name ?? null };
+  await db.shopSetting.upsert({ where: { shop }, create: { shop, ...data }, update: data });
+  return { ok: true, words: wordsOrDefault(data.stockMailWords).join(", ") };
 }
 
 export async function addMailbox(db, shop, { address, password, host }, env = process.env, now = new Date()) {
@@ -105,6 +131,7 @@ export const mailboxPassword = (box, env = process.env) => decrypt(box.passwordE
 const stateOf = (f, sup) => {
   if (f.status === "used") return "used";
   if (f.status === "ignored") return "ignored";
+  if (f.status === "guess" && sup) return "guess";
   if (!f.supplierId || !sup) return "unmatched";
   if (sup.stockSpecial) return "converter";
   if (f.kind === "pdf" || f.kind === "xls") return "converter";
