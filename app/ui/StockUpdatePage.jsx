@@ -22,7 +22,7 @@ function Changes({ store }) {
     <s-stack gap="small-200">
       <s-text>
         <b>{c.matched}</b> of {c.variants} Shopify variants are in the list. <b>{c.changed}</b> will change, {c.unchanged} already match
-        {c.skipped ? `, ${c.skipped} skipped (manual status set)` : ''}. The list has {c.listRows} rows; matched on {store.matchKey === 'variantCode' ? 'the variant code' : store.matchKey === 'productCode' ? 'the product code' : 'the SKU'}.
+        {c.orderAheadKept ? `, ${c.orderAheadKept} kept as order-ahead (quantity 5)` : ''}{c.orderAheadEnded ? `, ${c.orderAheadEnded} order-ahead switched off` : ''}. The list has {c.listRows} rows; matched on {store.matchKey === 'variantCode' ? 'the variant code' : store.matchKey === 'productCode' ? 'the product code' : 'the SKU'}.
       </s-text>
       {store.changes.length > 0 && (
         <div className="cfs-tblwrap">

@@ -11,7 +11,7 @@ const READ = `#graphql
       pageInfo { hasNextPage endCursor }
       nodes {
         id title vendor
-        ${mf("code", "product_code")} ${mf("inout", "inoutstock")} ${mf("due", "duedate")} ${mf("lead", "vnotificationtitle")}
+        ${mf("code", "product_code")} ${mf("povr", "stock_status_override")} ${mf("inout", "inoutstock")} ${mf("due", "duedate")} ${mf("lead", "vnotificationtitle")}
         variants(first: 100) {
           nodes {
             id sku title inventoryQuantity selectedOptions { name value }
@@ -74,7 +74,7 @@ export async function readItems(graphql, vendors) {
           codes: { variantCode: single(v.vcode?.value) || (variants.length === 1 ? productCode : ""), productCode, sku: v.sku ?? "" },
           current: { qty: v.inventoryQuantity ?? 0, status: single(v.inout?.value), dueDate: single(v.due?.value), delivery: single(v.lead?.value) },
           productCurrent: { status: single(p.inout?.value), dueDate: single(p.due?.value), delivery: single(p.lead?.value) },
-          override: single(v.ovr?.value), overrideCutoff: single(v.cut?.value).slice(0, 10),
+          productOverride: single(p.povr?.value), override: single(v.ovr?.value), overrideCutoff: single(v.cut?.value).slice(0, 10),
           inventoryItemId: v.inventoryItem?.id ?? null, tracked: Boolean(v.inventoryItem?.tracked), locationId: level?.location?.id ?? null,
         });
       }
@@ -102,6 +102,11 @@ const QTY = (key) => `#graphql
 const MFS = `#graphql
   mutation StockMeta($metafields: [MetafieldsSetInput!]!) {
     metafieldsSet(metafields: $metafields) { userErrors { field message } }
+  }`;
+
+const MFS_DELETE = `#graphql
+  mutation StockClear($metafields: [MetafieldIdentifierInput!]!) {
+    metafieldsDelete(metafields: $metafields) { userErrors { field message } }
   }`;
 
 const chunks = (list, n) => { const out = []; for (let i = 0; i < list.length; i += n) out.push(list.slice(i, i + n)); return out; };
@@ -138,7 +143,7 @@ export async function applyPlan(graphql, plan, { types, sleep = wait, newKey = r
       else quantities += batch.length;
     } catch (e) {
       failed.push({ what: `${batch.length} quantities`, message: e.message });
-      if (/read-only/i.test(e.message)) return { quantities, metafields, failed };
+      if (/read-only/i.test(e.message)) return { quantities, metafields, cleared: 0, failed };
     }
   }
   const entries = [];
@@ -155,5 +160,21 @@ export async function applyPlan(graphql, plan, { types, sleep = wait, newKey = r
       if (/read-only/i.test(e.message)) break;
     }
   }
-  return { quantities, metafields, failed };
+  // order-ahead that no longer applies: the variant's override and cut-off, and the product's override when no variant keeps one
+  const clears = [];
+  for (const c of plan.changes) if (c.write.clearOverride) clears.push({ ownerId: c.item.variantId, namespace: NS, key: "stock_status_override" }, { ownerId: c.item.variantId, namespace: NS, key: "override_cutoff" });
+  for (const id of plan.clearProducts ?? []) clears.push({ ownerId: id, namespace: NS, key: "stock_status_override" });
+  let cleared = 0;
+  for (const batch of chunks(clears, 25)) {
+    try {
+      const data = await call(graphql, MFS_DELETE, { metafields: batch }, { sleep });
+      const errs = data.metafieldsDelete?.userErrors ?? [];
+      if (errs.length) failed.push({ what: `${batch.length} order-ahead fields`, message: errs.map((e) => e.message).join("; ") });
+      else cleared += batch.length;
+    } catch (e) {
+      failed.push({ what: `${batch.length} order-ahead fields`, message: e.message });
+      if (/read-only/i.test(e.message)) break;
+    }
+  }
+  return { quantities, metafields, cleared, failed };
 }

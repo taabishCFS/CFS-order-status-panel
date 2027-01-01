@@ -75,6 +75,17 @@ describe("Shopify layer", () => {
     expect(keys).toContain("12:duedate=2027-03-01");
     expect(store.log.meta.find((m) => m.key === "inoutstock").type).toBe("single_line_text_field");
   });
+  it("clears an order-ahead override that no longer applies", async () => {
+    const store = fakeStore();
+    const items = await readItems(store.graphql, ["Limelight"]);
+    items[0].override = "IN STOCK"; items[0].overrideCutoff = "2027-03-01"; items.forEach((i) => { i.productOverride = "IN STOCK"; });
+    const plan = planStock(items, [{ code: "S01", onHand: "4" }], { today: TODAY });
+    let deleted = [];
+    const graphql = async (q, o) => (String(q).includes("StockClear") ? (deleted = o.variables.metafields, { json: async () => ({ data: { metafieldsDelete: { userErrors: [] } } }) }) : store.graphql(q, o));
+    const out = await applyPlan(graphql, plan, { types: { variant: {}, product: {} } });
+    expect(out.cleared).toBe(3);
+    expect(deleted.map((d) => `${d.ownerId.split("/").pop()}:${d.key}`)).toEqual(["11:stock_status_override", "11:override_cutoff", "1:stock_status_override"]);
+  });
   it("reports a refused batch and goes on", async () => {
     const store = fakeStore({ failQty: true });
     const items = await readItems(store.graphql, ["Limelight"]);

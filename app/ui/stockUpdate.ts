@@ -8,7 +8,7 @@ export { MAX_IMPORT_BYTES };
 export interface StoreInfo { shop: string; name: string; isHub: boolean; readOnly: boolean }
 export interface RunInfo {
   id: string; targetShop: string; brand: string; by: string | null; status: 'running' | 'done' | 'failed' | 'interrupted';
-  counts: Record<string, number> | null; result: { quantities: number; metafields: number; failedCount: number; failed: { what: string; message: string }[] } | null;
+  counts: Record<string, number> | null; result: { quantities: number; metafields: number; cleared?: number; failedCount: number; failed: { what: string; message: string }[] } | null;
   error: string | null; startedAt: string; finishedAt: string | null;
 }
 export interface StockState { on: boolean; targets: string[]; stores: StoreInfo[]; runs: RunInfo[] }
@@ -74,6 +74,7 @@ export function runSummary(r: RunInfo): string {
   if (r.error) return r.error;
   if (!r.result) return r.counts ? `${r.counts.changed ?? 0} variants to change…` : 'Starting…';
   const bits = [`${r.result.quantities} quantities`, `${r.result.metafields} status fields`];
+  if (r.result.cleared) bits.push(`${r.result.cleared} order-ahead fields cleared`);
   if (r.result.failedCount) bits.push(`${r.result.failedCount} refused by Shopify`);
   return `Saved ${bits.join(', ')}.`;
 }

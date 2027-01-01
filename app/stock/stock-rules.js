@@ -6,6 +6,7 @@ export const IN = "IN STOCK";
 export const OUT = "OUT OF STOCK";
 export const NO_DATE = "NA";
 const MAX_FUTURE_DAYS = 365;
+export const ORDER_AHEAD_QTY = 5; // an order-ahead variant is shown with this quantity (the variant-sync-tool's rule)
 const DAY = 86400000;
 
 /** Codes are compared without hyphens, spaces and case ("PRV-TB5/HD310" = "PRVTB5/HD310" = "prv tb5 / hd310"). "/" is kept: it joins the parts of a set. */
@@ -143,7 +144,7 @@ const sameQty = (a, b) => (a ?? null) === (b ?? null);
  * items: Shopify variants. rows: supplier rows. Options: { leadTime, today, matchKey }.
  * Returns { matchKey, changes, unchanged, skipped, notInList, notInShopify, products, counts }.
  *  - changes / unchanged: matched variants with { item, qty, status, dueDate, delivery, before, write: { qty, status, dueDate, delivery } } (write = only what differs)
- *  - skipped: matched variants left alone (a manual status override is set)
+ *  - skipped: always empty now (kept so callers need not change)
  *  - notInList: variants the supplier list does not have (the "missing" products)
  *  - notInShopify: supplier rows no variant matches (the "extra" products)
  *  - products: product-level status, for a product whose variants were all matched
@@ -166,7 +167,6 @@ export function planStock(items, rows, { leadTime = "", today = new Date(), matc
     used.add(code);
     const res = resolveStock(row, today);
     if (!res.usable) { notInList.push({ ...item, reason: "The supplier row has no quantity or status." }); continue; }
-    if (item.override && !(item.overrideCutoff && item.overrideCutoff < tod)) { skipped.push({ item, reason: "A manual stock status is set on this variant." }); continue; }
     let { qty, status } = res;
     const baseStatus = status; // the product's own status, before it is split into sets
     if (qty !== null) {
@@ -179,11 +179,18 @@ export function planStock(items, rows, { leadTime = "", today = new Date(), matc
     const delivery = status === IN && lead ? lead : null;
     const before = item.current ?? {};
     const write = {};
+    // Order-ahead (set by the variant-sync-tool): an out-of-stock variant due before its cut-off is shown as in stock with quantity 5 while it still
+    // qualifies; the real status, date and delivery time above are written as usual. Once it no longer qualifies the override is cleared.
+    let ahead = null;
+    if (item.override) {
+      ahead = status === OUT && dueDate !== NO_DATE && dueDate >= tod && Boolean(item.overrideCutoff) && dueDate < item.overrideCutoff;
+      if (ahead) qty = ORDER_AHEAD_QTY; else write.clearOverride = true;
+    }
     if (qty !== null && !sameQty(qty, before.qty)) write.qty = qty;
     if (status && status !== before.status) write.status = status;
     if (dueDate !== (before.dueDate ?? "")) write.dueDate = dueDate;
     if (delivery && delivery !== (before.delivery ?? "")) write.delivery = delivery;
-    const out = { item, qty, status, dueDate, delivery, before, write };
+    const out = { item, qty, status, dueDate, delivery, before, write, ahead };
     (Object.keys(write).length ? changes : unchanged).push(out);
   }
   const notInShopify = rows.filter((r) => { const k = normalizeCode(r.code); return k && !used.has(k) && !isSetCode(k); });
@@ -191,11 +198,18 @@ export function planStock(items, rows, { leadTime = "", today = new Date(), matc
   const all = [...changes, ...unchanged];
   const byProduct = new Map();
   for (const a of all) { const l = byProduct.get(a.item.productId) ?? []; l.push(a); byProduct.set(a.item.productId, l); }
+  // a product's own override is cleared when none of its variants keeps one (a variant the list does not cover is left as it is)
+  const clearProducts = [];
+  for (const [productId, list] of new Map(items.map((i) => [i.productId, i])).entries()) {
+    if (!list.productOverride) continue;
+    const kept = all.some((a) => a.item.productId === productId && a.ahead) || notInList.some((i) => i.productId === productId && i.override);
+    if (!kept) clearProducts.push(productId);
+  }
   const sizeOf = new Map();
   for (const i of items) sizeOf.set(i.productId, (sizeOf.get(i.productId) ?? 0) + 1);
   const products = [];
   for (const [productId, list] of byProduct) {
-    if (list.length !== sizeOf.get(productId) || skipped.some((s) => s.item.productId === productId)) continue;
+    if (list.length !== sizeOf.get(productId)) continue;
     const status = list.some((a) => a.status === IN) ? IN : OUT;
     const dates = list.map((a) => a.dueDate).filter((d) => d !== NO_DATE).sort();
     const dueDate = status === OUT && dates.length ? dates[0] : NO_DATE;
@@ -209,9 +223,10 @@ export function planStock(items, rows, { leadTime = "", today = new Date(), matc
   }
   const counts = {
     variants: items.length, matched: all.length, changed: changes.length, unchanged: unchanged.length, skipped: skipped.length,
+    orderAheadKept: all.filter((a) => a.ahead).length, orderAheadEnded: all.filter((a) => a.write.clearOverride).length,
     notInList: notInList.length, notInShopify: notInShopify.length, listRows: rows.length, productsChanged: products.filter((p) => Object.keys(p.write).length).length,
   };
-  return { matchKey: key, changes, unchanged, skipped, notInList, notInShopify, products, counts };
+  return { matchKey: key, changes, unchanged, skipped, notInList, notInShopify, products, clearProducts, counts };
 }
 
 /** The supplier list from the standard CSV's rows (objects keyed by the heading). Headings are matched loosely: "Product code", "on hand", "Next Available Date", "inOutStock". */

@@ -125,10 +125,25 @@ describe("planStock", () => {
     const p = planStock([item({ productTitle: "2 x Oak Chair" })], [{ code: "S01", onHand: "1" }], { leadTime: "7 Days", today: TODAY });
     expect([...p.changes, ...p.unchanged][0]).toMatchObject({ qty: 0, status: OUT, delivery: null });
   });
-  it("skips a variant with a manual status override unless its cutoff has passed", () => {
-    const rows = [{ code: "S01", onHand: "7" }];
-    expect(planStock([item({ override: "IN STOCK" })], rows, { today: TODAY }).skipped).toHaveLength(1);
-    expect(planStock([item({ override: "IN STOCK", overrideCutoff: "2027-01-01" })], rows, { today: TODAY }).changes).toHaveLength(1);
+  it("keeps an order-ahead variant at quantity 5 while it is out of stock, due before its cut-off, and still writes the real status and date", () => {
+    const ahead = item({ override: "IN STOCK", overrideCutoff: "2027-03-01", current: { qty: 5, status: OUT, dueDate: "2027-02-01", delivery: "" } });
+    const p = planStock([ahead], [{ code: "S01", onHand: "0", nextDate: "15/02/2027" }], { today: TODAY });
+    const a = [...p.changes, ...p.unchanged][0];
+    expect(a).toMatchObject({ ahead: true, qty: 5, status: OUT, dueDate: "2027-02-15" });
+    expect(a.write).toEqual({ dueDate: "2027-02-15" });
+    expect(p.counts.orderAheadKept).toBe(1);
+  });
+  it("clears the override when the variant is back in stock, has no date, the date passed, or it is due after the cut-off", () => {
+    const base = { override: "IN STOCK", overrideCutoff: "2027-03-01", productOverride: "IN STOCK", current: { qty: 5, status: OUT, dueDate: "2027-02-01", delivery: "" } };
+    const run = (row) => planStock([item(base)], [{ code: "S01", ...row }], { leadTime: "7 Days", today: TODAY });
+    const back = run({ onHand: "9" });
+    expect(back.changes[0].write).toMatchObject({ clearOverride: true, qty: 9, status: IN });
+    expect(back.clearProducts).toEqual(["p1"]);
+    expect(run({ onHand: "0" }).changes[0].write).toMatchObject({ clearOverride: true, qty: 0 });
+    expect(run({ onHand: "0", nextDate: "01/01/2027" }).changes[0].write.clearOverride).toBe(true);
+    expect(run({ onHand: "0", nextDate: "01/06/2027" }).changes[0].write.clearOverride).toBe(true);
+    expect(run({ onHand: "0", nextDate: "15/02/2027" }).clearProducts).toEqual([]);
+    expect(back.counts.orderAheadEnded).toBe(1);
   });
   it("lists variants the supplier does not have and supplier rows no variant has", () => {
     const p = planStock([item(), item({ variantId: "v2", codes: { variantCode: "S99", productCode: "S99", sku: "UD-2" } })], [{ code: "S01", onHand: "3" }, { code: "NEW1", onHand: "3" }], { today: TODAY });
