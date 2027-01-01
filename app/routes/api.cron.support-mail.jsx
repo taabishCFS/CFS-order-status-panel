@@ -1,7 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
 import db from "../db.server";
 import { autoShops } from "../orders/auto-shops.js";
+import { autoApplyStock } from "../stock/stock-auto.server";
 import { pollStockMail } from "../stock/stock-imap.server";
+import { unauthenticated } from "../shopify.server";
 import { gmailConfig, pollShop } from "../support/gmail.server";
 
 // Reads the connected support mailboxes (Gmail) and turns new mail into tickets. A timer calls this every few minutes with
@@ -34,6 +36,11 @@ async function handle(request) {
     try { entry.stockMail = await pollStockMail(db, shop); } catch (e) {
       console.error(`Stock mail for ${shop} failed`, e?.message ?? e);
       entry.stockMailError = e instanceof Error ? e.message : String(e);
+    }
+    // Lists from confirmed suppliers are applied when the automatic switch on the Stock mail page is on.
+    try { entry.stockAuto = await autoApplyStock(db, shop, { getAdmin: async (s) => (await unauthenticated.admin(s)).admin }); } catch (e) {
+      console.error(`Automatic stock update for ${shop} failed`, e?.message ?? e);
+      entry.stockAutoError = e instanceof Error ? e.message : String(e);
     }
     results.push(entry);
   }

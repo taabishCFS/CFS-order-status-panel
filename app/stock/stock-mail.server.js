@@ -4,7 +4,7 @@
 import { decrypt, encrypt } from "../support/crypto.server.js";
 import oldTool from "./old-tool-mappings.json";
 import { readAttachment } from "./stock-mail-files.server.js";
-import { addressOf, autoDetectConfident, cleanMapping, DEFAULT_STOCK_WORDS, fileKind, gmailAttachments, filePrefixOf, guessByFile, guessSupplier, hasStockWords, splitPrefixes, headerOf, matchSupplier, parseWords, rowsFromTable, senderMatches, sendersOf, wordsOrDefault } from "./stock-mail-rules.js";
+import { addressOf, detectFromData, cleanMapping, DEFAULT_STOCK_WORDS, fileKind, gmailAttachments, filePrefixOf, guessByFile, guessSupplier, hasStockWords, splitPrefixes, headerOf, matchSupplier, parseWords, rowsFromTable, senderMatches, sendersOf, wordsOrDefault } from "./stock-mail-rules.js";
 
 export const MAX_ATTACHMENT = 8 * 1024 * 1024;
 const KEEP_DAYS = 90;
@@ -82,11 +82,13 @@ export async function claimGmailMessage(db, shop, msg, ctx, fetchAttachment, opt
 
 export async function loadMailSettings(db, shop, env = process.env) {
   const [row, boxes] = await Promise.all([
-    db.shopSetting.findFirst({ where: { shop }, select: { stockMailOn: true, stockMailWords: true } }),
+    db.shopSetting.findFirst({ where: { shop }, select: { stockMailOn: true, stockMailWords: true, stockMailAuto: true, stockAutoMax: true } }),
     db.stockMailbox.findMany({ where: { shop }, orderBy: { address: "asc" } }),
   ]);
   return {
     on: Boolean(row?.stockMailOn),
+    auto: Boolean(row?.stockMailAuto),
+    autoMax: row?.stockAutoMax ?? null,
     words: wordsOrDefault(row?.stockMailWords).join(", "),
     canStoreSecrets: Boolean(keyOf(env)),
     mailboxes: boxes.map((b) => ({ id: b.id, address: b.address, host: b.host, active: b.active, lastPolledAt: b.lastPolledAt?.toISOString() ?? null, lastError: b.lastError ?? null })),
@@ -98,6 +100,21 @@ export async function saveMailSwitch(db, shop, on, actor, now = new Date()) {
   const data = { stockMailOn: Boolean(on), updatedById: actor?.id ?? null, updatedByName: actor?.name ?? null };
   await db.shopSetting.upsert({ where: { shop }, create: { shop, ...data }, update: data });
   if (on) await db.stockMailbox.updateMany({ where: { shop }, data: { lastPolledAt: now, lastError: null } });
+  return { ok: true };
+}
+
+/**
+ * Automatic updates: lists from confirmed suppliers are applied without a person. Turning it on starts the clock: only lists that arrive after
+ * this moment are ever applied automatically (never the ones already waiting or fetched from earlier mail).
+ */
+export async function saveMailAuto(db, shop, { on, max }, actor, now = new Date()) {
+  const n = Number(max);
+  const data = { stockMailAuto: Boolean(on), stockAutoMax: Number.isInteger(n) && n > 0 ? n : null, updatedById: actor?.id ?? null, updatedByName: actor?.name ?? null };
+  if (on) {
+    const row = await db.shopSetting.findFirst({ where: { shop }, select: { stockMailAuto: true } });
+    if (!row?.stockMailAuto) data.stockMailAutoSince = now;
+  }
+  await db.shopSetting.upsert({ where: { shop }, create: { shop, ...data }, update: data });
   return { ok: true };
 }
 
@@ -229,7 +246,7 @@ export async function openFile(db, shop, fileId, mappingOverride) {
   if (!table.ok) return { ok: false, error: "unreadable", message: table.reason };
   const saved = cleanMapping(sup?.stockMapping);
   const override = mappingOverride ? cleanMapping(mappingOverride) : null;
-  const guess = saved || override ? null : autoDetectConfident(table.headers);
+  const guess = saved || override ? null : detectFromData(table.headers, table.records);
   const mapping = override ?? saved ?? guess ?? null;
   const made = mapping ? rowsFromTable(table.headers, table.records, mapping) : { rows: [], skipped: 0, problems: ["No column mapping yet: choose the columns below."] };
   return {

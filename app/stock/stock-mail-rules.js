@@ -272,3 +272,44 @@ export function guessByFile(filenames, suppliers) {
   if (hits.length > 1 && hits[0].score === hits[1].score) return { ambiguous: hits.filter((h) => h.score === hits[0].score).map((h) => h.s.id) };
   return { supplier: hits[0].s };
 }
+
+// ---- choosing the columns from what is in them, not only from their headings ----
+
+const STATUS_WORD = /^(in\s*stock|out\s*of\s*stock|low\s*stock|limited(\s*stock)?|available|unavailable|discontinued|pre[\s-]*order|coming\s*soon|back\s*order(ed)?|on\s*order|sold\s*out|in|out|yes|no|y|n)$/i;
+const DATE_LIKE = /^(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|\d{1,2}(st|nd|rd|th)?\s+[a-z]{3,9}\.?\s+\d{2,4}|[a-z]{3,9}\.?\s+\d{1,2}(st|nd|rd|th)?,?\s+\d{4}|(early|mid|end|late)?\s*[a-z]{3,9}\s+\d{4})$/i;
+
+function shares(records, col) {
+  const vals = records.map((r) => String(r[col] ?? "").trim()).filter(Boolean);
+  const n = vals.length || 1;
+  const count = (f) => vals.filter(f).length / n;
+  return {
+    filled: vals.length / (records.length || 1),
+    numeric: count((v) => Number.isFinite(Number(v.replace(/,/g, "")))),
+    status: count((v) => STATUS_WORD.test(v)),
+    date: count((v) => DATE_LIKE.test(v)),
+  };
+}
+
+/**
+ * The column guess from the headings, corrected by the values: a column the headings call "Qty" that holds "In Stock" / "Low Stock" is the
+ * inOutStock column, and a column of dates is the Next Available Date. Returns a mapping a person need not touch, or null.
+ */
+export function detectFromData(headers, records) {
+  const m = autoDetect(headers);
+  const rows = (records ?? []).slice(0, 400);
+  if (rows.length) {
+    if (m.onHand) {
+      const sh = shares(rows, m.onHand);
+      if (sh.filled > 0 && sh.numeric < 0.3 && sh.status >= 0.7) { if (!m.status) m.status = m.onHand; m.onHand = ""; }
+    }
+    if (!m.onHand && !m.status) {
+      const col = headers.find((h) => h !== m.code && shares(rows, h).filled >= 0.5 && shares(rows, h).status >= 0.7);
+      if (col) m.status = col;
+    }
+    if (!m.nextDate) {
+      const col = headers.find((h) => h !== m.code && h !== m.onHand && h !== m.status && /date|eta|due|arriv|restock|expected/i.test(h) && shares(rows, h).date >= 0.5);
+      if (col) m.nextDate = col;
+    }
+  }
+  return m.code && (m.onHand || m.status) ? m : null;
+}

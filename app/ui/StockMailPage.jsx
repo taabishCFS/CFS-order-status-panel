@@ -6,7 +6,7 @@ import { useStaff } from './useStaff';
 import { previewStockFile, startStockFile } from './stockUpdate';
 import {
   MAP_FIELDS, STATE_TEXT, addStockMailbox, assignMailFile, bytesText, fetchEarlierMail, ignoreMailFile, loadBackfillStatus, loadOldMappings, loadStockMail, openMailFile, readMailboxesNow, removeStockMailbox, sameMapping,
-  saveMailRules, saveMailSwitch, saveStockWords,
+  saveMailRules, saveMailSwitch, saveStockAuto, saveStockWords,
 } from './stockMail';
 
 const input = { font: 'inherit', padding: '4px 6px', border: '1px solid #c9d1d9', borderRadius: 4, maxWidth: '100%' };
@@ -36,6 +36,8 @@ export default function StockMailPage() {
   const [filter, setFilter] = useState('open');
   const [days, setDays] = useState('30');
   const [words, setWords] = useState('');
+  const [auto, setAuto] = useState(false);
+  const [autoMax, setAutoMax] = useState('');
   const [box, setBox] = useState({ address: '', password: '', host: 'imap.gmail.com' });
   const [pick, setPick] = useState({}); // file id -> supplier id chosen for a file that was not recognised
   const [opened, setOpened] = useState(null); // the file being checked
@@ -49,7 +51,7 @@ export default function StockMailPage() {
 
   const reload = async () => {
     const r = await loadStockMail();
-    if (r.ok) { setData(r.data); setOn(r.data.on); setWords(r.data.words); } else setError(r.message);
+    if (r.ok) { setData(r.data); setOn(r.data.on); setWords(r.data.words); setAuto(r.data.auto); setAutoMax(r.data.autoMax ? String(r.data.autoMax) : ''); } else setError(r.message);
     return r;
   };
   useEffect(() => { reload(); }, []);
@@ -101,6 +103,15 @@ export default function StockMailPage() {
     if (d.off) { setNotice({ tone: 'warning', text: 'Stock mail is off. Switch it on and save first.' }); return; }
     const bits = d.mailboxes.map((m) => (m.error ? `${m.address}: ${m.error}` : `${m.address}: ${m.read} mails read, ${m.stored} files kept`));
     setNotice({ tone: d.mailboxes.some((m) => m.error) ? 'warning' : 'success', text: bits.length ? bits.join('. ') : 'No stock mailbox is set up yet.' });
+    await reload();
+  }
+
+  async function saveAuto() {
+    setBusy('auto');
+    const res = await saveStockAuto({ on: auto, max: autoMax ? Number(autoMax) : null });
+    setBusy(null);
+    if (!res.ok) { fail(res); return; }
+    setNotice({ tone: 'success', text: auto ? 'Automatic updates are on. Lists that arrive from now on from confirmed suppliers are applied without you.' : 'Automatic updates are off.' });
     await reload();
   }
 
@@ -280,6 +291,14 @@ export default function StockMailPage() {
                 <LegacyButton tone="navy" disabled={!can || words === data.words || busy !== null || undefined} loading={busy === 'words' || undefined} onClick={saveWords}>Save words</LegacyButton>
               </div>
               <p className="sx-note">A mail from an unknown sender with one of these words, and a supplier's name in the subject, file name or sender, is kept as <b>Check sender</b>. It still becomes a ticket until you confirm the supplier; confirming remembers the sender.</p>
+              <div className="sx-tools">
+                <label className="sx-row"><input type="checkbox" checked={auto} disabled={!can || !data.on} onChange={(e) => setAuto(e.target.checked)} /> <b>Apply stock lists automatically</b> (from confirmed suppliers only)</label>
+                <label>Hold a list back if it would change more than (blank: no limit)
+                  <input style={{ ...input, width: 110 }} inputMode="numeric" value={autoMax} disabled={!can || !auto} onChange={(e) => setAutoMax(e.target.value.replace(/[^0-9]/g, ''))} />
+                </label>
+                <LegacyButton tone="navy" disabled={!can || (auto === data.auto && String(autoMax) === String(data.autoMax ?? '')) || busy !== null || undefined} loading={busy === 'auto' || undefined} onClick={saveAuto}>Save</LegacyButton>
+              </div>
+              <p className="sx-note">Needs Stock updates switched on (Stock update page). Only lists that arrive after you switch this on are used, only the newest list of each supplier, and only from suppliers you have confirmed. A <b>Check sender</b> guess, a supplier that needs its own converter, unclear columns, no matching codes, or a list over the limit is left for you with a note saying why. Runs every time the mailboxes are read.</p>
               <div><b>Stock mailboxes</b> (read with an app password)</div>
               {data.mailboxes.length === 0 && <s-text color="subdued">None yet. Mail from suppliers that reaches the connected support mailboxes is kept here as well.</s-text>}
               {data.mailboxes.map((m) => (

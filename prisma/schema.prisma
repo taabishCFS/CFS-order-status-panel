@@ -539,6 +539,10 @@ model ShopSetting {
   stockMailOn Boolean @default(false)
   // Words (comma separated) that mark a mail as a stock list when its sender is not a known supplier address. Empty: stock, inventory, availability.
   stockMailWords String?
+  // Apply stock lists from confirmed suppliers without a person pressing Apply. Only lists that arrive after stockMailAutoSince; a list that would change more than stockAutoMax variants is held for a person (empty: no limit).
+  stockMailAuto Boolean @default(false)
+  stockMailAutoSince DateTime?
+  stockAutoMax Int?
   updatedById   String?
   updatedByName String?
   updatedAt     DateTime @updatedAt

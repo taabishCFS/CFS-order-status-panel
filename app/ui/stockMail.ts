@@ -10,7 +10,7 @@ export interface MailFile {
 }
 export interface MailSupplier { id: string; name: string; brandId: number | null; senders: string; contactEmail: string; subject: string; files: string; mapping: Mapping | null; special: boolean }
 export interface BackfillState { running: boolean; startedAt: number; finishedAt: number | null; processed: number; total: number; result: (BackfillResult & { ok?: boolean; message?: string; error?: string }) | null; error: string | null }
-export interface MailState { on: boolean; backfill: BackfillState | null; words: string; canStoreSecrets: boolean; mailboxes: MailboxInfo[]; files: MailFile[]; suppliers: MailSupplier[] }
+export interface MailState { on: boolean; auto: boolean; autoMax: number | null; backfill: BackfillState | null; words: string; canStoreSecrets: boolean; mailboxes: MailboxInfo[]; files: MailFile[]; suppliers: MailSupplier[] }
 export interface OpenedFile {
   file: { id: string; filename: string; supplierId: string | null; supplier: string | null; status: string };
   headers: string[]; sample: Record<string, string>[]; total: number; mapping: Mapping | null; source: 'saved' | 'auto' | 'chosen' | 'none';
@@ -31,7 +31,7 @@ export async function loadStockMail(fetchFn: typeof fetch = fetch): Promise<Resu
   try {
     const res = await callBackendResult('/api/stock-mail', undefined, fetchFn);
     const b = res.body as (Partial<MailState> & Body) | null;
-    return res.ok && Array.isArray(b?.files) ? { ok: true, data: { on: Boolean(b.on), backfill: b.backfill ?? null, words: b.words ?? '', canStoreSecrets: Boolean(b.canStoreSecrets), mailboxes: b.mailboxes ?? [], files: b.files, suppliers: b.suppliers ?? [] } } : { ok: false, message: explain(res.status, b) };
+    return res.ok && Array.isArray(b?.files) ? { ok: true, data: { on: Boolean(b.on), auto: Boolean(b.auto), autoMax: b.autoMax ?? null, backfill: b.backfill ?? null, words: b.words ?? '', canStoreSecrets: Boolean(b.canStoreSecrets), mailboxes: b.mailboxes ?? [], files: b.files, suppliers: b.suppliers ?? [] } } : { ok: false, message: explain(res.status, b) };
   } catch (e) { return failure(e); }
 }
 
@@ -54,6 +54,7 @@ export async function loadBackfillStatus(fetchFn: typeof fetch = fetch): Promise
 }
 
 export const saveMailSwitch = (on: boolean, fetchFn: typeof fetch = fetch) => post<{ ok: boolean }>({ switch: { on } }, done, fetchFn);
+export const saveStockAuto = (auto: { on: boolean; max: number | null }, fetchFn: typeof fetch = fetch) => post<{ ok: boolean }>({ auto }, done, fetchFn);
 export const saveStockWords = (words: string, fetchFn: typeof fetch = fetch) => post<{ ok: boolean; words: string }>({ words }, done, fetchFn);
 export const addStockMailbox = (address: string, password: string, host: string, fetchFn: typeof fetch = fetch) => post<{ ok: boolean }>({ mailbox: { address, password, host } }, done, fetchFn);
 export const removeStockMailbox = (id: string, fetchFn: typeof fetch = fetch) => post<{ ok: boolean }>({ removeMailbox: id }, done, fetchFn);
