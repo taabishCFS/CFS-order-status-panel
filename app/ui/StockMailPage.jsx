@@ -42,6 +42,7 @@ export default function StockMailPage() {
   const [pick, setPick] = useState({}); // file id -> supplier id chosen for a file that was not recognised
   const [opened, setOpened] = useState(null); // the file being checked
   const openedRef = useRef(null);
+  const [panelNotice, setPanelNotice] = useState(null); // the message for the Check panel, shown inside it next to its buttons
   const [draft, setDraft] = useState(BLANK_MAP);
   const [preview, setPreview] = useState(null);
   const [ruleId, setRuleId] = useState('');
@@ -66,6 +67,7 @@ export default function StockMailPage() {
   const unmatchedCount = (data?.files ?? []).filter((f) => f.state === 'unmatched' || f.state === 'guess').length;
 
   const fail = (res) => setNotice({ tone: 'critical', text: res.message });
+  const panelFail = (res) => setPanelNotice({ tone: 'critical', text: res.message });
 
   async function saveSwitch() {
     setBusy('switch');
@@ -186,6 +188,7 @@ export default function StockMailPage() {
     setBusy(null);
     if (!res.ok) { setOpened(null); fail(res); return; }
     setNotice(null);
+    setPanelNotice(null);
     setOpened(res.data);
     setDraft(res.data.mapping ?? BLANK_MAP);
     setTimeout(() => openedRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
@@ -194,38 +197,42 @@ export default function StockMailPage() {
   async function checkColumns() {
     setBusy('check');
     setPreview(null);
+    setPanelNotice(null);
     const res = await openMailFile(opened.file.id, draft);
     setBusy(null);
-    if (!res.ok) { fail(res); return; }
+    if (!res.ok) { panelFail(res); return; }
     setOpened(res.data);
   }
 
   async function saveMapping() {
     setBusy('map');
+    setPanelNotice(null);
     const res = await saveMailRules({ supplierId: opened.file.supplierId, mapping: draft });
-    if (!res.ok) { setBusy(null); fail(res); return; }
+    if (!res.ok) { setBusy(null); panelFail(res); return; }
     const again = await openMailFile(opened.file.id);
     setBusy(null);
     if (again.ok) { setOpened(again.data); setDraft(again.data.mapping ?? draft); }
-    setNotice({ tone: 'success', text: `Saved. ${opened.file.supplier} lists are read with these columns from now on.` });
+    setPanelNotice({ tone: 'success', text: `Saved. ${opened.file.supplier} lists are read with these columns from now on.` });
     await reload();
   }
 
   async function runPreview() {
     setBusy('preview');
     setPreview(null);
+    setPanelNotice(null);
     const res = await previewStockFile(opened.file.id);
     setBusy(null);
-    if (!res.ok) { fail(res); return; }
+    if (!res.ok) { panelFail(res); return; }
     setNotice(null);
     setPreview(res.data);
   }
 
   async function apply() {
     setBusy('apply');
+    setPanelNotice(null);
     const res = await startStockFile(opened.file.id);
     setBusy(null);
-    if (!res.ok) { fail(res); return; }
+    if (!res.ok) { panelFail(res); return; }
     setNotice({ tone: 'success', text: 'The update has started. Progress shows under Recent updates on the Stock update page.' });
     setPreview(null);
     setOpened(null);
@@ -399,6 +406,7 @@ export default function StockMailPage() {
               <LegacyButton tone="grey" onClick={() => { setOpened(null); setPreview(null); }}>Close</LegacyButton>
             </div>
             {mapDirty && <s-text color="subdued">Press Check these columns to see the row count, then Save these columns. Preview uses the saved columns (or the guess when none are saved).</s-text>}
+            {panelNotice && <s-banner tone={panelNotice.tone} dismissible onDismiss={() => setPanelNotice(null)}>{panelNotice.text}</s-banner>}
             {preview && !preview.on && <s-banner tone="warning">Stock updates are switched off on the Stock update page, so Apply is not available.</s-banner>}
             {preview && preview.stores.map((s) => (
               <s-section key={s.shop} heading={`${preview.supplier.name} in ${s.shop}`}>
