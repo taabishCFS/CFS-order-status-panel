@@ -36,7 +36,9 @@ const STYLE = `
 .sm-next { margin-top: 3px; font-size: 12px; color: #52606d; display: flex; gap: 6px; align-items: center; }
 .sm-brand { display: flex; flex-direction: column; gap: 3px; }
 .sm-brand summary { cursor: pointer; font-size: 12px; }
-.sm-pick { position: absolute; z-index: 6; max-height: 180px; overflow: auto; border: 1px solid #c9d1d9; border-radius: 4px; padding: 6px; background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+.sm-pick { width: 190px; max-height: 150px; overflow-y: auto; margin-top: 4px; border: 1px solid #c9d1d9; border-radius: 4px; padding: 6px; background: #fff; white-space: normal; }
+.sm-pick label { display: flex; gap: 6px; align-items: center; font-size: 12px; line-height: 1.3; margin: 2px 0; }
+.sm-pick input { width: auto; height: auto; flex: none; }
 .sm-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px 14px; margin-top: 10px; }
 .sm-form label { display: grid; gap: 3px; font-size: 12px; color: #52606d; }
 .sm-vendors input { width: auto !important; }
@@ -350,8 +352,8 @@ export default function SupplierMasterPage() {
                               <summary style={{ color: linked.length ? '#1c2b3a' : '#8a8f98' }}>Shopify brand: {linked.length ? linked.join(', ') : 'Not linked'}</summary>
                               <div className="sm-pick">
                                 {options.map((v) => (
-                                  <label key={v} style={{ display: 'flex', gap: 6, fontSize: 12, alignItems: 'center' }}>
-                                    <input type="checkbox" style={{ height: 'auto' }} checked={linked.includes(v)} onChange={(e) => setLinked(e.target.checked ? [...linked, v] : linked.filter((x) => x !== v))} />
+                                  <label key={v}>
+                                    <input type="checkbox" checked={linked.includes(v)} onChange={(e) => setLinked(e.target.checked ? [...linked, v] : linked.filter((x) => x !== v))} />
                                     {v}{data.vendors.includes(v) ? '' : ' (not on Shopify)'}
                                   </label>
                                 ))}
