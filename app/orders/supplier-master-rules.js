@@ -78,6 +78,12 @@ export function readMasterInput(body) {
   const name = clip(body?.name, 120);
   if (!name) return { error: "bad_request", message: "The supplier needs a name." };
   const out = { name };
+  if ("brandId" in body) {
+    const t = String(body.brandId ?? "").trim();
+    const n = t === "" ? null : Number(t);
+    if (n !== null && !(Number.isInteger(n) && n > 0)) return { error: "bad_request", message: "The Brand ID must be a whole number." };
+    out.legacyBrandId = n;
+  }
   if ("vendor" in body) out.vendor = clip(body.vendor, 120) || null;
   if ("deliveryTime" in body) out.deliveryTime = clip(body.deliveryTime, 60) || null;
   if ("website" in body) out.website = clip(body.website, 200) || null;

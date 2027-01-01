@@ -55,7 +55,7 @@ const post = async <T,>(payload: unknown, pick: (b: T) => boolean, fetchFn: type
   } catch (e) { return failure(e); }
 };
 
-export const saveSupplierMaster = (row: Partial<MasterRow> & { name: string }, fetchFn: typeof fetch = fetch) =>
+export const saveSupplierMaster = (row: Partial<Omit<MasterRow, 'brandId'>> & { name: string; brandId?: string | number | null }, fetchFn: typeof fetch = fetch) =>
   post<{ row: MasterRow }>({ save: row }, (b) => Boolean(b.row), fetchFn);
 export const importMasterSheet = (rows: SheetRow[], fetchFn: typeof fetch = fetch) =>
   post<ImportResult>({ rows }, (b) => typeof b.saved === 'number', fetchFn);

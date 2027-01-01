@@ -106,6 +106,22 @@ describe("supplier master", () => {
     expect(await importMaster(fakeDb(), "s", rows, sam, {})).toMatchObject({ loginsSkipped: 1 });
   });
 
+  it("adds a supplier with every field, and refuses a name or Brand ID that is already there", async () => {
+    const db = fakeDb();
+    const form = { name: "New Brand", brandId: "900", deliveryTime: "5 Days", stockSource: "email", stockFormat: "Stock List", stockFrequency: "daily", priceDate: "2026-12-01", account: "Proforma", delivery: "WHD", creditLimit: "5000", supplierEmail: "o@nb.co", address: "1 Road\nTown", contactNo: "0123", sdPercent: "0.05", markup: "0.8", vendor: "Limelight; Actona", comments: "hi", loginUser: "u", loginPassword: "p" };
+    const made = await saveMaster(db, "s", null, form, sam, NOW, ENV);
+    expect(made.ok).toBe(true);
+    expect(db.masters[0]).toMatchObject({ legacyBrandId: 900, name: "New Brand", address: "1 Road\nTown", markup: "0.8", vendor: "Limelight; Actona", stockFrequency: "daily" });
+    expect(made.row).toMatchObject({ brandId: 900, hasPassword: true, loginUser: "u" });
+    expect((await saveMaster(db, "s", null, { name: "new brand" }, sam, NOW, ENV)).message).toMatch(/already in the list/);
+    expect((await saveMaster(db, "s", null, { name: "Other", brandId: "900" }, sam, NOW, ENV)).message).toMatch(/Brand ID 900/);
+    expect((await saveMaster(db, "s", null, { name: "Bad", brandId: "abc" }, sam, NOW, ENV)).ok).toBe(false);
+    expect(db.masters).toHaveLength(1);
+    // editing never changes the Brand ID
+    await saveMaster(db, "s", db.masters[0].id, { name: "New Brand", brandId: "5" }, sam, NOW, ENV);
+    expect(db.masters[0].legacyBrandId).toBe(900);
+  });
+
   it("removes a supplier without losing it, and lists the whole date history", async () => {
     const db = fakeDb();
     const { row } = await saveMaster(db, "s", null, { name: "Acme", priceDate: "2026-01-01" }, sam, NOW, ENV);

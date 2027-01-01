@@ -37,6 +37,11 @@ const STYLE = `
 .sm-brand { display: flex; flex-direction: column; gap: 3px; }
 .sm-brand summary { cursor: pointer; font-size: 12px; }
 .sm-pick { position: absolute; z-index: 6; max-height: 180px; overflow: auto; border: 1px solid #c9d1d9; border-radius: 4px; padding: 6px; background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+.sm-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px 14px; margin-top: 10px; }
+.sm-form label { display: grid; gap: 3px; font-size: 12px; color: #52606d; }
+.sm-vendors input { width: auto !important; }
+.sm-form input, .sm-form select, .sm-form textarea { font: inherit; font-size: 13px; padding: 5px 7px; border: 1px solid #c9d1d9; border-radius: 4px; box-sizing: border-box; width: 100%; }
+.sm-vendors { display: flex; flex-wrap: wrap; gap: 6px 16px; max-height: 120px; overflow: auto; border: 1px solid #dfe3e8; border-radius: 4px; padding: 8px; background: #fff; font-size: 13px; }
 .sm-hist td { background: #f6f8fa !important; white-space: normal; font-size: 12px; }
 `;
 
@@ -66,6 +71,11 @@ function DoubleScroll({ children }) {
   );
 }
 
+const BLANK = {
+  name: '', brandId: '', deliveryTime: '', priceDate: '', dataDate: '', stockFrequency: 'none', stockSource: 'none', stockFormat: '', account: '', delivery: '', paymentTerms: '', creditLimit: '',
+  website: '', supplierEmail: '', address: '', contactNo: '', loginUser: '', loginPassword: '', comments: '', sdPercent: '', markup: '', vendor: '',
+};
+
 const VIEWS = [['master', 'Supplier master'], ['price', 'Price last updated report'], ['data', 'Data last updated report']];
 
 const Chip = ({ state }) => <span className="sm-chip" style={{ background: STATE_COLOUR[state] }}>{stateText(state)}</span>;
@@ -85,7 +95,7 @@ export default function SupplierMasterPage() {
   const [page, setPage] = useState(1);
   const [months, setMonths] = useState('4');
   const [log, setLog] = useState(null); // { id, entries }
-  const [adding, setAdding] = useState('');
+  const [form, setForm] = useState(null); // the Add a supplier form, or null when closed
   const [showRemoved, setShowRemoved] = useState(false);
   const [confirming, setConfirming] = useState(null); // the supplier whose Remove is waiting for a second press
   const [revealed, setRevealed] = useState({}); // website passwords that were revealed, by supplier id
@@ -115,47 +125,14 @@ export default function SupplierMasterPage() {
   }
 
   async function addSupplier() {
-    const name = adding.trim();
-    if (!name) return;
+    if (!form.name.trim()) { setNotice({ tone: 'critical', text: 'The supplier needs a Brand Name.' }); return; }
     setBusy('add');
-    const res = await saveSupplierMaster({ name });
+    const res = await saveSupplierMaster({ ...form, active: true });
     setBusy(null);
     if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
-    setAdding('');
-    setNotice({ tone: 'success', text: `Added ${name}. Fill in its details in the list.` });
+    setNotice({ tone: 'success', text: `Added ${form.name}.` });
+    setForm(null);
     await reload();
-  }
-
-  async function setActive(row, active) {
-    setConfirming(null);
-    await save({ ...row, active });
-    if (!active) setNotice({ tone: 'success', text: `Removed ${row.name}. Tick "Show removed suppliers" to see it or restore it.` });
-  }
-
-  async function reveal(row) {
-    if (revealed[row.id] !== undefined) { setRevealed((m) => { const n = { ...m }; delete n[row.id]; return n; }); return; }
-    const res = await loadPassword(row.id);
-    if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
-    setRevealed((m) => ({ ...m, [row.id]: res.data }));
-  }
-
-  const downloadText = (text, name) => {
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
-    const a = document.createElement('a');
-    a.href = url; a.download = name; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-  };
-  function exportMaster() {
-    const unsaved = data.rows.filter((r) => r.dirty).length;
-    downloadText(masterCsv(data.rows), `supplier-master-${new Date().toISOString().slice(0, 10)}.csv`);
-    setNotice(unsaved ? { tone: 'warning', text: `Exported. ${unsaved} supplier(s) have changes that are not saved yet: they are in the file as shown on the page.` } : { tone: 'success', text: 'Exported the master. Passwords are never written to the file.' });
-  }
-  async function exportHistory() {
-    setBusy('history');
-    const res = await loadHistory();
-    setBusy(null);
-    if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
-    downloadText(historyCsv(res.data), `supplier-date-history-${new Date().toISOString().slice(0, 10)}.csv`);
   }
 
   async function saveGap() {
@@ -244,11 +221,45 @@ export default function SupplierMasterPage() {
               <input style={{ ...input, width: 80 }} type="number" min="1" max="24" value={months} onChange={(e) => setMonths(e.target.value)} />
             </label>
             <LegacyButton tone="navy" disabled={!can || busy !== null || undefined} loading={busy === 'months' || undefined} onClick={saveGap}>Save</LegacyButton>
-            <label>Add a supplier
-              <input style={{ ...input, width: 220 }} value={adding} placeholder="Brand name" onChange={(e) => setAdding(e.target.value)} />
-            </label>
-            <LegacyButton tone="navy" disabled={!can || !adding.trim() || busy !== null || undefined} loading={busy === 'add' || undefined} onClick={addSupplier}>Add</LegacyButton>
+            <LegacyButton tone="navy" disabled={!can || undefined} onClick={() => setForm(form ? null : { ...BLANK })}>{form ? 'Close' : 'Add a supplier'}</LegacyButton>
           </div>
+          {form && (
+            <div style={{ border: '1px solid #dfe3e8', borderRadius: 8, padding: 12, background: '#fafbfc' }}>
+              <b>Add a supplier</b>
+              <div className="sm-form">
+                {[
+                  ['name', 'Brand Name *'], ['brandId', 'Brand ID'], ['deliveryTime', 'Delivery Time'], ['priceDate', 'Price Last Update', 'date'], ['dataDate', 'Data Last Update', 'date'],
+                  ['stockFrequency', 'Stock Frequency', 'freq'], ['stockSource', 'Stock Sources', 'source'], ['stockFormat', 'Stock Format', 'format'], ['account', 'Account'], ['delivery', 'Delivery'],
+                  ['paymentTerms', 'paymentTerms'], ['creditLimit', 'CreditLimit'], ['website', 'Brand Website'], ['supplierEmail', 'Supplier Email ID'], ['address', 'Address', 'area'],
+                  ['contactNo', 'Contact No'], ['loginUser', 'User Name'], ['loginPassword', 'Password', 'password'], ['comments', 'Comments'], ['sdPercent', 'SD %'], ['markup', 'Markup'],
+                ].map(([key, label, kind]) => (
+                  <label key={key}>{label}
+                    {kind === 'freq' ? <select value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })}>{Object.entries(FREQUENCIES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                      : kind === 'source' ? <select value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })}>{Object.entries(SOURCES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                        : kind === 'area' ? <textarea rows={3} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
+                          : <input type={kind === 'date' ? 'date' : kind === 'password' ? 'password' : 'text'} autoComplete={kind === 'password' ? 'new-password' : undefined} list={kind === 'format' ? 'sm-formats' : undefined} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />}
+                  </label>
+                ))}
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <div style={{ fontSize: 12, color: '#52606d', marginBottom: 4 }}>Shopify brand (tick the exact brand names on Shopify)</div>
+                  <div className="sm-vendors">
+                    {(data?.vendors ?? []).map((v) => {
+                      const on = form.vendor.split(';').map((x) => x.trim()).filter(Boolean);
+                      return (
+                        <label key={v} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <input type="checkbox" checked={on.includes(v)} onChange={(e) => setForm({ ...form, vendor: (e.target.checked ? [...on, v] : on.filter((x) => x !== v)).join('; ') })} /> {v}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+              <div className="sm-tools" style={{ marginTop: 12, marginBottom: 0 }}>
+                <LegacyButton tone="navy" disabled={!can || !form.name.trim() || busy !== null || undefined} loading={busy === 'add' || undefined} onClick={addSupplier}>Add supplier</LegacyButton>
+                <LegacyButton tone="grey" onClick={() => setForm(null)}>Cancel</LegacyButton>
+              </div>
+            </div>
+          )}
           <p className="sm-note">Fill in many suppliers from the master sheet: save the "CFS Online" tab as CSV and choose it here. Every column of the sheet is read. User Name and Password are saved encrypted and are never written to the CSV export. A supplier already in the list (same Brand ID or name) is updated; empty cells change nothing.</p>
           <s-drop-zone label="Master sheet (CSV)" accept=".csv,text/csv" ref={dropZone} onChange={importFile} disabled={!can || busy !== null || undefined} />
           {busy === 'import' && <s-text color="subdued">Importing…</s-text>}

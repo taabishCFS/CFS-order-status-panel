@@ -81,6 +81,12 @@ export async function saveMaster(db, shop, id, input, actor, now = new Date(), e
   const sealed = sealLogins({ ...read.value, ...logins }, before, key);
   if (sealed.error) return sealed.error;
   const data = { ...sealed.patch, updatedByName: actor?.name ?? null };
+  if (id) delete data.legacyBrandId; // the Brand ID is set when a supplier is added
+  else {
+    const others = await db.supplierMaster.findMany({ where: { shop } });
+    if (others.some((o) => looseName(o.name) === looseName(data.name))) return { ok: false, error: "bad_request", message: `${data.name} is already in the list.` };
+    if (data.legacyBrandId != null && others.some((o) => o.legacyBrandId === data.legacyBrandId)) return { ok: false, error: "bad_request", message: `Brand ID ${data.legacyBrandId} is already used by ${others.find((o) => o.legacyBrandId === data.legacyBrandId).name}.` };
+  }
   const saved = id ? await db.supplierMaster.update({ where: { id }, data }) : await db.supplierMaster.create({ data: { shop, ...data } });
   await logChange(db, shop, before, saved, actor);
   return { ok: true, row: view(saved, await loadReminderMonths(db, shop), todayOf(now), key) };
