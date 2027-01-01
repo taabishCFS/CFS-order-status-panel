@@ -16,7 +16,55 @@ const STYLE = `
 .sm-tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
 .sm-tools label { display: grid; gap: 4px; font-size: 12px; color: #52606d; }
 .sm-note { color: #52606d; font-size: 13px; margin: 0 0 10px; }
+.sm-wrap { border: 1px solid #dfe3e8; border-radius: 8px; background: #fff; overflow: hidden; }
+.sm-top, .sm-body { overflow-x: auto; }
+.sm-top { overflow-y: hidden; height: 16px; border-bottom: 1px solid #eef0f3; }
+.sm-body { max-height: 70vh; overflow-y: auto; }
+.sm-tbl { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-size: 13px; }
+.sm-tbl th { position: sticky; top: 0; z-index: 3; background: #f6f8fa; font-weight: 700; text-align: left; padding: 10px 8px; white-space: nowrap; border-bottom: 1px solid #dfe3e8; }
+.sm-tbl td { padding: 8px; vertical-align: middle; white-space: nowrap; border-bottom: 1px solid #e9ecef; background: #fff; }
+.sm-tbl tr:hover td { background: #fafbfc; }
+.sm-tbl input, .sm-tbl select, .sm-tbl textarea { height: 30px; box-sizing: border-box; font: inherit; font-size: 13px; padding: 3px 6px; border: 1px solid #c9d1d9; border-radius: 4px; }
+.sm-tbl textarea { resize: none; overflow: auto; line-height: 20px; }
+.sm-tbl .sm-c1, .sm-tbl .sm-c2 { position: sticky; z-index: 2; }
+.sm-tbl th.sm-c1, .sm-tbl th.sm-c2 { z-index: 4; }
+.sm-tbl .sm-c1 { left: 0; min-width: 64px; width: 64px; }
+.sm-tbl .sm-c2 { left: 64px; min-width: 210px; box-shadow: 1px 0 0 #dfe3e8; }
+.sm-tbl .sm-act { position: sticky; right: 0; z-index: 2; box-shadow: -1px 0 0 #dfe3e8; }
+.sm-tbl th.sm-act { z-index: 4; }
+.sm-two { display: flex; gap: 4px; }
+.sm-next { margin-top: 3px; font-size: 12px; color: #52606d; display: flex; gap: 6px; align-items: center; }
+.sm-brand { display: flex; flex-direction: column; gap: 3px; }
+.sm-brand summary { cursor: pointer; font-size: 12px; }
+.sm-pick { position: absolute; z-index: 6; max-height: 180px; overflow: auto; border: 1px solid #c9d1d9; border-radius: 4px; padding: 6px; background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+.sm-hist td { background: #f6f8fa !important; white-space: normal; font-size: 12px; }
 `;
+
+// A wide table with a horizontal scroll bar above it as well as below, kept in step.
+function DoubleScroll({ children }) {
+  const top = useRef(null);
+  const body = useRef(null);
+  const busy = useRef(false);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = body.current;
+    if (!el) return undefined;
+    const measure = () => setWidth(el.scrollWidth);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, []);
+  const follow = (from, to) => () => { if (busy.current) { busy.current = false; return; } busy.current = true; to.current.scrollLeft = from.current.scrollLeft; };
+  return (
+    <div className="sm-wrap">
+      <div className="sm-top" ref={top} onScroll={follow(top, body)}><div style={{ width, height: 1 }} /></div>
+      <div className="sm-body" ref={body} onScroll={follow(body, top)}>{children}</div>
+    </div>
+  );
+}
 
 const VIEWS = [['master', 'Supplier master'], ['price', 'Price last updated report'], ['data', 'Data last updated report']];
 
@@ -233,96 +281,108 @@ export default function SupplierMasterPage() {
           {data && <s-text>{view === 'data' ? 'Data' : 'Price'}: <b style={{ color: STATE_COLOUR.overdue }}>{counts.overdue} overdue</b>, <b style={{ color: STATE_COLOUR.soon }}>{counts.soon} due within 30 days</b>, {counts.none} with no date. Showing {shown.length} suppliers.</s-text>}
           {data === null && !error && <s-text color="subdued">Loading…</s-text>}
           {data && view === 'master' && (
-            <div className="cfs-tblwrap">
-              <table className="cfs-tbl">
+            <DoubleScroll>
+              <table className="sm-tbl">
                 <thead>
                   <tr>
-                    <th>Brand ID</th><th>Brand Name</th><th>Delivery Time</th><th>Price Last Update</th><th>Data Last Update</th><th>Stock Frequency</th><th>Stock Sources</th><th>Stock Format</th>
+                    <th className="sm-c1">Brand ID</th><th className="sm-c2">Brand Name</th><th>Delivery Time</th><th>Price Last Update</th><th>Data Last Update</th><th>Stock Frequency</th><th>Stock Sources</th><th>Stock Format</th>
                     <th>Account</th><th>Delivery</th><th>paymentTerms</th><th>CreditLimit</th><th>Brand Website</th><th>Supplier Email ID</th><th>Address</th><th>Contact No</th>
-                    <th>User Name</th><th>Password</th><th>Comments</th><th>SD %</th><th>Markup</th><th />
+                    <th>User Name</th><th>Password</th><th>Comments</th><th>SD %</th><th>Markup</th><th className="sm-act">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {vw.items.map((r) => {
-                    const txt = (key, width = 110) => <input style={{ ...input, width }} value={r[key]} onChange={(e) => edit(r.id, { [key]: e.target.value })} />;
+                    const txt = (key, width = 110) => <input style={{ width }} value={r[key]} onChange={(e) => edit(r.id, { [key]: e.target.value })} />;
                     const linked = r.vendor ? r.vendor.split(';').map((v) => v.trim()).filter(Boolean) : [];
                     const setLinked = (list) => edit(r.id, { vendor: list.join('; ') });
                     const options = [...new Set([...data.vendors, ...linked])];
-                    return (
+                    const next = (d) => <div className="sm-next"><Chip state={d.state} /><span>{d.due ? `next ${d.due}` : ''}</span></div>;
+                    return [
                       <tr key={r.id}>
-                        <td>{r.brandId ?? ''}</td>
-                        <td style={{ minWidth: 190 }}>
-                          <input style={{ ...input, width: 180, fontWeight: 600 }} value={r.name} onChange={(e) => edit(r.id, { name: e.target.value })} />
-                          <details style={{ marginTop: 4 }}>
-                            <summary style={{ cursor: 'pointer', fontSize: 12, color: linked.length ? '#1c2b3a' : '#8a8f98' }}>Shopify brand: {linked.length ? linked.join(', ') : 'Not linked'}</summary>
-                            <div style={{ maxHeight: 160, overflow: 'auto', border: '1px solid #c9d1d9', borderRadius: 4, padding: 4, background: '#fff' }}>
-                              {options.map((v) => (
-                                <label key={v} style={{ display: 'flex', gap: 6, fontSize: 12, alignItems: 'center' }}>
-                                  <input type="checkbox" checked={linked.includes(v)} onChange={(e) => setLinked(e.target.checked ? [...linked, v] : linked.filter((x) => x !== v))} />
-                                  {v}{data.vendors.includes(v) ? '' : ' (not on Shopify)'}
-                                </label>
-                              ))}
-                              {options.length === 0 && <span style={{ fontSize: 12 }}>No Shopify brands found yet.</span>}
-                            </div>
-                          </details>
+                        <td className="sm-c1">{r.brandId ?? ''}</td>
+                        <td className="sm-c2">
+                          <div className="sm-brand">
+                            <input style={{ width: 190, fontWeight: 600 }} value={r.name} onChange={(e) => edit(r.id, { name: e.target.value })} />
+                            <details>
+                              <summary style={{ color: linked.length ? '#1c2b3a' : '#8a8f98' }}>Shopify brand: {linked.length ? linked.join(', ') : 'Not linked'}</summary>
+                              <div className="sm-pick">
+                                {options.map((v) => (
+                                  <label key={v} style={{ display: 'flex', gap: 6, fontSize: 12, alignItems: 'center' }}>
+                                    <input type="checkbox" style={{ height: 'auto' }} checked={linked.includes(v)} onChange={(e) => setLinked(e.target.checked ? [...linked, v] : linked.filter((x) => x !== v))} />
+                                    {v}{data.vendors.includes(v) ? '' : ' (not on Shopify)'}
+                                  </label>
+                                ))}
+                                {options.length === 0 && <span style={{ fontSize: 12 }}>No Shopify brands found yet.</span>}
+                              </div>
+                            </details>
+                          </div>
                         </td>
                         <td>{txt('deliveryTime', 100)}</td>
                         <td>
-                          <input style={input} type="date" value={r.priceDate} onChange={(e) => edit(r.id, { priceDate: e.target.value, priceNote: e.target.value ? '' : r.priceNote })} />
-                          <input style={{ ...input, width: 90, marginLeft: 4 }} value={r.priceNote} placeholder="Note" onChange={(e) => edit(r.id, { priceNote: e.target.value })} />
-                          <div><Chip state={r.price.state} /> <span style={{ fontSize: 12 }}>{r.price.due ? `next ${r.price.due}` : ''}</span></div>
+                          <div className="sm-two">
+                            <input style={{ width: 130 }} type="date" value={r.priceDate} onChange={(e) => edit(r.id, { priceDate: e.target.value, priceNote: e.target.value ? '' : r.priceNote })} />
+                            <input style={{ width: 80 }} value={r.priceNote} placeholder="Note" onChange={(e) => edit(r.id, { priceNote: e.target.value })} />
+                          </div>
+                          {next(r.price)}
                         </td>
                         <td>
-                          <input style={input} type="date" value={r.dataDate} onChange={(e) => edit(r.id, { dataDate: e.target.value, dataNote: e.target.value ? '' : r.dataNote })} />
-                          <input style={{ ...input, width: 90, marginLeft: 4 }} value={r.dataNote} placeholder="Note" onChange={(e) => edit(r.id, { dataNote: e.target.value })} />
-                          <div><Chip state={r.data.state} /> <span style={{ fontSize: 12 }}>{r.data.due ? `next ${r.data.due}` : ''}</span></div>
+                          <div className="sm-two">
+                            <input style={{ width: 130 }} type="date" value={r.dataDate} onChange={(e) => edit(r.id, { dataDate: e.target.value, dataNote: e.target.value ? '' : r.dataNote })} />
+                            <input style={{ width: 80 }} value={r.dataNote} placeholder="Note" onChange={(e) => edit(r.id, { dataNote: e.target.value })} />
+                          </div>
+                          {next(r.data)}
                         </td>
-                        <td><select style={input} value={r.stockFrequency} onChange={(e) => edit(r.id, { stockFrequency: e.target.value })}>{Object.entries(FREQUENCIES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></td>
-                        <td><select style={input} value={r.stockSource} onChange={(e) => edit(r.id, { stockSource: e.target.value })}>{Object.entries(SOURCES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></td>
-                        <td>
-                          <input style={{ ...input, width: 100 }} list="sm-formats" value={r.stockFormat} onChange={(e) => edit(r.id, { stockFormat: e.target.value })} />
-                        </td>
+                        <td><select style={{ width: 130 }} value={r.stockFrequency} onChange={(e) => edit(r.id, { stockFrequency: e.target.value })}>{Object.entries(FREQUENCIES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></td>
+                        <td><select style={{ width: 90 }} value={r.stockSource} onChange={(e) => edit(r.id, { stockSource: e.target.value })}>{Object.entries(SOURCES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></td>
+                        <td><input style={{ width: 100 }} list="sm-formats" value={r.stockFormat} onChange={(e) => edit(r.id, { stockFormat: e.target.value })} /></td>
                         <td>{txt('account', 90)}</td>
                         <td>{txt('delivery', 90)}</td>
                         <td>{txt('paymentTerms', 100)}</td>
                         <td>{txt('creditLimit', 90)}</td>
-                        <td>{txt('website', 170)}</td>
-                        <td>{txt('supplierEmail', 190)}</td>
-                        <td><textarea style={{ ...input, width: 200, height: 64 }} value={r.address} onChange={(e) => edit(r.id, { address: e.target.value })} /></td>
+                        <td>{txt('website', 180)}</td>
+                        <td>{txt('supplierEmail', 200)}</td>
+                        <td><textarea rows={1} style={{ width: 200 }} title={r.address} value={r.address} onChange={(e) => edit(r.id, { address: e.target.value })} /></td>
                         <td>{txt('contactNo', 130)}</td>
-                        <td>{txt('loginUser', 150)}</td>
-                        <td style={{ minWidth: 150 }}>
-                          <input style={{ ...input, width: 120 }} type="password" autoComplete="new-password" value={r.loginPassword ?? ''} placeholder={r.hasPassword ? 'Saved' : ''} onChange={(e) => edit(r.id, { loginPassword: e.target.value })} />
-                          {r.hasPassword && <div><LegacyButton tone="grey" onClick={() => reveal(r)}>{revealed[r.id] !== undefined ? 'Hide' : 'Show'}</LegacyButton> {revealed[r.id] !== undefined && <code style={{ fontSize: 12 }}>{revealed[r.id]}</code>}</div>}
+                        <td>{txt('loginUser', 160)}</td>
+                        <td>
+                          <div className="sm-two" style={{ alignItems: 'center' }}>
+                            <input style={{ width: 110 }} type="password" autoComplete="new-password" value={r.loginPassword ?? ''} placeholder={r.hasPassword ? 'Saved' : ''} onChange={(e) => edit(r.id, { loginPassword: e.target.value })} />
+                            {r.hasPassword && <LegacyButton tone="grey" onClick={() => reveal(r)}>{revealed[r.id] !== undefined ? 'Hide' : 'Show'}</LegacyButton>}
+                            {revealed[r.id] !== undefined && <code style={{ fontSize: 12 }}>{revealed[r.id]}</code>}
+                          </div>
                         </td>
-                        <td>{txt('comments', 160)}</td>
+                        <td>{txt('comments', 170)}</td>
                         <td>{txt('sdPercent', 80)}</td>
                         <td>{txt('markup', 80)}</td>
-                        <td style={{ whiteSpace: 'nowrap' }}>
-                          <LegacyButton tone="navy" disabled={!r.dirty || !can || busy !== null || undefined} loading={busy === r.id || undefined} onClick={() => save(r)}>Save</LegacyButton>{' '}
-                          <LegacyButton tone="grey" onClick={() => showLog(r)}>{log?.id === r.id ? 'Hide history' : 'History'}</LegacyButton>{' '}
-                          {r.active
-                            ? (confirming === r.id
-                              ? <LegacyButton tone="navy" disabled={!can || busy !== null || undefined} onClick={() => setActive(r, false)}>Confirm remove</LegacyButton>
-                              : <LegacyButton tone="grey" disabled={!can || undefined} onClick={() => setConfirming(r.id)}>Remove</LegacyButton>)
-                            : <LegacyButton tone="navy" disabled={!can || busy !== null || undefined} onClick={() => setActive(r, true)}>Restore</LegacyButton>}
-                          {log?.id === r.id && (
-                            <div style={{ marginTop: 6, fontSize: 12, textAlign: 'left' }}>
-                              {log.error && <span style={{ color: '#c4123f' }}>{log.error}</span>}
-                              {!log.error && log.entries.length === 0 && <span>No changes yet.</span>}
-                              {log.entries.map((e, i) => (
-                                <div key={i}>{new Date(e.at).toLocaleDateString('en-GB')} {e.by ?? ''}: {e.kind} {e.oldDate ?? e.oldNote ?? 'none'} → {e.newDate ?? e.newNote ?? 'none'}</div>
-                              ))}
-                            </div>
-                          )}
+                        <td className="sm-act">
+                          <div className="sm-two">
+                            <LegacyButton tone="navy" disabled={!r.dirty || !can || busy !== null || undefined} loading={busy === r.id || undefined} onClick={() => save(r)}>Save</LegacyButton>
+                            <LegacyButton tone="grey" onClick={() => showLog(r)}>{log?.id === r.id ? 'Hide history' : 'History'}</LegacyButton>
+                            {r.active
+                              ? (confirming === r.id
+                                ? <LegacyButton tone="navy" disabled={!can || busy !== null || undefined} onClick={() => setActive(r, false)}>Confirm remove</LegacyButton>
+                                : <LegacyButton tone="grey" disabled={!can || undefined} onClick={() => setConfirming(r.id)}>Remove</LegacyButton>)
+                              : <LegacyButton tone="navy" disabled={!can || busy !== null || undefined} onClick={() => setActive(r, true)}>Restore</LegacyButton>}
+                          </div>
                         </td>
-                      </tr>
-                    );
+                      </tr>,
+                      log?.id === r.id && (
+                        <tr key={`${r.id}-log`} className="sm-hist">
+                          <td colSpan={22}>
+                            {log.error && <span style={{ color: '#c4123f' }}>{log.error}</span>}
+                            {!log.error && log.entries.length === 0 && <span>No changes yet to {r.name}.</span>}
+                            {log.entries.map((e, i) => (
+                              <div key={i}>{new Date(e.at).toLocaleDateString('en-GB')} {e.by ?? ''}: {e.kind} {e.oldDate ?? e.oldNote ?? 'none'} → {e.newDate ?? e.newNote ?? 'none'}</div>
+                            ))}
+                          </td>
+                        </tr>
+                      ),
+                    ];
                   })}
                 </tbody>
               </table>
               <datalist id="sm-formats">{FORMATS.map((f) => <option key={f} value={f} />)}</datalist>
-            </div>
+            </DoubleScroll>
           )}
           {data && view !== 'master' && (
             <div className="cfs-tblwrap">
