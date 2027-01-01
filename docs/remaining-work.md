@@ -108,3 +108,4 @@ V12 Approval Status, De-Allocated Stock List, Panther / Prebook / Kinetic orders
 3. Me: fix every scorecard failure, then B1 to B3 (small, no blockers).
 4. You: put the staff questions in section C to the admin head. Each answer unlocks a build.
 5. Me: D1 (support tickets) once the trial is stable, then D3 (CFS history) when CFS's Shopify store is near.
+- **New tables (standing rule):** every new list uses `app/ui/TidyTable.jsx` (tidy box, scroll bar above and below).

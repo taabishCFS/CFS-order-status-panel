@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Changes from './StockChanges.jsx';
 import LegacyButton from './LegacyButton.jsx';
+import TidyTable from './TidyTable.jsx';
 import { useStaff } from './useStaff';
 import { loadMaster } from './supplierMaster';
 import { MAX_IMPORT_BYTES, RUN_TEXT, loadStock, parseStockCsv, previewStockList, runSummary, saveStockSwitch, startStockUpdate } from './stockUpdate';
@@ -154,8 +155,7 @@ export default function StockUpdatePage() {
       <s-section heading="Recent updates">
         {state && state.runs.length === 0 && <s-text>No updates yet.</s-text>}
         {state && state.runs.length > 0 && (
-          <div className="cfs-tblwrap">
-            <table className="cfs-tbl">
+          <TidyTable maxHeight="50vh">
               <thead><tr><th>Started</th><th>Supplier</th><th>Store</th><th>By</th><th>Status</th><th>Result</th></tr></thead>
               <tbody>
                 {state.runs.map((r) => (
@@ -166,8 +166,7 @@ export default function StockUpdatePage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+          </TidyTable>
         )}
       </s-section>
     </s-page>

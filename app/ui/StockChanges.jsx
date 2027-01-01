@@ -1,4 +1,6 @@
 // What a stock list would change in one store (the Stock update preview), shared by the Stock update and Stock mail pages.
+import TidyTable from './TidyTable.jsx';
+
 const show = (v) => (v === null || v === undefined || v === '' ? '—' : String(v));
 
 export default function Changes({ store }) {
@@ -10,8 +12,7 @@ export default function Changes({ store }) {
         {c.orderAheadKept ? `, ${c.orderAheadKept} kept as order-ahead (quantity 5)` : ''}{c.orderAheadEnded ? `, ${c.orderAheadEnded} order-ahead switched off` : ''}. The list has {c.listRows} rows; matched on {store.matchKey === 'variantCode' ? 'the variant code' : store.matchKey === 'productCode' ? 'the product code' : 'the SKU'}.
       </s-text>
       {store.changes.length > 0 && (
-        <div className="cfs-tblwrap">
-          <table className="cfs-tbl">
+        <TidyTable maxHeight="60vh">
             <thead><tr><th>SKU</th><th>Product</th><th>Code</th><th>Quantity</th><th>Status</th><th>Due date</th><th>Delivery time</th></tr></thead>
             <tbody>
               {store.changes.map((r) => (
@@ -24,22 +25,21 @@ export default function Changes({ store }) {
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+        </TidyTable>
       )}
       {c.changed > store.changes.length && <s-text color="subdued">Showing the first {store.changes.length} of {c.changed} changes.</s-text>}
       {c.notInList > 0 && (
         <details>
           <summary><b>{c.notInList}</b> Shopify variants are not in the supplier's list (missing)</summary>
-          <div className="cfs-tblwrap"><table className="cfs-tbl"><thead><tr><th>SKU</th><th>Product</th><th>Code</th><th>Note</th></tr></thead>
-            <tbody>{store.notInList.map((r, i) => <tr key={i}><td>{r.sku}</td><td>{r.title}</td><td>{show(r.code)}</td><td>{r.reason}</td></tr>)}</tbody></table></div>
+          <TidyTable><thead><tr><th>SKU</th><th>Product</th><th>Code</th><th>Note</th></tr></thead>
+            <tbody>{store.notInList.map((r, i) => <tr key={i}><td>{r.sku}</td><td>{r.title}</td><td>{show(r.code)}</td><td>{r.reason}</td></tr>)}</tbody></TidyTable>
         </details>
       )}
       {c.notInShopify > 0 && (
         <details>
           <summary><b>{c.notInShopify}</b> rows of the list have no product in this store (extra)</summary>
-          <div className="cfs-tblwrap"><table className="cfs-tbl"><thead><tr><th>Code</th><th>On hand</th><th>Status</th></tr></thead>
-            <tbody>{store.notInShopify.map((r, i) => <tr key={i}><td>{r.code}</td><td>{show(r.onHand)}</td><td>{show(r.status)}</td></tr>)}</tbody></table></div>
+          <TidyTable><thead><tr><th>Code</th><th>On hand</th><th>Status</th></tr></thead>
+            <tbody>{store.notInShopify.map((r, i) => <tr key={i}><td>{r.code}</td><td>{show(r.onHand)}</td><td>{show(r.status)}</td></tr>)}</tbody></TidyTable>
         </details>
       )}
       {c.skipped > 0 && (

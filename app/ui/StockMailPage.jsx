@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Changes from './StockChanges.jsx';
 import LegacyButton from './LegacyButton.jsx';
+import TidyTable from './TidyTable.jsx';
 import { useStaff } from './useStaff';
 import { previewStockFile, startStockFile } from './stockUpdate';
 import {
-  MAP_FIELDS, STATE_TEXT, addStockMailbox, assignMailFile, bytesText, fetchEarlierMail, ignoreMailFile, loadOldMappings, loadStockMail, openMailFile, readMailboxesNow, removeStockMailbox, sameMapping,
+  MAP_FIELDS, STATE_TEXT, addStockMailbox, assignMailFile, bytesText, fetchEarlierMail, ignoreMailFile, loadBackfillStatus, loadOldMappings, loadStockMail, openMailFile, readMailboxesNow, removeStockMailbox, sameMapping,
   saveMailRules, saveMailSwitch, saveStockWords,
 } from './stockMail';
 
@@ -18,7 +19,6 @@ const STYLE = `
 .sx-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 14px; margin: 8px 0; }
 .sx-map label { display: grid; gap: 3px; font-size: 12px; color: #52606d; }
 .sx-map select { font: inherit; font-size: 13px; padding: 5px 7px; border: 1px solid #c9d1d9; border-radius: 4px; }
-.sx-file td { white-space: nowrap; }
 `;
 const STATE_COLOUR = { ready: '#27ae60', guess: '#c25e00', converter: '#c25e00', unmatched: '#c4123f', used: '#8a8f98', ignored: '#8a8f98' };
 const FILTERS = { open: 'Waiting', unmatched: 'Not recognised or to check', done: 'Used and ignored', all: 'All' };
@@ -126,7 +126,13 @@ export default function StockMailPage() {
   const wasSearching = useRef(false);
   useEffect(() => {
     if (!searching) return undefined;
-    const t = setInterval(() => { reload(); }, 3000);
+    // ask for the small status only (every 10 s); the full page data is loaded again once the search has ended
+    const t = setInterval(async () => {
+      const r = await loadBackfillStatus();
+      if (!r.ok) return;
+      if (r.data?.running) setData((d) => (d ? { ...d, backfill: r.data } : d));
+      else reload();
+    }, 10000);
     return () => clearInterval(t);
   }, [searching]);
   useEffect(() => {
@@ -309,17 +315,17 @@ export default function StockMailPage() {
           </div>
           {data && files.length === 0 && <s-text>No files here.</s-text>}
           {files.length > 0 && (
-            <div className="cfs-tblwrap">
-              <table className="cfs-tbl sx-file">
-                <thead><tr><th>Received</th><th>From</th><th>Subject</th><th>File</th><th>Supplier</th><th>State</th><th></th></tr></thead>
+            <TidyTable>
+                <thead><tr><th>Received</th><th>From</th><th>Subject</th><th>File</th><th>Supplier</th><th>State</th><th className="tt-act">Actions</th></tr></thead>
                 <tbody>
                   {files.map((f) => (
                     <tr key={f.id}>
-                      <td>{fmt(f.receivedAt)}</td><td>{f.fromAddr}</td><td title={f.subject}>{f.subject.slice(0, 40)}</td><td>{f.filename} <span style={{ color: '#8a8f98' }}>{bytesText(f.size)}</span></td>
-                      <td>{f.supplier ?? ''}</td>
-                      <td><span className="sx-chip" style={{ background: STATE_COLOUR[f.state] }}>{STATE_TEXT[f.state]}</span>{f.usedByName ? ` ${f.usedByName}` : ''}</td>
-                      <td>
-                        <div className="sx-row">
+                      <td>{fmt(f.receivedAt)}</td><td className="tt-clip" title={f.fromAddr}>{f.fromAddr}</td><td className="tt-clip" title={f.subject}>{f.subject}</td>
+                      <td className="tt-clip" title={f.filename}>{f.filename} <span style={{ color: '#8a8f98' }}>{bytesText(f.size)}</span></td>
+                      <td className="tt-clip" title={f.supplier ?? ''}>{f.supplier ?? ''}</td>
+                      <td><span className="sx-chip" style={{ background: STATE_COLOUR[f.state] }} title={f.note ?? ''}>{STATE_TEXT[f.state]}</span>{f.usedByName ? ` ${f.usedByName}` : ''}</td>
+                      <td className="tt-act">
+                        <div className="sx-row" style={{ flexWrap: 'nowrap', margin: 0 }}>
                           {f.state === 'ready' && <LegacyButton tone="navy" disabled={busy !== null || undefined} loading={busy === `open:${f.id}` || undefined} onClick={() => open(f)}>Check and use</LegacyButton>}
                           {f.state === 'converter' && <span style={{ color: '#c25e00' }}>{f.kind === 'pdf' ? 'PDF: needs the brand\'s own converter' : f.kind === 'xls' ? 'Old .xls: save as .xlsx or CSV' : 'This brand needs its own converter'}</span>}
                           {(f.state === 'unmatched' || f.state === 'guess') && (
@@ -333,13 +339,11 @@ export default function StockMailPage() {
                           )}
                           {(f.state === 'ready' || f.state === 'guess' || f.state === 'unmatched' || f.state === 'converter') && <LegacyButton tone="grey" disabled={!can || busy !== null || undefined} loading={busy === `ignore:${f.id}` || undefined} onClick={() => ignore(f)}>Ignore</LegacyButton>}
                         </div>
-                        {f.note && <div style={{ color: '#c25e00', fontSize: 12 }}>{f.note}</div>}
                       </td>
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
+            </TidyTable>
           )}
         </s-stack>
       </s-section>
@@ -359,12 +363,10 @@ export default function StockMailPage() {
               ))}
             </div>
             {opened.problems.map((p, i) => <s-banner key={i} tone="warning">{p}</s-banner>)}
-            <div className="cfs-tblwrap">
-              <table className="cfs-tbl">
-                <thead><tr>{opened.headers.map((h) => <th key={h}>{h}</th>)}</tr></thead>
-                <tbody>{opened.sample.map((r, i) => <tr key={i}>{opened.headers.map((h) => <td key={h}>{r[h]}</td>)}</tr>)}</tbody>
-              </table>
-            </div>
+            <TidyTable maxHeight="40vh">
+              <thead><tr>{opened.headers.map((h) => <th key={h}>{h}</th>)}</tr></thead>
+              <tbody>{opened.sample.map((r, i) => <tr key={i}>{opened.headers.map((h) => <td key={h} className="tt-clip" title={r[h]}>{r[h]}</td>)}</tr>)}</tbody>
+            </TidyTable>
             <div className="sx-tools">
               <LegacyButton tone="grey" disabled={!mapDirty || busy !== null || undefined} loading={busy === 'check' || undefined} onClick={checkColumns}>Check these columns</LegacyButton>
               <LegacyButton tone="navy" disabled={!can || !opened.file.supplierId || !draft.code || (!draft.onHand && !draft.status) || (!mapDirty && opened.source === 'saved') || busy !== null || undefined} loading={busy === 'map' || undefined} onClick={saveMapping}>Save these columns for {opened.file.supplier ?? 'the supplier'}</LegacyButton>

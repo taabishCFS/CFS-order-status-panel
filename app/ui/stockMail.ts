@@ -44,6 +44,15 @@ const post = async <T,>(payload: unknown, pick: (b: T) => boolean, fetchFn: type
 };
 const done = (b: { ok?: boolean }) => b.ok === true;
 
+/** Only the progress of the earlier-mail search: a small call, so asking often does not trip Shopify's rate limit. */
+export async function loadBackfillStatus(fetchFn: typeof fetch = fetch): Promise<Result<BackfillState | null>> {
+  try {
+    const res = await callBackendResult('/api/stock-mail?status=1', undefined, fetchFn);
+    const b = res.body as { backfill?: BackfillState | null } & Body;
+    return res.ok && b && 'backfill' in b ? { ok: true, data: b.backfill ?? null } : { ok: false, message: explain(res.status, b) };
+  } catch (e) { return failure(e); }
+}
+
 export const saveMailSwitch = (on: boolean, fetchFn: typeof fetch = fetch) => post<{ ok: boolean }>({ switch: { on } }, done, fetchFn);
 export const saveStockWords = (words: string, fetchFn: typeof fetch = fetch) => post<{ ok: boolean; words: string }>({ words }, done, fetchFn);
 export const addStockMailbox = (address: string, password: string, host: string, fetchFn: typeof fetch = fetch) => post<{ ok: boolean }>({ mailbox: { address, password, host } }, done, fetchFn);

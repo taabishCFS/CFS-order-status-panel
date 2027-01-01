@@ -13,6 +13,8 @@ const json = (cors, body, status = 200) => cors(Response.json(body, { status }))
 // GET: the switch, the stock mailboxes, the files that arrived and the suppliers. This loader also answers the browser's OPTIONS preflight.
 export const loader = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
+  // ?status=1: only the earlier-mail search's progress (the page asks for this every few seconds while it runs)
+  if (new URL(request.url).searchParams.get("status")) return json(cors, { backfill: backfillStatus(session.shop) });
   const [settings, inbox] = await Promise.all([loadMailSettings(db, session.shop), listInbox(db, session.shop)]);
   return json(cors, { ...settings, ...inbox, backfill: backfillStatus(session.shop) });
 };
