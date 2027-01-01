@@ -89,6 +89,9 @@ export function senderMatches(rule, address) {
   return splitRule(rule).some((r) => (r.includes("@") && !r.startsWith("@") ? r === a : domain === r.replace(/^@/, "")));
 }
 
+/** The separate addresses and domains of a senders rule, lower case, without a leading @ (for a Gmail search). */
+export const senderTerms = (text) => splitRule(text).map((t) => t.replace(/^@/, ''));
+
 /** The senders a supplier's stock mail may come from: the Stock mail senders typed for it, else its Supplier Email ID. */
 export const sendersOf = (sup) => (String(sup.stockSenders ?? "").trim() ? sup.stockSenders : sup.supplierEmail ?? "");
 

@@ -1,5 +1,6 @@
 import db from "../db.server";
 import { pollStockMail } from "../stock/stock-imap.server";
+import { backfillStockMail, gmailConfig } from "../support/gmail.server";
 import { addMailbox, assignFile, ignoreFile, listInbox, loadMailSettings, loadOldToolMappings, openFile, removeMailbox, saveMailSwitch, saveSupplierMailRules } from "../stock/stock-mail.server";
 import { permShop } from "../staff/home-shop";
 import { authenticate } from "../shopify.server";
@@ -16,7 +17,7 @@ export const loader = async ({ request }) => {
 };
 
 // POST { switch: { on } } | { mailbox: { address, password, host } } | { removeMailbox: id } | { assign: { fileId, supplierId, addSender } } | { ignore: fileId }
-//    | { rules: { supplierId, senders, subject, special, mapping } } | { loadOld: true } | { open: { fileId, mapping } } | { poll: true }.
+//    | { rules: { supplierId, senders, subject, special, mapping } } | { loadOld: true } | { open: { fileId, mapping } } | { poll: true } | { backfill: { days } }.
 // Verified staff with the "stock" permission only.
 export const action = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
@@ -41,6 +42,12 @@ export const action = async ({ request }) => {
     const { stockRows, ...rest } = done; // the rows themselves stay on the server; the page sees the counts, the headings and a sample
     void stockRows;
     return json(cors, rest);
+  }
+  if (body?.backfill) {
+    const cfg = gmailConfig();
+    if (!cfg.ok) return json(cors, { error: "not_configured", message: "Gmail is not set up on the server, so the mailboxes cannot be searched." }, 400);
+    const done = await backfillStockMail(db, cfg, shop, { days: body.backfill.days });
+    return done.ok ? json(cors, done) : json(cors, { error: done.error, message: done.message }, 400);
   }
   if (body?.poll) {
     const done = await pollStockMail(db, shop);

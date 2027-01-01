@@ -5,6 +5,7 @@ import { decrypt, encrypt } from "./crypto.server.js";
 import { toIngest } from "./gmail-parse.js";
 import { ingestMessage } from "./tickets.server.js";
 import { claimGmailMessage, stockMailContext } from "../stock/stock-mail.server.js";
+import { senderTerms, sendersOf } from "../stock/stock-mail-rules.js";
 
 export const SCOPES = ["openid", "email", "https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/gmail.send"];
 const OVERLAP_MS = 10 * 60 * 1000;
@@ -138,3 +139,60 @@ export async function pollShop(db, cfg, shop, opts = {}) {
   const boxes = await db.supportMailbox.findMany({ where: { shop, connection: "gmail", active: true } });
   return Promise.all(boxes.map(async (m) => ({ address: m.address, ...(await pollMailbox(db, cfg, m, opts)) })));
 }
+
+const BACKFILL_MAX = 150; // messages per mailbox per press
+const TERM_CHUNK = 15; // sender terms per Gmail search
+
+/**
+ * Goes back through the connected mailboxes for stock lists that arrived before stock mail was switched on: every supplier sender's mail with an
+ * attachment in the last `days` days. Each is kept once (the same message is never stored twice). Mail that already became a ticket stays a ticket.
+ * Returns { ok, mailboxes: [{ address, found, stored, duplicate, more } | { address, error }] }.
+ */
+export async function backfillStockMail(db, cfg, shop, { days = 30, fetchFn = fetch, now = new Date() } = {}) {
+  const ctx = await stockMailContext(db, shop);
+  if (!ctx) return { ok: false, error: "switched_off", message: "Stock mail is off. Switch it on and save first." };
+  const terms = [...new Set(ctx.suppliers.flatMap((s) => senderTerms(sendersOf(s))))];
+  if (!terms.length) return { ok: false, error: "no_senders", message: "No supplier has a sender address yet. Fill in the Supplier Email ID on the Supplier master page or type senders under Supplier mail rules." };
+  const since = Math.floor((now.getTime() - Math.min(Math.max(Number(days) || 30, 1), 120) * 86400000) / 1000);
+  const boxes = await db.supportMailbox.findMany({ where: { shop, connection: "gmail", active: true } });
+  const mailboxes = [];
+  for (const box of boxes) {
+    try {
+      const auth = await db.supportMailboxAuth.findFirst({ where: { mailboxId: box.id } });
+      if (!auth) { mailboxes.push({ address: box.address, error: "Not connected" }); continue; }
+      const token = await tokenCall(cfg, { refresh_token: decrypt(auth.refreshTokenEnc, cfg.key), grant_type: "refresh_token" }, fetchFn);
+      if (!token.ok) { mailboxes.push({ address: box.address, error: token.message ?? token.error }); continue; }
+      const access = token.body.access_token;
+      const ids = new Set();
+      for (let i = 0; i < terms.length && ids.size < BACKFILL_MAX; i += TERM_CHUNK) {
+        const q = `from:(${terms.slice(i, i + TERM_CHUNK).join(" OR ")}) has:attachment after:${since} -in:trash -in:spam`;
+        let page = null;
+        for (let p = 0; p < MAX_PAGES && ids.size < BACKFILL_MAX; p += 1) {
+          const list = await api(access, `messages?${new URLSearchParams({ q, maxResults: "100", ...(page ? { pageToken: page } : {}) })}`, fetchFn);
+          for (const m of list.messages ?? []) ids.add(m.id);
+          page = list.nextPageToken;
+          if (!page) break;
+        }
+      }
+      const order = [...ids].slice(0, BACKFILL_MAX);
+      const out = { address: box.address, found: order.length, stored: 0, duplicate: 0, more: ids.size > BACKFILL_MAX };
+      for (let i = 0; i < order.length; i += 10) {
+        const batch = await Promise.all(order.slice(i, i + 10).map((id) => api(access, `messages/${id}?format=full`, fetchFn)));
+        for (const msg of batch) {
+          if ((msg.labelIds ?? []).includes("SENT") || (msg.labelIds ?? []).includes("DRAFT")) continue;
+          const got = await claimGmailMessage(db, shop, msg, ctx, async (attachmentId) => {
+            const a = await api(access, `messages/${msg.id}/attachments/${attachmentId}`, fetchFn);
+            return Buffer.from(String(a.data ?? "").replace(/-/g, "+").replace(/_/g, "/"), "base64");
+          }, { mailbox: box.address, now });
+          out.stored += got.stored ?? 0;
+          out.duplicate += got.duplicate ?? 0;
+        }
+      }
+      mailboxes.push(out);
+    } catch (e) {
+      mailboxes.push({ address: box.address, error: String(e?.message ?? e).slice(0, 240) });
+    }
+  }
+  return { ok: true, mailboxes };
+}
+

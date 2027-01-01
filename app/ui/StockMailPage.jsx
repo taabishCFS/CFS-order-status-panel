@@ -4,7 +4,7 @@ import LegacyButton from './LegacyButton.jsx';
 import { useStaff } from './useStaff';
 import { previewStockFile, startStockFile } from './stockUpdate';
 import {
-  MAP_FIELDS, STATE_TEXT, addStockMailbox, assignMailFile, bytesText, ignoreMailFile, loadOldMappings, loadStockMail, openMailFile, readMailboxesNow, removeStockMailbox, sameMapping,
+  MAP_FIELDS, STATE_TEXT, addStockMailbox, assignMailFile, bytesText, fetchEarlierMail, ignoreMailFile, loadOldMappings, loadStockMail, openMailFile, readMailboxesNow, removeStockMailbox, sameMapping,
   saveMailRules, saveMailSwitch,
 } from './stockMail';
 
@@ -34,6 +34,7 @@ export default function StockMailPage() {
   const [busy, setBusy] = useState(null);
   const [on, setOn] = useState(false);
   const [filter, setFilter] = useState('open');
+  const [days, setDays] = useState('30');
   const [box, setBox] = useState({ address: '', password: '', host: 'imap.gmail.com' });
   const [pick, setPick] = useState({}); // file id -> supplier id chosen for a file that was not recognised
   const [opened, setOpened] = useState(null); // the file being checked
@@ -98,6 +99,17 @@ export default function StockMailPage() {
     if (d.off) { setNotice({ tone: 'warning', text: 'Stock mail is off. Switch it on and save first.' }); return; }
     const bits = d.mailboxes.map((m) => (m.error ? `${m.address}: ${m.error}` : `${m.address}: ${m.read} mails read, ${m.stored} files kept`));
     setNotice({ tone: d.mailboxes.some((m) => m.error) ? 'warning' : 'success', text: bits.length ? bits.join('. ') : 'No stock mailbox is set up yet.' });
+    await reload();
+  }
+
+  async function fetchEarlier() {
+    setBusy('earlier');
+    const res = await fetchEarlierMail(Number(days));
+    setBusy(null);
+    if (!res.ok) { fail(res); return; }
+    const list = res.data.mailboxes;
+    const bits = list.map((m) => (m.error ? `${m.address}: ${m.error}` : `${m.address}: ${m.found} mails found, ${m.stored} files kept${m.duplicate ? `, ${m.duplicate} already kept` : ''}${m.more ? ' (more exist: press again with fewer days)' : ''}`));
+    setNotice({ tone: list.some((m) => m.error) ? 'warning' : 'success', text: bits.length ? bits.join('. ') : 'No Gmail mailbox is connected.' });
     await reload();
   }
 
@@ -216,6 +228,11 @@ export default function StockMailPage() {
               <div className="sx-row">
                 <LegacyButton tone="navy" disabled={!can || on === data.on || busy !== null || undefined} loading={busy === 'switch' || undefined} onClick={saveSwitch}>Save</LegacyButton>
                 <LegacyButton tone="grey" disabled={!can || !data.on || busy !== null || undefined} loading={busy === 'read' || undefined} onClick={readNow}>Read the stock mailboxes now</LegacyButton>
+              </div>
+              <div className="sx-row">
+                <span>Fetch earlier stock mail from the connected mailboxes, from the last</span>
+                <select style={input} value={days} onChange={(e) => setDays(e.target.value)}>{['7', '14', '30', '60', '90'].map((d) => <option key={d} value={d}>{d} days</option>)}</select>
+                <LegacyButton tone="grey" disabled={!can || !data.on || busy !== null || undefined} loading={busy === 'earlier' || undefined} onClick={fetchEarlier}>Fetch earlier stock mail</LegacyButton>
               </div>
               <div><b>Stock mailboxes</b> (read with an app password)</div>
               {data.mailboxes.length === 0 && <s-text color="subdued">None yet. Mail from suppliers that reaches the connected support mailboxes is kept here as well.</s-text>}

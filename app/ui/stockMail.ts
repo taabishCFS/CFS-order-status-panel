@@ -51,6 +51,9 @@ export const ignoreMailFile = (fileId: string, fetchFn: typeof fetch = fetch) =>
 export const saveMailRules = (rules: { supplierId: string; senders?: string; subject?: string; special?: boolean; mapping?: Mapping | null }, fetchFn: typeof fetch = fetch) => post<{ ok: boolean }>({ rules }, done, fetchFn);
 export const loadOldMappings = (fetchFn: typeof fetch = fetch) => post<{ ok: boolean; mapped: number; special: number }>({ loadOld: true }, done, fetchFn);
 export const openMailFile = (fileId: string, mapping?: Mapping, fetchFn: typeof fetch = fetch) => post<OpenedFile>({ open: { fileId, mapping } }, (b) => Array.isArray(b.headers), fetchFn);
+export interface BackfillResult { mailboxes: { address: string; found?: number; stored?: number; duplicate?: number; more?: boolean; error?: string }[] }
+/** Searches the connected mailboxes for stock lists that arrived in the last `days` days (before stock mail was switched on). */
+export const fetchEarlierMail = (days: number, fetchFn: typeof fetch = fetch) => post<BackfillResult & { ok: boolean }>({ backfill: { days } }, done, fetchFn);
 export const readMailboxesNow = (fetchFn: typeof fetch = fetch) => post<PollResult & { ok: boolean }>({ poll: true }, done, fetchFn);
 
 export const MAP_FIELDS: { key: keyof Mapping; label: string; hint: string }[] = [
