@@ -23,7 +23,7 @@ const HINTS = {
   status: ["status", "inoutstock", "in out", "stock status", "availability status", "in/out", "in / out", "available status"],
   // No bare "delivery": a "Delivery" column is often a shipping method, not a date (the old tool's Maison Reproductions bug).
   nextDate: [
-    "eta", "next available", "next available date", "due date", "duedate", "delivery date", "restock date", "restock", "arrival", "arrival date",
+    "eta", "next stock date", "nextstockdate", "next date", "nextdate", "stock date", "next available", "next available date", "due date", "duedate", "delivery date", "restock date", "restock", "arrival", "arrival date",
     "container arrival", "expected", "expected date", "available date", "availability date", "back in stock", "backorder date",
   ],
 };

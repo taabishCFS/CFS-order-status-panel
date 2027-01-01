@@ -98,6 +98,10 @@ describe("choosing columns from what they hold", () => {
     ];
     expect(detectFromData(["PartNumber", "Description", "Qty", "NextStockDate"], recs)).toEqual({ code: "PartNumber", onHand: "", status: "Qty", nextDate: "NextStockDate" });
   });
+  it("finds a NextStockDate column by its heading even when it is empty in the rows", () => {
+    const recs = [{ PartNumber: "A", Qty: "In Stock", NextStockDate: "" }, { PartNumber: "B", Qty: "Low Stock", NextStockDate: "" }];
+    expect(detectFromData(["PartNumber", "Qty", "NextStockDate"], recs)).toMatchObject({ status: "Qty", nextDate: "NextStockDate" });
+  });
   it("keeps a numeric quantity column and gives null when there is no code", () => {
     expect(detectFromData(["SKU", "Qty"], [{ SKU: "A", Qty: "5" }, { SKU: "B", Qty: "0" }])).toMatchObject({ onHand: "Qty", status: "" });
     expect(detectFromData(["Foo", "Bar"], [{ Foo: "1", Bar: "2" }])).toBeNull();
