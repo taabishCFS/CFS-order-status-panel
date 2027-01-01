@@ -135,6 +135,38 @@ export default function SupplierMasterPage() {
     await reload();
   }
 
+  async function setActive(row, active) {
+    setConfirming(null);
+    await save({ ...row, active });
+    if (!active) setNotice({ tone: 'success', text: `Removed ${row.name}. Tick "Show removed suppliers" to see it or restore it.` });
+  }
+
+  async function reveal(row) {
+    if (revealed[row.id] !== undefined) { setRevealed((m) => { const n = { ...m }; delete n[row.id]; return n; }); return; }
+    const res = await loadPassword(row.id);
+    if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
+    setRevealed((m) => ({ ...m, [row.id]: res.data }));
+  }
+
+  const downloadText = (text, name) => {
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  };
+  function exportMaster() {
+    const unsaved = data.rows.filter((r) => r.dirty).length;
+    downloadText(masterCsv(data.rows), `supplier-master-${new Date().toISOString().slice(0, 10)}.csv`);
+    setNotice(unsaved ? { tone: 'warning', text: `Exported. ${unsaved} supplier(s) have changes that are not saved yet: they are in the file as shown on the page.` } : { tone: 'success', text: 'Exported the master. Passwords are never written to the file.' });
+  }
+  async function exportHistory() {
+    setBusy('history');
+    const res = await loadHistory();
+    setBusy(null);
+    if (!res.ok) { setNotice({ tone: 'critical', text: res.message }); return; }
+    downloadText(historyCsv(res.data), `supplier-date-history-${new Date().toISOString().slice(0, 10)}.csv`);
+  }
+
   async function saveGap() {
     setBusy('months');
     const res = await saveReminderGap(Number(months));
