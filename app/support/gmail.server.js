@@ -5,7 +5,7 @@ import { decrypt, encrypt } from "./crypto.server.js";
 import { toIngest } from "./gmail-parse.js";
 import { ingestMessage } from "./tickets.server.js";
 import { claimGmailMessage, stockMailContext } from "../stock/stock-mail.server.js";
-import { senderTerms, sendersOf } from "../stock/stock-mail-rules.js";
+import { senderTerms, sendersOf, splitPrefixes } from "../stock/stock-mail-rules.js";
 
 export const SCOPES = ["openid", "email", "https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/gmail.send"];
 const OVERLAP_MS = 10 * 60 * 1000;
@@ -172,6 +172,7 @@ export async function backfillStockMail(db, cfg, shop, { days = 30, fetchFn = fe
       for (let i = 0; i < terms.length; i += TERM_CHUNK) queries.push(`from:(${terms.slice(i, i + TERM_CHUNK).join(" OR ")}) has:attachment after:${since} -in:trash -in:spam`);
       const word = (w) => { const t = String(w).replace(/["()]/g, " ").trim(); return t.includes(" ") ? `"${t}"` : t; };
       const wordTerms = ctx.words.flatMap((w) => [`subject:${word(w)}`, `filename:${word(w)}`]);
+      for (const s of ctx.suppliers) for (const p of splitPrefixes(s.stockFiles)) wordTerms.push(`filename:"${p.replace(/["()]/g, " ")}"`);
       if (wordTerms.length) queries.push(`has:attachment (filename:csv OR filename:xlsx OR filename:xls OR filename:pdf) (${wordTerms.join(" OR ")}) after:${since} -in:trash -in:spam`);
       for (const q of queries) {
         if (ids.size >= BACKFILL_MAX) break;

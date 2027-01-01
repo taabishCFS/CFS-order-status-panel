@@ -242,3 +242,33 @@ export function guessSupplier({ from, subject, filenames }, suppliers) {
   if (hits.length > 1 && hits[0].score === hits[1].score) return { ambiguous: hits.filter((h) => h.score === hits[0].score).map((h) => h.s.id) };
   return { supplier: hits[0].s, why: hits[0].why };
 }
+
+// ---- recognising a supplier by the start of its file names ----
+
+const squash = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+
+/** The start of a file name before its first digit (the date or number that changes): "Kaydian-Stock-14150-20270101.csv" -> "kaydian-stock". Too short or no letters: "". */
+export function filePrefixOf(filename) {
+  const base = String(filename ?? "").replace(/\.[A-Za-z0-9]{2,4}$/, "");
+  const head = (base.match(/^[^0-9]*/) ?? [""])[0].toLowerCase().replace(/[^a-z0-9]+$/g, "").slice(0, 40);
+  return squash(head).length >= 5 ? head : "";
+}
+
+export const splitPrefixes = (text) => [...new Set(String(text ?? "").split(/[;\n]+/).map((p) => p.trim().toLowerCase()).filter((p) => squash(p).length >= 3))];
+
+/** A file name starts with one of the prefixes (case, spaces and punctuation ignored). */
+export const fileStartsWith = (filename, prefixes) => prefixes.some((p) => squash(filename).startsWith(squash(p)));
+
+/** The supplier whose saved file name start fits one of the files; the longest start wins, a tie is ambiguous. */
+export function guessByFile(filenames, suppliers) {
+  const hits = [];
+  for (const s of suppliers) {
+    let best = 0;
+    for (const f of filenames ?? []) for (const p of splitPrefixes(s.stockFiles)) if (squash(f).startsWith(squash(p))) best = Math.max(best, squash(p).length);
+    if (best) hits.push({ s, score: best });
+  }
+  if (!hits.length) return { none: true };
+  hits.sort((a, b) => b.score - a.score);
+  if (hits.length > 1 && hits[0].score === hits[1].score) return { ambiguous: hits.filter((h) => h.score === hits[0].score).map((h) => h.s.id) };
+  return { supplier: hits[0].s };
+}

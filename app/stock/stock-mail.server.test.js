@@ -314,3 +314,21 @@ describe("stock mail recognised by words", () => {
     expect((await loadMailSettings(db, SHOP, ENV)).words).toBe("stock, inventory, availability");
   });
 });
+
+describe("stock mail recognised by file name", () => {
+  it("learns the file name start when a guess is confirmed and then recognises a new sender", async () => {
+    const db = fakeDb({ suppliers: [supplier({ id: "kay", name: "Kaydian", legacyBrandId: 5 })] });
+    const ctx = await stockMailContext(db, SHOP);
+    const first = mail({ from: "Info <info@kaydian.co.uk>", subject: "Daily", attachments: [{ ...mail().attachments[0], filename: "Kaydian-Stock-14150-20270101.csv" }] });
+    await fileMail(db, SHOP, first, ctx, { mailbox: "s", claimUnmatched: true });
+    expect(db.stockMailFile.rows[0].status).toBe("guess"); // the name Kaydian is in the file name, but a stock word is too
+    await assignFile(db, SHOP, db.stockMailFile.rows[0].id, "kay");
+    expect(db.supplierMaster.rows[0].stockFiles).toBe("kaydian-stock");
+    const other = mail({ messageId: "<m2>", from: "Sales <sales@kaydian-group.com>", subject: "Hello", attachments: [{ ...mail().attachments[0], filename: "Kaydian-Stock-14150-20270102.csv" }] });
+    const done = await fileMail(db, SHOP, other, await stockMailContext(db, SHOP), { mailbox: "support" });
+    expect(done).toEqual({ handled: false, stored: 1, duplicate: 0 }); // a guess: still a ticket
+    expect(db.stockMailFile.rows[1]).toMatchObject({ supplierId: "kay", status: "guess", note: expect.stringMatching(/file name/) });
+    expect((await saveSupplierMailRules(db, SHOP, "kay", { files: " Kaydian-Stock ; Kaydian-Daily" })).ok).toBe(true);
+    expect(db.supplierMaster.rows[0].stockFiles).toBe("kaydian-stock; kaydian-daily");
+  });
+});

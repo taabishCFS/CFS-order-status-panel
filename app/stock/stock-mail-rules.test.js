@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addressOf, autoDetect, autoDetectConfident, cleanMapping, decodeText, fileKind, fromOldMapping, gmailAttachments, headerOf, matchSupplier, parseCsv, rowsFromTable,
-  senderMatches, sendersOf, tableFromCells, DEFAULT_STOCK_WORDS, guessSupplier, hasStockWords, parseWords, wordsOrDefault,
+  senderMatches, sendersOf, tableFromCells, DEFAULT_STOCK_WORDS, filePrefixOf, fileStartsWith, guessByFile, splitPrefixes, guessSupplier, hasStockWords, parseWords, wordsOrDefault,
 } from "./stock-mail-rules.js";
 
 describe("column auto-detect (the old tool's hints)", () => {
@@ -134,5 +134,22 @@ describe("recognising stock mail by its words", () => {
   it("uses the Shopify brand name too, and calls a tie ambiguous", () => {
     expect(guessSupplier({ from: "a@x.com", subject: "Acme stock", filenames: [] }, [sup("x", "Xyz Ltd", "Acme; Acme Home")]).supplier.id).toBe("x");
     expect(guessSupplier({ from: "a@x.com", subject: "Zenith stock", filenames: [] }, [sup("p", "Zenith One"), sup("q", "Zenith Two")]).ambiguous).toEqual(["p", "q"]);
+  });
+});
+
+describe("recognising a supplier by the start of its file names", () => {
+  it("takes the part before the first digit", () => {
+    expect(filePrefixOf("Kaydian-Stock-14150-20270101.csv")).toBe("kaydian-stock");
+    expect(filePrefixOf("StockListAllstockIncomingStockETAdateNetPrice_311226_130612.xlsx")).toBe("stocklistallstockincomingstocketadatenetprice".slice(0, 40));
+    expect(filePrefixOf("CHO011.CSV")).toBe("");
+    expect(filePrefixOf("H2089.csv")).toBe("");
+  });
+  it("matches ignoring case and punctuation, longest start wins, a tie is ambiguous", () => {
+    expect(splitPrefixes("Kaydian-Stock; kaydian-stock ;ab")).toEqual(["kaydian-stock"]);
+    expect(fileStartsWith("KAYDIAN STOCK 2027.csv", ["kaydian-stock"])).toBe(true);
+    const list = [{ id: "k", stockFiles: "kaydian-stock" }, { id: "k2", stockFiles: "kaydian" }, { id: "x", stockFiles: "other-list" }];
+    expect(guessByFile(["Kaydian-Stock-99.csv"], list).supplier.id).toBe("k");
+    expect(guessByFile(["nothing.csv"], list)).toEqual({ none: true });
+    expect(guessByFile(["Kaydian-Stock-1.csv"], [{ id: "a", stockFiles: "kaydian-stock" }, { id: "b", stockFiles: "kaydian stock" }]).ambiguous).toEqual(["a", "b"]);
   });
 });

@@ -8,7 +8,7 @@ export interface MailFile {
   id: string; supplierId: string | null; supplier: string | null; mailbox: string; fromAddr: string; subject: string; receivedAt: string; filename: string;
   kind: 'csv' | 'xlsx' | 'xls' | 'pdf'; size: number; status: string; note: string | null; usedAt: string | null; usedByName: string | null; state: FileState;
 }
-export interface MailSupplier { id: string; name: string; brandId: number | null; senders: string; contactEmail: string; subject: string; mapping: Mapping | null; special: boolean }
+export interface MailSupplier { id: string; name: string; brandId: number | null; senders: string; contactEmail: string; subject: string; files: string; mapping: Mapping | null; special: boolean }
 export interface BackfillState { running: boolean; startedAt: number; finishedAt: number | null; processed: number; total: number; result: (BackfillResult & { ok?: boolean; message?: string; error?: string }) | null; error: string | null }
 export interface MailState { on: boolean; backfill: BackfillState | null; words: string; canStoreSecrets: boolean; mailboxes: MailboxInfo[]; files: MailFile[]; suppliers: MailSupplier[] }
 export interface OpenedFile {
@@ -59,7 +59,7 @@ export const addStockMailbox = (address: string, password: string, host: string,
 export const removeStockMailbox = (id: string, fetchFn: typeof fetch = fetch) => post<{ ok: boolean }>({ removeMailbox: id }, done, fetchFn);
 export const assignMailFile = (fileId: string, supplierId: string, fetchFn: typeof fetch = fetch) => post<{ ok: boolean; moved: number }>({ assign: { fileId, supplierId, addSender: true } }, done, fetchFn);
 export const ignoreMailFile = (fileId: string, fetchFn: typeof fetch = fetch) => post<{ ok: boolean }>({ ignore: fileId }, done, fetchFn);
-export const saveMailRules = (rules: { supplierId: string; senders?: string; subject?: string; special?: boolean; mapping?: Mapping | null }, fetchFn: typeof fetch = fetch) => post<{ ok: boolean }>({ rules }, done, fetchFn);
+export const saveMailRules = (rules: { supplierId: string; senders?: string; subject?: string; files?: string; special?: boolean; mapping?: Mapping | null }, fetchFn: typeof fetch = fetch) => post<{ ok: boolean }>({ rules }, done, fetchFn);
 export const loadOldMappings = (fetchFn: typeof fetch = fetch) => post<{ ok: boolean; mapped: number; special: number }>({ loadOld: true }, done, fetchFn);
 export const openMailFile = (fileId: string, mapping?: Mapping, fetchFn: typeof fetch = fetch) => post<OpenedFile>({ open: { fileId, mapping } }, (b) => Array.isArray(b.headers), fetchFn);
 export interface BackfillResult { mailboxes: { address: string; found?: number; stored?: number; duplicate?: number; noFile?: number; noMatch?: number; more?: boolean; error?: string }[] }

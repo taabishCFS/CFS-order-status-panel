@@ -39,10 +39,11 @@ export default function StockMailPage() {
   const [box, setBox] = useState({ address: '', password: '', host: 'imap.gmail.com' });
   const [pick, setPick] = useState({}); // file id -> supplier id chosen for a file that was not recognised
   const [opened, setOpened] = useState(null); // the file being checked
+  const openedRef = useRef(null);
   const [draft, setDraft] = useState(BLANK_MAP);
   const [preview, setPreview] = useState(null);
   const [ruleId, setRuleId] = useState('');
-  const [rule, setRule] = useState({ senders: '', subject: '', special: false });
+  const [rule, setRule] = useState({ senders: '', subject: '', files: '', special: false });
   const staff = useStaff();
   const can = staff !== null;
 
@@ -176,6 +177,7 @@ export default function StockMailPage() {
     setNotice(null);
     setOpened(res.data);
     setDraft(res.data.mapping ?? BLANK_MAP);
+    setTimeout(() => openedRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   }
 
   async function checkColumns() {
@@ -231,10 +233,10 @@ export default function StockMailPage() {
   const chooseRuleSupplier = (id) => {
     setRuleId(id);
     const s = data?.suppliers.find((x) => x.id === id);
-    setRule(s ? { senders: s.senders, subject: s.subject, special: s.special } : { senders: '', subject: '', special: false });
+    setRule(s ? { senders: s.senders, subject: s.subject, files: s.files, special: s.special } : { senders: '', subject: '', files: '', special: false });
   };
   const ruleSupplier = data?.suppliers.find((s) => s.id === ruleId);
-  const ruleDirty = ruleSupplier && (rule.senders !== ruleSupplier.senders || rule.subject !== ruleSupplier.subject || rule.special !== ruleSupplier.special);
+  const ruleDirty = ruleSupplier && (rule.senders !== ruleSupplier.senders || rule.subject !== ruleSupplier.subject || rule.files !== ruleSupplier.files || rule.special !== ruleSupplier.special);
   async function saveRule() {
     setBusy('rules');
     const res = await saveMailRules({ supplierId: ruleId, ...rule });
@@ -349,6 +351,9 @@ export default function StockMailPage() {
       </s-section>
 
       {opened && (
+        <div ref={openedRef} />
+      )}
+      {opened && (
         <s-section heading={`Check ${opened.file.filename}${opened.file.supplier ? ` (${opened.file.supplier})` : ''}`}>
           <s-stack gap="base">
             <p className="sx-note">This file is read with {SOURCE_TEXT[opened.source]}. Choose which column of the supplier's file is which. The file has {opened.total} rows; {opened.rows} have a product code{opened.skipped ? ` (${opened.skipped} without one are skipped)` : ''}.</p>
@@ -402,6 +407,7 @@ export default function StockMailPage() {
             <>
               <div className="sx-tools">
                 <label>Senders (addresses or @domains, separated by ;)<input style={{ ...input, width: 360 }} value={rule.senders} placeholder={ruleSupplier.contactEmail ? `Using the Supplier Email ID: ${ruleSupplier.contactEmail}` : 'stock@supplier.com'} onChange={(e) => setRule({ ...rule, senders: e.target.value })} /></label>
+                <label>File name starts (separated by ;)<input style={{ ...input, width: 260 }} value={rule.files} placeholder="kaydian-stock" onChange={(e) => setRule({ ...rule, files: e.target.value })} /></label>
                 <label>Subject words (optional)<input style={{ ...input, width: 200 }} value={rule.subject} onChange={(e) => setRule({ ...rule, subject: e.target.value })} /></label>
                 <label className="sx-row" style={{ alignSelf: 'end' }}><input type="checkbox" checked={rule.special} onChange={(e) => setRule({ ...rule, special: e.target.checked })} /> Needs its own converter</label>
                 <LegacyButton tone="navy" disabled={!can || !ruleDirty || busy !== null || undefined} loading={busy === 'rules' || undefined} onClick={saveRule}>Save</LegacyButton>

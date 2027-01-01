@@ -1169,6 +1169,8 @@ model SupplierMaster {
   // converter (a PDF, several sheets, a wide layout) that the column mapping cannot do.
   stockSenders   String?
   stockSubject   String?
+  // File name starts (semicolon separated, lower case) that mark a stock list from this supplier even when the sender is new. Learned when a guess is confirmed; editable.
+  stockFiles     String?
   stockMapping   Json?
   stockSpecial   Boolean  @default(false)
   priceDate      String?

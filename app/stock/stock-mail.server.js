@@ -4,14 +4,14 @@
 import { decrypt, encrypt } from "../support/crypto.server.js";
 import oldTool from "./old-tool-mappings.json";
 import { readAttachment } from "./stock-mail-files.server.js";
-import { addressOf, autoDetectConfident, cleanMapping, DEFAULT_STOCK_WORDS, fileKind, gmailAttachments, guessSupplier, hasStockWords, headerOf, matchSupplier, parseWords, rowsFromTable, senderMatches, sendersOf, wordsOrDefault } from "./stock-mail-rules.js";
+import { addressOf, autoDetectConfident, cleanMapping, DEFAULT_STOCK_WORDS, fileKind, gmailAttachments, filePrefixOf, guessByFile, guessSupplier, hasStockWords, splitPrefixes, headerOf, matchSupplier, parseWords, rowsFromTable, senderMatches, sendersOf, wordsOrDefault } from "./stock-mail-rules.js";
 
 export const MAX_ATTACHMENT = 8 * 1024 * 1024;
 const KEEP_DAYS = 90;
 const LIST_MAX = 300;
 
 const keyOf = (env = process.env) => (/^[0-9a-f]{64}$/i.test(String(env.MAIL_TOKEN_KEY ?? "")) ? String(env.MAIL_TOKEN_KEY) : null);
-const SUPPLIER_FIELDS = { id: true, name: true, vendor: true, legacyBrandId: true, stockSenders: true, supplierEmail: true, stockSubject: true, stockMapping: true, stockSpecial: true, stockSource: true };
+const SUPPLIER_FIELDS = { id: true, name: true, vendor: true, legacyBrandId: true, stockSenders: true, supplierEmail: true, stockSubject: true, stockFiles: true, stockMapping: true, stockSpecial: true, stockSource: true };
 
 /** The shop's switch and active suppliers, or null when stock mail is off (nothing is read or kept). */
 export async function stockMailContext(db, shop) {
@@ -28,6 +28,8 @@ export async function stockMailContext(db, shop) {
 export function decide({ from, subject, filenames }, ctx, claimUnmatched) {
   const bySender = matchSupplier({ from, subject }, ctx.suppliers);
   if (bySender.supplier) return { supplier: bySender.supplier, guessed: false, keep: true, handled: true, note: null };
+  const byFile = guessByFile(filenames, ctx.suppliers);
+  if (byFile.supplier) return { supplier: byFile.supplier, guessed: true, keep: true, handled: claimUnmatched, note: "Guessed from the start of the file name, not from a known sender. Check it, then press Confirm." };
   const words = hasStockWords({ subject, filenames }, ctx.words ?? DEFAULT_STOCK_WORDS);
   if (words || claimUnmatched) {
     const g = guessSupplier({ from, subject, filenames }, ctx.suppliers);
@@ -147,7 +149,7 @@ export async function listInbox(db, shop) {
   const byId = new Map(suppliers.map((s) => [s.id, s]));
   return {
     files: files.map((f) => ({ ...f, receivedAt: f.receivedAt.toISOString(), usedAt: f.usedAt?.toISOString() ?? null, supplier: byId.get(f.supplierId)?.name ?? null, state: stateOf(f, byId.get(f.supplierId)) })),
-    suppliers: suppliers.map((s) => ({ id: s.id, name: s.name, brandId: s.legacyBrandId, senders: s.stockSenders ?? "", contactEmail: s.supplierEmail ?? "", subject: s.stockSubject ?? "", mapping: cleanMapping(s.stockMapping), special: s.stockSpecial })),
+    suppliers: suppliers.map((s) => ({ id: s.id, name: s.name, brandId: s.legacyBrandId, senders: s.stockSenders ?? "", contactEmail: s.supplierEmail ?? "", subject: s.stockSubject ?? "", files: s.stockFiles ?? "", mapping: cleanMapping(s.stockMapping), special: s.stockSpecial })),
   };
 }
 
@@ -164,6 +166,12 @@ export async function assignFile(db, shop, fileId, supplierId, { addSender = tru
     const more = await db.stockMailFile.updateMany({ where: { shop, supplierId: null, status: "unmatched", fromAddr: file.fromAddr }, data: { supplierId: sup.id, status: "new", note: null } });
     moved += more.count ?? 0;
   }
+  // remember how this supplier's files are named, so a list from a new sender is still recognised
+  const prefix = filePrefixOf(file.filename);
+  if (prefix && !splitPrefixes(sup.stockFiles).some((p) => p === prefix)) {
+    const have = splitPrefixes(sup.stockFiles);
+    await db.supplierMaster.update({ where: { id: sup.id }, data: { stockFiles: [...have, prefix].join("; ") } });
+  }
   return { ok: true, moved };
 }
 
@@ -178,6 +186,7 @@ export async function saveSupplierMailRules(db, shop, supplierId, input) {
   if (!sup) return { ok: false, error: "not_found", message: "That supplier was not found." };
   const data = {};
   if ("senders" in input) data.stockSenders = String(input.senders ?? "").trim() || null;
+  if ("files" in input) data.stockFiles = splitPrefixes(input.files).join("; ") || null;
   if ("subject" in input) data.stockSubject = String(input.subject ?? "").trim() || null;
   if ("special" in input) data.stockSpecial = Boolean(input.special);
   if ("mapping" in input) {
