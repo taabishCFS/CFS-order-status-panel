@@ -7,6 +7,7 @@ export const SHARED_MODELS = [
   "supplierContact", "brandTerms", "brandDiscount", "emailSite", "emailTemplate", "emailTemplateVersion", "shopSetting", "staffMember",
   "area", "driver", "van", "deliverySlot", "freeStock", "containerStock", "containerFreight", "feedbackCaller", "minervaBrand", "supplierCollection", "staffLogin", "brandStock",
   "supportMailbox", "supportDepartment", "supportTicket", "supportMessage", "supportTicketOrder", "supportEvent", "supportRule", "supportAttachment",
+  "supplierMaster", "supplierDateLog",
 ];
 const TTL_MS = 30 * 1000;
 

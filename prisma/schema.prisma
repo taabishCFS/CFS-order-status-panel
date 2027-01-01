@@ -530,6 +530,8 @@ model ShopSetting {
   companyDetails   Json?
   // The payment method names that mean paid at the shop counter (store orders): see app/orders/store-payments.server.js.
   storePaymentNames Json?
+  // Months after a supplier's price or data date before the supplier is asked for a new one (three times a year = 4): see app/orders/supplier-master.server.js.
+  supplierReminderMonths Int @default(4)
   updatedById   String?
   updatedByName String?
   updatedAt     DateTime @updatedAt
@@ -1128,4 +1130,47 @@ model SupportRule {
   createdAt DateTime @default(now())
 
   @@unique([shop, kind, pattern])
+}
+
+// The supplier master list: one row per supplier brand (from the master sheet) with its stock source, how often stock comes, and when its
+// price and data were last updated. `vendor` is the brand name on the Shopify products. Dates are YYYY-MM-DD; a note holds what the sheet says
+// when there is no date ("API", "In Process", "-").
+model SupplierMaster {
+  id             String   @id @default(cuid())
+  shop           String
+  legacyBrandId  Int?
+  name           String
+  vendor         String?
+  deliveryTime   String?
+  website        String?
+  stockSource    String   @default("none") // email | online | scrape | none
+  stockFrequency String   @default("none") // daily | three_weekly | weekly | none
+  priceDate      String?
+  priceNote      String?
+  dataDate       String?
+  dataNote       String?
+  comments       String?
+  active         Boolean  @default(true)
+  updatedByName  String?
+  updatedAt      DateTime @updatedAt
+  createdAt      DateTime @default(now())
+
+  @@unique([shop, legacyBrandId])
+  @@index([shop, name])
+}
+
+// Every change to a supplier's price or data date, with who made it.
+model SupplierDateLog {
+  id       String   @id @default(cuid())
+  shop     String
+  masterId String
+  kind     String // price | data
+  oldDate  String?
+  newDate  String?
+  oldNote  String?
+  newNote  String?
+  byName   String?
+  at       DateTime @default(now())
+
+  @@index([shop, masterId, at])
 }

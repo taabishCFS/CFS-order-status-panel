@@ -894,3 +894,7 @@ The store has **no** `cfs_status_entry` definition. A direct test write returned
 - **B32 configurator wake-up (2026-12-28, guide v248):** warmup.server.js (CONFIGURATOR_WARMUP=1, 5 min throttle) called from api.order-list and orders/:id/opened; configuration route waits 45 s; cfg line SKU shows a dash. B33 (SKU for the cfg line) added as OPEN.
 
 - **B32 fix (2026-12-28):** the wake-up pings the configurator's `/` (home page) instead of `/healthz`, which the configurator does not have (it logged a 404 stack trace).
+
+- **B34 stock automation designed (2026-12-31/2027-01-01):** read the supplier master sheet, stock_tool and CFS_ScraperX; design and decisions in docs/stock-automation.md; B34 added to docs/remaining-work.md. No code yet.
+
+- **B34a supplier master (2026-12-31/2027-01-01, guide v249):** SupplierMaster + SupplierDateLog + ShopSetting.supplierReminderMonths (migration 20261252090000); supplier-master(-rules).server/js, api.supplier-master, SupplierMasterPage (master, price report, data report, CSV, import, history); shared models; dashboard card. Import file written to CFS2030/StockAutomation/supplier-master-import.csv (no logins).

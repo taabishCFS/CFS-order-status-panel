@@ -106,6 +106,7 @@ export const DASHBOARD_GROUPS: DashboardGroup[] = [
       { href: '/brand-terms', title: 'Brand terms', description: 'Choose whether each brand is paid on credit or pro-forma.', icon: 'settings' },
       { href: '/email-templates', title: 'Email templates', description: 'Edit the emails customers receive.', icon: 'email' },
       { href: '/suppliers', title: 'Suppliers', description: 'Set each brand\'s supplier email, or mark it as ordered by hand.', icon: 'store' },
+      { href: '/supplier-master', title: 'Supplier master', description: 'How each supplier\'s stock comes, and when its price and data were last updated, with reports of who is due.', icon: 'store' },
       { href: '/stores', title: 'Stores', description: 'The Shopify stores the app works with, their site, and which one is the hub.', icon: 'store' },
       { href: '/permissions', title: 'Permissions', description: 'Choose which staff can change delivery charges, work refunds and print delivery notes.', icon: 'lock' },
       { href: '/login-activity', title: 'Admin Login Activity', description: 'Who opened the app, from where and on which store, and when they were last active.', icon: 'clock' },
