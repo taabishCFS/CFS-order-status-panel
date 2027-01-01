@@ -323,7 +323,7 @@ export default function StockMailPage() {
                       <td>{fmt(f.receivedAt)}</td><td className="tt-clip" title={f.fromAddr}>{f.fromAddr}</td><td className="tt-clip" title={f.subject}>{f.subject}</td>
                       <td className="tt-clip" title={f.filename}>{f.filename} <span style={{ color: '#8a8f98' }}>{bytesText(f.size)}</span></td>
                       <td className="tt-clip" title={f.supplier ?? ''}>{f.supplier ?? ''}</td>
-                      <td><span className="sx-chip" style={{ background: STATE_COLOUR[f.state] }} title={f.note ?? ''}>{STATE_TEXT[f.state]}</span>{f.usedByName ? ` ${f.usedByName}` : ''}</td>
+                      <td style={{ minWidth: 150, paddingRight: 16 }}><span className="sx-chip" style={{ background: STATE_COLOUR[f.state], whiteSpace: 'nowrap', display: 'inline-block' }} title={f.note ?? ''}>{STATE_TEXT[f.state]}</span>{f.usedByName ? ` ${f.usedByName}` : ''}</td>
                       <td className="tt-act">
                         <div className="sx-row" style={{ flexWrap: 'nowrap', margin: 0 }}>
                           {f.state === 'ready' && <LegacyButton tone="navy" disabled={busy !== null || undefined} loading={busy === `open:${f.id}` || undefined} onClick={() => open(f)}>Check and use</LegacyButton>}
