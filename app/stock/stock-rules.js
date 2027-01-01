@@ -4,6 +4,8 @@
 
 export const IN = "IN STOCK";
 export const OUT = "OUT OF STOCK";
+// Supplier wording that still means there is stock.
+const IN_WORDS = new Set(["IN STOCK", "LOW STOCK", "LIMITED STOCK"]);
 export const NO_DATE = "NA";
 const MAX_FUTURE_DAYS = 365;
 export const ORDER_AHEAD_QTY = 5; // an order-ahead variant is shown with this quantity (the variant-sync-tool's rule)
@@ -69,14 +71,15 @@ const numeric = (v) => { const t = String(v ?? "").trim().replace(/,/g, ""); if 
 
 /**
  * One supplier row into { usable, qty, status, date }.
- * A number on hand decides quantity and status (negatives become 0). Without one, the supplier's own IN STOCK / OUT OF STOCK text is used
+ * A number on hand decides quantity and status (negatives become 0). Without one, the supplier's own IN STOCK / OUT OF STOCK text is used (LOW STOCK and LIMITED STOCK count as in stock)
  * (quantity stays unknown). Any other text ("PRE ORDER", "COMING SOON") counts as out of stock. With neither, the row is not usable.
  * A restock date that has passed cannot be trusted on a row that is not in stock: it is forced out of stock.
  */
 export function resolveStock(row, today = new Date()) {
   const n = numeric(row?.onHand);
   const hasQty = n !== null;
-  const raw = String(row?.status ?? "").trim().toUpperCase();
+  let raw = String(row?.status ?? "").trim().toUpperCase().replace(/\s+/g, " ");
+  if (IN_WORDS.has(raw)) raw = IN;
   const known = raw === IN || raw === OUT;
   const other = !known && raw !== "";
   let qty = hasQty ? Math.max(0, Math.trunc(n)) : null;

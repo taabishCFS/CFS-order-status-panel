@@ -52,6 +52,8 @@ describe("resolveStock", () => {
   });
   it("uses the supplier's own status when there is no number, and keeps the quantity unknown", () => {
     expect(resolveStock({ onHand: "", status: "in stock" }, TODAY)).toMatchObject({ usable: true, qty: null, status: IN });
+    expect(resolveStock({ status: "Low Stock" }, TODAY)).toMatchObject({ usable: true, qty: null, status: IN });
+    expect(resolveStock({ status: " limited  stock " }, TODAY)).toMatchObject({ status: IN });
     expect(resolveStock({ status: "PRE ORDER" }, TODAY)).toMatchObject({ usable: true, qty: null, status: OUT });
     expect(resolveStock({}, TODAY).usable).toBe(false);
   });
