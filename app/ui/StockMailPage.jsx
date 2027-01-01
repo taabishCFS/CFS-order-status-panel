@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Changes from './StockChanges.jsx';
 import LegacyButton from './LegacyButton.jsx';
 import { useStaff } from './useStaff';
@@ -117,11 +117,31 @@ export default function StockMailPage() {
     const res = await fetchEarlierMail(Number(days));
     setBusy(null);
     if (!res.ok) { fail(res); return; }
-    const list = res.data.mailboxes;
-    const bits = list.map((m) => (m.error ? `${m.address}: ${m.error}` : `${m.address}: ${m.found} mails found, ${m.stored} files kept${m.duplicate ? `, ${m.duplicate} already kept` : ''}${m.more ? ' (more exist: press again with fewer days)' : ''}`));
-    setNotice({ tone: list.some((m) => m.error) ? 'warning' : 'success', text: bits.length ? bits.join('. ') : 'No Gmail mailbox is connected.' });
+    setNotice({ tone: 'info', text: 'The search has started in the background. Progress shows here; you can keep working.' });
     await reload();
   }
+
+  // While the earlier-mail search runs, look again every few seconds; when it ends, say what it found.
+  const searching = Boolean(data?.backfill?.running);
+  const wasSearching = useRef(false);
+  useEffect(() => {
+    if (!searching) return undefined;
+    const t = setInterval(() => { reload(); }, 3000);
+    return () => clearInterval(t);
+  }, [searching]);
+  useEffect(() => {
+    const b = data?.backfill;
+    if (wasSearching.current && !searching && b) {
+      if (b.error) setNotice({ tone: 'critical', text: `The search stopped: ${b.error}` });
+      else if (b.result && b.result.ok === false) setNotice({ tone: 'critical', text: b.result.message });
+      else {
+        const list = b.result?.mailboxes ?? [];
+        const bits = list.map((m) => (m.error ? `${m.address}: ${m.error}` : `${m.address}: ${m.found} mails found by the search, ${m.stored} files kept${m.duplicate ? `, ${m.duplicate} already kept` : ''}${m.noMatch ? `, ${m.noMatch} left out because no supplier name, sender or stock word matched` : ''}${m.noFile ? `, ${m.noFile} left out because they had no CSV, Excel or PDF attachment` : ''}${m.found === 0 ? ' (nothing in this mailbox matched the search in that time: try more days)' : ''}${m.more ? ' (more exist: press again with fewer days)' : ''}`));
+        setNotice({ tone: list.some((m) => m.error) ? 'warning' : 'success', text: bits.length ? bits.join('. ') : 'No Gmail mailbox is connected for this store, so there was nothing to search. Connect the support mailboxes on the Support settings page of this store first.' });
+      }
+    }
+    wasSearching.current = searching;
+  }, [searching, data]);
 
   async function assign(f) {
     setBusy(`assign:${f.id}`);
@@ -242,7 +262,8 @@ export default function StockMailPage() {
               <div className="sx-row">
                 <span>Fetch earlier stock mail from the connected mailboxes, from the last</span>
                 <select style={input} value={days} onChange={(e) => setDays(e.target.value)}>{['7', '14', '30', '60', '90'].map((d) => <option key={d} value={d}>{d} days</option>)}</select>
-                <LegacyButton tone="grey" disabled={!can || !data.on || busy !== null || undefined} loading={busy === 'earlier' || undefined} onClick={fetchEarlier}>Fetch earlier stock mail</LegacyButton>
+                <LegacyButton tone="grey" disabled={!can || !data.on || searching || busy !== null || undefined} loading={busy === 'earlier' || searching || undefined} onClick={fetchEarlier}>Fetch earlier stock mail</LegacyButton>
+                {searching && <span style={{ color: '#52606d' }}>Searching… {data.backfill.total ? `${data.backfill.processed} of ${data.backfill.total} mails read` : 'looking for mail'}</span>}
               </div>
               <div className="sx-tools">
                 <label>Words that mark a mail as a stock list (subject or file name), separated by commas

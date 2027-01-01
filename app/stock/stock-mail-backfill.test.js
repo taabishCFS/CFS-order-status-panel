@@ -71,15 +71,21 @@ describe("fetching earlier stock mail", () => {
     const db = fakeDb();
     const seen = [];
     const messages = [msg("m1", "Stock <stock@limelight.co.uk>", "limelight.csv"), msg("m2", "x@julianbowen.com", "jb.csv"), msg("m3", "stranger@x.com", "junk.csv"), msg("m4", "stock@limelight.co.uk", "sent.csv", ["SENT"])];
-    const out = await backfillStockMail(db, CFG, SHOP, { days: 14, fetchFn: gmail(messages, seen), now: NOW });
-    expect(out.mailboxes).toEqual([{ address: "support@cfs.co.uk", found: 4, stored: 2, duplicate: 0, more: false }]);
+    const progress = [];
+    const out = await backfillStockMail(db, CFG, SHOP, { days: 14, fetchFn: gmail(messages, seen), now: NOW, onProgress: (p) => progress.push(p) });
+    expect(progress.at(-1)).toEqual({ processed: 4, total: 4 });
+    expect(out.mailboxes).toEqual([{ address: "support@cfs.co.uk", found: 4, stored: 2, duplicate: 0, noFile: 0, noMatch: 1, more: false }]);
     expect(db.stockMailFile.rows.map((f) => [f.filename, f.supplierId, f.mailbox])).toEqual([["limelight.csv", "lime", "support@cfs.co.uk"], ["jb.csv", "jb", "support@cfs.co.uk"]]);
     const search = decodeURIComponent(seen.find((u) => u.includes("/messages?")).replace(/\+/g, " "));
     expect(search).toContain("from:(stock@limelight.co.uk OR julianbowen.com OR orders@jb.com)");
     expect(search).toContain("has:attachment");
     expect(search).toContain(`after:${Math.floor(new Date("2026-12-27T10:00:00Z").getTime() / 1000)}`);
-    const again = await backfillStockMail(db, CFG, SHOP, { days: 14, fetchFn: gmail(messages), now: NOW });
-    expect(again.mailboxes[0]).toMatchObject({ stored: 0, duplicate: 2 });
+    const fullReads = [];
+    const counting = gmail(messages, fullReads);
+    const again = await backfillStockMail(db, CFG, SHOP, { days: 14, fetchFn: counting, now: NOW });
+    // mail already kept is not read again (only the two not kept: the stranger's and the sent one)
+    expect(fullReads.filter((u) => u.includes("format=full")).map((u) => /messages\/(\w+)\?/.exec(u)[1]).sort()).toEqual(["m3", "m4"]);
+    expect(again.mailboxes[0]).toMatchObject({ found: 4, stored: 0, duplicate: 2 });
     expect(db.stockMailFile.rows).toHaveLength(2);
   });
   it("reports a mailbox that cannot be read and carries on", async () => {

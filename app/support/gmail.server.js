@@ -148,13 +148,17 @@ const TERM_CHUNK = 15; // sender terms per Gmail search
  * attachment in the last `days` days. Each is kept once (the same message is never stored twice). Mail that already became a ticket stays a ticket.
  * Returns { ok, mailboxes: [{ address, found, stored, duplicate, more } | { address, error }] }.
  */
-export async function backfillStockMail(db, cfg, shop, { days = 30, fetchFn = fetch, now = new Date() } = {}) {
+export async function backfillStockMail(db, cfg, shop, { days = 30, fetchFn = fetch, now = new Date(), onProgress = () => {} } = {}) {
   const ctx = await stockMailContext(db, shop);
   if (!ctx) return { ok: false, error: "switched_off", message: "Stock mail is off. Switch it on and save first." };
   const terms = [...new Set(ctx.suppliers.flatMap((s) => senderTerms(sendersOf(s))))];
   const since = Math.floor((now.getTime() - Math.min(Math.max(Number(days) || 30, 1), 120) * 86400000) / 1000);
   const boxes = await db.supportMailbox.findMany({ where: { shop, connection: "gmail", active: true } });
   const mailboxes = [];
+  // Mail already kept is not fetched again, so pressing the button twice is quick.
+  const kept = new Set((await db.stockMailFile.findMany({ where: { shop }, select: { messageId: true } })).map((f) => f.messageId));
+  let processed = 0;
+  let total = 0;
   for (const box of boxes) {
     try {
       const auth = await db.supportMailboxAuth.findFirst({ where: { mailboxId: box.id } });
@@ -179,11 +183,15 @@ export async function backfillStockMail(db, cfg, shop, { days = 30, fetchFn = fe
           if (!page) break;
         }
       }
-      const order = [...ids].slice(0, BACKFILL_MAX);
-      const out = { address: box.address, found: order.length, stored: 0, duplicate: 0, more: ids.size > BACKFILL_MAX };
-      for (let i = 0; i < order.length; i += 10) {
-        const batch = await Promise.all(order.slice(i, i + 10).map((id) => api(access, `messages/${id}?format=full`, fetchFn)));
+      const all = [...ids].slice(0, BACKFILL_MAX);
+      const order = all.filter((id) => !kept.has(id));
+      total += order.length;
+      onProgress({ processed, total });
+      const out = { address: box.address, found: all.length, stored: 0, duplicate: all.length - order.length, noFile: 0, noMatch: 0, more: ids.size > BACKFILL_MAX };
+      for (let i = 0; i < order.length; i += 5) {
+        const batch = await Promise.all(order.slice(i, i + 5).map((id) => api(access, `messages/${id}?format=full`, fetchFn)));
         for (const msg of batch) {
+          processed += 1;
           if ((msg.labelIds ?? []).includes("SENT") || (msg.labelIds ?? []).includes("DRAFT")) continue;
           const got = await claimGmailMessage(db, shop, msg, ctx, async (attachmentId) => {
             const a = await api(access, `messages/${msg.id}/attachments/${attachmentId}`, fetchFn);
@@ -191,7 +199,10 @@ export async function backfillStockMail(db, cfg, shop, { days = 30, fetchFn = fe
           }, { mailbox: box.address, now });
           out.stored += got.stored ?? 0;
           out.duplicate += got.duplicate ?? 0;
+          if (got.reason === "no_file") out.noFile += 1;
+          if (got.reason === "no_match") out.noMatch += 1;
         }
+        onProgress({ processed, total });
       }
       mailboxes.push(out);
     } catch (e) {

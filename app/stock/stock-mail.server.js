@@ -67,10 +67,10 @@ export async function fileMail(db, shop, msg, ctx, { mailbox, claimUnmatched = f
 /** A Gmail API message: kept here when it is a known supplier's stock list. `fetchAttachment(attachmentId)` gives the bytes (only called then). */
 export async function claimGmailMessage(db, shop, msg, ctx, fetchAttachment, opts = {}) {
   const parts = gmailAttachments(msg).filter((p) => fileKind(p.filename));
-  if (!parts.length) return { handled: false };
+  if (!parts.length) return { handled: false, reason: "no_file" };
   const from = headerOf(msg, "From");
   const subject = headerOf(msg, "Subject");
-  if (!decide({ from, subject, filenames: parts.map((p) => p.filename) }, ctx, false).keep) return { handled: false };
+  if (!decide({ from, subject, filenames: parts.map((p) => p.filename) }, ctx, false).keep) return { handled: false, reason: "no_match" };
   const attachments = [];
   for (const p of parts) attachments.push({ filename: p.filename, content: p.data ?? (await fetchAttachment(p.attachmentId)) });
   return fileMail(db, shop, { messageId: msg.id, from, subject, receivedAt: new Date(Number(msg.internalDate) || Date.now()), attachments }, ctx, { mailbox: opts.mailbox ?? "gmail", now: opts.now });

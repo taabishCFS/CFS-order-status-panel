@@ -9,7 +9,8 @@ export interface MailFile {
   kind: 'csv' | 'xlsx' | 'xls' | 'pdf'; size: number; status: string; note: string | null; usedAt: string | null; usedByName: string | null; state: FileState;
 }
 export interface MailSupplier { id: string; name: string; brandId: number | null; senders: string; contactEmail: string; subject: string; mapping: Mapping | null; special: boolean }
-export interface MailState { on: boolean; words: string; canStoreSecrets: boolean; mailboxes: MailboxInfo[]; files: MailFile[]; suppliers: MailSupplier[] }
+export interface BackfillState { running: boolean; startedAt: number; finishedAt: number | null; processed: number; total: number; result: (BackfillResult & { ok?: boolean; message?: string; error?: string }) | null; error: string | null }
+export interface MailState { on: boolean; backfill: BackfillState | null; words: string; canStoreSecrets: boolean; mailboxes: MailboxInfo[]; files: MailFile[]; suppliers: MailSupplier[] }
 export interface OpenedFile {
   file: { id: string; filename: string; supplierId: string | null; supplier: string | null; status: string };
   headers: string[]; sample: Record<string, string>[]; total: number; mapping: Mapping | null; source: 'saved' | 'auto' | 'chosen' | 'none';
@@ -30,7 +31,7 @@ export async function loadStockMail(fetchFn: typeof fetch = fetch): Promise<Resu
   try {
     const res = await callBackendResult('/api/stock-mail', undefined, fetchFn);
     const b = res.body as (Partial<MailState> & Body) | null;
-    return res.ok && Array.isArray(b?.files) ? { ok: true, data: { on: Boolean(b.on), words: b.words ?? '', canStoreSecrets: Boolean(b.canStoreSecrets), mailboxes: b.mailboxes ?? [], files: b.files, suppliers: b.suppliers ?? [] } } : { ok: false, message: explain(res.status, b) };
+    return res.ok && Array.isArray(b?.files) ? { ok: true, data: { on: Boolean(b.on), backfill: b.backfill ?? null, words: b.words ?? '', canStoreSecrets: Boolean(b.canStoreSecrets), mailboxes: b.mailboxes ?? [], files: b.files, suppliers: b.suppliers ?? [] } } : { ok: false, message: explain(res.status, b) };
   } catch (e) { return failure(e); }
 }
 
@@ -52,9 +53,9 @@ export const ignoreMailFile = (fileId: string, fetchFn: typeof fetch = fetch) =>
 export const saveMailRules = (rules: { supplierId: string; senders?: string; subject?: string; special?: boolean; mapping?: Mapping | null }, fetchFn: typeof fetch = fetch) => post<{ ok: boolean }>({ rules }, done, fetchFn);
 export const loadOldMappings = (fetchFn: typeof fetch = fetch) => post<{ ok: boolean; mapped: number; special: number }>({ loadOld: true }, done, fetchFn);
 export const openMailFile = (fileId: string, mapping?: Mapping, fetchFn: typeof fetch = fetch) => post<OpenedFile>({ open: { fileId, mapping } }, (b) => Array.isArray(b.headers), fetchFn);
-export interface BackfillResult { mailboxes: { address: string; found?: number; stored?: number; duplicate?: number; more?: boolean; error?: string }[] }
+export interface BackfillResult { mailboxes: { address: string; found?: number; stored?: number; duplicate?: number; noFile?: number; noMatch?: number; more?: boolean; error?: string }[] }
 /** Searches the connected mailboxes for stock lists that arrived in the last `days` days (before stock mail was switched on). */
-export const fetchEarlierMail = (days: number, fetchFn: typeof fetch = fetch) => post<BackfillResult & { ok: boolean }>({ backfill: { days } }, done, fetchFn);
+export const fetchEarlierMail = (days: number, fetchFn: typeof fetch = fetch) => post<{ ok: boolean; started?: boolean; running?: boolean }>({ backfill: { days } }, done, fetchFn);
 export const readMailboxesNow = (fetchFn: typeof fetch = fetch) => post<PollResult & { ok: boolean }>({ poll: true }, done, fetchFn);
 
 export const MAP_FIELDS: { key: keyof Mapping; label: string; hint: string }[] = [
