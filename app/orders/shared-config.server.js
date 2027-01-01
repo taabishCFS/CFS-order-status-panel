@@ -7,7 +7,7 @@ export const SHARED_MODELS = [
   "supplierContact", "brandTerms", "brandDiscount", "emailSite", "emailTemplate", "emailTemplateVersion", "shopSetting", "staffMember",
   "area", "driver", "van", "deliverySlot", "freeStock", "containerStock", "containerFreight", "feedbackCaller", "minervaBrand", "supplierCollection", "staffLogin", "brandStock",
   "supportMailbox", "supportDepartment", "supportTicket", "supportMessage", "supportTicketOrder", "supportEvent", "supportRule", "supportAttachment",
-  "supplierMaster", "supplierDateLog",
+  "supplierMaster", "supplierDateLog", "stockRun",
 ];
 const TTL_MS = 30 * 1000;
 
@@ -54,6 +54,7 @@ const UNIQUE = {
   van: [["name"]], deliverySlot: [["label"]], freeStock: null, containerStock: null, containerFreight: null, feedbackCaller: [["name"]],
   minervaBrand: [["brand"]], supplierCollection: [["brand", "vanId", "date"]], staffLogin: null, brandStock: [["brand"]],
   supportMailbox: [["address"]], supportDepartment: [["name"]], supportTicket: [["mailboxId", "threadKey"]], supportMessage: null, supportTicketOrder: null, supportEvent: null, supportRule: [["kind", "pattern"]], supportAttachment: null,
+  supplierMaster: [["name"]], supplierDateLog: null, stockRun: null, // a clash on the Brand ID too is caught below (the row stays where it is)
 };
 const tuple = (row, cols) => JSON.stringify(cols.map((c) => row[c]));
 

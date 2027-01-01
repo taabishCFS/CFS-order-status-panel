@@ -47,6 +47,7 @@ export const DASHBOARD_GROUPS: DashboardGroup[] = [
     items: [
       { href: '/stock', title: 'Stock', description: 'Free stock we already own, so it can be given to an order instead of buying again.', icon: 'inventory' },
       { href: '/containers', title: 'Containers', description: 'Stock arriving in containers, the expected dates and the freight paid, ready to give to an order.', icon: 'delivery' },
+      { href: '/stock-update', title: 'Stock update', description: 'Put a supplier\'s stock list into Shopify: quantity, in or out of stock, restock date and delivery time. Look at every change first.', icon: 'delivery' },
       { href: '/clearance-items', title: 'Clearance Ordered Items', description: 'Ordered items whose name contains Clearance, by brand or store orders and status, with a CSV including cost.', icon: 'discount' },
       { href: '/credit-notes', title: 'Credit Note', description: 'Items a supplier owes a credit note for: amounts, total pending, mark received and used, CSV.', icon: 'receipt' },
       { href: '/damage-items', title: 'Damage Item(s)', description: 'Damage photos added on order pages: item, qty, reason, who added them. Filter by brand, delete.', icon: 'image' },

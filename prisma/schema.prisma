@@ -532,6 +532,9 @@ model ShopSetting {
   storePaymentNames Json?
   // Months after a supplier's price or data date before the supplier is asked for a new one (three times a year = 4): see app/orders/supplier-master.server.js.
   supplierReminderMonths Int @default(4)
+  // Stock lists into Shopify (Stock update page). Off until the team switches it on; targets = the store domains that are updated (empty = the hub only).
+  stockUpdatesOn Boolean @default(false)
+  stockTargetShops Json?
   updatedById   String?
   updatedByName String?
   updatedAt     DateTime @updatedAt
@@ -1173,4 +1176,23 @@ model SupplierDateLog {
   at       DateTime @default(now())
 
   @@index([shop, masterId, at])
+}
+
+// One stock-list update of one store's products for one supplier brand (Stock update page). The hub keeps the log for every target store.
+model StockRun {
+  id         String    @id @default(cuid())
+  shop       String
+  targetShop String
+  brand      String
+  vendors    String
+  source     String    @default("upload")
+  byName     String?
+  status     String    @default("running") // running | done | failed | interrupted
+  counts     Json?
+  result     Json?
+  error      String?
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@index([shop, startedAt])
 }

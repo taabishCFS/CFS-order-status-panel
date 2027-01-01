@@ -33,3 +33,16 @@ describe("moveSharedSetup", () => {
     expect(await moveSharedSetup({}, NEW, NEW)).toEqual({ moved: 0, kept: 0 });
   });
 });
+
+describe("moveSharedSetup and the supplier master", () => {
+  it("moves the supplier master and its date history, keeping a supplier the new hub already has", async () => {
+    const base = {
+      supplierMaster: table([{ shop: OLD, name: "Birlea", legacyBrandId: 1 }, { shop: OLD, name: "Actona", legacyBrandId: 2 }, { shop: NEW, name: "Birlea", legacyBrandId: 1 }]),
+      supplierDateLog: table([{ shop: OLD, masterId: "a" }]),
+    };
+    const out = await moveSharedSetup(base, OLD, NEW);
+    expect(base.supplierMaster.rows.map((r) => [r.name, r.shop])).toEqual([["Birlea", OLD], ["Actona", NEW], ["Birlea", NEW]]);
+    expect(base.supplierDateLog.rows[0].shop).toBe(NEW);
+    expect(out).toEqual({ moved: 2, kept: 1 });
+  });
+});

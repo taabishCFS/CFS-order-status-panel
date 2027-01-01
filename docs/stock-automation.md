@@ -22,12 +22,14 @@ Replace the desktop stock tool (`CFS2030/StockAutomation/stock_tool`) and the ma
 
 ## Pieces, in build order
 1. **DONE (guide v249)** Supplier master page (Settings > Supplier master): import the sheet; stock source, frequency, price and data last-updated dates (editable, with who/when); price and data reports with filters and CSV export.
-2. Stock list to Shopify: matching, preview, apply to the chosen stores; run log; manual upload first; on/off switch.
+2. **DONE (guide v250)** Stock list to Shopify (Stock update page): CSV upload in the old tool's standard layout, preview, apply to the chosen stores, run log, on/off switch, target stores (read-only stores refuse writes). Matching, status, date, set-code, set-size and multiples rules are ported from the old tool (`app/stock/stock-rules.js`). Product-level status is set from the variants only when every variant of the product is in the list. A variant with a manual `stock_status_override` is skipped until its `override_cutoff` passes (my reading of the field: to be checked). Delivery time is written only for in-stock variants; a restock date is written as YYYY-MM-DD (or NA), as the stores already hold it.
 3. Mailbox reading: the 21 email brands (sender, subject, attachment rules per brand); "not recognised" list; never becomes a support ticket. Includes ffosdata by app password.
 4. Fetch worker for the 20 online and 6 scraped brands: a separate small Python program that reuses the existing connectors and sends files to the app over a signed call. Runs outside Render (see below).
-5. Supplier emails: price and data reminders three times a year (due 4 months after the last-updated date; editing the date moves the next send; every send recorded), a flag plus admin email when a reminder is not followed by a new date, and the missing/extra products email (wording to come). Test mode and approval first.
+5. Supplier emails (**one on/off switch in Settings for the reminder emails, the unanswered-reminder flag and the admin email; off by default; decided 1 Jan 2027**): price and data reminders three times a year (due 4 months after the last-updated date; editing the date moves the next send; every send recorded), a flag plus admin email when a reminder is not followed by a new date, and the missing/extra products email (wording to come). Test mode and approval first.
 
 ## Open
+- Several Shopify brand names for one supplier (for example Actona and Actona Company): type them on the Supplier master page separated by a semicolon.
+- The stock update needs the new app permissions (read_inventory, write_inventory, write_products): `shopify app deploy`, then approve on each store.
 - The fetch worker first runs as a Render service (decided 1 Jan 2027); if Render cannot handle the browser work, move it to a small rented server.
 - How long after a reminder before it is flagged and the admin is emailed (proposed 30 days, a setting).
 - The missing/extra products email wording (user will send it) and the reminder wording.
