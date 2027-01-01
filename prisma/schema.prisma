@@ -535,6 +535,8 @@ model ShopSetting {
   // Stock lists into Shopify (Stock update page). Off until the team switches it on; targets = the store domains that are updated (empty = the hub only).
   stockUpdatesOn Boolean @default(false)
   stockTargetShops Json?
+  // Stock lists that arrive by email (Stock mail page). Off until the team switches it on; only mail that arrives after that is read.
+  stockMailOn Boolean @default(false)
   updatedById   String?
   updatedByName String?
   updatedAt     DateTime @updatedAt
@@ -1160,6 +1162,13 @@ model SupplierMaster {
   sdPercent      String?
   markup         String?
   stockFrequency String   @default("none") // daily | three_weekly | weekly | none
+  // Stock mail: the addresses (or @domains) its stock lists come from, separated by ; (empty: the Supplier Email ID), words its subject must have,
+  // the supplier's own column headings for the four standard fields ({ code, onHand, status, nextDate }), and whether the brand needs its own
+  // converter (a PDF, several sheets, a wide layout) that the column mapping cannot do.
+  stockSenders   String?
+  stockSubject   String?
+  stockMapping   Json?
+  stockSpecial   Boolean  @default(false)
   priceDate      String?
   priceNote      String?
   dataDate       String?
@@ -1207,4 +1216,45 @@ model StockRun {
   finishedAt DateTime?
 
   @@index([shop, startedAt])
+}
+
+// A mailbox read for stock lists over IMAP with an app password (ffosdata@gmail.com). The password is stored encrypted with MAIL_TOKEN_KEY.
+model StockMailbox {
+  id           String    @id @default(cuid())
+  shop         String
+  address      String
+  host         String    @default("imap.gmail.com")
+  port         Int       @default(993)
+  passwordEnc  String
+  active       Boolean   @default(true)
+  lastPolledAt DateTime?
+  lastError    String?
+  createdAt    DateTime  @default(now())
+
+  @@unique([shop, address])
+}
+
+// A stock-list attachment that arrived by email. status: new (waiting) | used (sent to Stock update) | ignored | unmatched (no supplier yet).
+// The same attachment of the same message is never stored twice.
+model StockMailFile {
+  id         String    @id @default(cuid())
+  shop       String
+  supplierId String?
+  mailbox    String
+  messageId  String
+  fromAddr   String
+  subject    String
+  receivedAt DateTime
+  filename   String
+  kind       String // csv | xlsx | xls | pdf
+  size       Int
+  content    Bytes
+  status     String    @default("new")
+  note       String?
+  usedAt     DateTime?
+  usedByName String?
+  createdAt  DateTime  @default(now())
+
+  @@unique([shop, messageId, filename])
+  @@index([shop, status, receivedAt])
 }

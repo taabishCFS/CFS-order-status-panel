@@ -1,0 +1,50 @@
+import db from "../db.server";
+import { pollStockMail } from "../stock/stock-imap.server";
+import { addMailbox, assignFile, ignoreFile, listInbox, loadMailSettings, loadOldToolMappings, openFile, removeMailbox, saveMailSwitch, saveSupplierMailRules } from "../stock/stock-mail.server";
+import { permShop } from "../staff/home-shop";
+import { authenticate } from "../shopify.server";
+import { refusal } from "../staff/permissions.server";
+import { staffFromSession } from "../staff/staff.server";
+
+const json = (cors, body, status = 200) => cors(Response.json(body, { status }));
+
+// GET: the switch, the stock mailboxes, the files that arrived and the suppliers. This loader also answers the browser's OPTIONS preflight.
+export const loader = async ({ request }) => {
+  const { session, cors } = await authenticate.admin(request);
+  const [settings, inbox] = await Promise.all([loadMailSettings(db, session.shop), listInbox(db, session.shop)]);
+  return json(cors, { ...settings, ...inbox });
+};
+
+// POST { switch: { on } } | { mailbox: { address, password, host } } | { removeMailbox: id } | { assign: { fileId, supplierId, addSender } } | { ignore: fileId }
+//    | { rules: { supplierId, senders, subject, special, mapping } } | { loadOld: true } | { open: { fileId, mapping } } | { poll: true }.
+// Verified staff with the "stock" permission only.
+export const action = async ({ request }) => {
+  const { session, cors } = await authenticate.admin(request);
+  if (request.method !== "POST") return json(cors, { error: "method_not_allowed" }, 405);
+  const staff = staffFromSession(session);
+  if (!staff) return json(cors, { error: "staff_not_verified" }, 403);
+  { const no = await refusal(db, permShop(session), staff, "stock"); if (no) return json(cors, no, 403); }
+  let body;
+  try { body = await request.json(); } catch { return json(cors, { error: "bad_request" }, 400); }
+  const shop = session.shop;
+  const reply = (done) => (done.ok ? json(cors, done) : json(cors, { error: done.error, message: done.message }, done.error === "not_found" ? 404 : 400));
+  if (body?.switch) return reply(await saveMailSwitch(db, shop, body.switch.on, staff));
+  if (body?.mailbox) return reply(await addMailbox(db, shop, body.mailbox));
+  if (body?.removeMailbox) return reply(await removeMailbox(db, shop, body.removeMailbox));
+  if (body?.assign) return reply(await assignFile(db, shop, body.assign.fileId, body.assign.supplierId, { addSender: body.assign.addSender !== false }));
+  if (body?.ignore) return reply(await ignoreFile(db, shop, body.ignore));
+  if (body?.rules) return reply(await saveSupplierMailRules(db, shop, body.rules.supplierId, body.rules));
+  if (body?.loadOld) return reply(await loadOldToolMappings(db, shop));
+  if (body?.open) {
+    const done = await openFile(db, shop, body.open.fileId, body.open.mapping);
+    if (!done.ok) return reply(done);
+    const { stockRows, ...rest } = done; // the rows themselves stay on the server; the page sees the counts, the headings and a sample
+    void stockRows;
+    return json(cors, rest);
+  }
+  if (body?.poll) {
+    const done = await pollStockMail(db, shop);
+    return json(cors, done);
+  }
+  return json(cors, { error: "bad_request" }, 400);
+};

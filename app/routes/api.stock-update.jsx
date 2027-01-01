@@ -1,5 +1,6 @@
 import db from "../db.server";
 import { readListRows } from "../stock/stock-rules.js";
+import { fileRows, markUsed } from "../stock/stock-mail.server.js";
 import { listRuns, loadStockSettings, previewStock, saveStockSettings, startStockRun } from "../stock/stock-run.server.js";
 import { permShop } from "../staff/home-shop";
 import { authenticate, unauthenticated } from "../shopify.server";
@@ -36,9 +37,19 @@ export const action = async ({ request }) => {
   try { body = await request.json(); } catch { return json(cors, { error: "bad_request" }, 400); }
   const fail = (done) => json(cors, { error: done.error, message: done.message }, done.error === "not_found" ? 404 : done.error === "switched_off" ? 409 : 400);
   if (body?.settings) { const done = await saveStockSettings(db, session.shop, body.settings, staff); return done.ok ? json(cors, done) : fail(done); }
-  const list = readList(body?.preview ?? body?.start);
+  // A list is either the rows the page read from a file it was given, or a file that arrived by email (fileId: read and mapped on the server).
+  const part = body?.preview ?? body?.start;
+  let list;
+  if (part?.fileId) {
+    const got = await fileRows(db, session.shop, part.fileId);
+    list = got.ok ? { rows: got.rows, supplierId: got.supplierId } : { error: got.message };
+  } else list = readList(part);
   if (list.error) return json(cors, { error: "bad_request", message: list.error }, 400);
-  if (body?.preview) { const done = await previewStock(db, session.shop, { supplierId: body.preview.supplierId, rows: list.rows, getAdmin }); return done.ok ? json(cors, done) : fail(done); }
-  if (body?.start) { const done = await startStockRun(db, session.shop, { supplierId: body.start.supplierId, rows: list.rows, getAdmin, actor: staff }); return done.ok ? json(cors, done) : fail(done); }
+  if (body?.preview) { const done = await previewStock(db, session.shop, { supplierId: list.supplierId ?? body.preview.supplierId, rows: list.rows, getAdmin }); return done.ok ? json(cors, done) : fail(done); }
+  if (body?.start) {
+    const done = await startStockRun(db, session.shop, { supplierId: list.supplierId ?? body.start.supplierId, rows: list.rows, getAdmin, actor: staff });
+    if (done.ok && body.start.fileId) await markUsed(db, session.shop, body.start.fileId, staff);
+    return done.ok ? json(cors, done) : fail(done);
+  }
   return json(cors, { error: "bad_request" }, 400);
 };

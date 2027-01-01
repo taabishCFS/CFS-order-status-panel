@@ -1,8 +1,10 @@
 // Reads the support mailboxes from Gmail (one Google sign-in per mailbox) and puts the mail into the ticket system.
 // The refresh token is stored encrypted with MAIL_TOKEN_KEY (64 hex characters); nothing else about the Google account is kept.
-import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { decrypt, encrypt } from "./crypto.server.js";
 import { toIngest } from "./gmail-parse.js";
 import { ingestMessage } from "./tickets.server.js";
+import { claimGmailMessage, stockMailContext } from "../stock/stock-mail.server.js";
 
 export const SCOPES = ["openid", "email", "https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/gmail.send"];
 const OVERLAP_MS = 10 * 60 * 1000;
@@ -15,18 +17,7 @@ export const gmailConfig = (env = process.env) => {
   return { ok: Boolean(ok), clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET, key, appUrl, signKey: env.SHOPIFY_API_SECRET, redirectUri: `${appUrl}/api/gmail/callback` };
 };
 
-export function encrypt(text, keyHex) {
-  const iv = randomBytes(12);
-  const c = createCipheriv("aes-256-gcm", Buffer.from(keyHex, "hex"), iv);
-  const data = Buffer.concat([c.update(String(text), "utf8"), c.final()]);
-  return [iv, c.getAuthTag(), data].map((b) => b.toString("base64")).join(".");
-}
-export function decrypt(text, keyHex) {
-  const [iv, tag, data] = String(text).split(".").map((s) => Buffer.from(s, "base64"));
-  const d = createDecipheriv("aes-256-gcm", Buffer.from(keyHex, "hex"), iv);
-  d.setAuthTag(tag);
-  return Buffer.concat([d.update(data), d.final()]).toString("utf8");
-}
+export { encrypt, decrypt } from "./crypto.server.js";
 
 const sign = (body, key) => createHmac("sha256", key).update(body).digest("base64url");
 /** A signed, short-lived value carried through Google's sign-in so the callback knows which mailbox it is for. */
@@ -103,7 +94,10 @@ export async function pollMailbox(db, cfg, mailbox, { fetchFn = fetch, now = new
   try { token = await tokenCall(cfg, { refresh_token: decrypt(auth.refreshTokenEnc, cfg.key), grant_type: "refresh_token" }, fetchFn); } catch (e) { return fail("token", e.message); }
   if (!token.ok) return fail(token.error, token.message);
   const since = Math.floor(((mailbox.lastPolledAt ? new Date(mailbox.lastPolledAt).getTime() : now.getTime()) - OVERLAP_MS) / 1000);
-  const result = { ok: true, read: 0, created: 0, skipped: 0 };
+  const result = { ok: true, read: 0, created: 0, skipped: 0, stockFiles: 0 };
+  // While stock mail is on, a mail from a known supplier with a stock list attached is kept for the Stock mail page instead of becoming a ticket.
+  let stock = null;
+  try { stock = await stockMailContext(db, mailbox.shop); } catch { stock = null; }
   try {
     const ids = [];
     let page = null;
@@ -121,6 +115,13 @@ export async function pollMailbox(db, cfg, mailbox, { fetchFn = fetch, now = new
     for (const msg of full) {
       const input = toIngest(msg, mailbox);
       result.read += 1;
+      if (stock && input.direction === "in") {
+        const claimed = await claimGmailMessage(db, mailbox.shop, msg, stock, async (attachmentId) => {
+          const a = await api(token.body.access_token, `messages/${msg.id}/attachments/${attachmentId}`, fetchFn);
+          return Buffer.from(String(a.data ?? "").replace(/-/g, "+").replace(/_/g, "/"), "base64");
+        }, { mailbox: mailbox.address, now }).catch((e) => { console.error("Stock mail from Gmail failed", e?.message ?? e); return { handled: false }; });
+        if (claimed.handled) { result.stockFiles += claimed.stored ?? 0; continue; }
+      }
       if (input.skip) { result.skipped += 1; continue; }
       const r = await ingestMessage(db, mailbox.shop, input);
       if (r.ok && r.created) result.created += 1;

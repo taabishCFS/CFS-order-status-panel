@@ -38,7 +38,7 @@ export async function loadStock(fetchFn: typeof fetch = fetch): Promise<Result<S
   } catch (e) { return failure(e); }
 }
 
-const post = async <T,>(payload: unknown, pick: (b: T) => boolean, fetchFn: typeof fetch): Promise<Result<T>> => {
+export const post = async <T,>(payload: unknown, pick: (b: T) => boolean, fetchFn: typeof fetch): Promise<Result<T>> => {
   try {
     const res = await callBackendResult('/api/stock-update', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }, fetchFn);
     const b = res.body as (T & Body) | null;
@@ -50,6 +50,9 @@ export const saveStockSwitch = (on: boolean, targets: string[], fetchFn: typeof 
   post<{ ok: boolean }>({ settings: { on, targets } }, (b) => b.ok === true, fetchFn);
 export const previewStockList = (supplierId: string, records: Record<string, string>[], fetchFn: typeof fetch = fetch) =>
   post<Preview>({ preview: { supplierId, records } }, (b) => Array.isArray(b.stores), fetchFn);
+/** The same preview and run, for a stock list that arrived by email: the server reads the stored file with its column mapping. */
+export const previewStockFile = (fileId: string, fetchFn: typeof fetch = fetch) => post<Preview>({ preview: { fileId } }, (b) => Array.isArray(b.stores), fetchFn);
+export const startStockFile = (fileId: string, fetchFn: typeof fetch = fetch) => post<{ runs: string[] }>({ start: { fileId } }, (b) => Array.isArray(b.runs), fetchFn);
 export const startStockUpdate = (supplierId: string, records: Record<string, string>[], fetchFn: typeof fetch = fetch) =>
   post<{ runs: string[] }>({ start: { supplierId, records } }, (b) => Array.isArray(b.runs), fetchFn);
 

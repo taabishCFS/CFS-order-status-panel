@@ -1,0 +1,277 @@
+{
+ "note": "Generated from the old stock tool (mappings/*.json, brands.json). Brand ID -> column headings of the supplier file. Loaded on the Stock mail page; editable there.",
+ "mappings": {
+  "236": {
+   "code": "ItemID",
+   "onHand": "Qty",
+   "status": "",
+   "nextDate": "Column1"
+  },
+  "264": {
+   "code": "Code (parsed)",
+   "onHand": "",
+   "status": "Status (parsed)",
+   "nextDate": "Next Available (parsed)"
+  },
+  "87": {
+   "code": "PartNo",
+   "onHand": "AvalStock",
+   "status": "",
+   "nextDate": "NextDelv1"
+  },
+  "22": {
+   "code": "No_",
+   "onHand": "Stock Available",
+   "status": "",
+   "nextDate": "Next Available (parsed)"
+  },
+  "324": {
+   "code": "New Stockcode",
+   "onHand": "Current Free Stock",
+   "status": "",
+   "nextDate": "Back in Stock"
+  },
+  "371": {
+   "code": "CODE",
+   "onHand": "FINAL STOCK",
+   "status": "",
+   "nextDate": ""
+  },
+  "1": {
+   "code": "partNo",
+   "onHand": "onHand",
+   "status": "",
+   "nextDate": "docDate"
+  },
+  "60": {
+   "code": "sku",
+   "onHand": "quantity",
+   "status": "",
+   "nextDate": "lead time"
+  },
+  "80": {
+   "code": "BirleaProductCode",
+   "onHand": "Quantity",
+   "status": "",
+   "nextDate": "BackInStock"
+  },
+  "291": {
+   "code": "SKU",
+   "onHand": "Quantity",
+   "status": "Stock Status",
+   "nextDate": ""
+  },
+  "280": {
+   "code": "Code",
+   "onHand": "Free",
+   "status": "",
+   "nextDate": "Due Date"
+  },
+  "329": {
+   "code": "SKU",
+   "onHand": "",
+   "status": "Stock Status",
+   "nextDate": "Next Available"
+  },
+  "359": {
+   "code": "Item No.",
+   "onHand": "Available Stock",
+   "status": "",
+   "nextDate": ""
+  },
+  "8": {
+   "code": "SKU",
+   "onHand": "Quantity",
+   "status": "Stock Status",
+   "nextDate": "Next Available Date"
+  },
+  "188": {
+   "code": "ItemNumber",
+   "onHand": "Qty On Hand",
+   "status": "",
+   "nextDate": "Next Delivery Date"
+  },
+  "356": {
+   "code": "SKU",
+   "onHand": "In Stock Qty",
+   "status": "Stock Status",
+   "nextDate": "Expected Back Date"
+  },
+  "330": {
+   "code": "Id",
+   "onHand": "Stock",
+   "status": "",
+   "nextDate": "ETA"
+  },
+  "102": {
+   "code": "Product Code",
+   "onHand": "Free Good",
+   "status": "",
+   "nextDate": "Doc Date"
+  },
+  "219": {
+   "code": "YF Code",
+   "onHand": "Free Stock",
+   "status": "",
+   "nextDate": ""
+  },
+  "34": {
+   "code": "Productcode",
+   "onHand": "in stk",
+   "status": "",
+   "nextDate": "ETA"
+  },
+  "335": {
+   "code": "SKU",
+   "onHand": "Qty",
+   "status": "Stock Status",
+   "nextDate": "NextDeliveryDate"
+  },
+  "135": {
+   "code": "Product Code",
+   "onHand": "Stock Availability",
+   "status": "",
+   "nextDate": "Next Arrival Date Value"
+  },
+  "75": {
+   "code": "sku",
+   "onHand": "qty",
+   "status": "",
+   "nextDate": "Next Available (parsed)"
+  },
+  "360": {
+   "code": "Item No.",
+   "onHand": "Available Stock",
+   "status": "",
+   "nextDate": ""
+  },
+  "363": {
+   "code": "SKU",
+   "onHand": "ON HAND",
+   "status": "Stock Status",
+   "nextDate": "Next Available"
+  },
+  "29": {
+   "code": "JB Code",
+   "onHand": "Quantity On Hand",
+   "status": "",
+   "nextDate": "Next Availability Date"
+  },
+  "67": {
+   "code": "PartNumber",
+   "onHand": "",
+   "status": "Qty",
+   "nextDate": "NextStockDate"
+  },
+  "249": {
+   "code": "SKU",
+   "onHand": "Stock",
+   "status": "",
+   "nextDate": ""
+  },
+  "28": {
+   "code": "Code",
+   "onHand": "Free Stock",
+   "status": "",
+   "nextDate": "Due Date"
+  },
+  "361": {
+   "code": "SKU",
+   "onHand": "Inventory",
+   "status": "",
+   "nextDate": "Expected Restock Date"
+  },
+  "364": {
+   "code": "SKU",
+   "onHand": "Qty",
+   "status": "Stock Status",
+   "nextDate": "Date"
+  },
+  "109": {
+   "code": "SKU",
+   "onHand": "Stock",
+   "status": "",
+   "nextDate": ""
+  },
+  "323": {
+   "code": "CODE",
+   "onHand": "UK STOCK",
+   "status": "",
+   "nextDate": ""
+  },
+  "263": {
+   "code": "Product code",
+   "onHand": "In stock quantity",
+   "status": "",
+   "nextDate": "Estimated docking date for incoming stock"
+  },
+  "284": {
+   "code": "Code",
+   "onHand": "Qty",
+   "status": "Status",
+   "nextDate": "Stock Due"
+  },
+  "64": {
+   "code": "Item",
+   "onHand": "Available",
+   "status": "",
+   "nextDate": ""
+  },
+  "234": {
+   "code": "Code",
+   "onHand": "StockAvail",
+   "status": "",
+   "nextDate": "StockAvail"
+  },
+  "266": {
+   "code": "Item No.",
+   "onHand": "Available Stock",
+   "status": "",
+   "nextDate": ""
+  },
+  "212": {
+   "code": "Item Code New",
+   "onHand": "",
+   "status": "inOutStock",
+   "nextDate": "Next Available Date"
+  },
+  "79": {
+   "code": "Product SKU",
+   "onHand": "Available Stock",
+   "status": "",
+   "nextDate": "Next Available Date"
+  },
+  "326": {
+   "code": "sku",
+   "onHand": "quantity",
+   "status": "",
+   "nextDate": ""
+  },
+  "365": {
+   "code": "Product Code",
+   "onHand": "Available Stock",
+   "status": "",
+   "nextDate": ""
+  },
+  "296": {
+   "code": "Code",
+   "onHand": "StockQuantity",
+   "status": "",
+   "nextDate": "DueDate1"
+  },
+  "91": {
+   "code": "BirleaProductCode",
+   "onHand": "Quantity",
+   "status": "",
+   "nextDate": "BackInStock"
+  }
+ },
+ "special": {
+  "307": "Exclusive Sofas and Chairs: PDF lead-time statement",
+  "130": "Country Living: one sheet per range",
+  "304": "Time Living: wide layout",
+  "315": "Beehive: SKU crosswalk",
+  "219": "Homebrands: several PDFs",
+  "264": "Alexander Rose: PDF"
+ }
+}

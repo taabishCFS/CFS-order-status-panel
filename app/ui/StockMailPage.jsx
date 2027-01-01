@@ -1,0 +1,359 @@
+import { useEffect, useMemo, useState } from 'react';
+import Changes from './StockChanges.jsx';
+import LegacyButton from './LegacyButton.jsx';
+import { useStaff } from './useStaff';
+import { previewStockFile, startStockFile } from './stockUpdate';
+import {
+  MAP_FIELDS, STATE_TEXT, addStockMailbox, assignMailFile, bytesText, ignoreMailFile, loadOldMappings, loadStockMail, openMailFile, readMailboxesNow, removeStockMailbox, sameMapping,
+  saveMailRules, saveMailSwitch,
+} from './stockMail';
+
+const input = { font: 'inherit', padding: '4px 6px', border: '1px solid #c9d1d9', borderRadius: 4, maxWidth: '100%' };
+const STYLE = `
+.sx-tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
+.sx-tools label { display: grid; gap: 4px; font-size: 12px; color: #52606d; }
+.sx-note { color: #52606d; font-size: 13px; margin: 0 0 10px; }
+.sx-row { display: flex; gap: 8px; align-items: center; margin: 4px 0; flex-wrap: wrap; }
+.sx-chip { display: inline-block; padding: 2px 8px; border-radius: 10px; color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.sx-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 14px; margin: 8px 0; }
+.sx-map label { display: grid; gap: 3px; font-size: 12px; color: #52606d; }
+.sx-map select { font: inherit; font-size: 13px; padding: 5px 7px; border: 1px solid #c9d1d9; border-radius: 4px; }
+.sx-file td { white-space: nowrap; }
+`;
+const STATE_COLOUR = { ready: '#27ae60', converter: '#c25e00', unmatched: '#c4123f', used: '#8a8f98', ignored: '#8a8f98' };
+const FILTERS = { open: 'Waiting', unmatched: 'Not recognised', done: 'Used and ignored', all: 'All' };
+const BLANK_MAP = { code: '', onHand: '', status: '', nextDate: '' };
+const fmt = (iso) => (iso ? new Date(iso).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }) : '');
+const SOURCE_TEXT = { saved: 'the mapping saved for this supplier', auto: 'a guess from the headings (not saved yet)', chosen: 'the columns chosen below (not saved yet)', none: 'no mapping yet' };
+
+// Stock mail: stock lists that arrive by email. Check them, then send them into Stock update.
+export default function StockMailPage() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [busy, setBusy] = useState(null);
+  const [on, setOn] = useState(false);
+  const [filter, setFilter] = useState('open');
+  const [box, setBox] = useState({ address: '', password: '', host: 'imap.gmail.com' });
+  const [pick, setPick] = useState({}); // file id -> supplier id chosen for a file that was not recognised
+  const [opened, setOpened] = useState(null); // the file being checked
+  const [draft, setDraft] = useState(BLANK_MAP);
+  const [preview, setPreview] = useState(null);
+  const [ruleId, setRuleId] = useState('');
+  const [rule, setRule] = useState({ senders: '', subject: '', special: false });
+  const staff = useStaff();
+  const can = staff !== null;
+
+  const reload = async () => {
+    const r = await loadStockMail();
+    if (r.ok) { setData(r.data); setOn(r.data.on); } else setError(r.message);
+    return r;
+  };
+  useEffect(() => { reload(); }, []);
+
+  const files = useMemo(() => {
+    const all = data?.files ?? [];
+    if (filter === 'all') return all;
+    if (filter === 'unmatched') return all.filter((f) => f.state === 'unmatched');
+    if (filter === 'done') return all.filter((f) => f.state === 'used' || f.state === 'ignored');
+    return all.filter((f) => f.state === 'ready' || f.state === 'converter' || f.state === 'unmatched');
+  }, [data, filter]);
+  const unmatchedCount = (data?.files ?? []).filter((f) => f.state === 'unmatched').length;
+
+  const fail = (res) => setNotice({ tone: 'critical', text: res.message });
+
+  async function saveSwitch() {
+    setBusy('switch');
+    const res = await saveMailSwitch(on);
+    setBusy(null);
+    if (!res.ok) { fail(res); return; }
+    setNotice({ tone: 'success', text: on ? 'Saved. Stock mail is on: mail that arrives from now on is read.' : 'Saved. Stock mail is off.' });
+    await reload();
+  }
+
+  async function addBox() {
+    setBusy('add');
+    const res = await addStockMailbox(box.address, box.password, box.host);
+    setBusy(null);
+    if (!res.ok) { fail(res); return; }
+    setBox({ address: '', password: '', host: box.host });
+    setNotice({ tone: 'success', text: 'Mailbox saved. The password is stored encrypted and is not shown again.' });
+    await reload();
+  }
+
+  async function removeBox(b) {
+    setBusy(`box:${b.id}`);
+    const res = await removeStockMailbox(b.id);
+    setBusy(null);
+    if (!res.ok) { fail(res); return; }
+    await reload();
+  }
+
+  async function readNow() {
+    setBusy('read');
+    const res = await readMailboxesNow();
+    setBusy(null);
+    if (!res.ok) { fail(res); return; }
+    const d = res.data;
+    if (d.off) { setNotice({ tone: 'warning', text: 'Stock mail is off. Switch it on and save first.' }); return; }
+    const bits = d.mailboxes.map((m) => (m.error ? `${m.address}: ${m.error}` : `${m.address}: ${m.read} mails read, ${m.stored} files kept`));
+    setNotice({ tone: d.mailboxes.some((m) => m.error) ? 'warning' : 'success', text: bits.length ? bits.join('. ') : 'No stock mailbox is set up yet.' });
+    await reload();
+  }
+
+  async function assign(f) {
+    setBusy(`assign:${f.id}`);
+    const res = await assignMailFile(f.id, pick[f.id]);
+    setBusy(null);
+    if (!res.ok) { fail(res); return; }
+    setNotice({ tone: 'success', text: res.data.moved > 1 ? `Assigned. ${res.data.moved} files from ${f.fromAddr} moved, and mail from it is recognised from now on.` : 'Assigned. Mail from this sender is recognised from now on.' });
+    await reload();
+  }
+
+  async function ignore(f) {
+    setBusy(`ignore:${f.id}`);
+    const res = await ignoreMailFile(f.id);
+    setBusy(null);
+    if (!res.ok) { fail(res); return; }
+    if (opened?.file.id === f.id) setOpened(null);
+    await reload();
+  }
+
+  async function open(f) {
+    setBusy(`open:${f.id}`);
+    setPreview(null);
+    const res = await openMailFile(f.id);
+    setBusy(null);
+    if (!res.ok) { setOpened(null); fail(res); return; }
+    setNotice(null);
+    setOpened(res.data);
+    setDraft(res.data.mapping ?? BLANK_MAP);
+  }
+
+  async function checkColumns() {
+    setBusy('check');
+    setPreview(null);
+    const res = await openMailFile(opened.file.id, draft);
+    setBusy(null);
+    if (!res.ok) { fail(res); return; }
+    setOpened(res.data);
+  }
+
+  async function saveMapping() {
+    setBusy('map');
+    const res = await saveMailRules({ supplierId: opened.file.supplierId, mapping: draft });
+    if (!res.ok) { setBusy(null); fail(res); return; }
+    const again = await openMailFile(opened.file.id);
+    setBusy(null);
+    if (again.ok) { setOpened(again.data); setDraft(again.data.mapping ?? draft); }
+    setNotice({ tone: 'success', text: `Saved. ${opened.file.supplier} lists are read with these columns from now on.` });
+    await reload();
+  }
+
+  async function runPreview() {
+    setBusy('preview');
+    setPreview(null);
+    const res = await previewStockFile(opened.file.id);
+    setBusy(null);
+    if (!res.ok) { fail(res); return; }
+    setNotice(null);
+    setPreview(res.data);
+  }
+
+  async function apply() {
+    setBusy('apply');
+    const res = await startStockFile(opened.file.id);
+    setBusy(null);
+    if (!res.ok) { fail(res); return; }
+    setNotice({ tone: 'success', text: 'The update has started. Progress shows under Recent updates on the Stock update page.' });
+    setPreview(null);
+    setOpened(null);
+    await reload();
+  }
+
+  async function loadOld() {
+    setBusy('old');
+    const res = await loadOldMappings();
+    setBusy(null);
+    if (!res.ok) { fail(res); return; }
+    setNotice({ tone: 'success', text: `Column mappings filled in for ${res.data.mapped} suppliers; ${res.data.special} marked as needing their own converter. Suppliers that already had a mapping were not changed.` });
+    await reload();
+  }
+
+  const chooseRuleSupplier = (id) => {
+    setRuleId(id);
+    const s = data?.suppliers.find((x) => x.id === id);
+    setRule(s ? { senders: s.senders, subject: s.subject, special: s.special } : { senders: '', subject: '', special: false });
+  };
+  const ruleSupplier = data?.suppliers.find((s) => s.id === ruleId);
+  const ruleDirty = ruleSupplier && (rule.senders !== ruleSupplier.senders || rule.subject !== ruleSupplier.subject || rule.special !== ruleSupplier.special);
+  async function saveRule() {
+    setBusy('rules');
+    const res = await saveMailRules({ supplierId: ruleId, ...rule });
+    setBusy(null);
+    if (!res.ok) { fail(res); return; }
+    setNotice({ tone: 'success', text: `Saved the mail rules of ${ruleSupplier.name}.` });
+    await reload();
+  }
+
+  const mapDirty = opened && !sameMapping(draft, opened.mapping);
+  const canPreview = opened && opened.file.supplierId && !mapDirty && (opened.source === 'saved' || opened.source === 'auto') && opened.rows > 0 && opened.problems.length === 0;
+  const nothingToDo = preview && preview.stores.every((s) => s.error || s.readOnly || !s.counts || s.counts.changed + (s.counts.productsChanged ?? 0) === 0);
+
+  return (
+    <s-page inlineSize="large" heading="Stock mail">
+      <style>{STYLE}</style>
+      {error && <s-banner tone="critical" heading="Could not load stock mail">{error}</s-banner>}
+      {staff === null && <s-banner tone="warning">Changing stock mail needs a verified Shopify staff sign-in.</s-banner>}
+      {notice && <s-banner tone={notice.tone} dismissible onDismiss={() => setNotice(null)}>{notice.text}</s-banner>}
+
+      <s-section heading="Switch and mailboxes">
+        <s-stack gap="base">
+          <p className="sx-note">Supplier stock lists that arrive by email are kept here instead of becoming support tickets. Mail from a supplier in the Supplier master is recognised by its sender address. Only mail that arrives after you switch this on is read. Nothing is written to Shopify from this page until you press Apply.</p>
+          {data && (
+            <>
+              <label className="sx-row"><input type="checkbox" checked={on} disabled={!can} onChange={(e) => setOn(e.target.checked)} /> <b>Stock mail is on</b></label>
+              <div className="sx-row">
+                <LegacyButton tone="navy" disabled={!can || on === data.on || busy !== null || undefined} loading={busy === 'switch' || undefined} onClick={saveSwitch}>Save</LegacyButton>
+                <LegacyButton tone="grey" disabled={!can || !data.on || busy !== null || undefined} loading={busy === 'read' || undefined} onClick={readNow}>Read the stock mailboxes now</LegacyButton>
+              </div>
+              <div><b>Stock mailboxes</b> (read with an app password)</div>
+              {data.mailboxes.length === 0 && <s-text color="subdued">None yet. Mail from suppliers that reaches the connected support mailboxes is kept here as well.</s-text>}
+              {data.mailboxes.map((m) => (
+                <div className="sx-row" key={m.id}>
+                  <span>{m.address}</span>
+                  <span style={{ color: '#8a8f98' }}>{m.lastPolledAt ? `last read ${fmt(m.lastPolledAt)}` : 'not read yet'}</span>
+                  {m.lastError && <span className="sx-chip" style={{ background: '#c4123f' }} title={m.lastError}>Problem: {m.lastError}</span>}
+                  <LegacyButton tone="grey" disabled={!can || busy !== null || undefined} loading={busy === `box:${m.id}` || undefined} onClick={() => removeBox(m)}>Remove</LegacyButton>
+                </div>
+              ))}
+              {!data.canStoreSecrets && <s-banner tone="warning">The server has no MAIL_TOKEN_KEY, so an app password cannot be saved. Add it on Render (Environment) first.</s-banner>}
+              <details>
+                <summary>Add a stock mailbox</summary>
+                <div className="sx-tools" style={{ marginTop: 10 }}>
+                  <label>Email address<input style={{ ...input, width: 240 }} type="email" value={box.address} onChange={(e) => setBox({ ...box, address: e.target.value })} /></label>
+                  <label>App password<input style={{ ...input, width: 200 }} type="password" autoComplete="new-password" value={box.password} onChange={(e) => setBox({ ...box, password: e.target.value })} /></label>
+                  <label>Mail server<input style={{ ...input, width: 170 }} value={box.host} onChange={(e) => setBox({ ...box, host: e.target.value })} /></label>
+                  <LegacyButton tone="navy" disabled={!can || !data.canStoreSecrets || !box.address || !box.password || busy !== null || undefined} loading={busy === 'add' || undefined} onClick={addBox}>Save mailbox</LegacyButton>
+                </div>
+                <p className="sx-note">Gmail: turn on 2-step verification for the account, then create an app password (Google Account, Security, App passwords). Type the password here, never in a chat. It is stored encrypted and cannot be read back.</p>
+              </details>
+            </>
+          )}
+        </s-stack>
+      </s-section>
+
+      <s-section heading="Files that arrived">
+        <s-stack gap="base">
+          <div className="sx-tools">
+            <label>Show
+              <select style={input} value={filter} onChange={(e) => setFilter(e.target.value)}>
+                {Object.entries(FILTERS).map(([k, l]) => <option key={k} value={k}>{l}{k === 'unmatched' && unmatchedCount ? ` (${unmatchedCount})` : ''}</option>)}
+              </select>
+            </label>
+          </div>
+          {data && files.length === 0 && <s-text>No files here.</s-text>}
+          {files.length > 0 && (
+            <div className="cfs-tblwrap">
+              <table className="cfs-tbl sx-file">
+                <thead><tr><th>Received</th><th>From</th><th>Subject</th><th>File</th><th>Supplier</th><th>State</th><th></th></tr></thead>
+                <tbody>
+                  {files.map((f) => (
+                    <tr key={f.id}>
+                      <td>{fmt(f.receivedAt)}</td><td>{f.fromAddr}</td><td title={f.subject}>{f.subject.slice(0, 40)}</td><td>{f.filename} <span style={{ color: '#8a8f98' }}>{bytesText(f.size)}</span></td>
+                      <td>{f.supplier ?? ''}</td>
+                      <td><span className="sx-chip" style={{ background: STATE_COLOUR[f.state] }}>{STATE_TEXT[f.state]}</span>{f.usedByName ? ` ${f.usedByName}` : ''}</td>
+                      <td>
+                        <div className="sx-row">
+                          {f.state === 'ready' && <LegacyButton tone="navy" disabled={busy !== null || undefined} loading={busy === `open:${f.id}` || undefined} onClick={() => open(f)}>Check and use</LegacyButton>}
+                          {f.state === 'converter' && <span style={{ color: '#c25e00' }}>{f.kind === 'pdf' ? 'PDF: needs the brand\'s own converter' : f.kind === 'xls' ? 'Old .xls: save as .xlsx or CSV' : 'This brand needs its own converter'}</span>}
+                          {f.state === 'unmatched' && (
+                            <>
+                              <select style={{ ...input, width: 190 }} value={pick[f.id] ?? ''} onChange={(e) => setPick({ ...pick, [f.id]: e.target.value })}>
+                                <option value="">Whose list is this?</option>
+                                {data.suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                              </select>
+                              <LegacyButton tone="navy" disabled={!can || !pick[f.id] || busy !== null || undefined} loading={busy === `assign:${f.id}` || undefined} onClick={() => assign(f)}>Assign</LegacyButton>
+                            </>
+                          )}
+                          {(f.state === 'ready' || f.state === 'unmatched' || f.state === 'converter') && <LegacyButton tone="grey" disabled={!can || busy !== null || undefined} loading={busy === `ignore:${f.id}` || undefined} onClick={() => ignore(f)}>Ignore</LegacyButton>}
+                        </div>
+                        {f.note && <div style={{ color: '#c25e00', fontSize: 12 }}>{f.note}</div>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </s-stack>
+      </s-section>
+
+      {opened && (
+        <s-section heading={`Check ${opened.file.filename}${opened.file.supplier ? ` (${opened.file.supplier})` : ''}`}>
+          <s-stack gap="base">
+            <p className="sx-note">This file is read with {SOURCE_TEXT[opened.source]}. Choose which column of the supplier's file is which. The file has {opened.total} rows; {opened.rows} have a product code{opened.skipped ? ` (${opened.skipped} without one are skipped)` : ''}.</p>
+            <div className="sx-map">
+              {MAP_FIELDS.map((f) => (
+                <label key={f.key} title={f.hint}>{f.label}
+                  <select value={draft[f.key] ?? ''} onChange={(e) => { setDraft({ ...draft, [f.key]: e.target.value }); setPreview(null); }}>
+                    <option value="">— none —</option>
+                    {opened.headers.map((h) => <option key={h} value={h}>{h}</option>)}
+                  </select>
+                </label>
+              ))}
+            </div>
+            {opened.problems.map((p, i) => <s-banner key={i} tone="warning">{p}</s-banner>)}
+            <div className="cfs-tblwrap">
+              <table className="cfs-tbl">
+                <thead><tr>{opened.headers.map((h) => <th key={h}>{h}</th>)}</tr></thead>
+                <tbody>{opened.sample.map((r, i) => <tr key={i}>{opened.headers.map((h) => <td key={h}>{r[h]}</td>)}</tr>)}</tbody>
+              </table>
+            </div>
+            <div className="sx-tools">
+              <LegacyButton tone="grey" disabled={!mapDirty || busy !== null || undefined} loading={busy === 'check' || undefined} onClick={checkColumns}>Check these columns</LegacyButton>
+              <LegacyButton tone="navy" disabled={!can || !opened.file.supplierId || !draft.code || (!draft.onHand && !draft.status) || (!mapDirty && opened.source === 'saved') || busy !== null || undefined} loading={busy === 'map' || undefined} onClick={saveMapping}>Save these columns for {opened.file.supplier ?? 'the supplier'}</LegacyButton>
+              <LegacyButton tone="navy" disabled={!can || !canPreview || busy !== null || undefined} loading={busy === 'preview' || undefined} onClick={runPreview}>Preview</LegacyButton>
+              {preview && <LegacyButton tone="navy" disabled={!can || !preview.on || nothingToDo || busy !== null || undefined} loading={busy === 'apply' || undefined} onClick={apply}>Apply to Shopify</LegacyButton>}
+              <LegacyButton tone="grey" onClick={() => { setOpened(null); setPreview(null); }}>Close</LegacyButton>
+            </div>
+            {mapDirty && <s-text color="subdued">Press Check these columns to see the row count, then Save these columns. Preview uses the saved columns (or the guess when none are saved).</s-text>}
+            {preview && !preview.on && <s-banner tone="warning">Stock updates are switched off on the Stock update page, so Apply is not available.</s-banner>}
+            {preview && preview.stores.map((s) => (
+              <s-section key={s.shop} heading={`${preview.supplier.name} in ${s.shop}`}>
+                {s.readOnly && <s-banner tone="warning">This store is read-only. The list can be previewed, but nothing will be written to it.</s-banner>}
+                {s.error ? <s-banner tone="critical">{s.error}</s-banner> : <Changes store={s} />}
+              </s-section>
+            ))}
+          </s-stack>
+        </s-section>
+      )}
+
+      <s-section heading="Supplier mail rules">
+        <s-stack gap="base">
+          <p className="sx-note">A supplier is recognised by the address its stock lists come from. Until you type senders here, its Supplier Email ID is used. Type several addresses, or a whole domain such as @supplier.com, separated by semicolons. Subject words are only needed when two brands share one sender.</p>
+          <div className="sx-tools">
+            <label>Supplier
+              <select style={{ ...input, minWidth: 260 }} value={ruleId} onChange={(e) => chooseRuleSupplier(e.target.value)}>
+                <option value="">Choose…</option>
+                {(data?.suppliers ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}{s.special ? ' (own converter)' : ''}</option>)}
+              </select>
+            </label>
+            <LegacyButton tone="grey" disabled={!can || busy !== null || undefined} loading={busy === 'old' || undefined} onClick={loadOld}>Fill in the old stock tool's column mappings</LegacyButton>
+          </div>
+          {ruleSupplier && (
+            <>
+              <div className="sx-tools">
+                <label>Senders (addresses or @domains, separated by ;)<input style={{ ...input, width: 360 }} value={rule.senders} placeholder={ruleSupplier.contactEmail ? `Using the Supplier Email ID: ${ruleSupplier.contactEmail}` : 'stock@supplier.com'} onChange={(e) => setRule({ ...rule, senders: e.target.value })} /></label>
+                <label>Subject words (optional)<input style={{ ...input, width: 200 }} value={rule.subject} onChange={(e) => setRule({ ...rule, subject: e.target.value })} /></label>
+                <label className="sx-row" style={{ alignSelf: 'end' }}><input type="checkbox" checked={rule.special} onChange={(e) => setRule({ ...rule, special: e.target.checked })} /> Needs its own converter</label>
+                <LegacyButton tone="navy" disabled={!can || !ruleDirty || busy !== null || undefined} loading={busy === 'rules' || undefined} onClick={saveRule}>Save</LegacyButton>
+              </div>
+              <s-text color="subdued">Columns: {ruleSupplier.mapping ? MAP_FIELDS.map((f) => `${f.label} = ${ruleSupplier.mapping[f.key] || '—'}`).join('; ') : 'not saved yet (guessed from the file headings when a list arrives).'}</s-text>
+            </>
+          )}
+        </s-stack>
+      </s-section>
+    </s-page>
+  );
+}
