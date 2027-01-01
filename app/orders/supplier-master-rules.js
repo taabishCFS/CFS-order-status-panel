@@ -1,11 +1,13 @@
 // Pure rules for the supplier master list: the choices, reading a sheet row, and working out when a supplier is next asked for a new price or data.
 
-export const SOURCES = { email: "Email", online: "Online (website login)", scrape: "Scrape (website)", none: "None" };
+export const SOURCES = { email: "Email", online: "Online", none: "None" };
 export const FREQUENCIES = { daily: "Daily", three_weekly: "3 times a week", weekly: "Weekly", none: "None" };
 export const MAX_ROWS = 2000;
 export const MAX_MONTHS = 24;
 
 const clip = (v, n) => String(v ?? "").trim().slice(0, n);
+// The plain text columns of the master sheet, with the longest each may be. (User Name and Password are handled apart: they are stored encrypted.)
+export const TEXT_FIELDS = [["stockFormat", 40], ["account", 40], ["delivery", 40], ["paymentTerms", 60], ["creditLimit", 40], ["supplierEmail", 200], ["address", 500], ["contactNo", 80], ["sdPercent", 60], ["markup", 60]];
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const validDate = (s) => {
   const m = DATE.exec(s ?? "");
@@ -25,11 +27,15 @@ export function readDate(text) {
   return validDate(out) ? out : null;
 }
 
-/** "Email" / "Online" / "Scrape" as typed in the sheet (with the Stock Format column) as one of the source codes. */
-export function readSource(source, format) {
+/** How stock is fetched: email, online (log in and download), scrape (read the website) or none, from the Stock Sources and Stock Format columns. */
+export function sourceKind(source, format) {
+  if (String(format ?? "").toLowerCase().includes("scrape")) return "scrape";
+  return String(source ?? "none");
+}
+
+/** "Email" / "Online" as typed in the Stock Sources column: email, online or none. */
+export function readSource(source) {
   const s = String(source ?? "").trim().toLowerCase();
-  const f = String(format ?? "").trim().toLowerCase();
-  if (f.includes("scrape")) return "scrape";
   if (s.startsWith("email") || s.startsWith("mail")) return "email";
   if (s.startsWith("online") || s.startsWith("web")) return "online";
   return "none";
@@ -76,6 +82,7 @@ export function readMasterInput(body) {
   if ("deliveryTime" in body) out.deliveryTime = clip(body.deliveryTime, 60) || null;
   if ("website" in body) out.website = clip(body.website, 200) || null;
   if ("comments" in body) out.comments = clip(body.comments, 500) || null;
+  for (const [key, max] of TEXT_FIELDS) if (key in body) out[key] = clip(body[key], max) || null;
   if ("stockSource" in body) { if (!(body.stockSource in SOURCES)) return { error: "bad_request", message: "Choose a stock source from the list." }; out.stockSource = body.stockSource; }
   if ("stockFrequency" in body) { if (!(body.stockFrequency in FREQUENCIES)) return { error: "bad_request", message: "Choose how often stock comes from the list." }; out.stockFrequency = body.stockFrequency; }
   if ("active" in body) out.active = Boolean(body.active);
@@ -106,7 +113,10 @@ export function readSheetRows(rows) {
     if (r.deliveryTime?.trim()) c.deliveryTime = clip(r.deliveryTime, 60);
     if (r.website?.trim()) c.website = clip(r.website, 200);
     if (r.comments?.trim()) c.comments = clip(r.comments, 500);
-    if (r.source !== undefined || r.format !== undefined) { const s = readSource(r.source, r.format); if (s !== "none" || r.source?.trim() || r.format?.trim()) c.stockSource = s; }
+    if (r.source?.trim()) c.stockSource = readSource(r.source);
+    for (const [key, max] of TEXT_FIELDS) { const t = String(r[key === "stockFormat" ? "format" : key] ?? "").trim(); if (t) c[key] = clip(t, max); }
+    if (r.loginUser?.trim()) c.loginUser = clip(r.loginUser, 200);
+    if (r.loginPassword?.trim()) c.loginPassword = clip(r.loginPassword, 200);
     if (r.frequency?.trim()) c.stockFrequency = readFrequency(r.frequency);
     for (const [kind, text] of [["price", r.priceLast], ["data", r.dataLast]]) {
       const t = String(text ?? "").trim();

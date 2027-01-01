@@ -1146,7 +1146,19 @@ model SupplierMaster {
   vendor         String?
   deliveryTime   String?
   website        String?
-  stockSource    String   @default("none") // email | online | scrape | none
+  stockSource    String   @default("none") // email | online | none (Scrape is a Stock Format)
+  stockFormat    String?
+  account        String?
+  delivery       String?
+  paymentTerms   String?
+  creditLimit    String?
+  supplierEmail  String?
+  address        String?
+  contactNo      String?
+  loginUser      String? // encrypted with MAIL_TOKEN_KEY
+  loginPassword  String? // encrypted with MAIL_TOKEN_KEY
+  sdPercent      String?
+  markup         String?
   stockFrequency String   @default("none") // daily | three_weekly | weekly | none
   priceDate      String?
   priceNote      String?

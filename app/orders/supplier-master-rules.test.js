@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMonths, dueInfo, looseName, readDate, readFrequency, readMasterInput, readSheetRows, readSource } from "./supplier-master-rules.js";
+import { addMonths, dueInfo, looseName, readDate, readFrequency, readMasterInput, readSheetRows, readSource, sourceKind } from "./supplier-master-rules.js";
 
 describe("dates", () => {
   it("reads the ways a sheet writes a date", () => {
@@ -28,10 +28,12 @@ describe("dates", () => {
 
 describe("sheet words", () => {
   it("reads source and frequency", () => {
-    expect(readSource("Email", "Stock List")).toBe("email");
-    expect(readSource("Online", "Stock List")).toBe("online");
-    expect(readSource("Online", "Scrape")).toBe("scrape");
-    expect(readSource("", "")).toBe("none");
+    expect(readSource("Email")).toBe("email");
+    expect(readSource("Online")).toBe("online");
+    expect(readSource("")).toBe("none");
+    expect(sourceKind("online", "Scrape")).toBe("scrape");
+    expect(sourceKind("online", "Stock List")).toBe("online");
+    expect(sourceKind("email", "Stock List")).toBe("email");
     expect(readFrequency("3 Times a Week")).toBe("three_weekly");
     expect(readFrequency("Daily")).toBe("daily");
     expect(readFrequency("Weekly")).toBe("weekly");
@@ -51,7 +53,7 @@ describe("readSheetRows", () => {
       { line: 4, name: "Odd", brandId: "abc" },
       { line: 5, name: "Bare" },
     ]);
-    expect(changes[0]).toMatchObject({ name: "Actona", brandId: 236, priceDate: "2026-12-22", priceNote: null, dataDate: null, dataNote: "In Process", stockFrequency: "three_weekly", stockSource: "email", deliveryTime: "4-6 Weeks" });
+    expect(changes[0]).toMatchObject({ stockFormat: "Stock List", name: "Actona", brandId: 236, priceDate: "2026-12-22", priceNote: null, dataDate: null, dataNote: "In Process", stockFrequency: "three_weekly", stockSource: "email", deliveryTime: "4-6 Weeks" });
     expect(changes[1]).toEqual({ line: 5, name: "Bare", brandId: null });
     expect(rejected).toHaveLength(2);
   });
@@ -63,6 +65,7 @@ describe("readMasterInput", () => {
     expect(readMasterInput({ name: "X", stockSource: "fax" }).error).toBe("bad_request");
     expect(readMasterInput({ name: "X", dataDate: "2026-13-01" }).error).toBe("bad_request");
     expect(readMasterInput({ name: " " }).error).toBe("bad_request");
+    expect(readMasterInput({ name: "X", account: "Credit", creditLimit: "15000", supplierEmail: "a@b.co", sdPercent: "0.05", markup: "0.8" }).value).toMatchObject({ account: "Credit", creditLimit: "15000", supplierEmail: "a@b.co", sdPercent: "0.05", markup: "0.8" });
     expect(readMasterInput({ name: "X", priceDate: "" }).value.priceDate).toBeNull();
   });
 });

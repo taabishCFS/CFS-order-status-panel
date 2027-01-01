@@ -1,5 +1,5 @@
 import db from "../db.server";
-import { dateLog, importMaster, listMaster, saveMaster, saveReminderMonths } from "../orders/supplier-master.server.js";
+import { allDateLogs, dateLog, importMaster, listMaster, readPassword, saveMaster, saveReminderMonths } from "../orders/supplier-master.server.js";
 import { permShop } from "../staff/home-shop";
 import { authenticate } from "../shopify.server";
 import { refusal } from "../staff/permissions.server";
@@ -11,8 +11,17 @@ const json = (cors, body, status = 200) => cors(Response.json(body, { status }))
 // This loader also answers the browser's OPTIONS preflight.
 export const loader = async ({ request }) => {
   const { session, cors } = await authenticate.admin(request);
-  const log = new URL(request.url).searchParams.get("log");
-  if (log) return json(cors, { log: await dateLog(db, session.shop, log) });
+  const q = new URL(request.url).searchParams;
+  if (q.get("log")) return json(cors, { log: await dateLog(db, session.shop, q.get("log")) });
+  if (q.get("history")) return json(cors, { history: await allDateLogs(db, session.shop) });
+  if (q.get("secret")) {
+    // a supplier's website password: verified staff with the same permission as changing suppliers only
+    const staff = staffFromSession(session);
+    if (!staff) return json(cors, { error: "staff_not_verified" }, 403);
+    { const no = await refusal(db, permShop(session), staff, "process_order"); if (no) return json(cors, no, 403); }
+    const got = await readPassword(db, session.shop, q.get("secret"));
+    return got ? json(cors, got) : json(cors, { error: "not_found" }, 404);
+  }
   return json(cors, await listMaster(db, session.shop));
 };
 

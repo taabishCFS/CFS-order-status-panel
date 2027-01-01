@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { dateLog, importMaster, listMaster, saveMaster, saveReminderMonths } from "./supplier-master.server.js";
+import { allDateLogs, dateLog, importMaster, listMaster, readPassword, saveMaster, saveReminderMonths } from "./supplier-master.server.js";
+
+const KEY = "a".repeat(64);
+const ENV = { MAIL_TOKEN_KEY: KEY };
 
 function fakeDb(vendors = []) {
   let n = 0;
@@ -39,7 +42,7 @@ describe("supplier master", () => {
     const first = await importMaster(db, "s", rows, sam);
     expect(first).toMatchObject({ ok: true, saved: 2, created: 2, linked: 1, unchanged: 0 });
     expect(db.masters.find((m) => m.legacyBrandId === 291)).toMatchObject({ vendor: "Bluebone", stockSource: "online", stockFrequency: "three_weekly", priceDate: "2026-11-16" });
-    expect(db.masters.find((m) => m.legacyBrandId === 315).stockSource).toBe("scrape");
+    expect(db.masters.find((m) => m.legacyBrandId === 315)).toMatchObject({ stockSource: "online", stockFormat: "Scrape" });
     const again = await importMaster(db, "s", rows, sam);
     expect(again).toMatchObject({ saved: 0, created: 0, unchanged: 2 });
     expect(db.masters).toHaveLength(2);
@@ -71,6 +74,47 @@ describe("supplier master", () => {
     const db = fakeDb();
     expect((await saveMaster(db, "s", null, { name: "X", stockSource: "fax" }, sam)).ok).toBe(false);
     expect((await saveMaster(db, "s", "nope", { name: "X" }, sam)).error).toBe("not_found");
+  });
+
+  it("keeps website logins encrypted, never shows the password in the list, and refuses to save them without the key", async () => {
+    const db = fakeDb();
+    const made = await saveMaster(db, "s", null, { name: "Acme", loginUser: "me@acme.co", loginPassword: "s3cret!" }, sam, NOW, ENV);
+    expect(made.ok).toBe(true);
+    expect(db.masters[0].loginPassword).not.toContain("s3cret");
+    expect(db.masters[0].loginUser).not.toContain("acme");
+    expect(made.row).toMatchObject({ loginUser: "me@acme.co", hasPassword: true });
+    expect(JSON.stringify(made.row)).not.toContain("s3cret");
+    expect(JSON.stringify(await listMaster(db, "s", NOW, ENV))).not.toContain("s3cret");
+    expect(await readPassword(db, "s", db.masters[0].id, ENV)).toEqual({ password: "s3cret!" });
+    // a save with the password left blank keeps the old one
+    await saveMaster(db, "s", db.masters[0].id, { name: "Acme", loginUser: "me@acme.co", loginPassword: "" }, sam, NOW, ENV);
+    expect(await readPassword(db, "s", db.masters[0].id, ENV)).toEqual({ password: "s3cret!" });
+    const refused = await saveMaster(db, "s", null, { name: "Other", loginPassword: "x" }, sam, NOW, {});
+    expect(refused).toMatchObject({ ok: false, error: "no_key" });
+    expect(db.masters).toHaveLength(1);
+  });
+
+  it("imports every column, encrypts the logins, and does not rewrite them when the sheet is imported again", async () => {
+    const db = fakeDb();
+    const rows = [{ line: 2, name: "Acme", brandId: "5", account: "Credit", delivery: "WHD", creditLimit: "5000", supplierEmail: "o@acme.co", address: "1 Road", contactNo: "0123", sdPercent: "0.05", markup: "0.8", loginUser: "u", loginPassword: "p", source: "Online", format: "Scrape" }];
+    expect(await importMaster(db, "s", rows, sam, ENV)).toMatchObject({ created: 1, loginsSkipped: 0 });
+    expect(db.masters[0]).toMatchObject({ account: "Credit", delivery: "WHD", creditLimit: "5000", supplierEmail: "o@acme.co", sdPercent: "0.05", markup: "0.8", stockFormat: "Scrape" });
+    const sealed = db.masters[0].loginPassword;
+    expect(sealed).not.toBe("p");
+    expect(await importMaster(db, "s", rows, sam, ENV)).toMatchObject({ saved: 0, unchanged: 1 });
+    expect(db.masters[0].loginPassword).toBe(sealed);
+    expect(await importMaster(fakeDb(), "s", rows, sam, {})).toMatchObject({ loginsSkipped: 1 });
+  });
+
+  it("removes a supplier without losing it, and lists the whole date history", async () => {
+    const db = fakeDb();
+    const { row } = await saveMaster(db, "s", null, { name: "Acme", priceDate: "2026-01-01" }, sam, NOW, ENV);
+    const gone = await saveMaster(db, "s", row.id, { name: "Acme", active: false }, sam, NOW, ENV);
+    expect(gone.row.active).toBe(false);
+    expect(db.masters).toHaveLength(1);
+    db.supplierDateLog.findMany = async () => db.logs.map((l) => ({ ...l }));
+    db.supplierMaster.findMany = async () => db.masters.map((m) => ({ ...m }));
+    expect((await allDateLogs(db, "s"))[0]).toMatchObject({ name: "Acme", kind: "price", newDate: "2026-01-01", by: "Sam" });
   });
 
   it("saves the reminder gap", async () => {
