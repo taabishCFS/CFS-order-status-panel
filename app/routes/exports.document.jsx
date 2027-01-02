@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { refuseIfLimited } from "../orders/rate-limit.server.js";
 import { deliveryNoteHtml, deliveryNotesHtml, invoiceHtml, labelHtml, returnLabelHtml, savePdfHtml } from "../orders/document-pages";
 import { loadDocument } from "../orders/documents.server";
 import { verifyExportLink } from "../orders/export-link.server";
@@ -8,6 +9,8 @@ const refuse = (status, text) => new Response(text, { status, headers: { "conten
 
 // GET ?t=<signed link>: a printable order document (made by /api/orders/:id/document for verified staff; the link is the proof).
 export const loader = async ({ request }) => {
+  const limited = refuseIfLimited(request, "exports", { limit: 60 });
+  if (limited) return limited;
   const link = verifyExportLink(new URL(request.url).searchParams.get("t"), process.env.SHOPIFY_API_SECRET);
   if (!link.ok) return refuse(403, link.reason === "expired" ? "This link has expired. Go back to the order and press the button again." : "This link is not valid.");
   const kind = String(link.kind ?? "");

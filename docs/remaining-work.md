@@ -109,3 +109,5 @@ V12 Approval Status, De-Allocated Stock List, Panther / Prebook / Kinetic orders
 4. You: put the staff questions in section C to the admin head. Each answer unlocks a build.
 5. Me: D1 (support tickets) once the trial is stable, then D3 (CFS history) when CFS's Shopify store is near.
 - **New tables (standing rule):** every new list uses `app/ui/TidyTable.jsx` (tidy box, scroll bar above and below).
+
+- **OPEN (last, by agreement 2027-01-02): shared sign-in helper for the API routes.** About 40 `app/routes/api.*.jsx` files repeat the same start (authenticate, staff check, permission refusal, JSON body). Make one helper and move the routes over in small batches, running the tests after each batch. About 600 lines fewer. Also open from the audit: turn the error body in `_staff.jsx` into plain text instead of HTML; dependency advisories go with the B8 upgrades.

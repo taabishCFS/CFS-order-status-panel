@@ -1,5 +1,5 @@
-import { timingSafeEqual } from "node:crypto";
 import db from "../db.server";
+import { refuseUnlessCron } from "../orders/cron-auth.server.js";
 import { autoShops } from "../orders/auto-shops.js";
 import { autoApplyStock } from "../stock/stock-auto.server";
 import { pollStockMail } from "../stock/stock-imap.server";
@@ -9,16 +9,9 @@ import { gmailConfig, pollShop } from "../support/gmail.server";
 // Reads the connected support mailboxes (Gmail) and turns new mail into tickets. A timer calls this every few minutes with
 //   Authorization: Bearer <CRON_SECRET>
 // It runs for the shops named in AUTO_ALLOCATE_SHOPS. The same call reads the stock mailboxes (Stock mail page) when that switch is on.
-const same = (a, b) => {
-  const x = Buffer.from(String(a ?? ""));
-  const y = Buffer.from(String(b ?? ""));
-  return x.length === y.length && timingSafeEqual(x, y);
-};
-
 async function handle(request) {
-  const secret = process.env.CRON_SECRET;
-  const bearer = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
-  if (!secret || !same(bearer, secret)) return Response.json({ error: "not_allowed" }, { status: 401 });
+  const refused = refuseUnlessCron(request);
+  if (refused) return refused;
   const cfg = gmailConfig();
   const shops = autoShops();
   if (shops.length === 0) return Response.json({ ok: true, note: "AUTO_ALLOCATE_SHOPS is empty: nothing to do" });

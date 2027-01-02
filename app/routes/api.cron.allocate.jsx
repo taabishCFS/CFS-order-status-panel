@@ -1,5 +1,5 @@
-import { timingSafeEqual } from "node:crypto";
 import db from "../db.server";
+import { refuseUnlessCron } from "../orders/cron-auth.server.js";
 import { unauthenticated } from "../shopify.server";
 import { runAutoAllocation } from "../orders/auto-allocate.server.js";
 import { autoShops } from "../orders/auto-shops.js";
@@ -8,17 +8,10 @@ import { autoShops } from "../orders/auto-shops.js";
 //   Authorization: Bearer <CRON_SECRET>
 // It runs only for the shops named in AUTO_ALLOCATE_SHOPS (comma separated); with none named, or no CRON_SECRET, it does nothing.
 // Add ?dry=1 to see what it would do without changing anything.
-const same = (a, b) => {
-  const x = Buffer.from(String(a ?? ""));
-  const y = Buffer.from(String(b ?? ""));
-  return x.length === y.length && timingSafeEqual(x, y);
-};
-
 async function handle(request) {
-  const secret = process.env.CRON_SECRET;
+  const refused = refuseUnlessCron(request);
+  if (refused) return refused;
   const shops = autoShops();
-  const bearer = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
-  if (!secret || !same(bearer, secret)) return Response.json({ error: "not_allowed" }, { status: 401 });
   if (shops.length === 0) return Response.json({ ok: true, note: "AUTO_ALLOCATE_SHOPS is empty: nothing to do" });
   const dryRun = new URL(request.url).searchParams.get("dry") === "1";
   const results = [];

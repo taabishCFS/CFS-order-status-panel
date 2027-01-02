@@ -1,4 +1,5 @@
 import baseDb from "../db.server";
+import { refuseIfLimited } from "../orders/rate-limit.server.js";
 import { scopedDb } from "../orders/scoped-db.server";
 import { crossStoreGraphql } from "../orders/cross-store.server";
 import { parseBookedParams } from "../delivery/booked-delivery-rules";
@@ -33,6 +34,8 @@ const file = (csv, filename) =>
 
 // GET ?t=<signed link>: a Delivery Booked CSV, one run's Pick List or Driver Sheet, or a Maxpro file. The link (made by /api/delivery-export) is the proof.
 export const loader = async ({ request }) => {
+  const limited = refuseIfLimited(request, "exports", { limit: 60 });
+  if (limited) return limited;
   const link = verifyExportLink(new URL(request.url).searchParams.get("t"), process.env.SHOPIFY_API_SECRET);
   if (!link.ok) return refuse(403, link.reason === "expired" ? "This download link has expired. Go back to the app and press the export button again." : "This download link is not valid.");
   const db = await scopedDb(baseDb, link.shop); // every linked store's rows, like the lists

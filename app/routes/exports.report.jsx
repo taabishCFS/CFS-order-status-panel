@@ -1,4 +1,5 @@
 import baseDb from "../db.server";
+import { refuseIfLimited } from "../orders/rate-limit.server.js";
 import { scopedDb } from "../orders/scoped-db.server";
 import { crossStoreGraphql } from "../orders/cross-store.server";
 import { verifyExportLink } from "../orders/export-link.server";
@@ -10,6 +11,8 @@ const refuse = (status, text) => new Response(text, { status, headers: { "conten
 
 // GET ?t=<signed link>: a report CSV as a download. The link (made by /api/report-link for verified staff) is the proof.
 export const loader = async ({ request }) => {
+  const limited = refuseIfLimited(request, "exports", { limit: 60 });
+  if (limited) return limited;
   const link = verifyExportLink(new URL(request.url).searchParams.get("t"), process.env.SHOPIFY_API_SECRET);
   if (!link.ok) return refuse(403, link.reason === "expired" ? "This download link has expired. Go back to the app and press the report button again." : "This download link is not valid.");
   const db = await scopedDb(baseDb, link.shop); // every linked store's rows, like the lists

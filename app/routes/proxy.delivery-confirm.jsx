@@ -2,6 +2,7 @@
 // Shopify forwards it here through the app proxy (signed); the page is returned as Liquid so it shows inside the store's theme.
 // GET shows the items of the link; POST saves Agree / Disagree for the ticked items.
 import db from "../db.server";
+import { refuseIfLimited } from "../orders/rate-limit.server.js";
 import { answerConfirm, CONFIRM_PATH, loadConfirmPage, readConfirmForm } from "../delivery/delivery-confirm.server";
 import { answeredPage, confirmPage } from "../delivery/delivery-confirm-page";
 import { readMailConfig } from "../email/config.server";
@@ -29,7 +30,15 @@ async function siteFor(shop) {
   }
 }
 
+// The proxy calls come from Shopify's servers, so a limit per caller address would throttle every customer together: limit per store and per link instead.
+const tooMany = (request) => {
+  const q = new URL(request.url).searchParams;
+  return refuseIfLimited(request, "proxy-shop", { limit: 600, who: q.get("shop") ?? "none" }) ?? (q.get("t") ? refuseIfLimited(request, "proxy-link", { limit: 30, who: q.get("t").slice(0, 80) }) : null);
+};
+
 export const loader = async ({ request }) => {
+  const limited = tooMany(request);
+  if (limited) return limited;
   const { liquid, session } = await authenticate.public.appProxy(request);
   const token = new URL(request.url).searchParams.get("t") ?? "";
   if (!session) return liquid(confirmPage({ data: { state: "invalid" }, token, site: FALLBACK_SITE, formAction: formActionFor(request) }), { headers: NO_CACHE });
@@ -38,6 +47,8 @@ export const loader = async ({ request }) => {
 };
 
 export const action = async ({ request }) => {
+  const limited = tooMany(request);
+  if (limited) return limited;
   const { liquid, session, admin } = await authenticate.public.appProxy(request);
   const form = await request.formData();
   const token = String(form.get("t") ?? "");

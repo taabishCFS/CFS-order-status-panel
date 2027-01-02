@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { refuseIfLimited } from "../orders/rate-limit.server.js";
 import { completeConnect, gmailConfig } from "../support/gmail.server";
 
 const SAY = {
@@ -10,6 +11,8 @@ const page = (title, text, status = 200) => new Response(`<!doctype html><meta c
 
 // Google sends the person back here after they approve. No Shopify sign-in: the signed `state` made by api.gmail.connect says which mailbox this is for.
 export const loader = async ({ request }) => {
+  const limited = refuseIfLimited(request, "gmail-callback", { limit: 20 });
+  if (limited) return limited;
   const url = new URL(request.url);
   const cfg = gmailConfig();
   if (!cfg.ok) return page("Gmail is not set up", "The app is missing its Google settings.", 503);

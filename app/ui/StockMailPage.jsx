@@ -30,7 +30,8 @@ const SOURCE_TEXT = { saved: 'the mapping saved for this supplier', auto: 'a gue
 export default function StockMailPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
-  const [notice, setNotice] = useState(null);
+  // Messages appear where the button was pressed: one entry per place (switch, read, earlier, words, auto, box, files, file:<id>, panel, rules).
+  const [notes, setNotes] = useState({});
   const [busy, setBusy] = useState(null);
   const [on, setOn] = useState(false);
   const [filter, setFilter] = useState('open');
@@ -42,7 +43,6 @@ export default function StockMailPage() {
   const [pick, setPick] = useState({}); // file id -> supplier id chosen for a file that was not recognised
   const [opened, setOpened] = useState(null); // the file being checked
   const openedRef = useRef(null);
-  const [panelNotice, setPanelNotice] = useState(null); // the message for the Check panel, shown inside it next to its buttons
   const [draft, setDraft] = useState(BLANK_MAP);
   const [preview, setPreview] = useState(null);
   const [ruleId, setRuleId] = useState('');
@@ -66,72 +66,81 @@ export default function StockMailPage() {
   }, [data, filter]);
   const unmatchedCount = (data?.files ?? []).filter((f) => f.state === 'unmatched' || f.state === 'guess').length;
 
-  const fail = (res) => setNotice({ tone: 'critical', text: res.message });
-  const panelFail = (res) => setPanelNotice({ tone: 'critical', text: res.message });
+  const say = (key, tone, text) => setNotes((n) => ({ ...n, [key]: { tone, text } }));
+  const unsay = (key) => setNotes((n) => { if (!n[key]) return n; const { [key]: _gone, ...rest } = n; return rest; });
+  const failAt = (key, res) => say(key, 'critical', res.message);
+  const note = (key) => (notes[key] ? <s-banner tone={notes[key].tone} dismissible onDismiss={() => unsay(key)}>{notes[key].text}</s-banner> : null);
 
   async function saveSwitch() {
     setBusy('switch');
+    unsay('switch');
     const res = await saveMailSwitch(on);
     setBusy(null);
-    if (!res.ok) { fail(res); return; }
-    setNotice({ tone: 'success', text: on ? 'Saved. Stock mail is on: mail that arrives from now on is read.' : 'Saved. Stock mail is off.' });
+    if (!res.ok) { failAt('switch', res); return; }
+    say('switch', 'success', on ? 'Saved. Stock mail is on: mail that arrives from now on is read.' : 'Saved. Stock mail is off.');
     await reload();
   }
 
   async function addBox() {
     setBusy('add');
+    unsay('box');
     const res = await addStockMailbox(box.address, box.password, box.host);
     setBusy(null);
-    if (!res.ok) { fail(res); return; }
+    if (!res.ok) { failAt('box', res); return; }
     setBox({ address: '', password: '', host: box.host });
-    setNotice({ tone: 'success', text: 'Mailbox saved. The password is stored encrypted and is not shown again.' });
+    say('box', 'success', 'Mailbox saved. The password is stored encrypted and is not shown again.');
     await reload();
   }
 
   async function removeBox(b) {
     setBusy(`box:${b.id}`);
+    unsay('box');
     const res = await removeStockMailbox(b.id);
     setBusy(null);
-    if (!res.ok) { fail(res); return; }
+    if (!res.ok) { failAt('box', res); return; }
     await reload();
   }
 
   async function readNow() {
     setBusy('read');
+    unsay('switch');
     const res = await readMailboxesNow();
     setBusy(null);
-    if (!res.ok) { fail(res); return; }
+    if (!res.ok) { failAt('switch', res); return; }
     const d = res.data;
-    if (d.off) { setNotice({ tone: 'warning', text: 'Stock mail is off. Switch it on and save first.' }); return; }
+    if (d.off) { say('switch', 'warning', 'Stock mail is off. Switch it on and save first.'); return; }
     const bits = d.mailboxes.map((m) => (m.error ? `${m.address}: ${m.error}` : `${m.address}: ${m.read} mails read, ${m.stored} files kept`));
-    setNotice({ tone: d.mailboxes.some((m) => m.error) ? 'warning' : 'success', text: bits.length ? bits.join('. ') : 'No stock mailbox is set up yet.' });
+    say('switch', d.mailboxes.some((m) => m.error) ? 'warning' : 'success', bits.length ? bits.join('. ') : 'No stock mailbox is set up yet.');
     await reload();
   }
 
   async function saveAuto() {
     setBusy('auto');
+    unsay('auto');
     const res = await saveStockAuto({ on: auto, max: autoMax ? Number(autoMax) : null });
     setBusy(null);
-    if (!res.ok) { fail(res); return; }
-    setNotice({ tone: 'success', text: auto ? 'Automatic updates are on. Lists that arrive from now on from confirmed suppliers are applied without you.' : 'Automatic updates are off.' });
+    if (!res.ok) { failAt('auto', res); return; }
+    say('auto', 'success', auto ? 'Automatic updates are on. Lists that arrive from now on from confirmed suppliers are applied without you.' : 'Automatic updates are off.');
     await reload();
   }
 
   async function saveWords() {
     setBusy('words');
+    unsay('words');
     const res = await saveStockWords(words);
     setBusy(null);
-    if (!res.ok) { fail(res); return; }
-    setNotice({ tone: 'success', text: 'Saved the stock words.' });
+    if (!res.ok) { failAt('words', res); return; }
+    say('words', 'success', 'Saved the stock words.');
     await reload();
   }
 
   async function fetchEarlier() {
     setBusy('earlier');
+    unsay('earlier');
     const res = await fetchEarlierMail(Number(days));
     setBusy(null);
-    if (!res.ok) { fail(res); return; }
-    setNotice({ tone: 'info', text: 'The search has started in the background. Progress shows here; you can keep working.' });
+    if (!res.ok) { failAt('earlier', res); return; }
+    say('earlier', 'info', 'The search has started in the background. Progress shows here; you can keep working.');
     await reload();
   }
 
@@ -152,12 +161,12 @@ export default function StockMailPage() {
   useEffect(() => {
     const b = data?.backfill;
     if (wasSearching.current && !searching && b) {
-      if (b.error) setNotice({ tone: 'critical', text: `The search stopped: ${b.error}` });
-      else if (b.result && b.result.ok === false) setNotice({ tone: 'critical', text: b.result.message });
+      if (b.error) say('earlier', 'critical', `The search stopped: ${b.error}`);
+      else if (b.result && b.result.ok === false) say('earlier', 'critical', b.result.message);
       else {
         const list = b.result?.mailboxes ?? [];
         const bits = list.map((m) => (m.error ? `${m.address}: ${m.error}` : `${m.address}: ${m.found} mails found by the search, ${m.stored} files kept${m.duplicate ? `, ${m.duplicate} already kept` : ''}${m.noMatch ? `, ${m.noMatch} left out because no supplier name, sender or stock word matched` : ''}${m.noFile ? `, ${m.noFile} left out because they had no CSV, Excel or PDF attachment` : ''}${m.found === 0 ? ' (nothing in this mailbox matched the search in that time: try more days)' : ''}${m.more ? ' (more exist: press again with fewer days)' : ''}`));
-        setNotice({ tone: list.some((m) => m.error) ? 'warning' : 'success', text: bits.length ? bits.join('. ') : 'No Gmail mailbox is connected for this store, so there was nothing to search. Connect the support mailboxes on the Support settings page of this store first.' });
+        say('earlier', list.some((m) => m.error) ? 'warning' : 'success', bits.length ? bits.join('. ') : 'No Gmail mailbox is connected for this store, so there was nothing to search. Connect the support mailboxes on the Support settings page of this store first.');
       }
     }
     wasSearching.current = searching;
@@ -165,30 +174,33 @@ export default function StockMailPage() {
 
   async function assign(f) {
     setBusy(`assign:${f.id}`);
+    unsay(`file:${f.id}`);
     const res = await assignMailFile(f.id, pick[f.id] ?? f.supplierId);
     setBusy(null);
-    if (!res.ok) { fail(res); return; }
-    setNotice({ tone: 'success', text: res.data.moved > 1 ? `Assigned. ${res.data.moved} files from ${f.fromAddr} moved, and mail from it is recognised from now on.` : 'Assigned. Mail from this sender is recognised from now on.' });
+    if (!res.ok) { failAt(`file:${f.id}`, res); return; }
+    say('files', 'success', res.data.moved > 1 ? `Assigned. ${res.data.moved} files from ${f.fromAddr} moved, and mail from it is recognised from now on.` : 'Assigned. Mail from this sender is recognised from now on.');
     await reload();
   }
 
   async function ignore(f) {
     setBusy(`ignore:${f.id}`);
+    unsay(`file:${f.id}`);
     const res = await ignoreMailFile(f.id);
     setBusy(null);
-    if (!res.ok) { fail(res); return; }
+    if (!res.ok) { failAt(`file:${f.id}`, res); return; }
     if (opened?.file.id === f.id) setOpened(null);
     await reload();
   }
 
   async function open(f) {
     setBusy(`open:${f.id}`);
+    unsay(`file:${f.id}`);
     setPreview(null);
     const res = await openMailFile(f.id);
     setBusy(null);
-    if (!res.ok) { setOpened(null); fail(res); return; }
-    setNotice(null);
-    setPanelNotice(null);
+    if (!res.ok) { setOpened(null); failAt(`file:${f.id}`, res); return; }
+    unsay(`file:${f.id}`);
+    unsay('panel');
     setOpened(res.data);
     setDraft(res.data.mapping ?? BLANK_MAP);
     setTimeout(() => openedRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
@@ -197,43 +209,42 @@ export default function StockMailPage() {
   async function checkColumns() {
     setBusy('check');
     setPreview(null);
-    setPanelNotice(null);
+    unsay('panel');
     const res = await openMailFile(opened.file.id, draft);
     setBusy(null);
-    if (!res.ok) { panelFail(res); return; }
+    if (!res.ok) { failAt('panel', res); return; }
     setOpened(res.data);
   }
 
   async function saveMapping() {
     setBusy('map');
-    setPanelNotice(null);
+    unsay('panel');
     const res = await saveMailRules({ supplierId: opened.file.supplierId, mapping: draft });
-    if (!res.ok) { setBusy(null); panelFail(res); return; }
+    if (!res.ok) { setBusy(null); failAt('panel', res); return; }
     const again = await openMailFile(opened.file.id);
     setBusy(null);
     if (again.ok) { setOpened(again.data); setDraft(again.data.mapping ?? draft); }
-    setPanelNotice({ tone: 'success', text: `Saved. ${opened.file.supplier} lists are read with these columns from now on.` });
+    say('panel', 'success', `Saved. ${opened.file.supplier} lists are read with these columns from now on.`);
     await reload();
   }
 
   async function runPreview() {
     setBusy('preview');
     setPreview(null);
-    setPanelNotice(null);
+    unsay('panel');
     const res = await previewStockFile(opened.file.id);
     setBusy(null);
-    if (!res.ok) { panelFail(res); return; }
-    setNotice(null);
+    if (!res.ok) { failAt('panel', res); return; }
     setPreview(res.data);
   }
 
   async function apply() {
     setBusy('apply');
-    setPanelNotice(null);
+    unsay('panel');
     const res = await startStockFile(opened.file.id);
     setBusy(null);
-    if (!res.ok) { panelFail(res); return; }
-    setNotice({ tone: 'success', text: 'The update has started. Progress shows under Recent updates on the Stock update page.' });
+    if (!res.ok) { failAt('panel', res); return; }
+    say('files', 'success', 'The update has started. Progress shows under Recent updates on the Stock update page.');
     setPreview(null);
     setOpened(null);
     await reload();
@@ -243,8 +254,8 @@ export default function StockMailPage() {
     setBusy('old');
     const res = await loadOldMappings();
     setBusy(null);
-    if (!res.ok) { fail(res); return; }
-    setNotice({ tone: 'success', text: `Column mappings filled in for ${res.data.mapped} suppliers; ${res.data.special} marked as needing their own converter. Suppliers that already had a mapping were not changed.` });
+    if (!res.ok) { failAt('rules', res); return; }
+    say('rules', 'success', `Column mappings filled in for ${res.data.mapped} suppliers; ${res.data.special} marked as needing their own converter. Suppliers that already had a mapping were not changed.`);
     await reload();
   }
 
@@ -259,8 +270,8 @@ export default function StockMailPage() {
     setBusy('rules');
     const res = await saveMailRules({ supplierId: ruleId, ...rule });
     setBusy(null);
-    if (!res.ok) { fail(res); return; }
-    setNotice({ tone: 'success', text: `Saved the mail rules of ${ruleSupplier.name}.` });
+    if (!res.ok) { failAt('rules', res); return; }
+    say('rules', 'success', `Saved the mail rules of ${ruleSupplier.name}.`);
     await reload();
   }
 
@@ -273,7 +284,6 @@ export default function StockMailPage() {
       <style>{STYLE}</style>
       {error && <s-banner tone="critical" heading="Could not load stock mail">{error}</s-banner>}
       {staff === null && <s-banner tone="warning">Changing stock mail needs a verified Shopify staff sign-in.</s-banner>}
-      {notice && <s-banner tone={notice.tone} dismissible onDismiss={() => setNotice(null)}>{notice.text}</s-banner>}
 
       <s-section heading="Switch and mailboxes">
         <s-stack gap="base">
@@ -285,18 +295,21 @@ export default function StockMailPage() {
                 <LegacyButton tone="navy" disabled={!can || on === data.on || busy !== null || undefined} loading={busy === 'switch' || undefined} onClick={saveSwitch}>Save</LegacyButton>
                 <LegacyButton tone="grey" disabled={!can || !data.on || busy !== null || undefined} loading={busy === 'read' || undefined} onClick={readNow}>Read the stock mailboxes now</LegacyButton>
               </div>
+              {note('switch')}
               <div className="sx-row">
                 <span>Fetch earlier stock mail from the connected mailboxes, from the last</span>
                 <select style={input} value={days} onChange={(e) => setDays(e.target.value)}>{['7', '14', '30', '60', '90'].map((d) => <option key={d} value={d}>{d} days</option>)}</select>
                 <LegacyButton tone="grey" disabled={!can || !data.on || searching || busy !== null || undefined} loading={busy === 'earlier' || searching || undefined} onClick={fetchEarlier}>Fetch earlier stock mail</LegacyButton>
                 {searching && <span style={{ color: '#52606d' }}>Searching… {data.backfill.total ? `${data.backfill.processed} of ${data.backfill.total} mails read` : 'looking for mail'}</span>}
               </div>
+              {note('earlier')}
               <div className="sx-tools">
                 <label>Words that mark a mail as a stock list (subject or file name), separated by commas
                   <input style={{ ...input, width: 360 }} value={words} disabled={!can} onChange={(e) => setWords(e.target.value)} />
                 </label>
                 <LegacyButton tone="navy" disabled={!can || words === data.words || busy !== null || undefined} loading={busy === 'words' || undefined} onClick={saveWords}>Save words</LegacyButton>
               </div>
+              {note('words')}
               <p className="sx-note">A mail from an unknown sender with one of these words, and a supplier's name in the subject, file name or sender, is kept as <b>Check sender</b>. It still becomes a ticket until you confirm the supplier; confirming remembers the sender.</p>
               <div className="sx-tools">
                 <label className="sx-row"><input type="checkbox" checked={auto} disabled={!can || !data.on} onChange={(e) => setAuto(e.target.checked)} /> <b>Apply stock lists automatically</b> (from confirmed suppliers only)</label>
@@ -305,6 +318,7 @@ export default function StockMailPage() {
                 </label>
                 <LegacyButton tone="navy" disabled={!can || (auto === data.auto && String(autoMax) === String(data.autoMax ?? '')) || busy !== null || undefined} loading={busy === 'auto' || undefined} onClick={saveAuto}>Save</LegacyButton>
               </div>
+              {note('auto')}
               <p className="sx-note">Needs Stock updates switched on (Stock update page). Only lists that arrive after you switch this on are used, only the newest list of each supplier, and only from suppliers you have confirmed. A <b>Check sender</b> guess, a supplier that needs its own converter, unclear columns, no matching codes, or a list over the limit is left for you with a note saying why. Runs every time the mailboxes are read.</p>
               <div><b>Stock mailboxes</b> (read with an app password)</div>
               {data.mailboxes.length === 0 && <s-text color="subdued">None yet. Mail from suppliers that reaches the connected support mailboxes is kept here as well.</s-text>}
@@ -317,6 +331,7 @@ export default function StockMailPage() {
                 </div>
               ))}
               {!data.canStoreSecrets && <s-banner tone="warning">The server has no MAIL_TOKEN_KEY, so an app password cannot be saved. Add it on Render (Environment) first.</s-banner>}
+              {note('box')}
               <details>
                 <summary>Add a stock mailbox</summary>
                 <div className="sx-tools" style={{ marginTop: 10 }}>
@@ -341,6 +356,7 @@ export default function StockMailPage() {
               </select>
             </label>
           </div>
+          {note('files')}
           {data && files.length === 0 && <s-text>No files here.</s-text>}
           {files.length > 0 && (
             <TidyTable>
@@ -367,6 +383,7 @@ export default function StockMailPage() {
                           )}
                           {(f.state === 'ready' || f.state === 'guess' || f.state === 'unmatched' || f.state === 'converter') && <LegacyButton tone="grey" disabled={!can || busy !== null || undefined} loading={busy === `ignore:${f.id}` || undefined} onClick={() => ignore(f)}>Ignore</LegacyButton>}
                         </div>
+                        {note(`file:${f.id}`)}
                       </td>
                     </tr>
                   ))}
@@ -406,7 +423,7 @@ export default function StockMailPage() {
               <LegacyButton tone="grey" onClick={() => { setOpened(null); setPreview(null); }}>Close</LegacyButton>
             </div>
             {mapDirty && <s-text color="subdued">Press Check these columns to see the row count, then Save these columns. Preview uses the saved columns (or the guess when none are saved).</s-text>}
-            {panelNotice && <s-banner tone={panelNotice.tone} dismissible onDismiss={() => setPanelNotice(null)}>{panelNotice.text}</s-banner>}
+            {note('panel')}
             {preview && !preview.on && <s-banner tone="warning">Stock updates are switched off on the Stock update page, so Apply is not available.</s-banner>}
             {preview && preview.stores.map((s) => (
               <s-section key={s.shop} heading={`${preview.supplier.name} in ${s.shop}`}>
@@ -430,6 +447,7 @@ export default function StockMailPage() {
             </label>
             <LegacyButton tone="grey" disabled={!can || busy !== null || undefined} loading={busy === 'old' || undefined} onClick={loadOld}>Fill in the old stock tool's column mappings</LegacyButton>
           </div>
+          {note('rules')}
           {ruleSupplier && (
             <>
               <div className="sx-tools">

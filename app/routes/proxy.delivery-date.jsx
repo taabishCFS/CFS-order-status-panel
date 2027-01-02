@@ -1,5 +1,6 @@
 // The customer's delivery date page on the shop's website: https://<shop>/apps/cfs-delivery/delivery-date?t=<token> (app proxy, signed).
 import db from "../db.server";
+import { refuseIfLimited } from "../orders/rate-limit.server.js";
 import { datePage, messagePage } from "../delivery/delivery-confirm-page";
 import { chooseDate, DATE_PATH, loadDatePage } from "../delivery/delivery-date.server";
 import { readMailConfig } from "../email/config.server";
@@ -26,7 +27,15 @@ async function siteFor(shop) {
   }
 }
 
+// The proxy calls come from Shopify's servers, so a limit per caller address would throttle every customer together: limit per store and per link instead.
+const tooMany = (request) => {
+  const q = new URL(request.url).searchParams;
+  return refuseIfLimited(request, "proxy-shop", { limit: 600, who: q.get("shop") ?? "none" }) ?? (q.get("t") ? refuseIfLimited(request, "proxy-link", { limit: 30, who: q.get("t").slice(0, 80) }) : null);
+};
+
 export const loader = async ({ request }) => {
+  const limited = tooMany(request);
+  if (limited) return limited;
   const { liquid, session } = await authenticate.public.appProxy(request);
   const token = new URL(request.url).searchParams.get("t") ?? "";
   const [data, site] = session ? await Promise.all([loadDatePage(db, { shop: session.shop, token }), siteFor(session.shop)]) : [{ state: "invalid" }, FALLBACK_SITE];
@@ -34,6 +43,8 @@ export const loader = async ({ request }) => {
 };
 
 export const action = async ({ request }) => {
+  const limited = tooMany(request);
+  if (limited) return limited;
   const { liquid, session } = await authenticate.public.appProxy(request);
   const form = await request.formData();
   const token = String(form.get("t") ?? "");
