@@ -6,7 +6,7 @@ import { useStaff } from './useStaff';
 import { previewStockFile, startStockFile } from './stockUpdate';
 import {
   MAP_FIELDS, STATE_TEXT, addStockMailbox, assignMailFile, bytesText, fetchEarlierMail, ignoreMailFile, loadBackfillStatus, loadOldMappings, loadStockMail, openMailFile, readMailboxesNow, removeStockMailbox, sameMapping,
-  saveMailRules, saveMailSwitch, saveStockAuto, saveStockWords,
+  runAutoNow, uploadStockFile, saveMailRules, saveMailSwitch, saveStockAuto, saveStockWords,
 } from './stockMail';
 
 const input = { font: 'inherit', padding: '4px 6px', border: '1px solid #c9d1d9', borderRadius: 4, maxWidth: '100%' };
@@ -38,6 +38,7 @@ export default function StockMailPage() {
   const [days, setDays] = useState('30');
   const [words, setWords] = useState('');
   const [auto, setAuto] = useState(false);
+  const [up, setUp] = useState({ supplierId: '', file: null });
   const [autoMax, setAutoMax] = useState('');
   const [box, setBox] = useState({ address: '', password: '', host: 'imap.gmail.com' });
   const [pick, setPick] = useState({}); // file id -> supplier id chosen for a file that was not recognised
@@ -121,6 +122,29 @@ export default function StockMailPage() {
     setBusy(null);
     if (!res.ok) { failAt('auto', res); return; }
     say('auto', 'success', auto ? 'Automatic updates are on. Lists that arrive from now on from confirmed suppliers are applied without you.' : 'Automatic updates are off.');
+    await reload();
+  }
+
+  async function uploadFile() {
+    setBusy('upload');
+    unsay('upload');
+    const res = await uploadStockFile(up.supplierId, up.file);
+    setBusy(null);
+    if (!res.ok) { failAt('upload', res); return; }
+    setUp({ supplierId: up.supplierId, file: null });
+    say('upload', 'success', 'Added. It shows in the list as Ready, and the automatic update treats it like mail that just arrived.');
+    await reload();
+  }
+
+  async function runAuto() {
+    setBusy('runauto');
+    unsay('auto');
+    const res = await runAutoNow();
+    setBusy(null);
+    if (!res.ok) { failAt('auto', res); return; }
+    const d = res.data;
+    if (d.off) say('auto', 'warning', 'Automatic updates are off. Tick the box, press Save, and make sure Stock updates are switched on.');
+    else say('auto', d.held ? 'warning' : 'success', `${d.applied} list${d.applied === 1 ? '' : 's'} applied, ${d.held} held for you (the reason is in the file's note), ${d.setAside ?? 0} older list${d.setAside === 1 ? '' : 's'} set aside.`);
     await reload();
   }
 
@@ -317,6 +341,7 @@ export default function StockMailPage() {
                   <input style={{ ...input, width: 110 }} inputMode="numeric" value={autoMax} disabled={!can || !auto} onChange={(e) => setAutoMax(e.target.value.replace(/[^0-9]/g, ''))} />
                 </label>
                 <LegacyButton tone="navy" disabled={!can || (auto === data.auto && String(autoMax) === String(data.autoMax ?? '')) || busy !== null || undefined} loading={busy === 'auto' || undefined} onClick={saveAuto}>Save</LegacyButton>
+                <LegacyButton tone="grey" disabled={!can || !data.auto || busy !== null || undefined} loading={busy === 'runauto' || undefined} onClick={runAuto}>Run automatic updates now</LegacyButton>
               </div>
               {note('auto')}
               <p className="sx-note">Needs Stock updates switched on (Stock update page). Only lists that arrive after you switch this on are used, only the newest list of each supplier, and only from suppliers you have confirmed. A <b>Check sender</b> guess, a supplier that needs its own converter, unclear columns, no matching codes, or a list over the limit is left for you with a note saying why. Runs every time the mailboxes are read.</p>
@@ -357,6 +382,20 @@ export default function StockMailPage() {
             </label>
           </div>
           {note('files')}
+          <details>
+            <summary>Add a file from your computer (a list sent another way, or a test)</summary>
+            <div className="sx-tools" style={{ marginTop: 10 }}>
+              <label>Supplier
+                <select style={{ ...input, minWidth: 220 }} value={up.supplierId} onChange={(e) => setUp({ ...up, supplierId: e.target.value })}>
+                  <option value="">Choose…</option>
+                  {(data?.suppliers ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+              </label>
+              <label>File (CSV or Excel)<input type="file" accept=".csv,.txt,.xlsx,.xlsm,.xls,.pdf" onChange={(e) => setUp({ ...up, file: e.target.files?.[0] ?? null })} /></label>
+              <LegacyButton tone="navy" disabled={!can || !up.supplierId || !up.file || busy !== null || undefined} loading={busy === 'upload' || undefined} onClick={uploadFile}>Add file</LegacyButton>
+            </div>
+            {note('upload')}
+          </details>
           {data && files.length === 0 && <s-text>No files here.</s-text>}
           {files.length > 0 && (
             <TidyTable>

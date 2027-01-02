@@ -54,6 +54,13 @@ export async function loadBackfillStatus(fetchFn: typeof fetch = fetch): Promise
 }
 
 export const saveMailSwitch = (on: boolean, fetchFn: typeof fetch = fetch) => post<{ ok: boolean }>({ switch: { on } }, done, fetchFn);
+export async function uploadStockFile(supplierId: string, file: File, fetchFn: typeof fetch = fetch) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return post<{ ok: boolean }>({ upload: { supplierId, filename: file.name, base64: btoa(bin) } }, done, fetchFn);
+}
+export const runAutoNow = (fetchFn: typeof fetch = fetch) => post<{ ok: boolean; off?: boolean; applied: number; held: number; setAside?: number }>({ runAuto: true }, done, fetchFn);
 export const saveStockAuto = (auto: { on: boolean; max: number | null }, fetchFn: typeof fetch = fetch) => post<{ ok: boolean }>({ auto }, done, fetchFn);
 export const saveStockWords = (words: string, fetchFn: typeof fetch = fetch) => post<{ ok: boolean; words: string }>({ words }, done, fetchFn);
 export const addStockMailbox = (address: string, password: string, host: string, fetchFn: typeof fetch = fetch) => post<{ ok: boolean }>({ mailbox: { address, password, host } }, done, fetchFn);

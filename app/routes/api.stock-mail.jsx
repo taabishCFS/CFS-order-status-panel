@@ -3,7 +3,7 @@ import { pollStockMail } from "../stock/stock-imap.server";
 import { autoApplyStock } from "../stock/stock-auto.server";
 import { backfillStatus, startBackfillJob } from "../stock/backfill-job.server";
 import { backfillStockMail, gmailConfig } from "../support/gmail.server";
-import { addMailbox, assignFile, ignoreFile, listInbox, loadMailSettings, loadOldToolMappings, openFile, removeMailbox, saveMailAuto, saveMailSwitch, saveMailWords, saveSupplierMailRules } from "../stock/stock-mail.server";
+import { addMailbox, addUploadedFile, assignFile, ignoreFile, listInbox, loadMailSettings, loadOldToolMappings, openFile, removeMailbox, saveMailAuto, saveMailSwitch, saveMailWords, saveSupplierMailRules } from "../stock/stock-mail.server";
 import { permShop } from "../staff/home-shop";
 import { authenticate, unauthenticated } from "../shopify.server";
 import { refusal } from "../staff/permissions.server";
@@ -34,6 +34,8 @@ export const action = async ({ request }) => {
   const shop = session.shop;
   const reply = (done) => (done.ok ? json(cors, done) : json(cors, { error: done.error, message: done.message }, done.error === "not_found" ? 404 : 400));
   if (body?.switch) return reply(await saveMailSwitch(db, shop, body.switch.on, staff));
+  if (body?.upload) return reply(await addUploadedFile(db, shop, { supplierId: body.upload.supplierId, filename: body.upload.filename, content: Buffer.from(String(body.upload.base64 ?? ""), "base64") }, staff));
+  if (body?.runAuto) return json(cors, { ok: true, ...(await autoApplyStock(db, shop, { getAdmin: async (s) => (await unauthenticated.admin(s)).admin })) });
   if (body?.auto) return reply(await saveMailAuto(db, shop, body.auto, staff));
   if (body && "words" in body) return reply(await saveMailWords(db, shop, body.words, staff));
   if (body?.mailbox) return reply(await addMailbox(db, shop, body.mailbox));

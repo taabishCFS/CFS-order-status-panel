@@ -171,6 +171,27 @@ export async function listInbox(db, shop) {
 }
 
 /** Gives an unmatched file to a supplier. With `addSender` the sender is added to the supplier's senders, and the other unmatched files from it follow. */
+/**
+ * A stock list a person has in hand (sent by other means, or made for a test): kept like a mailed one, for a chosen supplier, as arriving now,
+ * so it is picked up by the automatic update the same way. `content` is a Buffer.
+ */
+export async function addUploadedFile(db, shop, { supplierId, filename, content }, actor, now = new Date()) {
+  const sup = await db.supplierMaster.findFirst({ where: { id: supplierId, shop } });
+  if (!sup) return { ok: false, error: "not_found", message: "Choose the supplier this file is from." };
+  const name = String(filename ?? "").replace(/[\\/]/g, "_").slice(0, 200);
+  const kind = fileKind(name);
+  if (!kind) return { ok: false, error: "bad_request", message: "Use a CSV, Excel (.xlsx), .xls or PDF file." };
+  if (!content?.length) return { ok: false, error: "bad_request", message: "The file is empty." };
+  if (content.length > MAX_ATTACHMENT) return { ok: false, error: "bad_request", message: `The file is larger than ${MAX_ATTACHMENT / 1024 / 1024} MB.` };
+  await db.stockMailFile.create({
+    data: {
+      shop, supplierId: sup.id, mailbox: "upload", messageId: `upload-${now.getTime()}-${Math.random().toString(36).slice(2, 8)}`, fromAddr: `uploaded by ${actor?.name ?? "staff"}`,
+      subject: "Uploaded file", receivedAt: now, filename: name, kind, size: content.length, content, status: "new", note: null,
+    },
+  });
+  return { ok: true };
+}
+
 export async function assignFile(db, shop, fileId, supplierId, { addSender = true } = {}) {
   const file = await db.stockMailFile.findFirst({ where: { id: fileId, shop } });
   const sup = await db.supplierMaster.findFirst({ where: { id: supplierId, shop } });

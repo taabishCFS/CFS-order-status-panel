@@ -2,7 +2,7 @@ import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 import { pollStockMail } from "./stock-imap.server.js";
 import {
-  addMailbox, assignFile, claimGmailMessage, fileMail, fileRows, ignoreFile, listInbox, loadMailSettings, loadOldToolMappings, mailboxPassword, markUsed, openFile, purgeOld,
+  addMailbox, addUploadedFile, assignFile, claimGmailMessage, fileMail, fileRows, ignoreFile, listInbox, loadMailSettings, loadOldToolMappings, mailboxPassword, markUsed, openFile, purgeOld,
   removeMailbox, saveMailSwitch, saveMailWords, saveSupplierMailRules, stockMailContext,
 } from "./stock-mail.server.js";
 
@@ -330,5 +330,23 @@ describe("stock mail recognised by file name", () => {
     expect(db.stockMailFile.rows[1]).toMatchObject({ supplierId: "kay", status: "guess", note: expect.stringMatching(/file name/) });
     expect((await saveSupplierMailRules(db, SHOP, "kay", { files: " Kaydian-Stock ; Kaydian-Daily" })).ok).toBe(true);
     expect(db.supplierMaster.rows[0].stockFiles).toBe("kaydian-stock; kaydian-daily");
+  });
+});
+
+describe("a file added by hand", () => {
+  it("is kept as a new list of the chosen supplier", async () => {
+    const db = fakeDb();
+    expect(await addUploadedFile(db, SHOP, { supplierId: "lime", filename: "my list.csv", content: csv("SKU,Qty\nA1,5\n") }, { name: "Sam" }, NOW)).toEqual({ ok: true });
+    expect(db.stockMailFile.rows[0]).toMatchObject({ supplierId: "lime", status: "new", kind: "csv", mailbox: "upload", fromAddr: "uploaded by Sam", receivedAt: NOW });
+    expect((await listInbox(db, SHOP)).files[0]).toMatchObject({ state: "ready", supplier: "Limelight" });
+  });
+  it("refuses an unknown supplier, a wrong type, an empty file and a huge one", async () => {
+    const db = fakeDb();
+    const base = { supplierId: "lime", filename: "a.csv", content: csv("x") };
+    expect((await addUploadedFile(db, SHOP, { ...base, supplierId: "nope" }, null)).error).toBe("not_found");
+    expect((await addUploadedFile(db, SHOP, { ...base, filename: "a.exe" }, null)).message).toMatch(/CSV, Excel/);
+    expect((await addUploadedFile(db, SHOP, { ...base, content: Buffer.alloc(0) }, null)).message).toMatch(/empty/);
+    expect((await addUploadedFile(db, SHOP, { ...base, content: Buffer.alloc(9 * 1024 * 1024) }, null)).message).toMatch(/larger/);
+    expect(db.stockMailFile.rows).toHaveLength(0);
   });
 });
