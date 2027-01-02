@@ -1,0 +1,85 @@
+"""Turns the files the app cannot read by column mapping (PDFs, old .xls, a supplier's own layout) into the standard CSV:
+Product code, on hand, Next Available Date. The per-brand rules are the old stock tool's own processors, unchanged."""
+import io
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "stock_tool"))
+
+STANDARD = ["Product code", "on hand", "Next Available Date"]
+
+
+class ConvertFailed(Exception):
+    pass
+
+
+def _csv(df) -> bytes:
+    if df is None or len(df) == 0:
+        raise ConvertFailed("No stock rows were found in the file.")
+    return df.to_csv(index=False).encode("utf-8")
+
+
+def _time_living(path):
+    from processors import time_living
+    return time_living.extract_stock(path)
+
+
+def _country_living(path):
+    from processors import country_living
+    return country_living.extract_workbook(path)
+
+
+def _homebrands(path):
+    from processors import homebrands
+    return homebrands.extract_combined_code_qty([path])
+
+
+def _beehive(path):
+    from processors import beehive
+    if not beehive.SKU_MAP_FILE.exists():
+        raise ConvertFailed("The Beehive SKU crosswalk is not on the worker. Add it as the GitHub secret BEEHIVE_SKU_MAP_B64 (the file, base64 encoded).")
+    df, _unmapped = beehive.extract_stock(path)
+    return df
+
+
+# brand id -> reader of the supplier's own layout. Not here yet (still by hand): 307 Exclusive Sofas (needs the product list), 264 Alexander Rose.
+# 219 Homebrands sends several PDFs that belong together: each is converted alone here, so check its result before relying on it.
+BRAND_CONVERTERS = {304: _time_living, 130: _country_living, 219: _homebrands, 315: _beehive}
+
+
+def _generic(kind: str, path):
+    import pandas as pd
+    if kind == "xls":
+        return pd.read_excel(path, engine="xlrd")
+    if kind == "pdf":
+        import pdfplumber
+        rows = []
+        with pdfplumber.open(path) as pdf:
+            for page in pdf.pages:
+                for table in page.extract_tables():
+                    rows.extend(table)
+        if len(rows) < 2:
+            raise ConvertFailed("No table was found in the PDF.")
+        return pd.DataFrame(rows[1:], columns=[str(c or f"col{i}") for i, c in enumerate(rows[0])])
+    raise ConvertFailed(f"Nothing to convert for a {kind} file.")
+
+
+def convert_file(job: dict, workdir: Path):
+    """job: { brandId, filename, kind, base64 }. Returns (new filename, csv bytes) or raises ConvertFailed."""
+    import base64
+    suffix = Path(job["filename"]).suffix or f".{job['kind']}"
+    path = Path(workdir) / f"input{suffix}"
+    path.write_bytes(base64.b64decode(job["base64"]))
+    brand = int(job.get("brandId") or 0)
+    try:
+        if brand in BRAND_CONVERTERS:
+            df = BRAND_CONVERTERS[brand](path)
+        elif job.get("special"):
+            raise ConvertFailed(f"No converter for brand {brand} yet.")
+        else:
+            df = _generic(job["kind"], path)
+    except ConvertFailed:
+        raise
+    except Exception as e:  # a processor's own error text is the most useful thing to show
+        raise ConvertFailed(str(e)[:240] or e.__class__.__name__)
+    return f"{Path(job['filename']).stem}-converted.csv", _csv(df)

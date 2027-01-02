@@ -13,3 +13,6 @@ shared/types/graphql
 
 # graphify output
 graphify-out/
+
+# Business data the worker needs but the public repo must not hold (the workflow writes it from a secret)
+worker/stock_tool/data/*.xlsx

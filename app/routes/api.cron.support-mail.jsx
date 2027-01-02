@@ -1,7 +1,9 @@
 import db from "../db.server";
 import { refuseUnlessCron } from "../orders/cron-auth.server.js";
 import { autoShops } from "../orders/auto-shops.js";
+import { readMailConfig } from "../email/config.server";
 import { autoApplyStock } from "../stock/stock-auto.server";
+import { runSupplierEmails } from "../stock/supplier-emails.server";
 import { pollStockMail } from "../stock/stock-imap.server";
 import { unauthenticated } from "../shopify.server";
 import { gmailConfig, pollShop } from "../support/gmail.server";
@@ -34,6 +36,11 @@ async function handle(request) {
     try { entry.stockAuto = await autoApplyStock(db, shop, { getAdmin: async (s) => (await unauthenticated.admin(s)).admin }); } catch (e) {
       console.error(`Automatic stock update for ${shop} failed`, e?.message ?? e);
       entry.stockAutoError = e instanceof Error ? e.message : String(e);
+    }
+    // Supplier reminders (and the unanswered flag) when the Supplier emails switch is on; each reminder is sent once per due date.
+    try { entry.supplierEmails = await runSupplierEmails(db, shop, { config: readMailConfig(process.env) }); } catch (e) {
+      console.error(`Supplier emails for ${shop} failed`, e?.message ?? e);
+      entry.supplierEmailsError = e instanceof Error ? e.message : String(e);
     }
     results.push(entry);
   }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import LegacyButton from './LegacyButton.jsx';
 import Pager from './Pager.jsx';
+import SupplierEmailsPanel from './SupplierEmailsPanel.jsx';
 import { pageOf } from './brandTermsImport';
 import { useStaff } from './useStaff';
 import {
@@ -247,6 +248,7 @@ export default function SupplierMasterPage() {
           <s-stack gap="small-200">{problems.slice(0, 10).map((p, i) => <s-text key={i}>{p.line ? `Row ${p.line}: ` : ''}{p.reason}</s-text>)}</s-stack>
         </s-banner>
       )}
+      <SupplierEmailsPanel can={can} />
       <s-section heading="Set up">
         <s-stack gap="base">
           <p className="sm-note">Each supplier is asked for a new price list or new data {data?.months ?? 4} months after the date you set here, so three times a year. Changing a date moves the next request. The Price and Data reports below show who is due.</p>

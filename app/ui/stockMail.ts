@@ -10,7 +10,9 @@ export interface MailFile {
 }
 export interface MailSupplier { id: string; name: string; brandId: number | null; senders: string; contactEmail: string; subject: string; files: string; mapping: Mapping | null; special: boolean }
 export interface BackfillState { running: boolean; startedAt: number; finishedAt: number | null; processed: number; total: number; result: (BackfillResult & { ok?: boolean; message?: string; error?: string }) | null; error: string | null }
-export interface MailState { on: boolean; auto: boolean; autoMax: number | null; backfill: BackfillState | null; words: string; canStoreSecrets: boolean; mailboxes: MailboxInfo[]; files: MailFile[]; suppliers: MailSupplier[] }
+export interface FetchSupplier { id: string; name: string; brandId: number | null; frequency: string; hasLogin: boolean; fetchedAt: string | null; triedAt: string | null; note: string | null; now: boolean }
+export interface FetchState { on: boolean; suppliers: FetchSupplier[] }
+export interface MailState { fetch: FetchState; on: boolean; auto: boolean; autoMax: number | null; backfill: BackfillState | null; words: string; canStoreSecrets: boolean; mailboxes: MailboxInfo[]; files: MailFile[]; suppliers: MailSupplier[] }
 export interface OpenedFile {
   file: { id: string; filename: string; supplierId: string | null; supplier: string | null; status: string };
   headers: string[]; sample: Record<string, string>[]; total: number; mapping: Mapping | null; source: 'saved' | 'auto' | 'chosen' | 'none';
@@ -31,7 +33,7 @@ export async function loadStockMail(fetchFn: typeof fetch = fetch): Promise<Resu
   try {
     const res = await callBackendResult('/api/stock-mail', undefined, fetchFn);
     const b = res.body as (Partial<MailState> & Body) | null;
-    return res.ok && Array.isArray(b?.files) ? { ok: true, data: { on: Boolean(b.on), auto: Boolean(b.auto), autoMax: b.autoMax ?? null, backfill: b.backfill ?? null, words: b.words ?? '', canStoreSecrets: Boolean(b.canStoreSecrets), mailboxes: b.mailboxes ?? [], files: b.files, suppliers: b.suppliers ?? [] } } : { ok: false, message: explain(res.status, b) };
+    return res.ok && Array.isArray(b?.files) ? { ok: true, data: { fetch: b.fetch ?? { on: false, suppliers: [] }, on: Boolean(b.on), auto: Boolean(b.auto), autoMax: b.autoMax ?? null, backfill: b.backfill ?? null, words: b.words ?? '', canStoreSecrets: Boolean(b.canStoreSecrets), mailboxes: b.mailboxes ?? [], files: b.files, suppliers: b.suppliers ?? [] } } : { ok: false, message: explain(res.status, b) };
   } catch (e) { return failure(e); }
 }
 
@@ -60,6 +62,8 @@ export async function uploadStockFile(supplierId: string, file: File, fetchFn: t
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return post<{ ok: boolean }>({ upload: { supplierId, filename: file.name, base64: btoa(bin) } }, done, fetchFn);
 }
+export const saveFetchSwitch = (on: boolean, fetchFn: typeof fetch = fetch) => post<{ ok: boolean }>({ fetchSwitch: { on } }, done, fetchFn);
+export const requestFetchNow = (supplierId: string, fetchFn: typeof fetch = fetch) => post<{ ok: boolean }>({ fetchNow: supplierId }, done, fetchFn);
 export const runAutoNow = (fetchFn: typeof fetch = fetch) => post<{ ok: boolean; off?: boolean; applied: number; held: number; setAside?: number }>({ runAuto: true }, done, fetchFn);
 export const saveStockAuto = (auto: { on: boolean; max: number | null }, fetchFn: typeof fetch = fetch) => post<{ ok: boolean }>({ auto }, done, fetchFn);
 export const saveStockWords = (words: string, fetchFn: typeof fetch = fetch) => post<{ ok: boolean; words: string }>({ words }, done, fetchFn);

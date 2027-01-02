@@ -152,6 +152,7 @@ const stateOf = (f, sup) => {
   if (f.status === "ignored") return "ignored";
   if (f.status === "guess" && sup) return "guess";
   if (!f.supplierId || !sup) return "unmatched";
+  if (f.mailbox === "converted") return "ready"; // the worker already turned it into the standard layout
   if (sup.stockSpecial) return "converter";
   if (f.kind === "pdf" || f.kind === "xls") return "converter";
   return "ready";

@@ -1,0 +1,44 @@
+# The stock fetch worker: logs in to supplier websites for the suppliers that are due, downloads their stock files, and converts PDFs / old .xls /
+# own-layout files into the standard CSV. It talks to the app only through /api/worker (see worker/README.md).
+# Needs repository secret WORKER_SECRET (the same value as on Render) and variable APP_URL. The supplier logins are NOT stored here: the app hands
+# them over for each call. GitHub may start a scheduled run a few minutes late.
+name: Stock worker
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: stock-worker
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: worker/requirements.txt
+      - name: Install
+        run: |
+          pip install -r worker/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Beehive SKU crosswalk (kept out of the public repo)
+        env:
+          BEEHIVE_SKU_MAP_B64: ${{ secrets.BEEHIVE_SKU_MAP_B64 }}
+        run: |
+          if [ -n "$BEEHIVE_SKU_MAP_B64" ]; then echo "$BEEHIVE_SKU_MAP_B64" | base64 -d > worker/stock_tool/data/Beehive_SKU_Map.xlsx; fi
+      - name: Tests
+        run: python -m unittest discover -s worker/tests
+      - name: Fetch and convert
+        env:
+          WORKER_SECRET: ${{ secrets.WORKER_SECRET }}
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          if [ -z "$WORKER_SECRET" ] || [ -z "$APP_URL" ]; then echo "WORKER_SECRET or APP_URL is not set"; exit 1; fi
+          python worker/run.py all

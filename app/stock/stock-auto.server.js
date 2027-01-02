@@ -3,7 +3,9 @@
 // supplier (older ones are set aside so an old list never overwrites a newer one). Anything unclear is left for a person with a note saying why.
 import { cleanMapping } from "./stock-mail-rules.js";
 import { fileRows, openFile, markUsed } from "./stock-mail.server.js";
+import { readMailConfig } from "../email/config.server.js";
 import { previewStock, startStockRun } from "./stock-run.server.js";
+import { queueMissingExtra } from "./supplier-emails.server.js";
 
 const ACTOR = { id: null, name: "Automatic" };
 const hold = (db, id, note) => db.stockMailFile.update({ where: { id }, data: { note } });
@@ -12,8 +14,8 @@ const hold = (db, id, note) => db.stockMailFile.update({ where: { id }, data: { 
 async function applyOne(db, shop, file, { getAdmin, max, env, wait }) {
   const sup = await db.supplierMaster.findFirst({ where: { id: file.supplierId, shop } });
   if (!sup) return { held: "The supplier was not found." };
-  if (sup.stockSpecial) return { held: "This supplier needs its own converter: check it by hand." };
-  if (file.kind === "pdf" || file.kind === "xls") return { held: "This file type cannot be read yet: check it by hand." };
+  if (sup.stockSpecial && file.mailbox !== "converted") return { held: "This supplier needs its own converter: check it by hand." };
+  if ((file.kind === "pdf" || file.kind === "xls") && file.mailbox !== "converted") return { held: "This file type cannot be read yet: check it by hand." };
   const opened = await openFile(db, shop, file.id);
   if (!opened.ok) return { held: opened.message };
   if (opened.source === "none") return { held: "The columns are not clear: open the file, choose them and save." };
@@ -39,6 +41,8 @@ async function applyOne(db, shop, file, { getAdmin, max, env, wait }) {
   if (!run.ok) return { held: run.message };
   await markUsed(db, shop, file.id, ACTOR);
   await db.stockMailFile.update({ where: { id: file.id }, data: { note: `Applied automatically: ${changed} variants changed.` } });
+  // Tell the supplier which products did not match (only when the supplier emails switch is on). Never stops the update.
+  try { await queueMissingExtra(db, shop, sup, { notInList: usable[0].notInList ?? [], notInShopify: usable[0].notInShopify ?? [] }, { config: readMailConfig(env) }); } catch (e) { console.error("Missing/extra email failed", e?.message ?? e); }
   return { applied: true, changed };
 }
 
@@ -48,7 +52,7 @@ export async function autoApplyStock(db, shop, { getAdmin, env = process.env, wa
   const files = await db.stockMailFile.findMany({
     where: { shop, status: "new", supplierId: { not: null }, receivedAt: { gte: set.stockMailAutoSince } },
     orderBy: { receivedAt: "desc" },
-    select: { id: true, supplierId: true, kind: true, receivedAt: true, filename: true },
+    select: { id: true, supplierId: true, kind: true, mailbox: true, receivedAt: true, filename: true },
   });
   const seen = new Set();
   let applied = 0;

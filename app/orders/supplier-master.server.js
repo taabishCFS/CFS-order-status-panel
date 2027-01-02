@@ -139,6 +139,14 @@ export async function dateLog(db, shop, masterId) {
   return rows.map((r) => ({ kind: r.kind, oldDate: r.oldDate, newDate: r.newDate, oldNote: r.oldNote, newNote: r.newNote, by: r.byName, at: r.at.toISOString() }));
 }
 
+/** The saved website login of one supplier, decrypted, for the fetch worker's own authenticated call only. */
+export async function readLogin(db, shop, id, env = process.env) {
+  const row = await db.supplierMaster.findFirst({ where: { shop, id }, select: { loginUser: true, loginPassword: true } });
+  if (!row) return null;
+  const key = keyOf(env);
+  return { user: open(row.loginUser, key), password: open(row.loginPassword, key) };
+}
+
 /** One supplier's saved website password, or null. Only for a route that has checked the person's permission. */
 export async function readPassword(db, shop, id, env = process.env) {
   const row = await db.supplierMaster.findFirst({ where: { shop, id }, select: { loginPassword: true } });

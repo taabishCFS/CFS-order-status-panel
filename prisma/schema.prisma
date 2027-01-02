@@ -532,6 +532,11 @@ model ShopSetting {
   storePaymentNames Json?
   // Months after a supplier's price or data date before the supplier is asked for a new one (three times a year = 4): see app/orders/supplier-master.server.js.
   supplierReminderMonths Int @default(4)
+  // Supplier emails (price and data reminders, the unanswered-reminder flag with its admin email, the missing/extra products email). Off until switched on.
+  supplierEmailsOn Boolean @default(false)
+  supplierEmailFlagDays Int @default(30)
+  supplierEmailAdminTo String?
+  supplierEmailTexts Json?
   // Stock lists into Shopify (Stock update page). Off until the team switches it on; targets = the store domains that are updated (empty = the hub only).
   stockUpdatesOn Boolean @default(false)
   stockTargetShops Json?
@@ -543,6 +548,8 @@ model ShopSetting {
   stockMailAuto Boolean @default(false)
   stockMailAutoSince DateTime?
   stockAutoMax Int?
+  // Supplier websites: the fetch worker (outside Render) may collect stock files for suppliers whose stock source is online.
+  stockFetchOn Boolean @default(false)
   updatedById   String?
   updatedByName String?
   updatedAt     DateTime @updatedAt
@@ -1177,6 +1184,11 @@ model SupplierMaster {
   stockFiles     String?
   stockMapping   Json?
   stockSpecial   Boolean  @default(false)
+  // Website fetch: when the worker last brought a file, when it last tried, what happened, and a person's "fetch at the next run" request.
+  stockFetchedAt   DateTime?
+  stockFetchTriedAt DateTime?
+  stockFetchNote   String?
+  stockFetchNow    Boolean @default(false)
   priceDate      String?
   priceNote      String?
   dataDate       String?
@@ -1265,4 +1277,22 @@ model StockMailFile {
 
   @@unique([shop, messageId, filename])
   @@index([shop, status, receivedAt])
+}
+
+// Every supplier email the app queued (reminder to the supplier, missing/extra products, and the admin's flag), so a reminder is sent once per due date
+// and an unanswered one can be flagged. dueKey = the due date a reminder was for (reminders only).
+model SupplierEmailLog {
+  id            String    @id @default(cuid())
+  shop          String
+  supplierId    String
+  supplierName  String
+  kind          String // price | data | missing_extra
+  dueKey        String?
+  recipient     String
+  sentAt        DateTime  @default(now())
+  flaggedAt     DateTime?
+  adminEmailedAt DateTime?
+
+  @@index([shop, supplierId, kind])
+  @@index([shop, sentAt])
 }

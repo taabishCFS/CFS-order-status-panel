@@ -6,7 +6,7 @@ import { useStaff } from './useStaff';
 import { previewStockFile, startStockFile } from './stockUpdate';
 import {
   MAP_FIELDS, STATE_TEXT, addStockMailbox, assignMailFile, bytesText, fetchEarlierMail, ignoreMailFile, loadBackfillStatus, loadOldMappings, loadStockMail, openMailFile, readMailboxesNow, removeStockMailbox, sameMapping,
-  runAutoNow, uploadStockFile, saveMailRules, saveMailSwitch, saveStockAuto, saveStockWords,
+  runAutoNow, requestFetchNow, saveFetchSwitch, uploadStockFile, saveMailRules, saveMailSwitch, saveStockAuto, saveStockWords,
 } from './stockMail';
 
 const input = { font: 'inherit', padding: '4px 6px', border: '1px solid #c9d1d9', borderRadius: 4, maxWidth: '100%' };
@@ -38,6 +38,7 @@ export default function StockMailPage() {
   const [days, setDays] = useState('30');
   const [words, setWords] = useState('');
   const [auto, setAuto] = useState(false);
+  const [fetchOn, setFetchOn] = useState(false);
   const [up, setUp] = useState({ supplierId: '', file: null });
   const [autoMax, setAutoMax] = useState('');
   const [box, setBox] = useState({ address: '', password: '', host: 'imap.gmail.com' });
@@ -53,7 +54,7 @@ export default function StockMailPage() {
 
   const reload = async () => {
     const r = await loadStockMail();
-    if (r.ok) { setData(r.data); setOn(r.data.on); setWords(r.data.words); setAuto(r.data.auto); setAutoMax(r.data.autoMax ? String(r.data.autoMax) : ''); } else setError(r.message);
+    if (r.ok) { setData(r.data); setOn(r.data.on); setWords(r.data.words); setAuto(r.data.auto); setFetchOn(r.data.fetch.on); setAutoMax(r.data.autoMax ? String(r.data.autoMax) : ''); } else setError(r.message);
     return r;
   };
   useEffect(() => { reload(); }, []);
@@ -133,6 +134,26 @@ export default function StockMailPage() {
     if (!res.ok) { failAt('upload', res); return; }
     setUp({ supplierId: up.supplierId, file: null });
     say('upload', 'success', 'Added. It shows in the list as Ready, and the automatic update treats it like mail that just arrived.');
+    await reload();
+  }
+
+  async function saveFetchOn() {
+    setBusy('fetchsw');
+    unsay('fetch');
+    const res = await saveFetchSwitch(fetchOn);
+    setBusy(null);
+    if (!res.ok) { failAt('fetch', res); return; }
+    say('fetch', 'success', fetchOn ? 'Website fetching is on. The worker collects the files of the suppliers below when they are due.' : 'Website fetching is off.');
+    await reload();
+  }
+
+  async function fetchNow(s) {
+    setBusy(`fetch:${s.id}`);
+    unsay('fetch');
+    const res = await requestFetchNow(s.id);
+    setBusy(null);
+    if (!res.ok) { failAt('fetch', res); return; }
+    say('fetch', 'success', `${s.name} will be fetched at the worker's next run.`);
     await reload();
   }
 
@@ -367,6 +388,36 @@ export default function StockMailPage() {
                 </div>
                 <p className="sx-note">Gmail: turn on 2-step verification for the account, then create an app password (Google Account, Security, App passwords). Type the password here, never in a chat. It is stored encrypted and cannot be read back.</p>
               </details>
+            </>
+          )}
+        </s-stack>
+      </s-section>
+
+      <s-section heading="Supplier websites (online and scraped)">
+        <s-stack gap="base">
+          <p className="sx-note">A separate worker program (it runs outside this server, on a timer) logs in to each supplier's website, downloads the stock file and sends it here, where it is treated like mail that just arrived: with <b>Apply stock lists automatically</b> on, it is applied without you. Which suppliers and how often come from the Supplier master (stock source <b>online</b>, frequency). Website logins are kept encrypted and only go to the worker.</p>
+          {data && (
+            <>
+              <div className="sx-tools">
+                <label className="sx-row"><input type="checkbox" checked={fetchOn} disabled={!can} onChange={(e) => setFetchOn(e.target.checked)} /> <b>Fetch stock files from supplier websites</b></label>
+                <LegacyButton tone="navy" disabled={!can || fetchOn === data.fetch.on || busy !== null || undefined} loading={busy === 'fetchsw' || undefined} onClick={saveFetchOn}>Save</LegacyButton>
+              </div>
+              {note('fetch')}
+              {data.fetch.suppliers.length === 0 ? <s-text color="subdued">No supplier has its stock source set to online on the Supplier master page.</s-text> : (
+                <TidyTable maxHeight="50vh">
+                  <thead><tr><th>Supplier</th><th>Brand ID</th><th>How often</th><th>Login saved</th><th>Last fetched</th><th>Last attempt</th><th className="tt-act">Actions</th></tr></thead>
+                  <tbody>
+                    {data.fetch.suppliers.map((s) => (
+                      <tr key={s.id}>
+                        <td>{s.name}</td><td>{s.brandId ?? ''}</td><td>{s.frequency}</td><td>{s.hasLogin ? 'yes' : 'no'}</td>
+                        <td>{s.fetchedAt ? fmt(s.fetchedAt) : 'never'}</td>
+                        <td className="tt-clip" title={s.note ?? ''}>{s.now ? 'waiting for the next run' : s.triedAt ? `${fmt(s.triedAt)}: ${s.note ?? ''}` : ''}</td>
+                        <td className="tt-act"><LegacyButton tone="grey" disabled={!can || !data.fetch.on || s.now || busy !== null || undefined} loading={busy === `fetch:${s.id}` || undefined} onClick={() => fetchNow(s)}>Fetch at next run</LegacyButton></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </TidyTable>
+              )}
             </>
           )}
         </s-stack>
