@@ -52,7 +52,7 @@ export const previewStockList = (supplierId: string, records: Record<string, str
   post<Preview>({ preview: { supplierId, records } }, (b) => Array.isArray(b.stores), fetchFn);
 /** The same preview and run, for a stock list that arrived by email: the server reads the stored file with its column mapping. */
 export const previewStockFile = (fileId: string, fetchFn: typeof fetch = fetch) => post<Preview>({ preview: { fileId } }, (b) => Array.isArray(b.stores), fetchFn);
-export const startStockFile = (fileId: string, fetchFn: typeof fetch = fetch) => post<{ runs: string[] }>({ start: { fileId } }, (b) => Array.isArray(b.runs), fetchFn);
+export const startStockFile = (fileId: string, emailSupplier = false, fetchFn: typeof fetch = fetch) => post<{ runs: string[] }>({ start: { fileId, emailSupplier } }, (b) => Array.isArray(b.runs), fetchFn);
 export const startStockUpdate = (supplierId: string, records: Record<string, string>[], fetchFn: typeof fetch = fetch) =>
   post<{ runs: string[] }>({ start: { supplierId, records } }, (b) => Array.isArray(b.runs), fetchFn);
 

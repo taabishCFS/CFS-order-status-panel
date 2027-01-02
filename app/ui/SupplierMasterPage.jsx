@@ -118,7 +118,7 @@ export default function SupplierMasterPage() {
       stockSource: row.stockSource, stockFrequency: row.stockFrequency, active: row.active,
       priceDate: row.priceDate, priceNote: row.priceNote, dataDate: row.dataDate, dataNote: row.dataNote,
       stockFormat: row.stockFormat, account: row.account, delivery: row.delivery, paymentTerms: row.paymentTerms, creditLimit: row.creditLimit,
-      supplierEmail: row.supplierEmail, address: row.address, contactNo: row.contactNo, sdPercent: row.sdPercent, markup: row.markup,
+      supplierEmail: row.supplierEmail, address: row.address, contactNo: row.contactNo, sdPercent: row.sdPercent, markup: row.markup, loginHost: row.loginHost, inStockWeeks: row.inStockWeeks,
       loginUser: row.loginUser, loginPassword: row.loginPassword || undefined,
     });
     setBusy(null);
@@ -267,7 +267,7 @@ export default function SupplierMasterPage() {
                   ['name', 'Brand Name *'], ['brandId', 'Brand ID'], ['deliveryTime', 'Delivery Time'], ['priceDate', 'Price Last Update', 'date'], ['dataDate', 'Data Last Update', 'date'],
                   ['stockFrequency', 'Stock Frequency', 'freq'], ['stockSource', 'Stock Sources', 'source'], ['stockFormat', 'Stock Format', 'format'], ['account', 'Account'], ['delivery', 'Delivery'],
                   ['paymentTerms', 'paymentTerms'], ['creditLimit', 'CreditLimit'], ['website', 'Brand Website'], ['supplierEmail', 'Supplier Email ID'], ['address', 'Address', 'area'],
-                  ['contactNo', 'Contact No'], ['loginUser', 'User Name'], ['loginPassword', 'Password', 'password'], ['comments', 'Comments'], ['sdPercent', 'SD %'], ['markup', 'Markup'],
+                  ['contactNo', 'Contact No'], ['loginUser', 'User Name'], ['loginPassword', 'Password', 'password'], ['loginHost', 'FTP Host'], ['inStockWeeks', 'In Stock Up To (Weeks)'], ['comments', 'Comments'], ['sdPercent', 'SD %'], ['markup', 'Markup'],
                 ].map(([key, label, kind]) => (
                   <label key={key}>{label}
                     {kind === 'freq' ? <select value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })}>{Object.entries(FREQUENCIES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
@@ -334,7 +334,7 @@ export default function SupplierMasterPage() {
                   <tr>
                     <th className="sm-c1">Brand ID</th><th className="sm-c2">Brand Name</th><th>Delivery Time</th><th>Price Last Update</th><th>Data Last Update</th><th>Stock Frequency</th><th>Stock Sources</th><th>Stock Format</th>
                     <th>Account</th><th>Delivery</th><th>paymentTerms</th><th>CreditLimit</th><th>Brand Website</th><th>Supplier Email ID</th><th>Address</th><th>Contact No</th>
-                    <th>User Name</th><th>Password</th><th>Comments</th><th>SD %</th><th>Markup</th><th className="sm-act">Actions</th>
+                    <th>User Name</th><th>Password</th><th>FTP Host</th><th>In Stock Up To (Weeks)</th><th>Comments</th><th>SD %</th><th>Markup</th><th className="sm-act">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -398,6 +398,8 @@ export default function SupplierMasterPage() {
                             {revealed[r.id] !== undefined && <code style={{ fontSize: 12 }}>{revealed[r.id]}</code>}
                           </div>
                         </td>
+                        <td>{txt('loginHost', 140)}</td>
+                        <td>{txt('inStockWeeks', 70)}</td>
                         <td>{txt('comments', 170)}</td>
                         <td>{txt('sdPercent', 80)}</td>
                         <td>{txt('markup', 80)}</td>

@@ -1,6 +1,8 @@
 import db from "../db.server";
 import { readListRows } from "../stock/stock-rules.js";
 import { fileRows, markUsed } from "../stock/stock-mail.server.js";
+import { readMailConfig } from "../email/config.server";
+import { queueMissingExtra } from "../stock/supplier-emails.server.js";
 import { listRuns, loadStockSettings, previewStock, saveStockSettings, startStockRun } from "../stock/stock-run.server.js";
 import { permShop } from "../staff/home-shop";
 import { authenticate, unauthenticated } from "../shopify.server";
@@ -47,7 +49,9 @@ export const action = async ({ request }) => {
   if (list.error) return json(cors, { error: "bad_request", message: list.error }, 400);
   if (body?.preview) { const done = await previewStock(db, session.shop, { supplierId: list.supplierId ?? body.preview.supplierId, rows: list.rows, getAdmin }); return done.ok ? json(cors, done) : fail(done); }
   if (body?.start) {
-    const done = await startStockRun(db, session.shop, { supplierId: list.supplierId ?? body.start.supplierId, rows: list.rows, getAdmin, actor: staff });
+    // Optionally tell the supplier which products did not match (only sent when the Supplier emails switch is on).
+    const onPlanned = body.start.emailSupplier ? (lists, supplier) => queueMissingExtra(db, session.shop, supplier, lists, { config: readMailConfig(process.env) }) : null;
+    const done = await startStockRun(db, session.shop, { supplierId: list.supplierId ?? body.start.supplierId, rows: list.rows, getAdmin, actor: staff, onPlanned });
     if (done.ok && body.start.fileId) await markUsed(db, session.shop, body.start.fileId, staff);
     return done.ok ? json(cors, done) : fail(done);
   }

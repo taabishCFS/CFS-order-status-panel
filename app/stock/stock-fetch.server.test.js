@@ -33,7 +33,7 @@ const file = (o) => ({ id: "f1", shop: SHOP, supplierId: "k", mailbox: "Stock", 
 describe("supplier website fetch", () => {
   it("hands the worker the due suppliers with the login decrypted, and nothing while the switch is off", async () => {
     const out = await workerJobs(fdb([sup()]), SHOP, ENV, NOW);
-    expect(out).toEqual({ on: true, jobs: [{ supplierId: "k", brandId: 5, name: "Kaydian", website: "https://k.test", credentials: { username: "me@k.test", password: "s3cret", api_key: "s3cret", account: "me@k.test" } }] });
+    expect(out).toEqual({ on: true, jobs: [{ supplierId: "k", brandId: 5, name: "Kaydian", website: "https://k.test", credentials: { username: "me@k.test", password: "s3cret", api_key: "s3cret", account: "me@k.test", ftp_host: "", ftp_username: "me@k.test", ftp_password: "s3cret" } }] });
     expect(await workerJobs(fdb([sup()], [], { stockFetchOn: false }), SHOP, ENV, NOW)).toEqual({ on: false, jobs: [] });
   });
   it("keeps a fetched file as a new list and records the time", async () => {

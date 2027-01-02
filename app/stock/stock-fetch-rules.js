@@ -24,5 +24,19 @@ export function dueSuppliers(rows, now = new Date()) {
   return due.sort((a, b) => Number(b.stockFetchNow) - Number(a.stockFetchNow));
 }
 
-/** The login in the shape the old connectors read from secrets.json (username/password for most, api_key for Beehive). */
-export const credentialsFor = (user, password) => ({ username: user || "", password: password || "", api_key: password || "", account: user || "" });
+export const DEFAULT_IN_STOCK_WEEKS = 6;
+/** Weeks of lead time that still count as in stock, from the Supplier master text: a whole number 1 to 52, else the old tool's 6. */
+export function inStockWeeksOf(text) {
+  const n = /^\s*(\d{1,2})\s*$/.exec(String(text ?? ""));
+  return n && +n[1] >= 1 && +n[1] <= 52 ? +n[1] : DEFAULT_IN_STOCK_WEEKS;
+}
+
+/**
+ * The login in the shape the old connectors read from secrets.json: username/password for most, api_key for Beehive (the password field holds the key),
+ * account for Core Products (the Account column of the Supplier master, else the user name), and ftp_host/ftp_username/ftp_password for Indian Hub
+ * (the FTP Host column, with the same user and password).
+ */
+export const credentialsFor = (user, password, { account = "", host = "" } = {}) => ({
+  username: user || "", password: password || "", api_key: password || "", account: String(account || "").trim() || user || "",
+  ftp_host: String(host || "").trim(), ftp_username: user || "", ftp_password: password || "",
+});

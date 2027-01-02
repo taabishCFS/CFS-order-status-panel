@@ -1172,6 +1172,8 @@ model SupplierMaster {
   contactNo      String?
   loginUser      String? // encrypted with MAIL_TOKEN_KEY
   loginPassword  String? // encrypted with MAIL_TOKEN_KEY
+  inStockWeeks   String? // lists that give lead times (Exclusive Sofas): up to this many weeks counts as in stock (empty = 6)
+  loginHost      String? // the FTP host some connectors log in to (Indian Hub); not secret
   sdPercent      String?
   markup         String?
   stockFrequency String   @default("none") // daily | three_weekly | weekly | none

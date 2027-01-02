@@ -1,7 +1,7 @@
 // The supplier-website side of stock automation: which suppliers the fetch worker should collect a file for, what it needs to log in, and what to do
 // with the file (or the failure) it sends back. The worker is a separate program outside Render; it only ever talks to /api/worker with WORKER_SECRET.
 import { readLogin } from "../orders/supplier-master.server.js";
-import { credentialsFor, dueSuppliers } from "./stock-fetch-rules.js";
+import { credentialsFor, dueSuppliers, inStockWeeksOf } from "./stock-fetch-rules.js";
 import { MAX_ATTACHMENT } from "./stock-mail.server.js";
 import { fileKind } from "./stock-mail-rules.js";
 
@@ -44,7 +44,7 @@ export async function workerJobs(db, shop, env = process.env, now = new Date()) 
   const jobs = [];
   for (const s of dueSuppliers(rows, now)) {
     const login = (await readLogin(db, shop, s.id, env)) ?? { user: "", password: "" };
-    jobs.push({ supplierId: s.id, brandId: s.legacyBrandId, name: s.name, website: s.website ?? "", credentials: credentialsFor(login.user, login.password) });
+    jobs.push({ supplierId: s.id, brandId: s.legacyBrandId, name: s.name, website: s.website ?? "", credentials: credentialsFor(login.user, login.password, { account: s.account, host: s.loginHost }) });
   }
   return { on: true, jobs };
 }
@@ -90,7 +90,7 @@ export async function convertJobs(db, shop, { max = 5 } = {}) {
     // A supplier with its own layout may send several files in one mail (Homebrands' PDFs): they are converted together into one list.
     const group = s.stockSpecial ? files.filter((x) => x.supplierId === f.supplierId && x.messageId === f.messageId && wanted(x)) : [f];
     group.forEach((x) => taken.add(x.id));
-    jobs.push({ fileId: f.id, supplierId: s.id, brandId: s.legacyBrandId, name: s.name, special: Boolean(s.stockSpecial), filename: f.filename, kind: f.kind, base64: part(f).base64, group: group.map(part) });
+    jobs.push({ fileId: f.id, supplierId: s.id, brandId: s.legacyBrandId, name: s.name, special: Boolean(s.stockSpecial), inStockWeeks: inStockWeeksOf(s.inStockWeeks), filename: f.filename, kind: f.kind, base64: part(f).base64, group: group.map(part) });
     if (jobs.length >= max) break;
   }
   return { jobs };

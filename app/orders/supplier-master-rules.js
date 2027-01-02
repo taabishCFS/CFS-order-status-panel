@@ -7,7 +7,7 @@ export const MAX_MONTHS = 24;
 
 const clip = (v, n) => String(v ?? "").trim().slice(0, n);
 // The plain text columns of the master sheet, with the longest each may be. (User Name and Password are handled apart: they are stored encrypted.)
-export const TEXT_FIELDS = [["stockFormat", 40], ["account", 40], ["delivery", 40], ["paymentTerms", 60], ["creditLimit", 40], ["supplierEmail", 200], ["address", 500], ["contactNo", 80], ["sdPercent", 60], ["markup", 60]];
+export const TEXT_FIELDS = [["stockFormat", 40], ["account", 40], ["delivery", 40], ["paymentTerms", 60], ["creditLimit", 40], ["supplierEmail", 200], ["address", 500], ["contactNo", 80], ["sdPercent", 60], ["markup", 60], ["loginHost", 200], ["inStockWeeks", 4]];
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const validDate = (s) => {
   const m = DATE.exec(s ?? "");

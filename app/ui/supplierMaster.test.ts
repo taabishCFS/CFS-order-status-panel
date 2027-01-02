@@ -42,8 +42,8 @@ describe('exports', () => {
       row({ id: 'z', name: 'Gone', active: false }),
     ]);
     const [head, line] = csv.replace('\uFEFF', '').split('\r\n');
-    expect(head).toBe('Brand ID,Brand Name,Delivery Time,Price Last Update,Data Last Update,Stock Frequency,Stock Sources,Stock Format,Account,Delivery,paymentTerms,CreditLimit,Brand Website,Supplier Email ID,Address,Contact No,User Name,Password,Comments,SD %,Markup');
-    expect(line).toBe('236,Actona,,2026-12-22,In Process,3 Times a Week,Email,Stock List,Credit,,,,,,,,me@x.com,,,,0.8');
+    expect(head).toBe('Brand ID,Brand Name,Delivery Time,Price Last Update,Data Last Update,Stock Frequency,Stock Sources,Stock Format,Account,Delivery,paymentTerms,CreditLimit,Brand Website,Supplier Email ID,Address,Contact No,User Name,Password,Comments,SD %,Markup,FTP Host,In Stock Up To (Weeks)');
+    expect(line).toBe('236,Actona,,2026-12-22,In Process,3 Times a Week,Email,Stock List,Credit,,,,,,,,me@x.com,,,,0.8,,');
     expect(csv).not.toContain('secret');
     expect(csv).not.toContain('Gone');
   });

@@ -47,6 +47,7 @@ export default function StockMailPage() {
   const openedRef = useRef(null);
   const [draft, setDraft] = useState(BLANK_MAP);
   const [preview, setPreview] = useState(null);
+  const [emailSupplier, setEmailSupplier] = useState(true); // after Apply: email the supplier the products that did not match
   const [ruleId, setRuleId] = useState('');
   const [rule, setRule] = useState({ senders: '', subject: '', files: '', special: false });
   const staff = useStaff();
@@ -286,7 +287,7 @@ export default function StockMailPage() {
   async function apply() {
     setBusy('apply');
     unsay('panel');
-    const res = await startStockFile(opened.file.id);
+    const res = await startStockFile(opened.file.id, emailSupplier);
     setBusy(null);
     if (!res.ok) { failAt('panel', res); return; }
     say('files', 'success', 'The update has started. Progress shows under Recent updates on the Stock update page.');
@@ -512,6 +513,7 @@ export default function StockMailPage() {
               {preview && <LegacyButton tone="navy" disabled={!can || !preview.on || nothingToDo || busy !== null || undefined} loading={busy === 'apply' || undefined} onClick={apply}>Apply to Shopify</LegacyButton>}
               <LegacyButton tone="grey" onClick={() => { setOpened(null); setPreview(null); }}>Close</LegacyButton>
             </div>
+            {preview && <label style={{ display: 'block' }}><input type="checkbox" checked={emailSupplier} onChange={(e) => setEmailSupplier(e.target.checked)} /> Email the supplier the products that did not match (only sent when Supplier emails is switched on, on the Supplier master page)</label>}
             {mapDirty && <s-text color="subdued">Press Check these columns to see the row count, then Save these columns. Preview uses the saved columns (or the guess when none are saved).</s-text>}
             {note('panel')}
             {preview && !preview.on && <s-banner tone="warning">Stock updates are switched off on the Stock update page, so Apply is not available.</s-banner>}

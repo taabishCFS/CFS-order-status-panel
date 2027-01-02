@@ -48,16 +48,17 @@ def _beehive(path):
     return df
 
 
-def _exclusive_sofas(path):
+def _exclusive_sofas(path, weeks=None):
     import exclusive_sofas
     import pandas as pd
-    return pd.DataFrame(exclusive_sofas.standard_rows(path), columns=["Product code", "on hand", "inOutStock", "Next Available Date"])
+    return pd.DataFrame(exclusive_sofas.standard_rows(path, weeks or exclusive_sofas.IN_STOCK_WEEK_THRESHOLD), columns=["Product code", "on hand", "inOutStock", "Next Available Date"])
 
 
 # brand id -> reader of the supplier's own layout. Not here yet (still by hand): 307 Exclusive Sofas (its rows carry names, not codes: the app matches them to products).
 # MANY_FILES: the supplier's converter takes every file of the mail together (Homebrands sends several PDFs that make one list).
 BRAND_CONVERTERS = {304: _time_living, 130: _country_living, 219: _homebrands, 315: _beehive, 264: _alexander_rose, 307: _exclusive_sofas}
 MANY_FILES = {219}
+WEEKS_AWARE = {307}
 
 
 def _generic(kind: str, path):
@@ -90,7 +91,11 @@ def convert_file(job: dict, workdir: Path):
     path = paths[0]
     try:
         if brand in BRAND_CONVERTERS:
-            df = BRAND_CONVERTERS[brand](paths if brand in MANY_FILES else path)
+            convert_one = BRAND_CONVERTERS[brand]
+            if brand in WEEKS_AWARE:
+                df = convert_one(path, int(job.get("inStockWeeks") or 0) or None)  # lists that give lead times: how many weeks count as in stock
+            else:
+                df = convert_one(paths if brand in MANY_FILES else path)
         elif job.get("special"):
             raise ConvertFailed(f"No converter for brand {brand} yet.")
         else:

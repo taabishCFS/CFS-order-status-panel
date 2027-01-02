@@ -4,7 +4,7 @@ Product code is "name:<the row's name>": the app matches those names to the bran
 Status: up to IN_STOCK_WEEK_THRESHOLD weeks is in stock, longer is out of stock; a row whose weeks cannot be read is left out."""
 import re
 
-IN_STOCK_WEEK_THRESHOLD = 6  # the old tool's flat rule, confirmed by the team
+IN_STOCK_WEEK_THRESHOLD = 6  # the old tool's flat rule; the app sends the Supplier master's "In Stock Up To (Weeks)" instead when it is set
 NAME_MAX, LEAD_MAX = 200, 300  # x positions of the PDF's columns
 TOLERANCE = 3
 WEEKS = re.compile(r"(\d+)\s*(?:-\s*(\d+))?\s*WEEKS?\b", re.IGNORECASE)
@@ -21,10 +21,10 @@ def parse_weeks(lead_time, notes=""):
     return max(lo, int(m.group(2))) if m.group(2) else lo
 
 
-def resolve_status(weeks):
+def resolve_status(weeks, threshold=IN_STOCK_WEEK_THRESHOLD):
     if weeks is None:
         return ""
-    return "IN STOCK" if weeks <= IN_STOCK_WEEK_THRESHOLD else "OUT OF STOCK"
+    return "IN STOCK" if weeks <= threshold else "OUT OF STOCK"
 
 
 def extract_table(pdf_path):
@@ -53,14 +53,14 @@ def extract_table(pdf_path):
     return rows
 
 
-def standard_rows_from(table):
+def standard_rows_from(table, threshold=IN_STOCK_WEEK_THRESHOLD):
     out = []
     for r in table:
-        status = resolve_status(parse_weeks(r["lead_time"], r["notes"]))
+        status = resolve_status(parse_weeks(r["lead_time"], r["notes"]), threshold)
         if status:
             out.append([f"name:{r['name']}", "", status, ""])
     return out
 
 
-def standard_rows(pdf_path):
-    return standard_rows_from(extract_table(pdf_path))
+def standard_rows(pdf_path, threshold=IN_STOCK_WEEK_THRESHOLD):
+    return standard_rows_from(extract_table(pdf_path), threshold)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { credentialsFor, dueSuppliers } from "./stock-fetch-rules.js";
+import { credentialsFor, dueSuppliers, inStockWeeksOf } from "./stock-fetch-rules.js";
 
 const NOW = new Date("2027-01-10T12:00:00Z");
 const hoursAgo = (h) => new Date(NOW.getTime() - h * 3600000);
@@ -23,7 +23,13 @@ describe("which suppliers the worker fetches now", () => {
     expect(dueSuppliers(rows, NOW).map((r) => r.id)).toEqual(["asked", "a"]);
   });
   it("gives the connectors the login in the shape they read", () => {
-    expect(credentialsFor("me", "pw")).toEqual({ username: "me", password: "pw", api_key: "pw", account: "me" });
-    expect(credentialsFor(null, null)).toEqual({ username: "", password: "", api_key: "", account: "" });
+    expect(credentialsFor("me", "pw")).toEqual({ username: "me", password: "pw", api_key: "pw", account: "me", ftp_host: "", ftp_username: "me", ftp_password: "pw" });
+    expect(credentialsFor(null, null)).toEqual({ username: "", password: "", api_key: "", account: "", ftp_host: "", ftp_username: "", ftp_password: "" });
+  });
+  it("reads the in-stock weeks, falling back to 6", () => {
+    expect([inStockWeeksOf("8"), inStockWeeksOf(" 12 "), inStockWeeksOf(""), inStockWeeksOf("0"), inStockWeeksOf("99"), inStockWeeksOf("six"), inStockWeeksOf(null)]).toEqual([8, 12, 6, 6, 6, 6, 6]);
+  });
+  it("adds the account code and the FTP host when the Supplier master has them", () => {
+    expect(credentialsFor("me", "pw", { account: " AC123 ", host: "ftp.example.test " })).toMatchObject({ account: "AC123", ftp_host: "ftp.example.test", username: "me" });
   });
 });

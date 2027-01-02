@@ -145,6 +145,16 @@ describe("preview and run", () => {
     expect(hub).toMatchObject({ status: "done", by: "Sam", counts: { changed: 1 }, result: { quantities: 1 } });
     expect(ro).toMatchObject({ status: "failed", error: expect.stringMatching(/read-only/) });
   });
+  it("tells onPlanned once which products did not match, with the supplier", async () => {
+    const db = fakeDb({ targets: [HUB] });
+    const store = fakeStore();
+    const heard = [];
+    await startStockRun(db, "s", { supplierId: "s1", rows, actor: { name: "Sam" }, today: TODAY, wait: true, env: {}, getAdmin: async () => ({ graphql: store.graphql }), onPlanned: (lists, sup) => heard.push([lists, sup.id]) });
+    expect(heard).toHaveLength(1);
+    expect(heard[0][0].notInShopify[0].code).toBe("NEW");
+    expect(heard[0][0].notInList).toHaveLength(1);
+    expect(heard[0][1]).toBe("s1");
+  });
   it("marks a run that never finished as interrupted", async () => {
     const db = fakeDb();
     await db.stockRun.create({ data: { shop: "s", targetShop: HUB, brand: "B", vendors: "B" } });

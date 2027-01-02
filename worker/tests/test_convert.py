@@ -44,6 +44,12 @@ class ExclusiveSofasTests(unittest.TestCase):
         self.assertEqual(exclusive_sofas.standard_rows_from(table), [["name:Gabrielle Modular Corner", "", "IN STOCK", ""], ["name:Torino POWER", "", "OUT OF STOCK", ""]])
 
 
+    def test_the_weeks_setting_moves_the_line(self):
+        table = [{"name": "A", "lead_time": "8 WEEKS", "notes": ""}]
+        self.assertEqual(exclusive_sofas.standard_rows_from(table)[0][2], "OUT OF STOCK")
+        self.assertEqual(exclusive_sofas.standard_rows_from(table, 8)[0][2], "IN STOCK")
+
+
 class ConvertTests(unittest.TestCase):
     def test_homebrands_gets_every_file_of_the_mail_and_others_only_the_first(self):
         seen = {}

@@ -97,7 +97,7 @@ async function runOne(db, runId, { admin, plan }) {
  * Starts the update in every target store (the list is read and planned again, so it is never older than this moment). Returns at once with the
  * runs; the writing goes on afterwards. `wait: true` (tests) returns when every run has finished.
  */
-export async function startStockRun(db, shop, { supplierId, rows, getAdmin, actor, today = new Date(), env = process.env, wait = false }) {
+export async function startStockRun(db, shop, { supplierId, rows, getAdmin, actor, today = new Date(), env = process.env, wait = false, onPlanned = null }) {
   const settings = await loadStockSettings(db, shop, env);
   if (!settings.on) return { ok: false, error: "switched_off", message: "Stock updates are switched off. Switch them on in the settings above first." };
   const got = await supplierFor(db, shop, supplierId);
@@ -105,6 +105,7 @@ export async function startStockRun(db, shop, { supplierId, rows, getAdmin, acto
   if (!Array.isArray(rows) || !rows.length) return { ok: false, error: "bad_request", message: "The stock list has no rows." };
   const started = [];
   const jobs = [];
+  let told = false; // onPlanned hears about the lists once, from the first store that is planned
   for (const target of settings.targets) {
     const base = { shop, targetShop: target, brand: got.sup.name, vendors: got.vendors.join("; "), byName: actor?.name ?? null };
     if (isReadOnlyShop(target, env)) {
@@ -117,6 +118,7 @@ export async function startStockRun(db, shop, { supplierId, rows, getAdmin, acto
       const done = await planFor(getAdmin, target, got.vendors, rows, got.sup.deliveryTime, today);
       if (done.error) { await db.stockRun.update({ where: { id: run.id }, data: { status: "failed", error: done.error, finishedAt: new Date() } }); return; }
       await db.stockRun.update({ where: { id: run.id }, data: { counts: done.plan.counts } });
+      if (onPlanned && !told) { told = true; const lists = shape(done.plan); await Promise.resolve(onPlanned({ notInList: lists.notInList, notInShopify: lists.notInShopify }, got.sup)).catch((e) => console.error("After-plan step failed", e?.message ?? e)); }
       await runOne(db, run.id, done);
     })().catch(async (e) => { await db.stockRun.update({ where: { id: run.id }, data: { status: "failed", error: e?.message ?? String(e), finishedAt: new Date() } }).catch(() => {}); }));
   }

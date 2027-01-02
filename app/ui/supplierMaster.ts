@@ -16,14 +16,14 @@ export interface MasterRow {
   id: string; brandId: number | null; name: string; vendor: string; deliveryTime: string; website: string; comments: string;
   stockSource: string; stockFrequency: string; active: boolean;
   stockFormat: string; account: string; delivery: string; paymentTerms: string; creditLimit: string; supplierEmail: string; address: string; contactNo: string;
-  sdPercent: string; markup: string; loginUser: string; hasPassword: boolean; loginPassword?: string;
+  sdPercent: string; markup: string; loginHost: string; inStockWeeks: string; loginUser: string; hasPassword: boolean; loginPassword?: string;
   priceDate: string; priceNote: string; dataDate: string; dataNote: string; price: Due; data: Due;
 }
 export interface MasterList { rows: MasterRow[]; months: number; vendors: string[]; canSaveLogins: boolean }
 export interface SheetRow {
   line: number; name: string; brandId?: string; deliveryTime?: string; priceLast?: string; dataLast?: string; frequency?: string; source?: string; format?: string;
   account?: string; delivery?: string; paymentTerms?: string; creditLimit?: string; website?: string; supplierEmail?: string; address?: string; contactNo?: string;
-  loginUser?: string; loginPassword?: string; comments?: string; sdPercent?: string; markup?: string
+  loginUser?: string; loginPassword?: string; loginHost?: string; inStockWeeks?: string; comments?: string; sdPercent?: string; markup?: string
 }
 export interface ImportResult { saved: number; created: number; unchanged: number; linked: number; loginsSkipped?: number; rejected: { line: number | null; reason: string }[]; rejectedCount: number }
 export interface LogEntry { kind: 'price' | 'data'; oldDate: string | null; newDate: string | null; oldNote: string | null; newNote: string | null; by: string | null; at: string }
@@ -94,6 +94,9 @@ export const MASTER_COLUMNS: { key: keyof SheetRow | 'loginUser' | 'loginPasswor
   { key: 'comments', heading: 'Comments', aliases: ['comments', 'comment'] },
   { key: 'sdPercent', heading: 'SD %', aliases: ['sd'] },
   { key: 'markup', heading: 'Markup', aliases: ['markup'] },
+  // Added after the master sheet's own columns, so an old sheet still imports and the leading columns keep their order.
+  { key: 'loginHost', heading: 'FTP Host', aliases: ['ftphost', 'loginhost'] },
+  { key: 'inStockWeeks', heading: 'In Stock Up To (Weeks)', aliases: ['instockupto', 'instockuptoweeks', 'instockweeks'] },
 ];
 
 /** The master sheet saved as CSV. The first row must have a Brand Name heading; the other columns are optional. User Name and Password are saved encrypted. */
