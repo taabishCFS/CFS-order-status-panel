@@ -26,6 +26,12 @@ def fetch_file(job: dict, run=subprocess.run, timeout: int = TIMEOUT_SECONDS):
     """Returns (filename, bytes) or raises FetchFailed with a short reason. The login only ever lives in a temporary folder that is removed afterwards."""
     module = CONNECTOR_BRANDS.get(int(job.get("brandId") or 0))
     if not module:
+        import scrape  # the ScraperX scrapers (Dutch Imports, House Nordic, Jolipa, Livingfurn, Garden Trading, Libra)
+        if scrape.brand_key(job):
+            try:
+                return scrape.scrape_file(job, run=run, timeout=timeout if timeout != TIMEOUT_SECONDS else scrape.TIMEOUT_SECONDS)
+            except scrape.ScrapeFailed as e:
+                raise FetchFailed(str(e))
         raise FetchFailed(f"No connector for brand {job.get('brandId')} yet.")
     script = ROOT / "connectors" / f"{module}.py"
     with tempfile.TemporaryDirectory(prefix="stockfetch-") as data_dir:

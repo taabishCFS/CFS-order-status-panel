@@ -1,0 +1,14 @@
+"""Known website products that category-only discovery previously missed.
+
+Only identities are stored here. Prices and availability always come from the
+authenticated website, and the usual minimum-order rule still applies.
+"""
+
+WATCHED_SKUS = (
+    '50565 10607 45998 57499 60920 60264 60265 51005 51010 51333 '
+    '60310 60319 57608 21530 17238 5632 5691 8158 78551 55890 '
+    '50842 46016 20608 21108 61307 51114 51118 25015 20951 20952 '
+    '23912 23909 23914 46309 96132 77186 50753 50988 47628 47690 '
+    '23930 52259 57466 41504 20686 15880 267512 59326 59330 46293 '
+    '31633 10836 266671 266685 267692 17186 266229 265991'
+).split()

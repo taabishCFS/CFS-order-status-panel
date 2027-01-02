@@ -29,9 +29,15 @@ def _country_living(path):
     return country_living.extract_workbook(path)
 
 
-def _homebrands(path):
+def _homebrands(paths):
     from processors import homebrands
-    return homebrands.extract_combined_code_qty([path])
+    return homebrands.extract_combined_code_qty(paths)
+
+
+def _alexander_rose(path):
+    import alexander_rose
+    import pandas as pd
+    return pd.DataFrame(alexander_rose.standard_rows(path), columns=["Product code", "on hand", "inOutStock", "Next Available Date"])
 
 
 def _beehive(path):
@@ -42,9 +48,16 @@ def _beehive(path):
     return df
 
 
-# brand id -> reader of the supplier's own layout. Not here yet (still by hand): 307 Exclusive Sofas (needs the product list), 264 Alexander Rose.
-# 219 Homebrands sends several PDFs that belong together: each is converted alone here, so check its result before relying on it.
-BRAND_CONVERTERS = {304: _time_living, 130: _country_living, 219: _homebrands, 315: _beehive}
+def _exclusive_sofas(path):
+    import exclusive_sofas
+    import pandas as pd
+    return pd.DataFrame(exclusive_sofas.standard_rows(path), columns=["Product code", "on hand", "inOutStock", "Next Available Date"])
+
+
+# brand id -> reader of the supplier's own layout. Not here yet (still by hand): 307 Exclusive Sofas (its rows carry names, not codes: the app matches them to products).
+# MANY_FILES: the supplier's converter takes every file of the mail together (Homebrands sends several PDFs that make one list).
+BRAND_CONVERTERS = {304: _time_living, 130: _country_living, 219: _homebrands, 315: _beehive, 264: _alexander_rose, 307: _exclusive_sofas}
+MANY_FILES = {219}
 
 
 def _generic(kind: str, path):
@@ -65,15 +78,19 @@ def _generic(kind: str, path):
 
 
 def convert_file(job: dict, workdir: Path):
-    """job: { brandId, filename, kind, base64 }. Returns (new filename, csv bytes) or raises ConvertFailed."""
+    """job: { brandId, filename, kind, base64, group: [{ filename, kind, base64 }] }. Returns (new filename, csv bytes) or raises ConvertFailed."""
     import base64
-    suffix = Path(job["filename"]).suffix or f".{job['kind']}"
-    path = Path(workdir) / f"input{suffix}"
-    path.write_bytes(base64.b64decode(job["base64"]))
     brand = int(job.get("brandId") or 0)
+    files = job.get("group") or [{"filename": job["filename"], "kind": job["kind"], "base64": job["base64"]}]
+    paths = []
+    for i, f in enumerate(files if brand in MANY_FILES else files[:1]):
+        path = Path(workdir) / f"input{i}{Path(f['filename']).suffix or '.' + f['kind']}"
+        path.write_bytes(base64.b64decode(f["base64"]))
+        paths.append(path)
+    path = paths[0]
     try:
         if brand in BRAND_CONVERTERS:
-            df = BRAND_CONVERTERS[brand](path)
+            df = BRAND_CONVERTERS[brand](paths if brand in MANY_FILES else path)
         elif job.get("special"):
             raise ConvertFailed(f"No converter for brand {brand} yet.")
         else:

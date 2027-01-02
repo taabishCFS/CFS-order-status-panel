@@ -80,6 +80,15 @@ describe("converter jobs", () => {
     expect(out.jobs[0]).toMatchObject({ base64: Buffer.from("A,B\n1,2\n").toString("base64") });
     expect(await convertJobs(fdb([sup()], files, { stockMailOn: false }), SHOP)).toEqual({ jobs: [] });
   });
+  it("groups the files of one mail for a supplier with its own layout, and uses them all up when converted", async () => {
+    const files = [file({ id: "a", supplierId: "sp", kind: "pdf", filename: "a.pdf", messageId: "m1" }), file({ id: "b", supplierId: "sp", kind: "pdf", filename: "b.pdf", messageId: "m1" }), file({ id: "c", supplierId: "sp", kind: "pdf", filename: "c.pdf", messageId: "m2" })];
+    const db = fdb([sup({ id: "sp", stockSpecial: true, name: "Homebrands" })], files);
+    const out = await convertJobs(db, SHOP);
+    expect(out.jobs.map((j) => j.group.map((g) => g.fileId))).toEqual([["a", "b"], ["c"]]);
+    expect(out.jobs[0]).toMatchObject({ fileId: "a", filename: "a.pdf" });
+    await acceptConverted(db, SHOP, { fileId: "a", fileIds: ["a", "b", "other-mail-c"], filename: "h.csv", content: Buffer.from("Product code,on hand\nA,1\n") }, NOW);
+    expect(db.stockMailFile.rows.filter((r) => r.mailbox !== "converted").map((r) => [r.id, r.status])).toEqual([["a", "ignored"], ["b", "ignored"], ["c", "new"]]);
+  });
   it("replaces the original with the converted CSV, same supplier and arrival time", async () => {
     const orig = file({ id: "p", kind: "pdf", filename: "Lead times.pdf" });
     const db = fdb([sup()], [orig]);

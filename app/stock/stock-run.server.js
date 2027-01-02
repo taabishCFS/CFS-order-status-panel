@@ -1,5 +1,6 @@
 // The Stock update page's work: settings (switch and target stores), a preview of a stock list against each target store, and the run that
 // writes it. A run is saved in StockRun so the page can show progress and the log; it goes on in this server after the request has answered.
+import { expandNameRows } from "./stock-name-match.js";
 import { isReadOnlyShop, READ_ONLY_MESSAGE } from "../settings/read-only.server.js";
 import { planStock } from "./stock-rules.js";
 import { applyPlan, readItems, readTypes } from "./stock-shopify.server.js";
@@ -62,7 +63,7 @@ async function planFor(getAdmin, target, vendors, rows, leadTime, today) {
   try {
     const admin = await getAdmin(target);
     const items = await readItems(admin.graphql, vendors);
-    return { admin, items, plan: planStock(items, rows, { leadTime, today }) };
+    return { admin, items, plan: planStock(items, expandNameRows(items, rows), { leadTime, today }) }; // name rows (lists with no codes) become SKU rows
   } catch (e) {
     return { error: e?.message ?? String(e) };
   }

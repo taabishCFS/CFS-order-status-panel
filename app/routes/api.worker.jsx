@@ -40,7 +40,7 @@ export const action = async ({ request }) => {
   const bytes = (b) => Buffer.from(String(b ?? ""), "base64");
   let done;
   if (body?.fetched) done = await acceptFetched(db, shop, { supplierId: body.fetched.supplierId, filename: body.fetched.filename, content: bytes(body.fetched.base64), error: body.fetched.error });
-  else if (body?.converted) done = await acceptConverted(db, shop, { fileId: body.converted.fileId, filename: body.converted.filename, content: bytes(body.converted.base64), error: body.converted.error });
+  else if (body?.converted) done = await acceptConverted(db, shop, { fileId: body.converted.fileId, fileIds: body.converted.fileIds, filename: body.converted.filename, content: bytes(body.converted.base64), error: body.converted.error });
   else return json({ error: "bad_request" }, 400);
   return done.ok ? json(done) : json({ error: done.error, message: done.message }, done.error === "not_found" ? 404 : 400);
 };

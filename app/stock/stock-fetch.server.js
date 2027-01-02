@@ -78,18 +78,26 @@ export async function convertJobs(db, shop, { max = 5 } = {}) {
   const byId = new Map(suppliers.map((s) => [s.id, s]));
   const files = await db.stockMailFile.findMany({ where: { shop, status: "new", supplierId: { not: null } }, orderBy: { receivedAt: "desc" } });
   const jobs = [];
-  for (const f of files) {
+  const taken = new Set();
+  const wanted = (f) => {
     const s = byId.get(f.supplierId);
-    if (!s || f.mailbox === "converted") continue;
-    if (!(WAITING(s) || f.kind === "pdf" || f.kind === "xls")) continue;
-    jobs.push({ fileId: f.id, supplierId: s.id, brandId: s.legacyBrandId, name: s.name, special: Boolean(s.stockSpecial), filename: f.filename, kind: f.kind, base64: Buffer.from(f.content).toString("base64") });
+    return Boolean(s) && f.mailbox !== "converted" && (WAITING(s) || f.kind === "pdf" || f.kind === "xls");
+  };
+  const part = (f) => ({ fileId: f.id, filename: f.filename, kind: f.kind, base64: Buffer.from(f.content).toString("base64") });
+  for (const f of files) {
+    if (taken.has(f.id) || !wanted(f)) continue;
+    const s = byId.get(f.supplierId);
+    // A supplier with its own layout may send several files in one mail (Homebrands' PDFs): they are converted together into one list.
+    const group = s.stockSpecial ? files.filter((x) => x.supplierId === f.supplierId && x.messageId === f.messageId && wanted(x)) : [f];
+    group.forEach((x) => taken.add(x.id));
+    jobs.push({ fileId: f.id, supplierId: s.id, brandId: s.legacyBrandId, name: s.name, special: Boolean(s.stockSpecial), filename: f.filename, kind: f.kind, base64: part(f).base64, group: group.map(part) });
     if (jobs.length >= max) break;
   }
   return { jobs };
 }
 
 /** The worker's converted file (standard layout CSV) replaces the original: same supplier and arrival time, ready for the automatic update. */
-export async function acceptConverted(db, shop, { fileId, filename, content, error }, now = new Date()) {
+export async function acceptConverted(db, shop, { fileId, fileIds, filename, content, error }, now = new Date()) {
   const orig = await db.stockMailFile.findFirst({ where: { shop, id: fileId } });
   if (!orig) return { ok: false, error: "not_found", message: "That file was not found." };
   if (error || !content?.length) {
@@ -102,5 +110,10 @@ export async function acceptConverted(db, shop, { fileId, filename, content, err
     data: { shop, supplierId: orig.supplierId, mailbox: "converted", messageId: `conv-${orig.id}`, fromAddr: orig.fromAddr, subject: orig.subject, receivedAt: orig.receivedAt, filename: name, kind: "csv", size: content.length, content, status: "new", note: `Converted from ${orig.filename}.` },
   });
   await db.stockMailFile.update({ where: { id: orig.id }, data: { status: "ignored", note: `Converted to ${name}.` } });
+  // The other files converted into the same list (several attachments of one mail) are used up too.
+  for (const id of (Array.isArray(fileIds) ? fileIds : []).filter((x) => x && x !== orig.id)) {
+    const other = await db.stockMailFile.findFirst({ where: { shop, id, supplierId: orig.supplierId, messageId: orig.messageId } });
+    if (other) await db.stockMailFile.update({ where: { id: other.id }, data: { status: "ignored", note: `Converted together into ${name}.` } });
+  }
   return { ok: true, stored: true };
 }

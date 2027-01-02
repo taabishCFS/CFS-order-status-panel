@@ -37,7 +37,7 @@ def run_convert(client, converter, log=print) -> dict:
         try:
             with tempfile.TemporaryDirectory(prefix="stockconv-") as work:
                 filename, content = converter(job, Path(work))
-            client.send_converted(job["fileId"], filename=filename, content=content)
+            client.send_converted(job["fileId"], filename=filename, content=content, file_ids=[g["fileId"] for g in job.get("group", [])])
             counts["converted"] += 1
             log(f"converted {name}")
         except Exception as e:

@@ -45,8 +45,10 @@ class AppClient:
             part.update(filename=filename, base64=base64.b64encode(content).decode())
         return self._call("POST", "what=post", {"fetched": part})
 
-    def send_converted(self, file_id: str, filename: str = "", content: bytes = b"", error: str = ""):
+    def send_converted(self, file_id: str, filename: str = "", content: bytes = b"", error: str = "", file_ids=None):
         part = {"fileId": file_id}
+        if file_ids:
+            part["fileIds"] = list(file_ids)  # the other attachments converted into the same list
         if error:
             part["error"] = error
         else:
